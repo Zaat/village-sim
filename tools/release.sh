@@ -16,6 +16,12 @@ grep -q "(new in ${V#v})" "$REPO/docs/FEATURES.md" || { echo "REFUSED: $REPO/doc
 grep -q "^## ${V}[: ]" "$REPO/docs/ROADMAP.md" 2>/dev/null && { echo "REFUSED: docs/ROADMAP.md still lists $V as planned. Remove it (shipped work belongs in FEATURES and the changelog)."; exit 1; }
 awk -v v="### $V " 'index($0,v)==1{f=1;next} /^### /{f=0} f' "$REPO/CHANGELOG.md" | grep -Eq "^Issues: .*#[0-9]+" || { echo "REFUSED: the '### $V' changelog entry needs a line 'Issues: #n, #m' naming the GitHub issues it closes."; exit 1; }
 for L in $(grep -o '](\(docs/\|CHANGELOG\|LICENSE\)[^)#]*' README.md | sed 's/^](//' | sort -u); do [ -e "$REPO/$L" ] || [ -e "$ROOT/$L" ] || { echo "REFUSED: README.md links to $L, which does not exist."; exit 1; }; done
+# What's new and the version lists (v0.41: v0.39.3 and v0.40 shipped without them)
+grep -q "^\*\*\[${V} " README.md || { echo "REFUSED: README.md 'What's new' has no entry starting **[${V} (add one line for this release)"; exit 1; }
+grep -qF "| [${V}](docs/releases/${V}.md) |" README.md || { echo "REFUSED: README.md release-history table has no row for ${V}"; exit 1; }
+grep -qF "Current version: **${V}**" "$REPO/docs/ROADMAP.md" || { echo "REFUSED: $REPO/docs/ROADMAP.md does not say 'Current version: **${V}**'"; exit 1; }
+grep -q "^${V}," "$ROOT/docs/dev-stats.csv" || { echo "REFUSED: docs/dev-stats.csv has no row for ${V} (node tools/devstats.js finish ${V})"; exit 1; }
+grep -nE "Planned for ${V}( |\||$)|\*\*Planned\*\* ${V}( |$)|planned for ${V}( |\||$)" "$REPO/docs/KNOWN-ISSUES.md" "$REPO/docs/DESIGN.md" | head -3 | grep . && { echo "REFUSED: the lines above still say a shipped item is planned for ${V} (update KNOWN-ISSUES and DESIGN)"; exit 1; }
 MSN=$(gh api "repos/Zaat/village-sim/milestones?state=all&per_page=100" --jq ".[] | select(.title|startswith(\"$V \")) | .number" 2>/dev/null | head -1)
 [ -n "$MSN" ] || { echo "REFUSED: GitHub has no milestone starting with '$V '. Create it and put this release's issues in it (see docs/DEVELOPMENT.md)."; exit 1; }
 [ "$(gh api repos/Zaat/village-sim/milestones/$MSN --jq '.open_issues + .closed_issues')" -ge 1 ] || { echo "REFUSED: milestone $V has no issues."; exit 1; }

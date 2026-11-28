@@ -44,6 +44,8 @@
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+**[v0.40 Farming, energy, reach and City design](docs/releases/v0.40.md):** stone, coal, oil and peat run out and the village has to answer it (winter heat moves from wood to peat, coal and power stations), the food card explains each farming step, explorers reach other islands, the heavy daily work is spread across the day so fast speeds stay smooth, and the council now commissions a layout style for the town, scores every district for looks and keeps a ledger of squares, remodels and heritage homes.
+**[v0.39.3 Events, performance and polish](docs/releases/v0.39.3.md):** a redesigned Events tab (Now, a ranked feed, Years) with pins that show where things happened, a living crowd that walks to work and meets at the plaza, and a fix for villages that differed between browsers.
 **[v0.39.2 Saves and steadier speed](docs/releases/v0.39.2.md):** ten named, compressed saves (Menu > Saves) with an autosave and a backup, a smaller `.json.gz` export, drawing limited to what the village can afford so a fast display no longer slows the simulation, and Diagnostics that say what is limiting the speed.
 **[v0.39.1 Tidier panels and clearer deaths](docs/releases/v0.39.1.md):** a Deaths chart with illness split into fever season, plague and everyday illness; long lists (Chronicle, expeditions, trade, defence) show the recent few and an "Earlier" block, with dates like Y53 D7; hover a stat name for its history; a Clean layout (key L); one Diagnostics card with live timing numbers.
 **[v0.39 Late ages and language](docs/releases/v0.39.md):** the Atomic and Information ages (148 technologies in eleven ages), a Spanish version that follows your browser, full screen, and a fairer early game.
@@ -86,6 +88,8 @@ Open the **Diagnostics** panel and use **Copy report**. It holds timings, state 
 
 | Version | Title |
 |---|---|
+| [v0.40](docs/releases/v0.40.md) | Farming, energy, reach and City design |
+| [v0.39.3](docs/releases/v0.39.3.md) | Events, performance and polish |
 | [v0.39.2](docs/releases/v0.39.2.md) | Saves and steadier speed |
 | [v0.39.1](docs/releases/v0.39.1.md) | Tidier panels and clearer deaths |
 | [v0.39](docs/releases/v0.39.md) | Late ages and language |
@@ -140,7 +144,7 @@ Open the **Diagnostics** panel and use **Copy report**. It holds timings, state 
 </details>
 
 ## Roadmap
-See the full [roadmap](docs/ROADMAP.md): farming and energy with the city design commission (v0.40), then space (v0.41), generative minds (v0.42), and a full interface sweep before 1.0. Every item is linked to a GitHub issue and milestone.
+See the full [roadmap](docs/ROADMAP.md): a living city (a treasury that pays for public works, ranks and ambitions, a city that keeps changing) in v0.41, then getting around, space and generative minds, and a full interface sweep before 1.0. Every item is linked to a GitHub issue and milestone.
 
 ## License
 [MIT](LICENSE). © 2026 Zaat. No third-party code, fonts, images or audio are included: the art is drawn in code and the music is generated live.

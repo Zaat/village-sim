@@ -64,7 +64,7 @@ The Society tab keeps the Causes of death card. The Stats tab has a Deaths chart
 *Why.* "Died of fever" hid whether people were dying of the yearly sickness, an epidemic, or ordinary illness, and these call for different responses (food and warmth, quarantine, medicine).
 
 ## 8. Culture: what it is today, and what it should become
-**Shipped** v0.31 · **Revision decided** 2026-11-27 for v0.40
+**Shipped** v0.31 · **Revision decided** 2026-11-27 for v0.41
 
 Today culture is one score from 0 to 100. Weddings add 0.8, each person honoured at a funeral adds 0.4 and a story night adds 0.6; it fades by about 5% of a point plus 0.11% a day. It slightly speeds research and nudges the regime. In a village of 160 or more people, gatherings are frequent enough that it saturates at 100, which makes the number uninformative.
 
@@ -78,7 +78,7 @@ Today culture is one score from 0 to 100. Weddings add 0.8, each person honoured
 *Tried and removed.* An *Overlay* mode (panel sliding over the map) was built and tested, and dropped the same day: it added buttons and saved little space. Narrow screens keep their own stacked layout.
 
 ## 10. City design and transport planning come as commissions
-**Decided** 2026-11-27 · **Planned** v0.40
+**Decided** 2026-11-27 · **First version built** v0.40 · **Rest planned** v0.41
 
 Beauty and street layout become the work of a council commission, with a visible beauty score per district and a project ledger: every idea, proposal and project listed with its state, proposer, cost and progress. Projects are slow and expensive, and depend on regime, culture and technology. In Watch the council decides; in Play the player can approve, change or reject, with auto-approve rules and a cap on how many proposals appear at fast speeds. Transport planning (roads, rail, stations) shares the same engine and needs the transport ladder first.
 
@@ -123,7 +123,7 @@ A district is a 16x16 block of tiles with homes. The districts overlay tints the
 Each resource has a source, a stock, its consumers, a shortage concern and substitutes by technology. New materials can be added by age (metals, cloth and wool, luxury goods, salt, then uranium and rare earths, later space materials) without touching the rest. Research stays "knowledge" and coins stay "wealth".
 
 ## 17. Transport: abstract before visible
-**Decided** 2026-11-24 · **Planned** v0.40
+**Decided** 2026-11-24 · **Planned** v0.41 or v0.42
 
 Transport grows from feet and loads through pack animals, carts, horses, ships (done), bicycles, rail, cars and aviation. The first step is a transport level, derived from technologies and roads, that sets haul speed, how far depots and districts can lean on each other and commute times; vehicles on the map come later. Distance should matter for any resource: stock on the far side of water is not available as if connected, unless a bridge is built or a route opened, and goods can be carried. Today overseas outposts, bridges, sea and river routes and wood by boat exist; a general distance cost on stockpiles does not.
 
@@ -143,14 +143,14 @@ Full screen is Menu > Full screen, or the X key, where the browser allows it. iP
 The repository is public under the MIT licence, with GitHub Pages hosting the game, issue templates and a README. A safety scan before the switch found no secrets.
 
 ## 21. Performance work must not change results
-**Decided** 2026-11-27 · **Crowd part built** v0.39.3 · **Simulation part planned** v0.40
+**Decided** 2026-11-27 · **Crowd part built** v0.39.3 · **Simulation part built** v0.40
 
 Profile first. Then exact path caching with invalidation when the map changes (the golden file confirms nothing changed), a per-tick search budget and a spatial grid for neighbour scans (results sorted by id so they stay identical). Flow fields are used only if tiny changes to trajectories are acceptable. A change to how often villagers decide is undecided and will be judged from the profile. Walking crowd figures reuse the cached routes and are drawn only; they do not touch the simulation or saves.
 
 *Built in v0.39.3 (the crowd).* The living crowd runs its own flood over walkable tiles (it never calls the simulation's search, so it cannot spend the simulation's search budget), at most 3 searches a frame, keeps every route for about 24 days, and finds the nearest workplaces through a coarse grid. In the largest saved village (2,770 townsfolk, 711 houses) it costs 0 to 4 ms a frame. The simulation side (staggered decisions, path and neighbour caches) changes the order of events, so it moved to v0.40 with its own golden review rather than joining the shuffle fix, which already changed the golden file.
 
 ## 22. Late-game interest: goals and scale problems, not busywork
-**Direction decided** 2026-11-27 · **Planned** from v0.40
+**Direction decided** 2026-11-27 · **Planned** from v0.41
 
 After the population plateaus the game can feel static. The direction is new problems that scale with size (factions, energy, pollution), then a simple loop players can follow without effort: ranks with a celebration from hamlet to metropolis, an Ambitions list of next great works and goals with visible rewards, and scale crises tied to the energy ladder. A second village on a neighbouring map is a bigger idea for later.
 
