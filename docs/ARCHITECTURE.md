@@ -25,6 +25,7 @@
 | `src/strife.js` | rival councils, strikes, civil strife, secession to new settlements, sects |
 | `src/culture.js` | weddings, funerals, story nights, the culture score |
 | `src/city.js` | land value, density, redevelopment, hamlets, desire paths |
+| `src/design.js` | the council's city design: a layout style, a beauty score for each district, and a ledger of projects (squares, remodels, heritage homes) |
 | `src/crowd.js` | the crowd: everyone beyond the 160 people simulated one by one, kept as numbers by age |
 | `src/crowdui.js` | browser only: draws the crowd as figures that follow the day (door, work, plaza, home, asleep) along routes it finds itself and keeps; never touches the simulation |
 | `src/events.js` | the event record (`w.ev`): group, size and place of every event, the feed, the years table and the Now summary |
@@ -64,7 +65,7 @@
 | `src/ui.js` | panels, input, layout modes (Docked, Clean), the menu, compact lists, the main loop |
 | `tests/` | the release suites (listed in `tests/suites.json`), golden trajectories, the performance gate, Playwright page tests; old one-off scripts live in `tests/legacy/` |
 | `tools/checkpoint.js` | make and list the saved worlds in `tests/checkpoints/` that suites load instead of simulating the early game |
-| `tools/run.js` | the test runner behind `tools/check.sh` (affected suites, `full`, `pages`, timings, green stamp) |
+| `tools/run.js` | the test runner behind `tools/check.sh` (affected suites, `full`, `resume`, `pages`, `presume`, `pquick`, timings, green stamp) |
 | `tools/mathcheck.js` | builds the same worlds in Node, Chromium, Firefox and WebKit and compares them bit for bit, and the sine and cosine values |
 | `.github/workflows/ci.yml` | runs the node suites, the page tests and the cross-engine check on every push |
 

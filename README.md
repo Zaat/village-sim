@@ -81,7 +81,7 @@ Off by default, and only available on the published page. When on, the council a
 Open the **Diagnostics** panel and use **Copy report**. It holds timings, state counts and errors with stack traces. Send that report with the world line shown in Settings (it sets the seed, map and options in one paste). Check the [known issues](docs/KNOWN-ISSUES.md) first, then [open an issue](https://github.com/Zaat/village-sim/issues/new/choose).
 
 ## Tests
-`tools/check.sh full` runs every suite (40 suites, about 11 minutes on two cores); `tools/check.sh` alone runs only what your edit can affect; `tools/check.sh pages` runs the browser page tests. Slow suites load saved worlds from `tests/checkpoints/` (made by `tools/checkpoint.js`) instead of simulating the early game. `tools/release.sh` refuses to release code that has no green full run. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+`tools/check.sh full` runs every suite (50 suites, about 13 minutes on two cores); `tools/check.sh` alone runs only what your edit can affect; `tools/check.sh pages` runs the browser page tests. Slow suites load saved worlds from `tests/checkpoints/` (made by `tools/checkpoint.js`) instead of simulating the early game. `tools/release.sh` refuses to release code that has no green full run. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 <details>
 <summary><b>Release history</b> (every version, one page each)</summary>
