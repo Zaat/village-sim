@@ -4,7 +4,7 @@ The newest sections are first. For one page per release with screenshots see [do
 
 ## Economy and transport (new in 0.42)
 
-- Late-age research is slower and paced by population; the two final techs take about 14 years each.
+- Late-age research is slower; the two final techs take about 14 years each.
 - Wood is replanted by idle hands; demolished buildings return stone and wood; deep rock opens with Mining; ore is smelted into Metal.
 - Carts, trucks and cars appear on crowd routes.
 - Concerns for stone, metal and power with days left, a Locate button and research that could help; an Orders panel; any tile can be inspected; resource rows open a reference sheet; How to play ends with a legend.

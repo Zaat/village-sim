@@ -5,9 +5,11 @@ Each release is one step of a village simulation growing into a civilization sim
 ### v0.42 — Economy and transport
 The town gets a working economy of stone, wood, metal and carried goods, slower late ages, and a Concerns panel that says what to do.
 
+![The Concerns panel with the Orders section, and the Village card with its resource rows](docs/screenshots/v0.42-feature.png)
+
 **Economy and transport.** The town now has a working economy of stone, wood, metal and carried goods, and the Concerns panel tells you what to do about it.
 
-**Research pace (#189).** The last three ages take longer and are paced by population: cost multipliers 0.57 / 0.59 / 0.58, a discovery gap of 15 / 25 / 40 days, the two final techs (fusion, spaceflight) about 14 years each, and old writings, culture boosts, rank gifts and neighbour lessons count for less. Predicted tree completion about Y177; this is a prediction from fixtures of about 4,000 people, not yet a measured run.
+**Research pace (#189).** The last three ages take longer: cost multipliers 0.57 / 0.59 / 0.58, a discovery gap of 15 / 25 / 40 days, the two final techs (fusion, spaceflight) about 14 years each, and old writings, culture boosts, rank gifts and neighbour lessons count for less. Predicted tree completion about Y177; this is a prediction from fixtures of about 4,000 people, not yet a measured run. Small towns are slower: a town of about 1,500 people reaches ages 9 and 10 roughly 40 to 70% later (measured on the fixtures); population-scaled pacing comes with the pace redesign in v0.44.
 
 **Wood (#190) and stone (#192).** Idle crowd hands plant saplings and stumps resprout; demolished, ruined and moved buildings return part of their stone and wood; deep rock opens with Mining and never runs to zero.
 
