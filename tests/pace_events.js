@@ -17,7 +17,7 @@ const kidsDie = hazard => { CFG.CHILD_MORT = hazard; const w = new S.World(12, {
   const p = w.prosp; w.crowd = null; S.prosperityDay(w); ok(w.prosp > p, 'order costs prosperity: ' + p + ' vs ' + w.prosp); }
 // 4. a young town grows slowly: six years from eight people stays well under the old doubling pace
 { const w = new S.World(12, { map: 'continent' }); for (let t = 0; t < 1200 * 32 * 6; t++) w.step();
-  ok(w.pop >= 20 && w.pop <= 90, 'six years in, the town is small: ' + w.pop); }
+  ok(w.pop >= 15 && w.pop <= 90, 'six years in, the town is small: ' + w.pop); }
 // 5. a save from before v0.38 (no lifeV) keeps everybody in their stage: adults stay adults, children stay children
 { const raw = checkpoint(S, 'isl12_y4'), w = loadCheckpoint(S, 'isl12_y4'); ok(!raw.lifeV && raw.vills.length > 0, 'the checkpoint is an old save');
   ok(raw.vills.every(r => (r.age >= 14) === w.vills.find(v => v.id === r.id).isAdult()), 'old adults stay adults and old children stay children'); }

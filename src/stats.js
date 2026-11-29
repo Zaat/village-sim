@@ -54,6 +54,8 @@ const STAT_SERIES = [
   { id: 'food', label: 'Food stock', group: 'Resources', get: w => w.stock.food },
   { id: 'wood', label: 'Wood stock', group: 'Resources', get: w => w.stock.wood },
   { id: 'stone', label: 'Stone stock', group: 'Resources', get: w => w.stock.stone },
+  { id: 'metal', label: 'Metal stock', group: 'Resources', get: w => w.stock.metal || 0 },
+  { id: 'fuel', label: 'Fuel stock (heat)', group: 'Resources', get: w => stockOf(w, 'fuel') },
   { id: 'treasury', label: 'Treasury (coins)', group: 'Resources', get: w => w.econ ? w.econ.treasury : 0 },
   { id: 'wealth', label: 'Average wealth', group: 'Resources', get: w => { const a = adultsOf(w); return a.length ? a.reduce((s, v) => s + wealthOf(v), 0) / a.length : 0 } },
   { id: 'gini', label: 'Inequality (Gini)', group: 'Society', get: w => { const a = adultsOf(w).map(wealthOf).sort((x, y) => x - y), t = a.reduce((s, x) => s + x, 0); if (!t) return 0; let c = 0; a.forEach((x, i) => { c += (2 * (i + 1) - a.length - 1) * x }); return c / (a.length * t) } },

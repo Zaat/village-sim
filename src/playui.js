@@ -56,11 +56,30 @@ function puOrderButtons(s) {
 }
 function puInspect(el, s) { if (puOn()) { const html = puOrderButtons(s); if (html) el.insertAdjacentHTML('beforeend', html) } }
 /* the inspector is rebuilt several times a second, so its buttons act on press and are found again each time (a click can fall between two rebuilds) */
+/* v0.42 (#194): what a tile is, what it gives, and the nearest depot that would take it */
+const TILE_GIVES = { [FEAT.OAK]: ['wood', 'logcamp'], [FEAT.PINE]: ['wood', 'logcamp'], [FEAT.STONE]: ['stone', 'minecamp'], [FEAT.BUSH]: ['food', 'store'] };
+function tileDepot(w, x, y, type) {
+  let best = null, bd = Infinity; for (const b of w.of(type)) { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b } }
+  if (!best && type !== 'store') return tileDepot(w, x, y, 'store'); return best ? { b: best, d: Math.round(bd) } : null;
+}
+function tileText(w, i, x, y) {
+  const f = w.feat[i], t = w.terr[i], out = [];
+  if (f && TILE_GIVES[f]) { const [res, depot] = TILE_GIVES[f], dp = tileDepot(w, x, y, depot); out.push(`Gives ${res}${w.res[i] > 0 ? ` (${Math.round(w.res[i])} left)` : ' (used up)'}.`); if (dp) out.push(`Nearest ${dp.b.type === 'store' ? 'store' : dp.b.type === 'logcamp' ? 'logging camp' : 'mining camp'}: ${dp.d} tiles away${dp.d > 14 ? ', a long haul' : ''}.`); else out.push('No depot yet: loads go a long way to the stores.') }
+  else if (t === TERR.ROCK) { out.push('Bare rock. Nothing grows here; miners work the rockface at a mining camp.'); const dp = tileDepot(w, x, y, 'minecamp'); if (dp && dp.b.type === 'minecamp') out.push(`Nearest mining camp: ${dp.d} tiles away.`); if (w.has('mining')) out.push('Deep rock below gives slow stone even when the surface is spent.') }
+  else if (t === TERR.PEAK) out.push('A mountain slope: too steep to build on or walk across.');
+  else if (t === TERR.GRASS) { const cl = w.claim ? w.claim[i] : -1; out.push('Open grass: good for a field or a home.' + (cl >= 0 ? ' It is claimed by a building.' : '')) }
+  else if (t === TERR.SAND) out.push('Sand: nothing grows, boats can land here.');
+  else if (t === TERR.SHALLOW) out.push('Shallow water: fish live here, and a bridge or ford could cross it.');
+  else if (t === TERR.DEEP) out.push('Deep water: ships sail here.');
+  else if (t === TERR.FORD) out.push('A shallow crossing.'); else if (t === TERR.BRIDGE) out.push('A bridge.');
+  return out;
+}
 function puTilePanel(w, s) {
-  const i = s.y * CFG.W + s.x, f = w.feat[i], bp = w.bpAt.get(i), names = ['Deep water', 'Water', 'Sand', 'Grass', 'Forest floor', 'Rock', 'Peak'];
+  const i = s.y * CFG.W + s.x, f = w.feat[i], bp = w.bpAt.get(i);
   const fn = f === FEAT.OAK ? 'An oak' : f === FEAT.PINE ? 'A pine' : f === FEAT.STONE ? 'A rock outcrop' : f === FEAT.BUSH ? 'A berry bush' : '', left = f ? ` · ${Math.round(w.res[i])} left` : '';
   let h = `<h3>Ground</h3><div class="big">${bp ? 'Building site: ' + escapeHtml(PU_NAMES[bp.type] || bp.type) : fn || (TERR_NAMES[w.terr[i]] || 'Ground')}</div><div class="hint">Tile ${s.x}, ${s.y}${fn && !bp ? left : ''}${w.road[i] ? ' · road' : ''}${w.play && w.play.zones[i] ? ' · ' + PLAY_ZONES[w.play.zones[i]] + ' zone' : ''}</div>`;
   if (bp) { const pct = bp.prog != null && bp.need ? Math.round(100 * bp.prog / bp.need) : 0; h += `<div class="hint">${bp.player ? 'Your site. ' : ''}${pct ? 'About ' + pct + '% built.' : 'Not started.'}</div>`; if (bp.player && !pct) h += `<div class="btnrow"><button data-pcancel="${bp.id}">Cancel this site</button></div>` }
+  else for (const line of tileText(w, i, s.x, s.y)) h += `<div class="hint">${escapeHtml(line)}</div>`;
   return h;
 }
 const TERR_NAMES = ['Deep water', 'Shallow water', 'Sand', 'Grass', 'Rock', 'Mountain', 'Ford', 'Bridge'];

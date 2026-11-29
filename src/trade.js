@@ -27,7 +27,8 @@ function dealPreview(w, mode, cc) {
   const E = w.econ, c = cc || E.caravan, { tgt } = resourceTargets(w), coin = money(w), pr = coin ? E.prices : BASE_PRICE;
   const out = { mode, sell: {}, buy: {}, luxury: 0, revenue: 0, cost: 0, net: 0 };
   if (!c || mode === 'refuse') return out;
-  for (const k of TRADE_KEYS) { const surplus = w.stock[k] - tgt[k] * 1.1; if (surplus >= 12) out.sell[k] = Math.min(Math.floor(surplus * 0.8), c.cap) }
+  /* v0.42: never sell what winter fuel or a waiting building has claimed */
+  for (const k of TRADE_KEYS) { const surplus = w.stock[k] - Math.max(tgt[k] * 1.1, claimedStock(w, k) + tgt[k] * 0.5); if (surplus >= 12) out.sell[k] = Math.min(Math.floor(surplus * 0.8), c.cap) }
   if (mode !== 'sell') for (const k of TRADE_KEYS) { const need = tgt[k] * 0.9 - (w.stock[k] + w.inbound[k]); if (need >= 10 && !out.sell[k]) out.buy[k] = Math.min(Math.ceil(need), c.cap) }
   const val = (o, f, side) => TRADE_KEYS.reduce((s, k) => s + (o[k] || 0) * pr[k] * f * tradeMod(w, c, side, k), 0);
   const scale = (o, f) => { for (const k of TRADE_KEYS) if (o[k]) { o[k] = Math.floor(o[k] * f); if (o[k] < 1) delete o[k] } };

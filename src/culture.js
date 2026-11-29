@@ -86,7 +86,7 @@ function cultureDay(w) {
 function scienceDay(w) {
   const C = CUL(w), t = w.tech; if (!t || !t.focus || w.day % 4) return;
   const cur = adultsOf(w).filter(v => v.trait.cur > 0.6).length, lib = projBuilt(w, 'library') ? 1 : 0, dc = projBuilt(w, 'datacentre') && (!w.energy || w.energy.sup > 0.3) ? 0.5 : 0, boost = (0.4 * lib + 0.01 * cur + 0.004 * C.score + dc) * 0.6;
-  if (boost > 0.05) { t.points += boost; C.sci += boost }
+  if (boost > 0.05) { const b = boost * lumpFx(TECHS[t.focus].age); t.points += b; C.sci += b }
 }
 
 /* ----- disasters ----- */

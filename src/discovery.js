@@ -194,8 +194,8 @@ function expedFind(w, ex, v, s) {
 function loreFind(w, s) {
   const t = w.tech;
   if (t.lostIds && t.lostIds.length) { const id = t.lostIds.shift(); if (!t.known[id] && TECHS[id]) { t.known[id] = w.day; w.emit('discovery', `Writings found at ${SITE_KINDS[s.kind].name} teach again how to ${TECHS[id].name.toLowerCase()}, which had been forgotten.`, { id, regained: true }); return `lost knowledge: ${TECHS[id].name}` } }
-  if (t.focus) { const add = Math.round(techCost(w, t.focus) * 0.35); t.points += add; return `old writings worth ${add} knowledge` }
-  const open = techAvailable(w); if (open.length) { const add = Math.round(techCost(w, open[0]) * 0.25); t.points += add; return `old writings worth ${add} knowledge` }
+  if (t.focus) { const add = Math.round(techBase(w, t.focus) * 0.35 * lumpFx(TECHS[t.focus].age)); t.points += add; return `old writings worth ${add} knowledge` }
+  const open = techAvailable(w); if (open.length) { const add = Math.round(techBase(w, open[0]) * 0.25 * lumpFx(TECHS[open[0]].age)); t.points += add; return `old writings worth ${add} knowledge` }
   return null;
 }
 function expedEnd(w, ex, v, how) {

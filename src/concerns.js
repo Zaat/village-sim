@@ -20,6 +20,9 @@ const CONCERN_KINDS = {
   pop_tiny: 'The village is dying out',
   food: 'Food is running low',
   fuel: 'Not enough firewood for winter',
+  stone: 'Building is held up for want of stone',
+  power: 'The power stations are short of fuel',
+  metal: 'Building is held up for want of metal',
   housing: 'Not enough homes',
   unity: 'The village is divided',
   faction: 'A rival faction',
@@ -51,9 +54,9 @@ function fuelFx(w) {
 /* which standing orders are in force right now */
 function ordersOf(w) {
   const O = w.concerns ? w.concerns.orders : null; if (!O) return NO_ORDERS;
-  return { ration: (O.ration || 0) > w.day, food: (O.food || 0) > w.day, fuel: (O.fuel || 0) > w.day, allhands: (O.allhands || 0) > w.day, build: (O.build || 0) > w.day };
+  return { ration: (O.ration || 0) > w.day, food: (O.food || 0) > w.day, fuel: (O.fuel || 0) > w.day, stone: (O.stone || 0) > w.day, allhands: (O.allhands || 0) > w.day, build: (O.build || 0) > w.day };
 }
-const NO_ORDERS = { ration: false, food: false, fuel: false, allhands: false, build: false };
+const NO_ORDERS = { ration: false, food: false, fuel: false, stone: false, allhands: false, build: false };
 
 /* ----- the ledger: what happened to the population in the last weeks ----- */
 function ledgerSince(w, C, days) {
@@ -102,18 +105,48 @@ function foodRules(w, C, found) {
   const cover = w.stock.food / pop, starved = causesSince(w, C, 16).filter(([k]) => k === 'starved').reduce((s, [, n]) => s + n, 0);
   const limit = w.season === 3 ? 3 : 2.5, sev = cover < 1.5 || starved > 0 ? 2 : cover < limit ? 1 : 0; if (!sev) return;
   const farms = w.of('farm').length, farmers = w.vills.filter(v => v.role === 'farmer').length;
-  found.push({ key: 'food', sev, text: `Only ${Math.floor(w.stock.food)} food is stored for ${pop} people (${cover.toFixed(1)} each).${starved ? ' ' + plural(starved, 'person has', 'people have') + ' starved lately.' : ''}`,
-    why: `${farms} farms with ${farmers} farmers${w.season === 3 ? '; the fields are frozen' : ''}${w.drought ? '; a drought has dried the fields' : ''}${w.harsh ? '; the winter is harsh' : ''}.`, m: { v: cover, ok: limit, bad: 0.5 }, fix: ['ration', 'hands_food', 'allhands', 'nudge_work'] });
+  found.push({ key: 'food', sev, text: `Only ${Math.floor(w.stock.food)} food is stored for ${pop} people (${cover.toFixed(1)} each).${starved ? ' ' + plural(starved, 'person has', 'people have') + ' starved lately.' : ''}${leftText(w, 'food')}`,
+    why: `${farms} farms with ${farmers} farmers${w.season === 3 ? '; the fields are frozen' : ''}${w.drought ? '; a drought has dried the fields' : ''}${w.harsh ? '; the winter is harsh' : ''}.${flowText(w, 'food')}`, m: { v: cover, ok: limit, bad: 0.5 }, fix: ['ration', 'hands_food', 'allhands', 'nudge_work'] });
 }
 /* winterWood is the burn per winter DAY; a whole winter is DPS days of it. fuelWant(w, f) is f of a winter's worth, never more than the stores can hold */
 function fuelWant(w, f) { return Math.min(winterWood(w) * CFG.DPS * f, w.capOf('wood') * 0.85) }
 /* wood that builders leave in the stores so the winter is not burnt on new houses (a village of 40 or more): a little in spring, more in summer, most in autumn, and in winter the days still to come */
 function woodReserve(w) { return w.pop < 40 ? 0 : w.season === 0 ? fuelWant(w, 0.2) : w.season === 1 ? fuelWant(w, 0.5) : w.season === 2 ? fuelWant(w, 1) : winterWood(w) * Math.max(1, CFG.DPS - w.seasonDay + 1) }
+/* v0.42 wording from the ledger: how long a stock lasts at its current rate, and where its flows come from (the shortage autopsy) */
+const TAG_NAME = { work: 'villagers and building', crowd: 'the crowd', upkeep: 'heating, spoilage and storage limits' };
+function leftText(w, k) { const d = typeof daysLeft === 'function' ? daysLeft(w, k) : null; return d != null && d < 60 ? ` About ${Math.max(1, Math.round(d))} day${Math.round(d) === 1 ? '' : 's'} left at the current rate.` : '' }
+function flowText(w, k) {
+  const r = ledgerRate(w, k); if (r.n < 3) return '';
+  const top = (sign) => Object.entries(r.by).filter(([, v]) => v * sign > 0.05).sort((a, b) => b[1] * sign - a[1] * sign).slice(0, 2).map(([t, v]) => `${TAG_NAME[t] || t} ${Math.abs(v).toFixed(1)}`).join(', ');
+  return ` Over the last ${r.n} days it gained ${r.in.toFixed(1)} a day (${top(1) || 'nothing much'}) and lost ${r.out.toFixed(1)} a day (${top(-1) || 'nothing much'}).`;
+}
+/* v0.42 shortage by use: a stock is short when the buildings waiting for it need more than the stores hold, for several days running (not when it is merely low against a storage cap) */
+const SHORT = { days: 6, res: ['stone', 'metal'] };
+function waitingNeed(w, res) {
+  let need = 0, sites = 0, first = null;
+  for (const b of w.bps) { if (!b.alive || !b.cost) continue; const n = (res === 'metal' ? (matOf(b.type, b.toStyle || b.style) === 'iron' ? matQty(b.type, b.toStyle || b.style) : 0) : (b.cost[res] || 0) - ((b.have && b.have[res]) || 0)); if (n > 0) { need += n; sites++; if (!first) first = b } }
+  return { need, sites, first };
+}
+function shortageRules(w, C, found) {
+  if (w.pop < 20) return; C.short = C.short || {};
+  for (const res of SHORT.res) {
+    const stock = w.stock[res] || 0, { need, sites, first } = waitingNeed(w, res);
+    if (res === 'metal' && !w.has('ironwork')) { C.short[res] = 0; continue }
+    C.short[res] = need > stock + 1 && sites ? (C.short[res] || 0) + 1 : Math.max(0, (C.short[res] || 0) - 2);
+    if (C.short[res] < SHORT.days) continue;
+    const E = EN(w), s = res === 'stone' ? E.stone : E.iron, miners = w.vills.filter(v => v.role === 'miner').length, days = C.short[res];
+    const why = res === 'stone'
+      ? `${miners} miners at work; ${s && s.start > 0 ? Math.round(100 * s.left / s.start) + '% of the near rock is left' : 'the near rock is thin'}${E.deepOut ? ', deep rock is being worked slowly' : ''}${w.has('boats') ? (E.runs ? '; boats are fetching stone from far shores' : E.runWhy ? '; no stone run now: ' + E.runWhy : '') : '; with no boats nothing comes from far shores'}.`
+      : `${Math.round(E.iron.left)} ore is left in the ground, ${foundryCount(w)} foundr${foundryCount(w) === 1 ? 'y' : 'ies'} at work${E.smeltWhy ? '; smelting stopped: ' + E.smeltWhy : ''}.`;
+    found.push({ key: res, sev: days >= 24 ? 2 : 1, text: `${plural(sites, 'building is', 'buildings are')} waiting for ${Math.ceil(need)} ${res}; the stores hold ${Math.floor(stock)}.${leftText(w, res)}`, why: why + flowText(w, res), m: { v: stock, ok: need, bad: 0 }, fix: res === 'stone' ? ['hands_stone', 'prospect', 'nudge_work'] : ['prospect', 'nudge_work'], at: first ? { x: first.x, y: first.y } : null });
+  }
+}
 function fuelRules(w, C, found) {
-  if (w.season < 1) return; const per = winterWood(w), all = per * CFG.DPS, have = Math.floor(w.stock.wood);
-  if (w.season === 3) { if (w.cold) found.push({ key: 'fuel', sev: 2, text: 'The firewood has run out and the village is freezing.', why: `The winter burns about ${per} firewood a day (${all} in all); the stores ran dry.${timberNote(w)}`, m: { v: have, ok: per * 2, bad: 0 }, fix: ['hands_fuel', 'allhands', 'nudge_work'] }); return }
+  const per = winterWood(w), all = per * CFG.DPS, have = Math.floor(w.stock.wood);
+  if (w.season < 1) { if (w.pop < 40 || have >= per * 8) return; found.push({ key: 'fuel', sev: have < per * 3 ? 2 : 1, text: `${have} firewood is stored; that is under ${Math.max(1, Math.ceil(have / Math.max(1, per)))} days of winter burn (${per} a day).${leftText(w, 'wood')}`, why: `${w.vills.filter(v => v.role === 'woodcutter').length} woodcutters at work${w.trees < w.trees0 * 0.3 ? '; the woods are thin (' + w.trees + ' trees)' : ''}; ${w.houses().length} homes to heat for ${w.pop} people.${timberNote(w)}`, m: { v: have, ok: per * 8, bad: 0 }, fix: ['hands_fuel', 'allhands', 'nudge_work'] }); return }       // v0.42: it speaks up in spring too, when the stores are nearly empty (the Y242 save was silent)
+  if (w.season === 3) { if (w.cold) found.push({ key: 'fuel', sev: 2, text: 'The firewood has run out and the village is freezing.', why: `The winter burns about ${per} firewood a day (${all} in all); the stores ran dry.${timberNote(w)}${flowText(w, 'wood')}`, m: { v: have, ok: per * 2, bad: 0 }, fix: ['hands_fuel', 'allhands', 'nudge_work'] }); return }
   const goal = fuelWant(w, w.season === 2 ? 0.9 : 0.55), sev = w.season === 2 && have < fuelWant(w, 0.6) ? 2 : have < goal ? 1 : 0; if (!sev) return;
-  found.push({ key: 'fuel', sev, text: `${have} firewood is stored and a winter will burn about ${all}.`, why: `${w.vills.filter(v => v.role === 'woodcutter').length} woodcutters at work; ${w.houses().length} homes to heat for ${w.pop} people.${timberNote(w)}`, m: { v: have, ok: goal, bad: 0 }, fix: ['hands_fuel', 'allhands', 'nudge_work'] });
+  found.push({ key: 'fuel', sev, text: `${have} firewood is stored and a winter will burn about ${all}.${leftText(w, 'wood')}`, why: `${w.vills.filter(v => v.role === 'woodcutter').length} woodcutters at work; ${w.houses().length} homes to heat for ${w.pop} people.${timberNote(w)}`, m: { v: have, ok: goal, bad: 0 }, fix: ['hands_fuel', 'allhands', 'nudge_work'] });
 }
 function housingRules(w, C, found) {
   const P = w.priv; if (!P || !w.houses().length) return;
@@ -148,27 +181,46 @@ function warRules(w, C, found) {
   if (W.morale < 0.35 && Object.keys(W.rolls).length >= 3) found.push({ key: 'army', sev: W.morale < 0.2 ? 2 : 1, title: 'The army is going hungry', text: `The ranks are demoralised (${Math.round(W.morale * 100)}%): too little food or too many defeats.`, why: 'Soldiers who are hungry or beaten desert, and the village is left open.', m: { v: W.morale, ok: 0.5, bad: 0.2 }, fix: ['feast'] });
 }
 
+/* v0.42 tech advisor: the cheapest technology open to research now whose name or description speaks to the trouble (or what blocks it) */
+const ADVICE = { stone: /stone|quarr|rock|mining|explosive|drill|excavat/i, metal: /iron|steel|metal|smelt|furnace|foundry|ore/i, power: /coal|oil|gas|electric|power|prospect|generator|nuclear|solar|wind/i, fuel: /wood|forest|timber|coal|peat|fuel/i, food: /farm|crop|fish|food|harvest|granar|irrigat|fertil/i, housing: /home|house|brick|build|architect|concrete/i };
+function techAdvice(w, topic) {
+  const re = ADVICE[topic]; if (!re || !w.tech) return null; let best = null, bestCost = Infinity;
+  for (const id of techAvailable(w)) { const T = TECHS[id]; if (!re.test(T.name + ' ' + T.desc)) continue; const c = techCost(w, id); if (c < bestCost) { best = id; bestCost = c } }
+  if (!best) return null; const T = TECHS[best]; return { id: best, name: T.name, cost: bestCost };
+}
+/* where to look on the map for a concern (the Locate button): the thing it is about, else the middle of town */
+function concernSpot(w, key) {
+  const k = key.split(':')[0]; try {
+    if (k === 'outpost' && w.out) { const o = w.out.list.find(x => x.id === key.split(':')[1] || String(x.id) === key.split(':')[1]); if (o) return { x: o.x, y: o.y } }
+    const of = t => { const l = w.of(t); return l.length ? { x: l[0].x, y: l[0].y } : null };
+    if (k === 'food') return of('farm'); if (k === 'fuel') return of('logcamp') || of('store'); if (k === 'power') return of('power'); if (k === 'stone') return of('minecamp');
+    if (k === 'housing') { const b = w.bps.find(x => x.alive && x.type === 'house'); if (b) return { x: b.x, y: b.y } }
+  } catch (e) { }
+  return { x: w.cx, y: w.cy };
+}
 /* ----- keeping the list: raise, update, resolve ----- */
 function concernTitle(k, c) { return c && c.title ? c.title : CONCERN_KINDS[k.split(':')[0]] || k }
 function concernsDay(w) {
+  try { ledgerDay(w) } catch (e) { w.fault && w.fault('ledger', e) }
   const C = CN(w), pop = w.pop;
   C.led.push({ d: w.day, born: w.births, died: w.deaths, left: (w.flow && w.flow.tot.left) || 0, arrived: (w.flow && w.flow.tot.arrived) || 0 }); if (C.led.length > 70) C.led.shift();
   C.pop.push(pop); if (C.pop.length > 192) C.pop.shift();
   if (w.day % 4 === 0) { C.snap.push({ d: w.day, c: { ...w.causes } }); if (C.snap.length > 12) C.snap.shift() }
   if (w.day < 12) return;
-  const found = []; popRules(w, C, found); foodRules(w, C, found); fuelRules(w, C, found); energyRules(w, C, found); housingRules(w, C, found); unityRules(w, C, found); outpostRules(w, C, found); warRules(w, C, found); plagueRules(w, C, found);
+  const found = []; popRules(w, C, found); foodRules(w, C, found); fuelRules(w, C, found); shortageRules(w, C, found); energyRules(w, C, found); housingRules(w, C, found); unityRules(w, C, found); outpostRules(w, C, found); warRules(w, C, found); plagueRules(w, C, found);
   const seen = new Set();
   for (const f of found) {
     seen.add(f.key); let c = C.list.find(x => x.key === f.key);
     if (!c) {
-      c = { id: C.nid++, key: f.key, title: concernTitle(f.key, f), sev: f.sev, max: f.sev, since: w.day, text: f.text, why: f.why, fix: f.fix, m: f.m || null, trail: [], acts: [], miss: 0, base: concernBase(w), deep: 0 }; C.list.push(c); C.raised++; statCount(w, 'concern');
+      c = { adv: techAdvice(w, f.key.split(':')[0]), id: C.nid++, key: f.key, title: concernTitle(f.key, f), sev: f.sev, max: f.sev, since: w.day, text: f.text, why: f.why, fix: f.fix, m: f.m || null, trail: [], acts: [], miss: 0, at: f.at || concernSpot(w, f.key), base: concernBase(w), deep: 0 }; C.list.push(c); C.raised++; statCount(w, 'concern');
       announce(w, C, c, true);
     } else {
-      const up = f.sev > c.sev; c.sev = f.sev; c.max = Math.max(c.max, f.sev); c.text = f.text; c.why = f.why; c.fix = f.fix; c.m = f.m || null; c.miss = 0; c.deep = Math.max(c.deep || 0, concernGauge(c).frac);
+      const up = f.sev > c.sev; c.sev = f.sev; c.max = Math.max(c.max, f.sev); c.text = f.text; c.why = f.why; c.fix = f.fix; c.m = f.m || null; c.at = f.at || c.at || concernSpot(w, f.key); if (w.day % 8 === 0) c.adv = techAdvice(w, f.key.split(':')[0]); c.miss = 0; c.deep = Math.max(c.deep || 0, concernGauge(c).frac);
       if (up && f.sev === 2) announce(w, C, c, false);
     }
   }
-  for (const c of C.list) if (seen.has(c.key)) { c.trail = c.trail || []; c.trail.push(c.m ? c.m.v : 0); if (c.trail.length > 16) c.trail.shift(); settleActs(w, c) }
+  for (const c of C.list) if (seen.has(c.key)) { c.trail = c.trail || []; c.trail.push(c.m ? c.m.v : 0); if (c.trail.length > 16) c.trail.shift(); settleActs(w, c); c.urgent = concernUrgent(w, c) }
+  try { councilSelfDay(w, C) } catch (e) { w.fault && w.fault('councilself', e) }
   for (let i = C.list.length - 1; i >= 0; i--) {
     const c = C.list[i]; if (seen.has(c.key)) continue;
     if (++c.miss >= 3) { C.list.splice(i, 1); const rec = concernRecord(w, C, c); C.hist.unshift({ key: c.key, title: c.title, sev: c.max, since: c.since, end: w.day, text: c.text, out: rec.out, pts: rec.pts, did: (c.acts || []).map(a => a.label).filter((x, j, a) => a.indexOf(x) === j) }); if (C.hist.length > 12) C.hist.pop(); w.say(`Concern eased: ${c.title.toLowerCase()}.`) }
@@ -228,7 +280,10 @@ function announce(w, C, c, fresh) {
     C.pending.push({ id: c.id, key: c.key, sev: 2, title: c.title, text: c.text, day: w.day }); if (C.pending.length > 20) C.pending.shift();
   } else if (fresh) w.say(`Concern: ${c.title.toLowerCase()}. ${c.text}`);
 }
-const openConcerns = w => (w.concerns ? w.concerns.list.filter(c => !(w.concerns.muted[c.key] > w.day)) : []);
+const openConcerns = w => (w.concerns ? w.concerns.list.filter(c => !(w.concerns.muted[c.key] > w.day) || c.sev > ((w.concerns.mutedAt || {})[c.key] ?? 9)) : []);       // v0.42: a muted concern speaks up again if it gets worse
+/* v0.42 significance: how serious, how far down the gauge, which way it is going, how long it has stood. Something critical that is almost at the bottom, or about to run out, is urgent. */
+function concernRank(w, c) { const g = concernGauge(c); return c.sev * 100 + g.frac * 40 + (g.trend > 0 ? 15 : g.trend < 0 ? -10 : 0) + Math.min(30, (w.day - c.since) / 2) + (c.urgent ? 200 : 0) }
+function concernUrgent(w, c) { const g = concernGauge(c), k = c.key.split(':')[0], d = LEDGER_KEYS.includes(k) ? daysLeft(w, k) : null; return c.sev >= 2 && (g.frac >= 0.85 || (d != null && d < 3)) }
 
 /* ==========================================================================
    Responses: small player actions with a cost and a cooldown
@@ -269,6 +324,10 @@ const RESPONSES = {
     dur: 16, label: 'More hands on firewood', cd: 48, blurb: 'For 16 days many more people cut wood.',
     can: w => ordersOf(w).fuel ? 'Already in force' : '',
     run: w => { CN(w).orders.fuel = w.day + 16; w.emit('council', 'Axes are handed out; every spare pair of hands goes to the woodpile.', {}) } },
+  hands_stone: {
+    dur: 16, label: 'More hands on stone', cd: 48, blurb: 'For 16 days many more people quarry and mine stone.',
+    can: w => ordersOf(w).stone ? 'Already in force' : '',
+    run: w => { CN(w).orders.stone = w.day + 16; w.emit('council', 'Picks are handed out; every spare pair of hands goes to the quarry.', {}) } },
   hands_build: {
     dur: 20, label: 'Building drive', cd: 48, blurb: 'For 20 days more builders are put on housing and the town builds well ahead of its needs.',
     can: w => ordersOf(w).build ? 'Already in force' : w.stock.wood < 20 ? 'Not enough wood' : '',
@@ -327,4 +386,48 @@ function concernState(w, c) {
   const state = live.length ? 'responding' : acts.length ? (g.trend < 0 ? 'easing' : 'failed') : g.trend < 0 ? 'easing' : 'attention';
   return { state, live, ...g };
 }
-function muteConcern(w, key, days = 32) { CN(w).muted[key] = w.day + days }
+/* v0.42 Orders panel advisor: the order that best fits the worst open concern (rules; the Claude switch may replace this in v0.45) */
+const ORDER_IDS = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast', 'nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile'];
+function orderAdvice(w) {
+  const list = openConcerns(w).slice().sort((a, b) => b.sev - a.sev || a.since - b.since);
+  for (const c of list) for (const id of c.fix || []) { const st = responseState(w, id); if (st.ok && !(c.acts || []).some(a => a.id === id && actLive(w, a))) return { id, concern: c.title, why: `${c.title}: ${RESPONSES[id].blurb}` } }
+  return null;
+}
+
+/* ==========================================================================
+   v0.42 council self-correction (off by default: Settings > Concern alerts). With it on, the council may answer a persistent concern itself in Watch mode.
+   Gates: the concern has stood at least 4 days (longer for a weaker council), its measure is not improving, at least 6 days since the council last acted,
+   the player has not muted it, only orders that already exist (never the ask-the-council nudges), one action at a time, every action logged.
+   The council's wisdom (curiosity, kindness and sociability of its members, less when it is divided) sets how well it chooses: a good council picks the order that
+   fits best and acts promptly; a weak one waits longer, may pick the least fitting order, or dither and do nothing. Nothing is guaranteed to help.
+   ========================================================================== */
+const COUNCIL_SELF = { stand: 4, gap: 6, late: 8 };
+function councilQuality(w) {
+  const ids = (w.gov && w.gov.council ? w.gov.council : []).map(c => c.id), m = w.vills.filter(v => ids.includes(v.id)); if (!m.length) return 0.4;
+  const wis = m.reduce((a, v) => a + 0.4 * v.trait.cur + 0.3 * v.trait.soc + 0.3 * v.trait.kind, 0) / m.length, coh = w.regime ? w.regime.ax.cohes : 0.5;
+  return clamp(wis * (0.6 + 0.4 * coh) * 1.25, 0.05, 0.95);
+}
+function councilSelfDay(w, C) {
+  if (!w.settings || !w.settings.councilSelf) return;
+  if (w.play && w.play.on) return;                                          // in Play the player gives the orders
+  if ((C.selfAt || 0) > w.day - COUNCIL_SELF.gap) return;
+  if (C.list.some(c => (c.acts || []).some(a => a.self && actLive(w, a)))) return;
+  const q = councilQuality(w), late = Math.round((1 - q) * COUNCIL_SELF.late);
+  const cand = openConcerns(w).filter(c => w.day - c.since >= COUNCIL_SELF.stand + late && concernGauge(c).trend >= 0 && !(C.muted[c.key] > w.day)).sort((a, b) => concernRank(w, b) - concernRank(w, a));
+  for (const c of cand) {
+    const ch = (c.fix || []).filter(id => RESPONSES[id] && !id.startsWith('nudge_') && responseState(w, id).ok && !(c.acts || []).some(a => a.id === id && actLive(w, a)));
+    if (!ch.length) continue;
+    const good = w.r() < 0.3 + 0.65 * q; C.selfAt = w.day; (C.selfLog = C.selfLog || []).push({ day: w.day, key: c.key, q: Math.round(q * 100) });
+    if (!good && ch.length === 1) { C.selfLog[C.selfLog.length - 1].did = 'dithered'; w.say(`The council talks over ${c.title.toLowerCase()} and decides nothing.`); return }
+    const id = good ? ch[0] : ch[ch.length - 1]; C.selfLog[C.selfLog.length - 1].did = id + (good ? '' : ' (poor fit)');
+    if (respond(w, id, c.key)) { const a = c.acts[c.acts.length - 1]; if (a) { a.self = true; a.label += ' (council)' } w.emit('council', `Without being asked, the council answers ${c.title.toLowerCase()}: ${RESPONSES[id].label.toLowerCase()}${good ? '' : ', though it is not the best fit'}.`, {}) }
+    if (C.selfLog.length > 40) C.selfLog.shift(); return;
+  }
+}
+/* what a button press did, in one line (Orders and concern cards) */
+function respondText(w, id, key) {
+  const r = RESPONSES[id]; if (!r) return 'Unknown order.'; const st = responseState(w, id);
+  if (!st.ok) { if (st.wait) return `${r.label}: on cooldown, ready in ${st.wait} day${st.wait === 1 ? '' : 's'}.`; return `${r.label}: ${st.why.toLowerCase().replace(/^already in force$/, 'already in force' + (r.dur ? ' (' + Math.max(0, ((CN(w).orders[id.replace('hands_', '')] || 0) - w.day)) + ' days left)' : ''))}.` }
+  const done = respond(w, id, key); return done ? (r.label + ': ' + (r.dur ? `posted for ${r.dur} days.` : 'the council has been asked.')) : `${r.label}: that is not possible right now.`;
+}
+function muteConcern(w, key, days = 32) { const C = CN(w), c = C.list.find(x => x.key === key); C.muted[key] = w.day + days; (C.mutedAt = C.mutedAt || {})[key] = c ? c.sev : 0 }

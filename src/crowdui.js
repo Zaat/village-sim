@@ -172,11 +172,26 @@ function drawCrowd(g, w, inView, T, now) {
       const gx = Math.floor(x), gy = Math.floor(y); if (!inView(gx, gy, 1, 1)) continue;
       const ph = (now / 700) + s, still = mode === 'idle' || mode === 'chat' ? (Math.abs(Math.sin(ph)) < 0.35 ? 1 : 0) : 0, sw = mode === 'work' ? ((now / 220 + s) | 0) % 2 : 0;
       const ax = Math.round(x * T), ay = Math.round(y * T);
-      cwFigure(g, ax, ay, s, small, mode === 'work' ? (rolePlay === 'food' ? 0 : sw) : mode === 'walk' ? bob : still, mode === 'walk' ? step : 0);
+      const veh = mode === 'walk' ? cwVehicleKind(w, role, s) : null;
+      if (veh) { cwVehicle(g, ax, ay, veh, P.dx >= 0 ? 1 : -1, now, s); st.vehicles = (st.vehicles || 0) + 1 }
+      else cwFigure(g, ax, ay, s, small, mode === 'work' ? (rolePlay === 'food' ? 0 : sw) : mode === 'walk' ? bob : still, mode === 'walk' ? step : 0);
       if (rolePlay) cwTool(g, rolePlay, ax, ay, sw);
       st.figures++;
     }
   }
+}
+/* v0.42: vehicles on the roads. Haulers (wood, stone) ride a cart from paved ways on, a truck from engines on; from highways a share of the other walkers drive a car. Display only, no random numbers. */
+function cwVehicleKind(w, role, s) {
+  const L = transportLevel(w); if (!L) return null;
+  if (role === 'wood' || role === 'stone') return L >= 3 ? 'truck' : 'cart';
+  if (L >= 4 && s % 3 === 0) return 'car'; return null;
+}
+function cwVehicle(g, ax, ay, kind, dir, now, s) {
+  const r = (c, x, y, w2, h2) => { g.fillStyle = c; g.fillRect(dir > 0 ? ax + x : ax - x - w2 + 1, ay + y, w2, h2) }, bob = ((now / 140 + s) | 0) % 2;
+  r('rgba(0,0,0,.25)', -6, 0, 13, 2);
+  if (kind === 'cart') { r('#8a6a3a', -6, -6, 9, 4); r('#b98a4a', -5, -7, 7, 1); r('#3a2a18', -5, -2 + bob * 0, 3, 3); r('#3a2a18', 0, -2, 3, 3); r('#7a5a34', 4, -5, 5, 3); r('#4a3622', 8, -7, 2, 3); r('#c9b48a', 9, -9, 2, 2) }
+  else if (kind === 'truck') { r('#6f7a86', -7, -8, 9, 6); r('#b98a4a', -6, -9, 7, 1); r('#c8553a', 2, -7, 5, 5); r('#9ad0e8', 5, -6, 2, 2); r('#2a2a30', -5, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3) }
+  else { r('#3d7fc8', -5, -5, 11, 3); r('#2f65a0', -2, -7, 6, 2); r('#9ad0e8', -1, -7, 4, 1); r('#2a2a30', -4, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3) }
 }
 /* a house just off the screen may still have a worker on screen: only the houses within a few tiles of the view are counted in */
 function cwNear(h, inView) { return inView(h.x - 14, h.y - 14, h.w + 28, h.h + 28) }

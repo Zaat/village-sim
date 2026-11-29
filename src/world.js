@@ -19,7 +19,7 @@ class World {
     this.neigh = null; this.fog = false; this.seen = null; this.seenVer = 0; this.voyage = null; this.voyageCd = 0; this.visit = null; this.fortifyUntil = 0; this.dipDay = 0;
     this.dbg = { errors: new Map(), total: 0, prof: {}, ticks: 0, tickMs: 0, tickMax: 0, unstuck: 0, lastTickAt: 0, onFault: null };
     this.seed = seed >>> 0; this.rng = mulberry32(this.seed);
-    this.settings = { survival: false, disasters: true, crime: true, raids: false, hardship: 1, openKnowledge: 0, philosophy: 'balanced', ...settings, map: this.arch }; initSociety(this); initTech(this); initEcon(this); initProjects(this); initHistory(this); initRegime(this); initStrife(this); initTrade2(this); initOutposts(this); initTerra(this); initDisc(this); this.sandbox = !!this.settings.openKnowledge; initBridges(this); initLives(this); initStats(this); initConcerns(this);
+    this.settings = { survival: false, disasters: true, crime: true, raids: false, councilSelf: false, hardship: 1, openKnowledge: 0, philosophy: 'balanced', ...settings, map: this.arch }; initSociety(this); initTech(this); initEcon(this); initProjects(this); initHistory(this); initRegime(this); initStrife(this); initTrade2(this); initOutposts(this); initTerra(this); initDisc(this); this.sandbox = !!this.settings.openKnowledge; initBridges(this); initLives(this); initStats(this); initConcerns(this);
     const N = CFG.W * CFG.H, { W, H } = CFG;
     this.terr = new Uint8Array(N); this.feat = new Uint8Array(N); this.res = new Uint8Array(N);
     this.road = new Uint8Array(N); this.bmap = new Int16Array(N); this.blk = new Uint8Array(N);
@@ -29,7 +29,7 @@ class World {
     this.buildings = new Map(); this.bnext = 1; this.bps = []; this.bpAt = new Map(); this.bpnext = 1;
     this.regrow = []; this.young = []; this.wet = 0; this.log = []; this.hist = []; this.listeners = []; this.connected = new Set();
     this.vills = []; this.animals = []; this.nextId = 1; this.tick = 0; this.rel = new Map();
-    this.stock = { ...CFG.START_STOCK }; if (this.settings.survival) for (const k in this.stock) this.stock[k] = Math.floor(this.stock[k] * 0.6); this.inbound = { wood: 0, stone: 0, food: 0 };
+    this.ledgerTag = ''; this.stock = ledgerStock(this, { ...CFG.START_STOCK }); if (this.settings.survival) for (const k in this.stock) this.stock[k] = Math.floor(this.stock[k] * 0.6); this.inbound = { wood: 0, stone: 0, food: 0 };
     this.nameUse = 0; this.births = 0; this.deaths = 0; this.causes = {}; this.dlog = []; this.dyr = {};
     this.harsh = false; this.drought = false; this.cold = false; this.festival = false; this.fishOK = false;
     this.gen(); for (let i = 0; i < N; i++) if (this.terr[i] === TERR.DEEP) this.fish[i] = CFG.FISH_DEEP;
@@ -168,7 +168,7 @@ class World {
   has(id) { return !!this.tech.known[id] }
   beds() { let n = 0; for (const b of this.buildings.values()) if (b.type === 'house') n += bedsOf(b); return n }
   /* storage (v0.37): food keeps in storehouses and granaries (cap); wood and stone keep outdoors in yards that grow with stores (bigger, better ones hold more), logging camps and quarries, and with technology */
-  capOf(kind) { return kind === 'food' ? this.cap() : this.yardCap(kind) }
+  capOf(kind) { return kind === 'food' ? this.cap() : kind === 'metal' ? Math.round(this.yardCap('stone') * 0.3) : this.yardCap(kind) }
   yardCap(kind) {
     let n = 150, camps = 0; for (const b of this.buildings.values()) { if (b.type === 'store') n += 130 + 50 * (b.style || 0); else if (b.type === (kind === 'stone' ? 'minecamp' : 'logcamp')) camps++ }
     const tech = ['tools', 'carpentry', 'masonry', 'brickwork', 'canals', 'railways', 'steel'].filter(t => this.has(t)).length;
@@ -339,7 +339,8 @@ class World {
     this.lastGone = { name: `${v.name} ${v.family}`, day: this.day };
     this.emit('death', `${v.name} ${v.family} ${why}.`, { v, why, lead });
   }
-  removeBuilding(b) {
+  removeBuilding(b, how) {
+    try { salvage(this, b, how) } catch (e) { this.fault('salvage', e) }
     this.buildings.delete(b.id); this._bv = (this._bv | 0) + 1; const { W } = CFG;
     for (const bp of this.bps.slice()) if (bp.type === 'upgrade' && bp.target === b.id) {      // v0.40: a queued upgrade of a building that is gone is cancelled (it made the save impossible to load)
       bp.alive = false; this.bps.splice(this.bps.indexOf(bp), 1); for (let dy = 0; dy < bp.h; dy++) for (let dx = 0; dx < bp.w; dx++) this.bpAt.delete((bp.y + dy) * W + bp.x + dx);
@@ -362,6 +363,7 @@ class World {
       if (s === 0) { this.wet = Math.round((this.r() * 2 - 1) * 100) / 100; if (this.day > 8 && Math.abs(this.wet) > 0.55) this.say(this.wet > 0 ? 'A wet year: crops should do well and the streams run full.' : 'A dry year: the fields will struggle without rain.') }
       this.emit('season', null, { season: s });
     }
+    this.ledgerTag = 'upkeep';
     const stc = this.gov.council.find(c => c.title === 'Steward'), std = stc ? this.vills.find(v => v.id === stc.id) : null;
     this.stock.food = Math.floor(this.stock.food * (1 - (s === 1 ? 0.04 : 0.015) * (std ? 1 - 0.3 * std.trait.ind : 1) * (this.has('granary') ? 0.7 : 1) * (projBuilt(this, 'granaryhall') ? 0.7 : 1) * (1 - Math.min(0.5, techFx(this, 'store')))));
     if (s === 3) {
@@ -370,6 +372,7 @@ class World {
       else { this.stock.wood = 0; if (!this.cold) this.emit('cold', 'The firewood has run out. The village is freezing!'); this.cold = true }
     } else this.cold = false;
     for (const k of ['wood', 'stone', 'food']) this.stock[k] = Math.min(this.stock[k], this.capOf(k));
+    this.ledgerTag = '';
     animalsNewDay(this);
     townNewDay(this);
     try { energyDay(this) } catch (e) { this.fault('energy', e) }

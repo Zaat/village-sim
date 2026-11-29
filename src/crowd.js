@@ -80,6 +80,7 @@ function crowdPeople(w, C) {
 }
 
 /* the crowd works where the town's need is greatest (economy.js says what that work yields) */
+const serve0 = (hands, busy) => Math.max(0, hands - busy);
 function crowdWork(w, C) {
   const s = w.season, winter = s === 3, pop = w.pop, hands = C.adults * 0.62 + C.elders * 0.12, eat = crowdEat(C);
   const { tgt } = resourceTargets(w), sh = w.play && w.play.share, fields = crowdFields(w), perF = ECON.fph * fieldMean(w);
@@ -99,7 +100,9 @@ function crowdWork(w, C) {
   hf = ordered('food', hf, fCap); hw = ordered('wood', hw, 1e9); hs = ordered('stone', hs, 1e9);
   const serve = Math.max(0, hands - hf - hfi - hw - hs);
   const caught = crowdFish(w, hfi * fishTrips(w, FR)), madeFish = caught * fishLoad(w), madeF = Math.min(hf * ECON.fph, fields) * fieldDay(w) + madeFish, madeW = hw * pw * (winter ? 0.85 : 1), madeS = hs * ps;
-  const fw = crowdFell(w, 'wood', madeW, Rw, 1), fs = crowdFell(w, 'stone', madeS, Rs, 2);             // only what the trees and rock can give is made
+  const fw = crowdFell(w, 'wood', madeW, Rw, 1), fs = crowdFell(w, 'stone', madeS, Rs, 2);
+  { const th = forestThin(w), tend = (th > 0.08 || (w.stock.wood < tgt.wood * 0.5 && w.trees < w.trees0)) && w.season < 3 ? Math.min(serve0(hands, hf + hfi + hw + hs), hands * PLANT.maxHands * (0.5 + th)) : 0;     // idle hands plant, more when the woods are thin
+    if (tend >= 1) { C.planted = (C.planted || 0) + crowdPlant(w, Math.round(tend * PLANT.perHand), 3); C.planters = Math.round(tend) } else C.planters = 0 }             // only what the trees and rock can give is made
   const made = { food: madeF, wood: fw, stone: fs };
   for (const k of ['food', 'wood', 'stone']) { w.stock[k] = Math.min(w.stock[k] + made[k], w.capOf(k) + 40); C.made[k] += made[k] }
   C.eaten += eat; C.fishAvg = (C.fishAvg || 0) * 0.9 + madeFish * 0.1; C.fished = (C.fished || 0) + caught; if (caught) statCount(w, 'fish_crowd', caught);
@@ -113,5 +116,5 @@ function crowdDay(w) {
   if (!w.crowd && w.vills.length <= CROWD.focus + CROWD.hyst) return;
   rebalanceFocus(w);
   const C = w.crowd; if (!C || C.n <= 0) return;
-  districtsDay(w); crowdPeople(w, C); crowdWork(w, C);
+  districtsDay(w); crowdPeople(w, C); w.ledgerTag = 'crowd'; try { crowdWork(w, C) } finally { w.ledgerTag = '' }
 }

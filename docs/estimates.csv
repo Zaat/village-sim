@@ -1,0 +1,22 @@
+release,item,kind,effort,forecast_min,actual_min,notes
+v0.36,whole release (dev clock started here),mixed,high,,387,first release with a measured clock; no forecast was written down
+v0.40,whole release,mixed,high,,210,"about 3.5 h build for about half of what v0.41 later held; clock not started, estimated from timestamps"
+v0.41,whole release,mixed,high,450,165,forecast 7 to 8 h; build about 2 h 45 min unattended; ratio about 0.37
+v0.42,#197a late-age fixtures + baseline probes,extend,high,45,1,
+v0.42,estimation engine (forecast.js),new-system,high,45,3,
+v0.42,#189 research from whole population + last-age pacing,extend,high,90,1,
+v0.42,#190 wood/food decline + concerns fire,extend,high,90,4,
+v0.42,"#191 real stocks (metal, fuel, chain, migration)",new-system,high,180,1,
+v0.42,#192 stone that does not run out,extend,high,90,21,
+v0.42,#143 transport ladder + first vehicles,new-system,high,150,1,
+v0.42,#193 concern overhaul,extend,medium,120,10,
+v0.42,#208 Orders panel,ui,medium,120,1,
+v0.42,#194 tile inspector,ui,medium,60,3,
+v0.42,#198 How to play legend,ui,medium,40,,
+v0.42,#197b balance.js + narrow-width page tests,extend,medium,60,,
+v0.42,calibration batch + golden rebaseline,balance,low,90,,
+v0.42,"release docs (README, FEATURES, ROADMAP, CHANGELOG, help)",docs,low,60,,
+v0.42,#196 resource card cleanup,feature,medium,30,8,
+v0.42,#197 balance script,feature,medium,30,10,
+v0.42,narrow-width page tests,feature,medium,30,6,
+v0.42,Village Builder items into 193/208/197 plus ledger and reserves,feature,medium,90,40,

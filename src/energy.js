@@ -51,14 +51,45 @@ const EN = w => { const E = w.energy || (w.energy = initEnergy(w)); if (!E.clay)
 const matOf = (type, style) => type === 'power' ? 'iron' : type === 'foundry' ? 'iron' : (type === 'house' || type === 'upgrade') && (style === 3 || style === 4) ? 'clay' : (type === 'house' || type === 'upgrade') && style >= 6 ? 'iron' : null;
 /* a blueprint's cost: half as much stone again when its seam has run dry */
 function matCost(w, type, style, cost) {
-  const k = matOf(type, style); if (!k || !w.energy || !w.energy[k] || w.energy[k].left > 0) return cost;
+  const k = matOf(type, style); if (!k || !w.energy || !w.energy[k]) return cost;
+  if (k === 'iron' ? (w.stock.metal || 0) >= matQty(type, style) : w.energy[k].left > 0) return cost;       // v0.42: iron things are made of refined metal from the stores; when there is none they cost half as much stone again (metal brought in)
   return { ...cost, stone: Math.ceil((cost.stone || 0) * ENERGY.short) + (cost.stone ? 0 : 2) };
 }
 /* a finished home or station takes its share out of the ground */
+const matQty = (type, style) => ENERGY.use[type === 'power' || type === 'foundry' ? type : matOf(type, style)] || 0;
 function matUse(w, type, style) {
-  const k = matOf(type, style); if (!k) return; const d = EN(w)[k], q = ENERGY.use[type === 'power' || type === 'foundry' ? type : k]; d.left = Math.max(0, d.left - q);
+  const k = matOf(type, style); if (!k) return; const q = matQty(type, style);
+  if (k === 'iron') { const take = Math.min(w.stock.metal || 0, q); w.stock.metal = (w.stock.metal || 0) - take; EN(w).metalUsed = (EN(w).metalUsed || 0) + take; return }
+  const d = EN(w)[k]; d.left = Math.max(0, d.left - q);
+}
+/* ---- v0.42 metal: ore is dug from the iron seam, smelted with fuel into metal, and metal is what the late buildings are made of. Smelting is done at the foundries (a few tons by hand without one). ---- */
+const METAL = { want: 30, perPop: 0.05, smelt: 3, perFoundry: 6, blast: 4, fuelPerOre: 1, coalHeat: 2.5, back: 0.5 };
+const foundryCount = w => w.of('foundry').length;
+function metalWant(w) { return METAL.want + w.pop * METAL.perPop * (w.has('steel') ? 3 : 1) }
+function metalDay(w, E) {
+  if (!w.has('ironwork') || w.pop < 40) return; const iron = E.iron;
+  if (!iron.stock) iron.stock = 0;
+  const need = Math.max(0, metalWant(w) - (w.stock.metal || 0) - iron.stock); if (need > 0 && iron.left > 0) { const q = Math.min(0.3 + w.pop * 0.004, iron.left, need); iron.left -= q; iron.stock += q }
+  const cap = METAL.smelt + METAL.perFoundry * foundryCount(w) + (w.has('blastfurnace') ? METAL.blast : 0), ore = Math.min(iron.stock, cap, Math.max(0, w.capOf('metal') - (w.stock.metal || 0))); if (ore <= 0) { E.smelt = 0; return }
+  let heat = ore * METAL.fuelPerOre; const coal = Math.min(E.coal.stock, heat / METAL.coalHeat); E.coal.stock -= coal; heat -= coal * METAL.coalHeat;
+  const wood = Math.min(Math.max(0, w.stock.wood - 20), Math.ceil(heat)); w.stock.wood -= wood; heat -= wood;
+  const done = ore * (1 - Math.max(0, heat) / Math.max(1e-9, ore * METAL.fuelPerOre)); if (done <= 0) { E.smelt = 0; E.smeltWhy = 'no fuel to spare'; return }
+  iron.stock -= done; w.stock.metal = (w.stock.metal || 0) + done; E.smelt = done; E.smeltWhy = ''; E.metalMade = (E.metalMade || 0) + done;
 }
 
+/* ---- v0.42: nothing built is simply lost. Taking a building down (collapse, redevelopment, a move, a field given up) returns part of its stone and wood to the stores; what a house cost is the sum of its first build and every upgrade it had. ---- */
+const SALVAGE = { demolish: 0.5, ruin: 0.3, moved: 0.6 };
+function builtCost(b) {
+  let s = 0, wd = 0; const c = CFG.COST[b.type] || {}; s += c.stone || 0; wd += c.wood || 0;
+  if (b.type === 'house') for (let k = 1; k <= (b.style | 0) && k < UPGRADE_COST.length; k++) { s += UPGRADE_COST[k].stone || 0; wd += UPGRADE_COST[k].wood || 0 }
+  return { stone: s, wood: wd };
+}
+function salvage(w, b, how) {
+  const f = SALVAGE[how] ?? SALVAGE.demolish, c = builtCost(b), E = EN(w), st = Math.floor(c.stone * f), wd = Math.floor(c.wood * f);
+  if (matOf(b.type, b.style) === 'iron') w.stock.metal = Math.min(w.capOf('metal'), (w.stock.metal || 0) + matQty(b.type, b.style) * METAL.back * (how === 'ruin' ? 0.6 : 1));
+  w.stock.stone = Math.min(w.capOf('stone'), w.stock.stone + st); w.stock.wood = Math.min(w.capOf('wood'), w.stock.wood + wd);
+  const S = E.salv || (E.salv = { stone: 0, wood: 0, n: 0 }); S.stone += st; S.wood += wd; S.n++;
+}
 /* ---- the winter's heat and where it comes from ------------------------------ */
 const powerCount = w => w.of('power').length;
 const powerCover = w => { const n = powerCount(w); return n && w.pop ? Math.min(1, n * ENERGY.perStation / w.pop) : 0 };
@@ -87,7 +118,7 @@ function heatShares(w) {
 }
 
 /* ---- the daily work -------------------------------------------------------------- */
-const matReady = (w, k) => k === 'gas' ? w.has('electricity') && powerCount(w) > 0 : k === 'clay' || k === 'iron' ? false : k === 'coal' ? w.has('mining') && matOk(w, 'coal') : k === 'oil' ? w.has('electricity') && matOk(w, 'oil') && powerCount(w) > 0 : k === 'peat' ? w.has('tools') && EN(w).peat.total > 0 : false;
+const matReady = (w, k) => k === 'gas' ? w.has('electricity') && powerCount(w) > 0 : k === 'clay' ? false : k === 'coal' ? w.has('mining') && matOk(w, 'coal') : k === 'oil' ? w.has('electricity') && matOk(w, 'oil') && powerCount(w) > 0 : k === 'peat' ? w.has('tools') && EN(w).peat.total > 0 : false;
 function dig(w, k, target, rate) {
   const d = EN(w)[k]; if (!matReady(w, k) || d.left <= 0 || d.stock >= target) return;
   const q = Math.min(rate, d.left, target - d.stock); d.left -= q; d.stock += q;
@@ -113,6 +144,7 @@ function energyDay(w) {
   if (w.day % ENERGY.histEvery === 0) {
     E.hist.push({ d: w.day, coal: Math.round(E.coal.left), oil: Math.round(E.oil.left), peat: Math.round(E.peat.left), gas: Math.round(E.gas.left), clay: Math.round(E.clay.left), iron: Math.round(E.iron.left), stone: E.stone.left }); if (E.hist.length > ENERGY.histKeep) E.hist.shift();
   }
+  try { metalDay(w, E) } catch (e) { w.fault('metal', e) }
   stoneRun(w, E);
   if (E.prospect && w.day >= E.prospect) prospectDone(w, E);
 }
@@ -182,9 +214,5 @@ function energyRules(w, C, found) {
   if (n && E.shortDays >= 3) {
     found.push({ key: 'power', sev: E.shortDays > yr * 2 ? 2 : 1, text: `The power station${n > 1 ? 's are' : ' is'} short of fuel and make${n > 1 ? '' : 's'} ${Math.round(E.sup * 100)}% of the power they could.`,
       why: `${Math.round(E.coal.left)} coal, ${Math.round(E.oil.left)} oil and ${Math.round(E.gas.left)} gas are left in the ground; the village works a little slower while the power is short${E.shortDays > yr ? ', and the shortage has gone on for more than a year' : ''}.`, m: { v: E.sup, ok: 1, bad: 0.3 }, fix: ['prospect', 'nudge_work'] });
-  }
-  const s = E.stone; if (s.start > 0 && s.left < s.start * 0.25 && w.stock.stone < w.capOf('stone') * 0.3 && w.pop >= 30) {
-    found.push({ key: 'stone', sev: 1, text: `Only ${s.left} stone is left in the rock round the village, ${Math.round(100 * s.left / s.start)}% of what there was.`,
-      why: w.has('boats') ? (E.runs ? `Boats have fetched ${E.ran} stone from far shores.` : '') + (E.runWhy ? ` No stone run now: ${E.runWhy}.` : '') || 'Boats can fetch stone from other shores.' : 'With no boats the village cannot fetch stone from far away.', m: { v: s.left, ok: s.start * 0.25, bad: 0 }, fix: ['nudge_work'] });
   }
 }

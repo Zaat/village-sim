@@ -4,7 +4,7 @@
    debug.js — diagnostics shared by the UI: error history (kept across page
    loads), a full report you can copy or download, and live performance numbers.
    ========================================================================== */
-const APP_VERSION = '0.41';
+const APP_VERSION = '0.42';
 const ERR_KEY = 'villagesim.errors';
 const DBG = { fps: 0, tps: 0, frameMs: 0, renderMs: 0, restarts: 0, lastRestart: null, session: new Map(), previous: [], watchdog: [], persistAt: 0 };
 
@@ -58,6 +58,7 @@ function dbgReport(w, speed) {
     performance: { fps: +DBG.fps.toFixed(1), frameCallsPerSecond: +(DBG.rafFps || 0).toFixed(1), ticksPerSecond: +DBG.tps.toFixed(1), targetTicksPerSecond: CFG.TPS * speed, avgTickMs: d.ticks ? +(d.tickMs / d.ticks).toFixed(3) : null, maxTickMs: +d.tickMax.toFixed(2), frameMs: +DBG.frameMs.toFixed(2), renderMs: +DBG.renderMs.toFixed(2), stepMs: +(DBG.stepMs || (d.ticks ? d.tickMs / d.ticks * (DBG.tps / Math.max(1, DBG.rafFps || 1)) : 0) || 0).toFixed(2), ticksPerFrame: +(DBG.tpf || (DBG.tps || 0) / Math.max(1, DBG.rafFps || 1) || 0).toFixed(2), longestFrameMs: Math.round(DBG.dtMax || 0), speedSetting: speed, secondsAtThisSpeed: Math.round((performance.now() - (DBG.speedSince || 0)) / 1000), busyPercent: Math.round((DBG.frameMs || 0) * (DBG.rafFps || 0) / 10), drawPercent: Math.round((DBG.renderMs || 0) * (DBG.rafFps || 0) / 10), verdict: perfVerdict(speed), cores: navigator.hardwareConcurrency || null, timerStepMs: timerStep(), focused: document.hasFocus(), visible: document.visibilityState, memory: mem, lastSeconds: (DBG.hist || []).slice(-30) },
     village: (() => { try { return diagText(w).split('\n') } catch (e) { return ['(snapshot unavailable: ' + (e && e.message || e) + ')'] } })(),
     crowd: w.crowd ? { people: w.crowd.n, kids: w.crowd.kids, adults: w.crowd.adults, elders: w.crowd.elders, workers: w.crowd.workers, hungry: w.crowd.hungry, simulatedVillagers: w.vills.length } : null,
+    census: (() => { try { return dbgCensus(w) } catch (e) { return null } })(),
     activity: (() => { const L = {}; for (const v of w.vills) { const k = v.sleeping ? 'Sleeping' : (v.label || 'none'); L[k] = (L[k] || 0) + 1 } return Object.entries(L).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => k + ': ' + n) })(),
     world2: { age: typeof techEra === 'function' ? AGES[techEra(w)] : null, techs: Object.keys(w.tech.known).length, culture: w.cul ? Math.round(w.cul.score) : null, coins: Math.round((w.gov && w.gov.coins) || 0), outposts: (w.out && w.out.list ? w.out.list.length : 0), peoplesMet: (w.neigh || []).filter(n => n.found).length, playing: !!(w.play && w.play.on), loadedFrom: w.loadedFrom || 'new world' },
     device: typeof innerWidth !== 'undefined' ? { storage: DBG.persist || null, tabs: (() => { try { return tabProbe() } catch (e) { return null } })(), viewport: innerWidth + 'x' + innerHeight, dpr: devicePixelRatio, layout: (document.body.dataset.layout || 'docked'), language: (typeof I18N !== 'undefined' ? I18N.lang : '?'), fullscreen: !!document.fullscreenElement, touch: navigator.maxTouchPoints || 0 } : null,

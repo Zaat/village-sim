@@ -68,7 +68,16 @@ function houseScore(w, x, y, d, pop) {
   const b = layoutBias(w), v = lvAt(w, x, y);
   return d * (0.35 + 0.65 * b.compact) - (v > 0 ? v * 0.18 : 0) + w.r() * 2 + (pop > 40 ? w.r() * Math.min(10, pop / 12) : 0);
 }
-function farmScore(w, x, y, d, pop) { const v = lvAt(w, x, y), rel = v > 0 && w.city ? v / w.city.vmax : 0; return Math.abs(d - (9 + Math.min(26, pop / 12))) + (v > 0 ? v * 0.1 : 0) + (pop >= 60 && rel > 0.5 ? 30 : 0) + w.r() * 3 }       // fields keep out of the dear ground once the town has grown
+/* v0.42 farm blocks: a new field wants to share a side with a field that is already there, so the farms form blocks on the edge of town instead of a scatter; the first fields of a village are free to go where the ground is best. */
+function farmTouch(w, x, y) {
+  const [bw, bh] = CFG.SIZE.farm, W = CFG.W; let n = 0;
+  for (const [px, py] of [[x - 1, y + (bh >> 1)], [x + bw, y + (bh >> 1)], [x + (bw >> 1), y - 1], [x + (bw >> 1), y + bh]]) { const id = w.bmap[py * W + px]; if (id) { const b = w.buildings.get(id); if (b && b.type === 'farm') n++ } }
+  return n;
+}
+function farmScore(w, x, y, d, pop) {
+  const v = lvAt(w, x, y), rel = v > 0 && w.city ? v / w.city.vmax : 0, farms = w.of('farm').length, touch = farms >= 3 ? farmTouch(w, x, y) : 0;
+  return Math.abs(d - (9 + Math.min(26, pop / 12))) + (v > 0 ? v * 0.1 : 0) + (pop >= 60 && rel > 0.5 ? 30 : 0) + w.r() * 3 - 7 * touch + (farms >= 3 && !touch ? 8 : 0)       // fields keep out of the dear ground once the town has grown
+}       // fields keep out of the dear ground once the town has grown
 function homesNear(w, x, y, r) { let n = 0, p = 0; for (const b of w.buildings.values()) if (b.type === 'house' && Math.hypot(b.x - x, b.y - y) <= r) { n++; p += b.occ.length } return { n, p } }
 /* houses alternate between the main town and the hamlets in proportion to how spread out the people like to live */
 function placeHouse(w) {
@@ -80,7 +89,10 @@ function placeHouse(w) {
   return placeBuilding(w, 'house');
 }
 /* workshops: a trade quarter on cheaper ground a little way from the centre (smoke and noise), where the crafts work together */
-function workshopScore(w, x, y, d) { const v = lvAt(w, x, y), rel = v > 0 && w.city ? v / w.city.vmax : 0.5; return Math.abs(d - 11) + Math.abs(rel - 0.45) * 12 + w.r() * 2 }
+function workshopScore(w, x, y, d) {       // v0.42 soft zoning: the trade quarter sits on cheaper ground and as near as it can to the camps and stores the goods come from
+  const v = lvAt(w, x, y), rel = v > 0 && w.city ? v / w.city.vmax : 0.5; let near = 40; for (const b of w.buildings.values()) if (b.type === 'minecamp' || b.type === 'logcamp' || b.type === 'dock') { const e = Math.hypot(b.x - x, b.y - y); if (e < near) near = e }
+  return Math.abs(d - 11) + Math.abs(rel - 0.45) * 12 + near * 0.25 + w.r() * 2
+}
 function planWorkshops(w) {
   const pop = w.pop; if (pop < 30 || !w.has('tools') || w.stock.wood < 40 || w.bps.some(b => b.type === 'workshop')) return;
   if (w.of('workshop').length >= Math.min(5, 1 + Math.floor(pop / 55))) return; placeBuilding(w, 'workshop');
@@ -122,7 +134,7 @@ function hamletStores(w) {
 /* ---------- redevelopment ---------- */
 function renewalDay(w) {
   const C = cityState(w), pop = w.pop; if (pop < 40 || w.day < C.nextRenew || !w._lv) return; C.nextRenew = w.day + 3;
-  for (const b of w.buildings.values()) if (b.type === 'house' && b.maxHp && b.hp < b.maxHp * 0.18 && !b.occ.length && !w.bpAt.has(b.y * CFG.W + b.x)) { w.removeBuilding(b); C.cleared.ruin++; return }
+  for (const b of w.buildings.values()) if (b.type === 'house' && b.maxHp && b.hp < b.maxHp * 0.18 && !b.occ.length && !w.bpAt.has(b.y * CFG.W + b.x)) { w.removeBuilding(b, 'ruin'); C.cleared.ruin++; return }
   const pressure = (w.noRoom != null && w.day - w.noRoom < 20) || w.beds() < pop + 4, thr = pressure ? 0.5 : 0.8;
   if (w.stock.wood < 20 || w.season === 1) return;
   let best = null, bv = 0;

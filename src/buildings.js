@@ -25,7 +25,7 @@ const conditionColor = b => { const r = b.hp / b.maxHp; return r >= 0.7 ? '#7ad0
 /* damage from any cause; returns true when the building is destroyed */
 function damageBuilding(w, b, amt, cause) {
   ensureStats(w, b); b.hp -= amt; b.last = `${cause} on day ${w.day}`;
-  if (b.hp <= 0) { w.removeBuilding(b); return true }
+  if (b.hp <= 0) { w.removeBuilding(b, 'ruin'); return true }
   return false;
 }
 /* once a day: wear, and collapse when nothing is left */
@@ -37,7 +37,7 @@ function buildingDay(w) {
     b.hp -= b.maxHp * rate * mult;
     if (b.hp <= 0) {
       const who = b.occ.map(id => (w.vills.find(v => v.id === id) || {}).name).filter(Boolean);
-      w.removeBuilding(b); w.emit('event', `A neglected ${b.type === 'house' ? 'home' : b.type} collapses${who.length ? ', leaving ' + who.slice(0, 3).join(', ') + ' homeless' : ''}.`, { kind: 'collapse' });
+      w.removeBuilding(b, 'ruin'); w.emit('event', `A neglected ${b.type === 'house' ? 'home' : b.type} collapses${who.length ? ', leaving ' + who.slice(0, 3).join(', ') + ' homeless' : ''}.`, { kind: 'collapse' });
     }
   }
 }

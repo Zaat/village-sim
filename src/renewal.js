@@ -52,7 +52,7 @@ function renewFinished(w, b, bp) {
 function rezoneDay(w, R) {
   for (const m of R.moves.slice()) {
     const nb = [...w.buildings.values()].find(b => b.type === m.type && b.x === m.x && b.y === m.y);
-    if (nb) { const old = w.buildings.get(m.old); if (old) { w.removeBuilding(old); R.n.moved++; const text = `The ${m.type} at the heart of town has moved out to cheaper ground; the old site is free for homes.`; renewLog(w, R, text); w.emit('event', text, { kind: 'city' }) } R.moves.splice(R.moves.indexOf(m), 1) }
+    if (nb) { const old = w.buildings.get(m.old); if (old) { w.removeBuilding(old, 'moved'); R.n.moved++; const text = `The ${m.type} at the heart of town has moved out to cheaper ground; the old site is free for homes.`; renewLog(w, R, text); w.emit('event', text, { kind: 'city' }) } R.moves.splice(R.moves.indexOf(m), 1) }
     else if (!w.bps.some(b => b.id === m.bp) || w.day - m.day > RENEW.moveWait) R.moves.splice(R.moves.indexOf(m), 1);       // the new one never came: the old one stays
   }
   if (R.moves.length || w.day < R.nextMove || w.stock.wood < 40 || !w.city || !w._lv) return; R.nextMove = w.day + RENEW.moveGap;

@@ -2,6 +2,13 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## Economy and transport (new in 0.42)
+
+- Late-age research is slower and paced by population; the two final techs take about 14 years each.
+- Wood is replanted by idle hands; demolished buildings return stone and wood; deep rock opens with Mining; ore is smelted into Metal.
+- Carts, trucks and cars appear on crowd routes.
+- Concerns for stone, metal and power with days left, a Locate button and research that could help; an Orders panel; any tile can be inspected; resource rows open a reference sheet; How to play ends with a legend.
+
 ## A living city (new in 0.41)
 - **Treasury:** a public works budget (roads, wells, walls, festivals), wages for guards and scholars and famine relief; the Treasury card shows income and spending by kind. The council picks the budget in Watch, you pick it in Play.
 - **Ranks and ambitions:** camp, hamlet, village, town, city, great city, metropolis, each with a celebration and a gift; an Ambitions list shows each reward before it is won.

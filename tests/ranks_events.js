@@ -35,7 +35,7 @@ ok(m0 === 1 && Math.abs(m3 - 1.12) < 1e-9 && Math.abs(mx - 1.4) < 1e-9, 'renown 
 const fresh = loadCheckpoint(S, CP); delete fresh.ranks; ok(S.renownMul(fresh) === 1, 'no ranks yet means no effect');
 // --- save round trip and old saves
 const back = S.deserializeWorld(JSON.parse(JSON.stringify(S.serializeWorld(w3)))); ok(JSON.stringify(back.ranks) === JSON.stringify(w3.ranks), 'ranks survive a save');
-const old = loadCheckpoint(S, CP); delete old.ranks; rankEvents(old); const e1 = 0; for (let i = 0; i < 1200 * 2; i++) old.step(); ok(!!old.ranks && rankEvents(old).length === e1, 'a save from before v0.41 gets ranks without a celebration');
+const old = loadCheckpoint(S, CP); delete old.ranks; rankEvents(old); const e1 = 0; for (let i = 0; i < 1200 * 2; i++) old.step(); ok(!!old.ranks && rankEvents(old).filter(t => !/^Ambition won/.test(t)).length === e1, 'a save from before v0.41 gets ranks without a celebration (an ambition honestly won in the first days does not count; v0.42 treasury shifts)');
 // --- determinism
 const a = loadCheckpoint(S, CP), b = loadCheckpoint(S, CP); for (let i = 0; i < 1200 * 3; i++) { a.step(); b.step() } ok(JSON.stringify(a.ranks) === JSON.stringify(b.ranks) && a.pop === b.pop, 'same ranks after the same days');
 console.log(fail ? fail + ' failed' : 'ranks_events: all passed'); process.exit(fail ? 1 : 0);

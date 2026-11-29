@@ -2,11 +2,13 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.41** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.42** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
-## v0.42: Getting around — planned
+## Left from v0.42
+(Transport ladder, stone, wood, metal and the Concerns panel shipped in v0.42; transport planning and zoning (#195) stay open.)
+
 The transport ladder and the sea, on the project engine that v0.40 and v0.41 built.
 - **Transport planning.** Roads, straightening and widening, rail, stations and later transit lines, using the same project engine. Needs a transport ladder first (carts, buses, rail, metro, cars, airports, aviation); see DESIGN.md entry 17.
 - **Distance and the sea.** Villagers can expand over water; resources across water are not available as if connected unless a bridge is built or a route opened, and goods can be carried.
@@ -19,12 +21,15 @@ A single, smoother birth model for villagers and crowd, and a faster march throu
 
 Issues: [#152](https://github.com/Zaat/village-sim/issues/152) · Milestone: [Pace redesign](https://github.com/Zaat/village-sim/milestone/53)
 
-## v0.43: Space — planned
+## v0.43: Moments and beauty — planned
+Screen-only release: Moments with a history tab and album, an advance menu with decade summary, speed-aware notices (off by default), a beautiful zoomed-out town with photo mode, and an honest game-over screen. Simulation untouched (hash-equal).
+
+## v0.44: Space — planned
 A space race against neighbouring civilizations, orbit and colonies: the ages beyond the information age.
 
 Issue: [#153](https://github.com/Zaat/village-sim/issues/153) · Milestone: [v0.43 Space](https://github.com/Zaat/village-sim/milestone/55)
 
-## v0.44: Generative minds — proposed
+## v0.45: Generative minds — proposed
 Focus villagers keep a small memory and compose their thoughts and talk from their situation, instead of picking lines from tables; cached Claude-written lines for notable villagers. Cost stays bounded because only about 160 villagers are simulated one by one (DESIGN.md entry 1).
 
 Issue: [#154](https://github.com/Zaat/village-sim/issues/154) · Milestone: [v0.44 Generative minds](https://github.com/Zaat/village-sim/milestone/56)

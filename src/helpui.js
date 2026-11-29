@@ -4,8 +4,8 @@
    The news list in ABOUT is rewritten at each release (tools/release.sh checks that its version matches APP_VERSION). */
 const ABOUT = {
   home: 'https://github.com/Zaat/village-sim', issues: 'https://github.com/Zaat/village-sim/issues/new/choose', changelog: 'https://github.com/Zaat/village-sim/blob/main/CHANGELOG.md', license: 'https://github.com/Zaat/village-sim/blob/main/LICENSE',
-  version: '0.41', name: 'A living city',
-  news: ['The council now keeps a Treasury (a public works budget, wages for guards and scholars, famine relief), a town earns ranks and ambitions with rewards named in advance, and design projects can be approved in Play or auto-approved by rules.', 'The city keeps changing: worn homes are rebuilt, old quarters are redeveloped, workshops move off dear ground and empty homes are pulled down when a town shrinks. Culture is four plain parts (Traditions, Learning, Heritage, Togetherness) and each age has its own look.', 'Iron, clay and gas are finite like coal and oil, woods spread more slowly when the wood store is full, and wildlife comes and goes: foxes, bears, and animals returning from beyond the map.'],
+  version: '0.42', name: 'Economy and transport',
+  news: ['The economy is real now: wood is replanted, buildings give back stone and wood when they come down, deep rock opens with Mining, ore is smelted into a Metal store, and carts, trucks and cars move goods on the crowd routes.', 'The Concerns panel says what is short and what to do: stone, metal and power concerns, days left, a Locate button, research that could help and an Orders section. Any tile can be selected, resource rows open a reference sheet, and How to play ends with a legend.', 'The last three ages take longer, and the two final technologies about fourteen years each; small towns get there later.'],
 };
 const HELP = `
 <h4>The idea</h4><p>A small village on its own island or shore. Watch it grow from a handful of people into a town: farms, houses, trade, ideas, quarrels. Every world is made from a seed, so the same seed always starts the same land.</p>
@@ -35,7 +35,17 @@ function scenariosOpen() {
 }
 function modal(title, html, extra) { const m = $('modal'); $('modal_t').textContent = title; $('modal_b').innerHTML = html; m.style.display = 'flex'; m._extra = extra || null }
 function modalClose() { const m = $('modal'), f = m._extra; m._extra = null; m.style.display = 'none'; if (f) f() }
-function helpOpen() { modal('How to play', HELP) }
+/* v0.42 (#198): a legend. The colours come from the same tables the map uses (ROLE_COL, PROJECTS), so it cannot drift from the picture. */
+function legendHtml() {
+  const sw = (c, t) => `<span class="lgd"><i style="background:${c}"></i>${t}</span>`, hat = Object.entries(ROLE_COL).map(([r, c]) => sw(c, r)).join('');
+  const proj = Object.values(PROJECTS).map(p => `<li><b>${escapeHtml(p.name)}</b> (${p.size[0]}×${p.size[1]}, needs ${p.minPop}+ people${p.tech ? ' and ' + escapeHtml((TECHS[p.tech] || { name: p.tech }).name) : ''}): ${escapeHtml(p.gives)}</li>`).join('');
+  return `<h4>Legend</h4><div class="lg"><div class="hint">Hat colour is the villager’s job</div><div class="lgr">${hat}</div>
+<div class="hint">Fields</div><div class="lgr">${sw('#6b4a2c', 'bare soil, waiting to be sown')}${sw('#6cc04a', 'crops growing (taller is nearer ripe)')}${sw('#e6c04a', 'ripe, ready to harvest')}</div>
+<div class="hint">Minimap</div><div class="lgr">${sw('#ffe24a', 'villager')}${sw('#fff', 'selected villager, boat at sea, the view frame')}${sw('#ff3b3b', 'wolf or bear')}${sw('#ff8a5a', 'neighbour village')}${sw('#9be37a', 'outpost')}${sw('#d9b34a', 'farm')}${sw('#8fd0ff', 'dock')}${sw('#b99d6c', 'road')}</div>
+<div class="hint">Event rings and the ⚑ flag</div><div class="lgr">${sw('#bedcff', 'small event')}${sw('#ffd66e', 'medium event')}${sw('#ff785a', 'big event')}${sw('#e07a5a', '⚑ red: a serious concern')}${sw('#8fd18b', '⚑ calm: concerns are being handled')}</div></div>
+<h4>Specialty buildings</h4><p>The village raises these as great works when it can afford them; in Play you can commission them. Each has a large, lasting effect.</p><ul>${proj}</ul>`;
+}
+function helpOpen() { modal('How to play', HELP + legendHtml()) }
 function aboutOpen() {
   const a = ABOUT, ver = typeof APP_VERSION !== 'undefined' ? APP_VERSION : a.version;
   modal('About Village Sim', `<p class="big">Village Sim <span class="hint">v${escapeHtml(ver)} “${escapeHtml(a.name)}”</span></p><p>A deterministic village simulation that runs in your browser. Free and open source (MIT).</p><p class="hint">© 2026 Zaat. Released under the MIT license. No third-party code, fonts, pictures or audio files: the art and the music are drawn and generated in code.</p><div class="hint">What is new</div><ul>${a.news.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>

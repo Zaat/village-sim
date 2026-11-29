@@ -12,7 +12,7 @@ const CFG = {
   INFANT_DAYS: 5, CHILD_DAYS: 17, ADULT_DAYS: 29, ELDER_DAYS: 80, FERTILE_MAX: 70, OLD_DAYS: 120, CHILD_MORT: 0.0035, IMM_CHANCE: 0.03, IMM_MAX: 2, CROWD_DRAW: 0.005, ORDER_BASE: 350, ORDER_BITE: 0.4, SURV_RISK: 1.5, SURV_FOOD: 1.15, HARSH_P: 0.2, DROUGHT_P: 0.17,   // life stages (in days)
   BIRTH_DAMP: 0, COUPLE_TRY: 0.1, COURT_TRY: 0.03, FARM_SLOPE: 5, BIRTH_MULT: 1, DEP_CAP: 2, LIFE_BASE: 2.8,                      // ageing slows by this factor (v0.35: all stage thresholds above stay in 'life days'); real days of life = life days x LIFE_BASE
   START_VILLAGERS: 8,
-  START_STOCK: { wood: 24, stone: 6, food: 40 },
+  START_STOCK: { wood: 24, stone: 6, food: 40, metal: 0 },
   COST: { house: { wood: 8, stone: 3 }, farm: { wood: 3, stone: 0 }, store: { wood: 10, stone: 4 }, road: { wood: 0, stone: 1 }, dock: { wood: 12, stone: 0 }, logcamp: { wood: 14, stone: 0 }, minecamp: { wood: 12, stone: 4 }, lodge: { wood: 16, stone: 2 }, market: { wood: 16, stone: 4 }, bridge: { wood: 3, stone: 0 } },
   BUILD_TIME: { house: 160, farm: 60, store: 140, road: 20, dock: 100, upgrade: 120, logcamp: 140, minecamp: 150, lodge: 140, market: 130, bridge: 70 },
   SIZE: { house: [2, 2], farm: [3, 2], store: [2, 2], campfire: [1, 1], dock: [1, 1], logcamp: [2, 2], minecamp: [2, 2], lodge: [2, 2], market: [3, 2], bridge: [1, 1] },

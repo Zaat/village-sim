@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon-512.png" width="112" alt="Village Sim icon"></p>
 <h1 align="center">Village Sim</h1>
-<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.41 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
+<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.42 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
 
 <h2 align="center"><a href="https://zaat.github.io/village-sim/">▶&nbsp; Play it now in your browser</a></h2>
 <p align="center"><b>One click. No install, no account.</b> Works on a computer, a tablet or a phone.<br><sub>Start a world, then watch it live, or switch to Play and take the lead. <a href="https://zaat.github.io/village-sim/">zaat.github.io/village-sim</a></sub></p>
@@ -44,6 +44,8 @@
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+**[v0.42 Economy and transport](docs/releases/v0.42.md):** a working economy of stone, wood, metal and carried goods, a transport ladder, slower late ages, and a Concerns panel with an Orders section.
+
 **[v0.41 A living city](docs/releases/v0.41.md):** the council has a treasury and the town earns ranks and ambitions, worn homes are rebuilt and old quarters redeveloped, culture is four plain parts, each age looks different (with an airport and a data centre), iron, clay and gas run out too, and foxes, bears and returning animals change the wildlife.
 **[v0.40 Farming, energy, reach and City design](docs/releases/v0.40.md):** stone, coal, oil and peat run out and the village has to answer it (winter heat moves from wood to peat, coal and power stations), the food card explains each farming step, explorers reach other islands, the heavy daily work is spread across the day so fast speeds stay smooth, and the council now commissions a layout style for the town, scores every district for looks and keeps a ledger of squares, remodels and heritage homes.
 **[v0.39.3 Events, performance and polish](docs/releases/v0.39.3.md):** a redesigned Events tab (Now, a ranked feed, Years) with pins that show where things happened, a living crowd that walks to work and meets at the plaza, and a fix for villages that differed between browsers.
@@ -89,6 +91,7 @@ Open the **Diagnostics** panel and use **Copy report**. It holds timings, state 
 
 | Version | Title |
 |---|---|
+| [v0.42](docs/releases/v0.42.md) | Economy and transport |
 | [v0.41](docs/releases/v0.41.md) | A living city |
 | [v0.40](docs/releases/v0.40.md) | Farming, energy, reach and City design |
 | [v0.39.3](docs/releases/v0.39.3.md) | Events, performance and polish |

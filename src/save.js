@@ -56,7 +56,7 @@ function deserializeWorld(d) {
   const N = CFG.W * CFG.H, w = new World(d.seed, d.settings, dims);          // regenerates the same terrain, then we replace the dynamic state
   w.loadedFrom = 'save written by ' + (d.appV ? 'v' + d.appV : 'an older version'); w.vills = []; w.animals = []; w.buildings.clear(); w.bmap.fill(0); w.blk.fill(0); w.storeAdj.fill(0); w.bldAdj.fill(0); for (const k in w.campAdj) w.campAdj[k].fill(0); w.bps = []; w.bpAt.clear(); w.claim.fill(-1);
   w.feat.set(unpackArr(d.arrays.feat, N)); w.res.set(unpackArr(d.arrays.res, N)); w.road.set(unpackArr(d.arrays.road, N)); w.fish.set(unpackArr(d.arrays.fish, N));
-  w.tick = d.tick; w.stock = { ...d.stock }; w.inbound = { wood: 0, stone: 0, food: 0 };
+  w.tick = d.tick; w.ledger = null; w.stock = ledgerStock(w, { ...d.stock }); if (w.stock.metal == null) w.stock.metal = 0; w.inbound = { wood: 0, stone: 0, food: 0 };
   Object.assign(w, d.counters, d.flags); w.causes = d.causes || {}; w.dlog = d.dlog || []; w.dyr = d.dyr || {}; w.regrow = d.regrow || []; w.scars = d.scars || []; w.banished = d.banished || []; w.crimes = d.crimes || []; w.crimeLog = d.crimeLog || [];
   w.connected = new Set(d.connected || []); w.log = d.log || []; if (d.ev && Array.isArray(d.ev.list)) w.ev = d.ev; else evBackfill(w); w.hist = d.hist || []; w.rel = new Map(d.rel || []); w.gov = d.gov; w.groups = d.groups || [];
   for (const s of d.buildings) {

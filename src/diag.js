@@ -50,3 +50,16 @@ function parseWorldLine(text) {
   for (const k of ['survival', 'disasters', 'crime', 'raids']) { const r = new RegExp(k + '\\s+(on|off)').exec(t); if (r) (out.switches || (out.switches = {}))[k] = r[1] === 'on' }
   return out;
 }
+
+/* v0.42 (#197, #225) census: "why are they here?" Buckets the focus villagers standing within 3 tiles of a building by building and by what each is doing; read-only. Crowded spots (8 or more) are listed first. */
+function dbgCensus(w) {
+  const near = new Map(), idle = /idle|wait|wander|chat|stand|linger/i;
+  for (const v of w.vills) {
+    if (v.sleeping) continue; let best = null, bd = 3.2;
+    for (const b of w.buildings.values()) { const d = Math.hypot(b.x + b.w / 2 - v.x, b.y + b.h / 2 - v.y); if (d < bd) { bd = d; best = b } }
+    if (!best) continue; let e = near.get(best.id); if (!e) near.set(best.id, e = { type: best.type, x: best.x, y: best.y, n: 0, doing: {}, idle: 0 }); e.n++; const l = v.label || 'none'; e.doing[l] = (e.doing[l] || 0) + 1; if (idle.test(l)) e.idle++;
+  }
+  const places = [...near.values()].sort((a, b) => b.n - a.n).slice(0, 6).map(e => ({ type: e.type, at: e.x + ',' + e.y, people: e.n, lingering: e.idle, doing: Object.entries(e.doing).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => k + ' ' + n).join('; ') }));
+  const total = w.vills.filter(v => !v.sleeping).length, lingering = w.vills.filter(v => !v.sleeping && idle.test(v.label || '')).length;
+  return { awake: total, lingering, crowdedPlaces: places.filter(p => p.people >= 8).length, places };
+}

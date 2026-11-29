@@ -4,9 +4,10 @@
    town.js — the town "mind": what to build, who does which job, and the
    random events that give the story texture. Villagers decide WHEN and HOW.
    ========================================================================== */
+const UPGRADE_COST = [null, { wood: 6, stone: 0 }, { wood: 4, stone: 8 }, { wood: 3, stone: 10 }, { wood: 4, stone: 12 }, { wood: 4, stone: 16 }, { wood: 4, stone: 18 }, { wood: 4, stone: 24 }, { wood: 6, stone: 32 }];
 function makeBp(w, type, x, y, extra) {
   const tb = type === 'upgrade' ? w.buildings.get(extra.target) : null, [bw, bh] = type === 'road' ? [1, 1] : tb ? [tb.w, tb.h] : CFG.SIZE[type];
-  let cost = type === 'upgrade' ? ([null, { wood: 6, stone: 0 }, { wood: 4, stone: 8 }, { wood: 3, stone: 10 }, { wood: 4, stone: 12 }, { wood: 4, stone: 16 }, { wood: 4, stone: 18 }, { wood: 4, stone: 24 }, { wood: 6, stone: 32 }][extra.toStyle] || { wood: 6, stone: 0 }) : CFG.COST[type];
+  let cost = type === 'upgrade' ? (UPGRADE_COST[extra.toStyle] || { wood: 6, stone: 0 }) : CFG.COST[type];
   cost = matCost(w, type, extra && extra.toStyle, cost);
   const bp = { id: w.bpnext++, type, x, y, w: bw, h: bh, idx: y * CFG.W + x, cost, ...(extra || {}), have: { wood: 0, stone: 0 }, inc: { wood: 0, stone: 0 }, prog: 0, time: CFG.BUILD_TIME[type], workers: 0, alive: true, ready() { return this.have.wood >= this.cost.wood && this.have.stone >= this.cost.stone } };
   w.bps.push(bp); for (let dy = 0; dy < bh; dy++) for (let dx = 0; dx < bw; dx++) w.bpAt.set((y + dy) * CFG.W + x + dx, bp);
@@ -225,6 +226,7 @@ function assignRoles(w) {
   if (ratio('stone') > 1.6) q.miner = Math.max(n >= 4 ? 1 : 0, Math.round(q.miner * 0.5)); else if (ratio('stone') < 0.5) q.miner = Math.ceil(q.miner * 1.5);
   if (ratio('food') > 1.6) { q.hunter = Math.max(1, Math.round(q.hunter * 0.5)); q.fisher = Math.round(q.fisher * 0.5) } else if (ratio('food') < 0.6) { q.hunter = Math.ceil(q.hunter * 1.5); q.fisher = Math.ceil(q.fisher * 1.5) }
   if (O.food || hands) { if (!winter) q.farmer = Math.min(farms, Math.round(n * (hands ? 0.5 : 0.42))); q.hunter = Math.min(Math.round(n * 0.25), Math.ceil(q.hunter * (hands ? 2 : 1.6))); if (q.fisher) q.fisher = Math.min(Math.round(n * 0.2), Math.ceil(q.fisher * (hands ? 2 : 1.6))) }       // standing orders from the player
+  if (O.stone || hands) q.miner = Math.min(Math.round(n * 0.4), Math.ceil(q.miner * (hands ? 1.8 : 1.7)));
   if (O.fuel || hands) q.woodcutter = Math.min(Math.round(n * 0.4), Math.ceil(q.woodcutter * (hands ? 1.8 : 1.7)));
   for (const v of adults) if (v.role && HEAVY.has(v.role) && v.isElder()) v.role = null;     // elders step back from heavy labor
   const cnt = {}; for (const r of ROLES) cnt[r] = 0;

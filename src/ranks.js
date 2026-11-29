@@ -62,7 +62,7 @@ function rewardText(w, r, ui) {
 function giveReward(w, r) {
   if (r.coins) { if (w.has('coinage') && w.econ) treasuryIn(w, 'other', r.coins); else w.stock.stone = Math.min(w.capOf('stone'), w.stock.stone + Math.round(r.coins / 2)) }
   if (r.stone) w.stock.stone = Math.min(w.capOf('stone'), w.stock.stone + r.stone); if (r.wood) w.stock.wood = Math.min(w.capOf('wood'), w.stock.wood + r.wood);
-  if (r.points && w.tech) w.tech.points += r.points; if (r.feast) w.forceFeast = true;
+  if (r.points && w.tech) w.tech.points += r.points * lumpFx(w.tech.focus && TECHS[w.tech.focus] ? TECHS[w.tech.focus].age : villageAge(w)); if (r.feast) w.forceFeast = true;
   if (r.mood) for (const v of w.vills) if (v.alive) v.mood = Math.min(100, v.mood + r.mood);
 }
 

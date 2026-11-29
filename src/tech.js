@@ -39,12 +39,29 @@ const techAvailable = w => {
 /* what is open in principle but held back by a missing input (shown as "waiting for ...") */
 const techBlocked = w => openLevel(w) ? [] : techAvailableRaw(w).filter(id => techGaps(w, id).length);
 /* cost rises with everything already learned: the further up the tree, the harder each step */
+/* v0.42 (#189): the cost of a technology is its base cost, grown by the number already known, times the age multiplier and the one global pace dial. Windfalls (old writings,
+   culture boosts, rank gifts, neighbour lessons) are valued on the cost BEFORE the age multiplier and weakened in the last ages, so the multiplier really moves the finish line
+   and research follows the town's own study rather than luck. */
+const techBase = (w, id) => Math.round(TECHS[id].cost * (1 + (openLevel(w) ? 0.006 : 0.012) * Object.keys(w.tech.known).length));
+const isFlagship = id => RESEARCH.flagship.ids.includes(id);
 const techCost = (w, id) => {
-  const o = openLevel(w), n = Object.keys(w.tech.known).length, T = TECHS[id]; if (o >= 2) return Math.round(T.cost * 0.12);
-  return Math.round(T.cost * (1 + (o ? 0.006 : 0.012) * n));
+  const o = openLevel(w), T = TECHS[id]; if (o >= 2) return Math.round(T.cost * 0.12);
+  return Math.round(techBase(w, id) * (RESEARCH.mult[T.age] || 1) * RESEARCH.paceScale * (isFlagship(id) ? RESEARCH.flagship.mult : 1));
 };
+/* a windfall's weight for a technology of this age (1 before the last ages) */
+const lumpFx = age => RESEARCH.lump[age] ?? 1, teachFx = age => RESEARCH.teach[age] ?? 1;
 /* scholars: only so much can be learned in a day; beyond the daily capacity extra effort is mostly wasted */
-const scholarCap = w => { const ad = w.vills.filter(v => v.isAdult()).length; return (3 + 0.13 * ad) * (1 + 0.5 * techFx(w, 'learn')) * (projBuilt(w, 'library') ? 1.3 : 1) * (openLevel(w) ? 2 : 1) };
+/* v0.42: the whole town studies, not only the ~160 villagers in play. A crowd adult counts a quarter as much as a villager (the crowd has no scholars of its own), so a town of 4,000 learns faster than one of 400, as it should. */
+const RESEARCH = {
+  crowdShare: 0.25, elderShare: 0.08, bank: 1.5, paceScale: 1.0,          // paceScale: the ONE dial for the whole pace (1.1 is about 10% longer to finish the tree)
+  mult: { 8: 0.57, 9: 0.59, 10: 0.58 },                                     // cost multiplier by age (the table's own age scaling is already in the base cost)
+  gap: { 8: 15, 9: 25, 10: 40 },                                          // days between discoveries: a floor at about half the expected pace, not the pacer
+  flagship: { ids: ['fusion', 'spaceflight'], mult: 5.2, gap: 225 },     // the two final techs: about 14 years each, no neighbour teaching, until the last-age tree (#204) replaces them
+  lump: { 8: 0.15, 9: 0.08, 10: 0.03 },                                   // old writings, culture boosts, rank gifts: share of the v0.41 value
+  teach: { 8: 0.40, 9: 0.17, 10: 0.12 },                                  // neighbour lessons: same
+};
+function studyAdults(w) { const C = w.crowd, ad = w.vills.filter(v => v.isAdult()).length; return ad + (C && C.n ? C.adults * RESEARCH.crowdShare + C.elders * RESEARCH.elderShare : 0) }
+const scholarCap = w => { const ad = studyAdults(w); return (3 + 0.13 * ad) * (1 + 0.5 * techFx(w, 'learn')) * (projBuilt(w, 'library') ? 1.3 : 1) * (openLevel(w) ? 2 : 1) };
 
 function addKnowledge(w, pts, v) {
   if (v && v.isElder && v.isElder()) pts *= 1.3;                       // elders pass on what they know
@@ -103,7 +120,7 @@ function grantTech(w, id) {
 function discover(w) {
   const t = w.tech, id = t.focus, T = TECHS[id], before = techEra(w);
   const top = Object.entries(t.contrib).map(([vid, pts]) => ({ v: w.vills.find(x => x.id === +vid), pts })).filter(x => x.v).sort((a, b) => b.pts - a.pts)[0];
-  t.known[id] = w.day; t.points = Math.max(0, t.points - techCost(w, id)) * 0.5; t.focus = null; t.wait = 0; t.contrib = {};
+  t.known[id] = w.day; t.lastDay = w.day; t.points = Math.max(0, t.points - techCost(w, id)) * 0.5; t.focus = null; t.wait = 0; t.contrib = {};
   const by = top ? top.v : null; t.log.unshift({ id, day: w.day, by: by ? by.name : null }); if (t.log.length > 20) t.log.pop();
   if (by) { by.story(`Led the village to discover ${T.name.toLowerCase()}.`); by.mood = Math.min(100, by.mood + 15); by.reputation = Math.min(100, by.reputation + 10); if (by.desire && by.desire.kind === 'know') by.debates += 3 }
   for (const v of w.vills) v.mood = Math.min(100, v.mood + 4);
@@ -113,7 +130,7 @@ function discover(w) {
   if (id === 'carpentry' || id === 'masonry' || id === 'brickwork' || id === 'architecture' || id === 'concrete') w.say(`New homes and storehouses will now be built as ${({ carpentry: 'timber-framed buildings', masonry: 'stone buildings', brickwork: 'brick buildings', architecture: 'townhouses', concrete: 'apartment blocks' })[id]}; old ones can be upgraded.`);
 }
 function techDay(w) {
-  const t = w.tech, adults = w.vills.filter(v => v.isAdult()).length; t.today = 0; addKnowledge(w, adults * 0.06);
+  const t = w.tech, adults = studyAdults(w); t.today = 0; addKnowledge(w, adults * 0.06);
   t.peak = Math.max(t.peak || 0, w.pop); if (w.day % 10 === 0) { try { techLossDay(w) } catch (e) { w.fault('techloss', e) } try { neighbourTechDay(w) } catch (e) { w.fault('neightech', e) } }
   const avail = techAvailable(w); if (!avail.length) return;
   if (!t.focus && autoOn(w, 'research')) {
@@ -121,7 +138,10 @@ function techDay(w) {
     if (!w.gov.council.length || t.wait >= 9) chooseResearch(w, avail.map(id => ({ id, s: techNeed(w, id) + Math.random() * 0 })).sort((a, b) => b.s - a.s)[0].id, 'rules');
   }
   if (t.focus && !avail.includes(t.focus) && !techAvailableRaw(w).includes(t.focus)) t.focus = null;        // no longer possible
-  if (t.focus && avail.includes(t.focus) && t.points >= techCost(w, t.focus)) discover(w);           // a missing input pauses the study
+  if (t.focus && avail.includes(t.focus) && t.points >= techCost(w, t.focus)) {
+    const gap = isFlagship(t.focus) ? RESEARCH.flagship.gap : RESEARCH.gap[TECHS[t.focus].age] || 0, since = w.day - (t.lastDay == null ? -1e9 : t.lastDay);
+    if (since >= gap || openLevel(w) >= 2) discover(w); else t.points = Math.min(t.points, techCost(w, t.focus) * RESEARCH.bank)       // v0.42: in the last ages a finding is checked and written up first; the study waits and does not hoard
+  }           // a missing input pauses the study
 }
 /* council agenda item: what should the village study next? */
 function researchAgenda(w, base, ms) {

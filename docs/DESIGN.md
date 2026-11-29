@@ -123,7 +123,7 @@ A district is a 16x16 block of tiles with homes. The districts overlay tints the
 Each resource has a source, a stock, its consumers, a shortage concern and substitutes by technology. New materials can be added by age (metals, cloth and wool, luxury goods, salt, then uranium and rare earths, later space materials) without touching the rest. Research stays "knowledge" and coins stay "wealth".
 
 ## 17. Transport: abstract before visible
-**Decided** 2026-11-24 · **Planned** v0.42
+**Decided** 2026-11-24 · **Transport ladder shipped** v0.42 (carts, trucks, cars on crowd routes); transport planning and rail later
 
 Transport grows from feet and loads through pack animals, carts, horses, ships (done), bicycles, rail, cars and aviation. The first step is a transport level, derived from technologies and roads, that sets haul speed, how far depots and districts can lean on each other and commute times; vehicles on the map come later. Distance should matter for any resource: stock on the far side of water is not available as if connected, unless a bridge is built or a route opened, and goods can be carried. Today overseas outposts, bridges, sea and river routes and wood by boat exist; a general distance cost on stockpiles does not.
 
@@ -192,3 +192,11 @@ Each of the eleven ages has a palette (`AGE_LOOK` in `src/looks.js`): a faint ha
 | Data centre | Atomic / Information | machine room / campus |
 
 *Why a table.* Adding a variant, or another building type, is one row, and the test fails if a row is missing or out of order. *Not done yet.* Farms, docks and civic buildings keep one look; they follow with the transport ladder (v0.42).
+
+## 27. Deliberately not in Village Sim
+Things we considered and chose not to build, so they are not re-proposed by accident:
+- A wall-clock pacing target for research: pace is set per age in game days and measured, not tuned to how long a player waits.
+- A separate coach or advisor: concerns are ranked and something super urgent is flagged; the optional AI council arrives in v0.45.
+- Council self-correction on by default: it exists as a setting, off by default, and a weak council acts later and worse.
+- Hidden hard caps: limits come from stocks, seams and costs the player can see.
+

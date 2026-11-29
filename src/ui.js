@@ -100,7 +100,7 @@ $('mindToggle').addEventListener('change', async e => {
 $('mindRetry').addEventListener('click', () => mindEnable());
 
 /* ---------- settings ---------- */
-const SETTING_DEFAULTS = { survival: false, disasters: true, crime: true, raids: false };
+const SETTING_DEFAULTS = { survival: false, disasters: true, crime: true, raids: false, councilSelf: false };
 function loadSettings() { let s = {}; try { s = JSON.parse(localStorage.getItem('villagesim.settings') || '{}') } catch (e) { } return { ...SETTING_DEFAULTS, ...s } }
 function saveSettings() { try { localStorage.setItem('villagesim.settings', JSON.stringify(world.settings)) } catch (e) { } }
 for (const k of Object.keys(SETTING_DEFAULTS)) $('set_' + k).addEventListener('change', e => { world.settings[k] = e.target.checked; saveSettings(); logAction(world, 'setting', k + ' ' + (e.target.checked ? 'on' : 'off')) });
@@ -290,12 +290,18 @@ function bar(label, val, col) { return `<div class="hint">${label} ${Math.round(
 /* a resource bar with a mark where the store should be, a trend arrow and, when short, why (v0.37) */
 function resRow2(w, id, cap) {
   const I = resourceInfo(w, id), pct = v => clamp(v / cap * 100, 0, 100), arrow = I.trend > 0.5 ? '▲' : I.trend < -0.5 ? '▼' : '▬', tc = I.state === 'short' ? '#e07a5f' : I.state === 'watch' ? '#e0a458' : '#8fd18b';
-  return `<div class="res" title="${escapeHtml(I.name + ': ' + I.use + '. Instead of it or to get more: ' + I.subs + '.' + (I.note ? ' ' + I.note + '.' : ''))}"><span class="hint">${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b>${Math.floor(I.have)} / ${cap} <span style="color:${tc}">${arrow}</span></b></div>`;
+  return `<div class="res" data-rid="${id}" style="cursor:pointer" title="${escapeHtml(I.name + ' ' + Math.floor(I.have) + ' of ' + cap + (I.state === 'ok' ? ', healthy' : I.state === 'watch' ? ', getting low' : ', short') + (I.days != null && I.days < 40 ? ', about ' + Math.max(1, Math.round(I.days)) + ' days left' : '') + '. Click for what it is for and how to get more.')}"><span class="hint">${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b>${Math.floor(I.have)} / ${cap} <span style="color:${tc}">${arrow}</span>${I.days != null && I.days < 40 ? `<small style="color:${tc}"> ${Math.max(1, Math.round(I.days))}d</small>` : ''}</b></div>`;
 }
+/* v0.42 (#196): the reference sheet for a resource opens on a click, so the hover tip stays short and does not fight the trend graph */
+function resSheet(id) {
+  const w = world; if (!w || !RESOURCES[id]) return; const I = resourceInfo(w, id);
+  modal(I.name, `<p><b>Used for:</b> ${escapeHtml(I.use)}.</p><p><b>Instead of it, or to get more:</b> ${escapeHtml(I.subs)}.</p>${I.note ? `<p>${escapeHtml(I.note)}</p>` : ''}<p class="hint">In store: ${Math.floor(I.have)}. The mark on the bar is where the village wants it to be (${Math.round(I.want)}).</p>`);
+}
+document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('.res[data-rid]'); if (r) resSheet(r.dataset.rid) });
 /* one fixed-height notice under the three bars (v0.38.1): the worst short or low store explains itself, held for a few seconds so it does not flicker, and a quiet line fills the slot when all is well, so the card below never moves */
 function resNotice(w) {
   const now = performance.now(); let best = null;
-  for (const id of ['food', 'wood', 'stone']) { const I = resourceInfo(w, id); if (I.state !== 'ok' && I.note && (!best || (I.state === 'short' && best.state !== 'short'))) best = { id, state: I.state, text: I.name + ': ' + I.note } }
+  for (const id of ['food', 'wood', 'stone', 'metal', 'fuel'].filter(k => resShown(w, k))) { const I = resourceInfo(w, id); if (I.state !== 'ok' && I.note && (!best || (I.state === 'short' && best.state !== 'short'))) best = { id, state: I.state, text: I.name + ': ' + I.note } }
   const k = R.resNote; if (best) { if (!k || k.text !== best.text) R.resNote = { text: best.text, state: best.state, until: now + 12000 } } else if (k && now > k.until) R.resNote = null;
   const n = R.resNote, t = n ? n.text : 'Stores are healthy. Hover a bar to see what it is for.';
   return `<div class="resnote${n ? '' : ' calm'}" title="${escapeHtml(t)}"${n && n.state === 'short' ? ' style="color:#e07a5f"' : ''}>${escapeHtml(t)}</div>`;
@@ -320,7 +326,7 @@ function updateUI() {
   $('statCard').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">Population ${w.pop}${w.crowd && w.crowd.n ? `<span class="hint" style="font-weight:400;font-size:12px"> (${w.vills.length} in play)</span>` : ''}</div><div class="hint" style="display:flex;align-items:center;gap:8px">${growthChip(w)}<span>mood ${moodWord(mood)}</span></div></div>
     ${flowLine(w)}
     <div class="hint" style="margin-bottom:4px">${stg.infant || 0} infants · ${stg.child || 0} children · ${stg.youth || 0} youths · ${stg.adult || 0} adults · ${stg.elder || 0} elders</div>
-    ${resRow2(w, 'food', w.capOf('food'))}${resRow2(w, 'wood', w.capOf('wood'))}${resRow2(w, 'stone', w.capOf('stone'))}${resNotice(w)}
+    ${resRow2(w, 'food', w.capOf('food'))}${resRow2(w, 'wood', w.capOf('wood'))}${resRow2(w, 'stone', w.capOf('stone'))}${resShown(w, 'fuel') ? resRow2(w, 'fuel', w.capOf('wood')) : ''}${resShown(w, 'metal') ? resRow2(w, 'metal', w.capOf('metal')) : ''}${resNotice(w)}
     <div class="grid" style="margin-top:6px"><div><span>Homes</span> ${w.houses().length} (${w.beds()} beds)</div><div><span>Fields</span> ${w.of('farm').length}</div><div><span>Storehouses</span> ${w.of('store').length}</div><div><span>Roads</span> ${w.road.reduce((a, b) => a + b, 0)}</div>
     <div><span>Deer</span> ${an.deer || 0}</div><div><span>Wolves</span> ${an.wolf || 0}</div>${w.of('dock').length ? `<div><span>Docks / boats</span> ${w.of('dock').length} / ${w.boats.length}</div>` : ''}${w.of('logcamp').length + w.of('minecamp').length + w.of('lodge').length ? `<div><span>Camps</span> ${w.of('logcamp').length} log · ${w.of('minecamp').length} mine · ${w.of('lodge').length} lodge</div>` : ''}</div>
     <div class="chips">${Object.entries(roles).map(([r, n]) => `<span class="chip"><i style="background:${ROLE_COL[r] || '#888'}"></i>${r} ${n}</span>`).join('')}</div>`;
@@ -833,7 +839,7 @@ function updateInspector() {
   } else if (s && s.constructor === Boat && w.boats.includes(s)) { el.innerHTML = boatPanel(w, s)
   } else if (s && s.visitor) { if ((w.econ && w.econ.caravan) || w.visit) el.innerHTML = visitorPanel(w, s); else { selected = null; el.innerHTML = '<h3>Inspector</h3><div class="hint">The visitors have gone.</div>' }
   } else if (s && s.tile) { el.innerHTML = puTilePanel(w, s)
-  } else { el.innerHTML = '<h3>Inspector</h3><div class="hint">Click a villager, animal, boat, building, tree or rock on the map.</div>'; if (s && ((s instanceof Villager) || (s instanceof Animal))) selected = null }
+  } else { el.innerHTML = '<h3>Inspector</h3><div class="hint">Click a villager, animal, boat, building, tree, rock or any patch of ground on the map.</div>'; if (s && ((s instanceof Villager) || (s instanceof Animal))) selected = null }
   puInspect(el, selected);
   if (selected !== selSeen) { selSeen = selected; if (selected && el.offsetParent) { const r = el.getBoundingClientRect(), sd = $('side').getBoundingClientRect(); if (r.top < sd.top || r.bottom > sd.bottom) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } }   // v0.39.1: bring the inspector into view once per new selection, only when it is off screen
 }
@@ -901,7 +907,7 @@ function pick(sx, sy) {
   if (!best && world.neigh) for (const n of world.neigh) if (n.found) { const d = Math.hypot(n.x * T + 8 - p.x, n.y * T + 8 - p.y); if (d < Math.max(5 * T, 30 / R.cam.z)) { best = n; break } }
   if (!best && R.distShow) { const dd = districtAt(world, Math.floor(p.x / T), Math.floor(p.y / T)); if (dd) { R.distSel = dd.key; showTab('world'); renderCity(); return } }
   if (!best) { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx >= 0 && ty >= 0 && tx < CFG.W && ty < CFG.H) { const id = world.bmap[ty * CFG.W + tx], b = id ? world.buildings.get(id) : null; if (b) best = b; else { const t2 = Math.floor((p.y + 14) / T), id2 = world.bmap[t2 * CFG.W + tx]; if (id2) best = world.buildings.get(id2) } } }
-  if (!best && !(typeof puOn === 'function' && puOn())) { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx >= 0 && ty >= 0 && tx < CFG.W && ty < CFG.H) { const i = ty * CFG.W + tx; if ((world.feat[i] && world.res[i] > 0) || world.bpAt.get(i)) best = { tile: true, x: tx, y: ty } } }       // a tree, rock, berry bush or building site, to read what is there
+  if (!best && !(typeof puOn === 'function' && puOn())) { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx >= 0 && ty >= 0 && tx < CFG.W && ty < CFG.H) { const i = ty * CFG.W + tx; best = { tile: true, x: tx, y: ty } } }       // v0.42 (#194): any tile can be read: a tree, rock, bush or building site, and bare ground, rock face and water too
   if (best !== selected) voiceUnpin(); selected = best; if (!best) { follow = false } else showTab('village'); updateUI();
 }
 const mini = $('mini');

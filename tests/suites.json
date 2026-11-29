@@ -21,6 +21,9 @@
   "energy_ladder",
   "expedition_overseas",
   "concerns_states",
+  "concerns_shortage",
+  "ledger_flow",
+  "concerns_council",
   "livelihoods_events",
   "stats_legacy",
   "save_dangling",
@@ -99,6 +102,9 @@
   "ui_lang",
   "ui_events",
   "ui_select",
+  "ui_tile",
+  "ui_legend",
+  "ui_narrow_v042",
   "ui_crowd_walk",
   "ui_build"
  ],
@@ -165,6 +171,7 @@
   "concerns": [
    "concerns_events",
    "concerns_states",
+   "concerns_shortage",
    "golden",
    "save",
    "save_dangling",

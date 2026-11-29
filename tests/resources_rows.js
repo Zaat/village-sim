@@ -2,7 +2,7 @@
 const { loadSim, loadCheckpoint } = require('./lib'); const S = loadSim('World,CFG,RESOURCES,resourceInfo,resourceTrend,winterWood,fuelWant,resourceTargets,TM');
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m) } };
 const w = loadCheckpoint(S, 'lake765_y7');
-ok(Object.keys(S.RESOURCES).join() === 'food,wood,stone', 'the table lists food, wood and stone: ' + Object.keys(S.RESOURCES));
+ok(Object.keys(S.RESOURCES).join() === 'food,wood,stone,metal,fuel', 'the table lists food, wood, stone, metal and fuel: ' + Object.keys(S.RESOURCES));
 for (const id of Object.keys(S.RESOURCES)) {
   const I = S.resourceInfo(w, id);
   ok(I.name && I.col && I.use && I.subs, id + ' has a name, colour, use and substitutes');

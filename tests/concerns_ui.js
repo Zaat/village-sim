@@ -4,10 +4,10 @@ const { chromium } = require('playwright');
   const p = await b.newPage({ viewport: { width: 1500, height: 950 } });
   const errs = []; const setMode = m => p.evaluate(m => { const el = document.getElementById('alertMode'); el.value = m; el.dispatchEvent(new Event('change')) }, m); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
   await p.goto('file:///' + __dirname.replace(/\\/g, '/') + '/../index.html'); await p.evaluate(() => { localStorage.clear() }); await p.reload(); await p.waitForTimeout(800);
-  await p.evaluate(() => { newWorld(777); __sim.setSpeed(0) });
+  await p.evaluate(() => { newWorld(778); __sim.setSpeed(0) });
   // run the village a couple of months so there is something to watch
   await p.evaluate(() => { for (let i = 0; i < 1200 * 40; i++) world.step() });
-  ok(await p.evaluate(() => document.getElementById('hudConcern').style.display === 'none'), 'badge hidden when nothing worries the village');
+  ok(await p.evaluate(() => /⚑ 0/.test(document.getElementById('hudConcern').textContent)), 'badge shows zero when nothing worries the village (Orders stay reachable)');
   // a critical food shortage
   await p.evaluate(() => { world.stock.food = 3; concernsDay(world); renderConcerns(true) });
   await p.waitForTimeout(200);
@@ -23,16 +23,16 @@ const { chromium } = require('playwright');
   await p.screenshot({ path: 'tests/ui_concern_panel.png' });
   // a response through the button
   const before = await p.evaluate(() => world.concerns.used);
-  await p.click('#cnBody button[data-resp="ration"]'); await p.waitForTimeout(200);
+  await p.click('#cnBody .cn button[data-resp="ration"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => ordersOf(world).ration && world.concerns.used === 1 + 0 * 1), 'ration order given from the panel');
   ok(await p.evaluate(() => /Orders in force/.test(document.getElementById('cnBody').innerText)), 'panel shows orders in force');
   ok(await p.evaluate(() => /Responding/.test(document.getElementById('cnBody').innerText) && /days? left/.test(document.getElementById('cnBody').innerText)), 'card shows Responding with a countdown');
-  ok(await p.evaluate(() => document.querySelector('#cnBody .cnact .cnbar.act') !== null && !document.querySelector('#cnBody button[data-resp="ration"]')), 'running response shows a bar and its button is gone');
+  ok(await p.evaluate(() => document.querySelector('#cnBody .cnact .cnbar.act') !== null && !document.querySelector('#cnBody .cn button[data-resp="ration"]')), 'running response shows a bar and its button is gone');
   ok(await p.evaluate(() => document.getElementById('hudConcern').classList.contains('crit') || document.getElementById('hudConcern').classList.contains('calm')), 'badge reflects state');
   // a second concern (firewood) and a population fall for the screenshot, then let the ration end: "didn't work"
   await p.evaluate(() => { world.tick += 1200 * 17; world.stock.food = 3; concernsDay(world); renderConcerns(true) });
   ok(await p.evaluate(() => /Didn.t work/.test(document.getElementById('cnBody').innerText)), 'ended response with trouble remaining shows "Didn\'t work"');
-  ok(await p.evaluate(() => !!document.querySelector('#cnBody button[data-resp="hands_food"]:not([disabled])')), 'other responses are offered again');
+  ok(await p.evaluate(() => !!document.querySelector('#cnBody .cn button[data-resp="hands_food"]:not([disabled])')), 'other responses are offered again');
   await p.screenshot({ path: 'tests/ui_concern_states.png' });
   // alert modes
   await p.click('#cnClose');

@@ -10,24 +10,34 @@
 const RESOURCES = {
   food: { name: 'Food', col: '#e0a458', want: w => resourceTargets(w).tgt.food, use: 'eaten every day; stores spoil a little', subs: 'farms, fishing, hunting, trade' },
   wood: { name: 'Wood', col: '#a8743c', want: w => w.season === 3 ? winterWood(w) * Math.max(1, CFG.DPS - w.seasonDay + 1) : fuelWant(w, [0.2, 0.5, 1][w.season] || 1), use: 'houses, boats, and firewood all winter', subs: 'coal, better hearths, timber by boat' },
-  stone: { name: 'Stone', col: '#9aa3ab', want: w => resourceTargets(w).tgt.stone * 0.5, use: 'walls, roads, quays and great works', subs: 'trade' }
+  stone: { name: 'Stone', col: '#9aa3ab', want: w => resourceTargets(w).tgt.stone * 0.5, use: 'walls, roads, quays and great works', subs: 'salvage from old buildings, deep rock, trade' },
+  metal: { name: 'Metal', col: '#8aa0b8', want: w => metalWant(w), use: 'power stations, foundries and steel homes', subs: 'salvage from old buildings' },
+  fuel: { name: 'Fuel', col: '#7d7a86', want: w => Math.round(heatNeed(w) * CFG.DPS * (ENERGY.share.coal + ENERGY.share.peat)), use: 'winter heat (coal and peat, counted as firewood-equivalents); wood covers the rest', subs: 'wood, power stations' }
 };
+/* v0.42: what a store holds. Fuel is the coal and peat in the stores in firewood-equivalents (the heat they give); metal and the others are plain stocks. */
+function stockOf(w, id) { if (id === 'fuel') { const E = EN(w); return Math.round(E.coal.stock * ENERGY.heat.coal + E.peat.stock * ENERGY.heat.peat) } return w.stock[id] || 0 }
+const resShown = (w, id) => id === 'metal' ? w.has('ironwork') : id === 'fuel' ? w.has('mining') || stockOf(w, 'fuel') > 0 : true;
 /* net change per day over the last two samples of the stock series (they are 4 days apart) */
 function resourceTrend(w, id) {
   const a = w.stats && w.stats.s && w.stats.s[id]; if (!a || a.length < 2) return 0;
   return (a[a.length - 1] - a[a.length - 2]) / (w.stats.every || 4);
 }
 function resourceInfo(w, id) {
-  const R = RESOURCES[id], have = w.stock[id], want = R.want(w), r = want > 0 ? have / want : 1, trend = resourceTrend(w, id);
-  const state = r >= 1 ? 'ok' : r >= 0.6 ? 'watch' : 'short'; let note = '';
+  const R = RESOURCES[id], have = stockOf(w, id), want = R.want(w), r = want > 0 ? have / want : 1, trend = resourceTrend(w, id);
+  const state = r >= 1 ? 'ok' : r >= 0.6 ? 'watch' : 'short'; let note = ''; const days = LEDGER_KEYS.includes(id) ? daysLeft(w, id) : null;
   if (id === 'wood') {
     const per = winterWood(w), save = Math.round((1 - fuelFx(w)) * 100), t = w.timber;
     note = `A winter burns about ${per} a day (${per * CFG.DPS} in all)` + (save ? `, ${save}% saved by technology` : '') + (t && t.runs ? `; boats have fetched ${t.wood}` : '') + (state !== 'ok' && t && t.why ? `; no timber run: ${t.why}` : '') + '. ' + energyText(w);
   } else if (id === 'stone') {
     note = depositText(w, 'stone') + (w.energy && w.energy.runs ? ` Boats have fetched ${w.energy.ran} from far shores.` : '');
+    { const E = EN(w); if (E.salv && E.salv.n) note += ` Old buildings have given back ${E.salv.stone} stone and ${E.salv.wood} wood.`; if (E.deepOut) note += ` ${Math.round(E.deepOut)} stone has come out of the deep rock, which is slow work and never runs out.` }
     for (const k of ['coal', 'oil', 'peat', 'gas', 'clay', 'iron']) { const t = depositText(w, k); if (t) note += ' ' + t }
-  } else if (id === 'food') note = `${Math.round(w.pop * 0.85)} eaten a day; ${farmLadderText(w)}`;
-  return { id, name: R.name, col: R.col, have, want, state, trend, note, use: R.use, subs: R.subs };
+  } else if (id === 'metal') { const E = EN(w); note = `Ore left in the ground: ${Math.round(E.iron.left)} (${Math.round(E.iron.stock || 0)} dug, waiting for the smelter). ${foundryCount(w)} foundr${foundryCount(w) === 1 ? 'y' : 'ies'}${E.smelt ? `; ${E.smelt.toFixed(1)} smelted a day` : E.smeltWhy ? '; smelting stopped: ' + E.smeltWhy : ''}. Made so far ${Math.round(E.metalMade || 0)}, used ${Math.round(E.metalUsed || 0)}; when it is short, new iron things cost extra stone.`
+  } else if (id === 'fuel') note = energyText(w) + ` ${depositText(w, 'coal')} ${depositText(w, 'peat')}`.trimEnd()
+  else if (id === 'food') note = `${Math.round(w.pop * 0.85)} eaten a day; ${farmLadderText(w)}`;
+  if (days != null && days < 60) note = `About ${Math.max(1, Math.round(days))} days left at the current rate. ` + note;
+  if ((id === 'wood' || id === 'stone') && transportLevel(w) > 0) note += ' ' + transportText(w);
+  return { id, name: R.name, col: R.col, have, want, state, trend, note, days, use: R.use, subs: R.subs };
 }
 
 /* ==========================================================================

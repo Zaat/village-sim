@@ -2,6 +2,27 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.42 — Economy and transport
+The town gets a working economy of stone, wood, metal and carried goods, slower late ages, and a Concerns panel that says what to do.
+
+**Economy and transport.** The town now has a working economy of stone, wood, metal and carried goods, and the Concerns panel tells you what to do about it.
+
+**Research pace (#189).** The last three ages take longer and are paced by population: cost multipliers 0.57 / 0.59 / 0.58, a discovery gap of 15 / 25 / 40 days, the two final techs (fusion, spaceflight) about 14 years each, and old writings, culture boosts, rank gifts and neighbour lessons count for less. Predicted tree completion about Y177; this is a prediction from fixtures of about 4,000 people, not yet a measured run.
+
+**Wood (#190) and stone (#192).** Idle crowd hands plant saplings and stumps resprout; demolished, ruined and moved buildings return part of their stone and wood; deep rock opens with Mining and never runs to zero.
+
+**Metal and stocks (#191).** Ore is dug and smelted into a Metal stock (with a Fuel row); steel homes and power stations are made of refined metal.
+
+**Getting around (#143).** A transport ladder (carts, trucks, cars) shown on crowd routes.
+
+**Concerns and Orders (#193, #208).** Real stone, metal and power concerns that count what waiting blueprints need, ranked with an Urgent flag and "N days left" text, a Locate button, research that could help, an Orders panel with all twelve orders and a suggested one, and an optional council self-correction setting (off by default).
+
+**Looking at the town (#194, #196, #198).** Any tile can be selected and inspected, resource rows open a reference sheet, and How to play ends with a legend.
+
+Issues: #143, #189, #190, #191, #192, #193, #194, #196, #197, #198, #208
+
+**Tools and tests.** A flow ledger and claim-aware reserves, a census in the diagnostics report, `tools/balance.js`, `tools/probe_pace.js`, new suites (`concerns_shortage`, `concerns_council`, `ledger_flow`, `ui_tile`, `ui_legend`, `ui_narrow_v042`) and two late-age fixtures. The golden test was rebaselined once.
+
 ### v0.41 — A living city
 The council now has a treasury and the town has goals to work toward, worn homes are rebuilt and old quarters redeveloped, culture is four plain parts, each age has its own look, and wildlife comes and goes.
 
