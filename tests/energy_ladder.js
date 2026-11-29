@@ -24,7 +24,7 @@ w2.tick += 1200 * ((4 - w2.day % 4) % 4); for (let d = 0; d < 40; d++) { w2.tick
 const info = S.depositInfo(w2).find(x => x.id === 'coal'); ok(info && info.trend <= 0 && /Coal left in the ground: \d+ \(\d+% of what there was\)/.test(S.depositText(w2, 'coal')), 'text names what is left and the pace: ' + S.depositText(w2, 'coal'));
 ok(/Winter heat: \d+% wood/.test(S.energyText(w2)), 'energy text: ' + S.energyText(w2));
 // --- power stations: two stations, no fuel -> a brownout, slower work, a concern first (never a hardship at once)
-const w4 = mk(); const E4 = S.EN(w4); w4.tech.known.electricity = 1; w4.tech.known.mining = 1; E4.coal.stock = 0; E4.oil.stock = 0; E4.coal.left = 0; E4.oil.left = 0;
+const w4 = mk(); const E4 = S.EN(w4); w4.tech.known.electricity = 1; w4.tech.known.mining = 1; E4.coal.stock = 0; E4.oil.stock = 0; E4.coal.left = 0; E4.oil.left = 0; E4.gas.stock = 0; E4.gas.left = 0;
 const spots = []; for (let y = 3; y < 100 && spots.length < 2; y += 6) for (let x = 3; x < 150 && spots.length < 2; x += 9) if (!w4.bmap[y * S.CFG.W + x]) spots.push([x, y]);
 for (const [x, y] of spots) w4.addBuilding('power', x, y); ok(S.powerCount(w4) === 2, 'two stations stand');
 const v = w4.vills.find(q => q.isAdult()); const base = v.wt(100); for (let d = 0; d < 5; d++) { w4.tick += 1200; S.energyDay(w4) }

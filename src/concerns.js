@@ -278,7 +278,7 @@ const RESPONSES = {
     can: w => ordersOf(w).allhands ? 'Already in force' : '',
     run: w => { const C = CN(w); C.orders.allhands = w.day + 10; w.emit('council', 'All hands are called to work. There will be no idling until the crisis passes.', {}) } },
   prospect: {
-    dur: 30, label: 'Send prospectors', cd: 90, blurb: 'For 30 days prospectors look for new faces in the coal, oil and peat workings and hurry the next expedition. They may open a deposit that was thought spent.',
+    dur: 30, label: 'Send prospectors', cd: 90, blurb: 'For 30 days prospectors look for new faces in the coal, oil, gas, clay, iron and peat workings and hurry the next expedition. They may open a deposit that was thought spent.',
     can: w => EN(w).prospect > w.day ? 'Already out' : '',
     run: w => { const E = EN(w); E.prospect = w.day + 30; try { const D = DISC(w); D.nextPlan = Math.min(D.nextPlan, w.day + 1); D.nextRumour = Math.min(D.nextRumour, w.day + 1) } catch (e) { } w.emit('council', 'Prospectors are sent out to look for coal, oil and peat, and for new rock.', {}) } },
   nudge_family: {

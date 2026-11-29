@@ -57,7 +57,7 @@ function executeDeal(w, d, merchants) {
   let msg = '';
   if (coin) {
     const net = revenue - cost;
-    if (net >= 0) { const tax = net * taxRate(w); E.treasury += tax; distribute(w, net - tax) } else E.treasury = Math.max(0, E.treasury + net);
+    if (net >= 0) { const tax = net * taxRate(w); treasuryIn(w, 'trade', tax); distribute(w, net - tax) } else E.treasury = Math.max(0, E.treasury + net);
     if (d.luxury) { E.treasury = Math.max(0, E.treasury - d.luxury * FINE_PRICE); E.comfort += d.luxury; for (const v of w.vills) if (v.isAdult()) v.mood = Math.min(100, v.mood + 3 * d.luxury) }
     E.sold += revenue; E.bought += cost; msg = ` Net ${net >= 0 ? '+' : ''}${Math.round(net)} coins${net > 0 ? `, of which ${Math.round(net * taxRate(w))} went to the treasury` : ''}.`;
   }
@@ -71,7 +71,7 @@ function distribute(w, amount) {
   const ad = w.vills.filter(v => v.isAdult()); if (!ad.length || amount <= 0) return;
   const tot = ad.reduce((s, v) => s + (v.output || 0), 0); let paid = 0;
   for (const v of ad) { const share = Math.floor(amount * (tot > 0 ? (v.output || 0) / tot : 1 / ad.length)); v.coins = (v.coins || 0) + share; v.earned = (v.earned || 0) + share; paid += share; v.output = 0 }
-  w.econ.treasury += amount - paid;
+  treasuryIn(w, 'trade', amount - paid);
 }
 
 function negotiate(w) {
@@ -101,7 +101,7 @@ function tradeDay(w) {
   const sea = w.has('seatrade') && w.of('dock').length > 0 && w.r() < 0.45, name = TRADER_NAMES[(w.r() * TRADER_NAMES.length) | 0];
   E.caravan = { name, sea, arrived: w.day, leaves: w.day + 3, cap: sea ? 120 : 60, done: false }; E.nextCaravan = w.day + Math.round((5 + ((w.r() * 4) | 0)) * (w.rx ? w.rx.trade : 1));
   w.emit('trade', `${sea ? 'A merchant ship from ' + name.replace(/^the /, '') + ' drops anchor at the dock' : 'A caravan of ' + name.replace(/^the /, '') + ' arrives at the market'}.`, { caravan: E.caravan });
-  if (money(w)) E.treasury += 4 * w.of('market').length;           // stall fees
+  if (money(w)) treasuryIn(w, 'market', 4 * w.of('market').length);           // stall fees
   negotiate(w);
 }
 /* while merchants are in town, villagers with coins spend a little on comforts */

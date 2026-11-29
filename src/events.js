@@ -29,7 +29,7 @@ const EV_TYPES = {
   timber: ['world', 1], rumour: ['world', 0], research: ['progress', 1], election: ['society', 2], culture: ['people', 1], project: ['progress', 2], holiday: ['people', 1],
   group: ['society', 1], feud: ['society', 2], faction: ['society', 2], expedition: ['progress', 1], discovery: ['progress', 2], wolfslain: ['hard', 1], voyage: ['world', 2],
   terraform: ['progress', 1], techloss: ['progress', 2], season: ['world', 0], lesson: ['hard', 1], era: ['progress', 2], death: ['people', 1], crime: ['society', 1],
-  concern: ['society', 1], cold: ['hard', 1], chat: ['people', 0], bridge: ['progress', 2], birth: ['people', 1]
+  concern: ['society', 1], treasury: ['world', 1], design: ['progress', 1], rank: ['progress', 2], cold: ['hard', 1], chat: ['people', 0], bridge: ['progress', 2], birth: ['people', 1]
 };
 const EV_HARD = { fire: 2, storm: 1, fever: 1, wolves: 1, harsh: 1, drought: 2, flood: 2, plague: 2 };
 const EV_WIDE = new Set(['storm', 'fever', 'harsh', 'drought', 'newcomers', 'flood', 'plague', 'plague_end', 'hardship', 'philosophy', 'open', 'gameover']);

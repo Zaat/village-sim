@@ -1,13 +1,15 @@
 /* Village Sim © 2026 Zaat · MIT license (see LICENSE) */
 'use strict';
 /* ==========================================================================
-   animals.js — wildlife: deer and rabbits (prey, huntable), wolves (predators).
+   animals.js — wildlife: deer and rabbits (prey, huntable), wolves, bears and foxes (predators).
+   v0.41: foxes live on rabbits, bears keep to the far woods and sleep through the winter, and every kind that dies out comes back
+   from beyond the map after a while, each with a line in the Chronicle (wildlifeDay at the end of this file).
    ========================================================================== */
 class Animal {
   constructor(w, kind, x, y) {
     this.w = w; this.id = w.nextId++; this.kind = kind; this.x = x + 0.5; this.y = y + 0.5; this.alive = true; this.born = w.day;
-    this.hp = kind === 'wolf' ? 40 : kind === 'deer' ? 20 : 5; this.tx = this.x; this.ty = this.y; this.wait = 0;
-    this.life = kind === 'wolf' ? CFG.TPD * 4 : Infinity; this.hunger = 60; this.dir = 1; this.sex = w.r() < 0.5 ? 'm' : 'f'; this.target = null; this.moving = false;
+    this.hp = kind === 'bear' ? 90 : kind === 'wolf' ? 40 : kind === 'deer' ? 20 : kind === 'fox' ? 8 : 5; this.tx = this.x; this.ty = this.y; this.wait = 0;
+    this.life = kind === 'wolf' ? CFG.TPD * 4 : kind === 'bear' ? CFG.TPD * 40 : Infinity; this.hunger = kind === 'bear' ? 0 : 60; this.dir = 1; this.sex = w.r() < 0.5 ? 'm' : 'f'; this.target = null; this.moving = false;
   }
   get tx_() { return Math.floor(this.x) }
   canStep(x, y) { const i = Math.floor(y) * CFG.W + Math.floor(x); return x > 1 && y > 1 && x < CFG.W - 1 && y < CFG.H - 1 && this.w.walkable(i) }
@@ -29,7 +31,7 @@ class Animal {
     }
   }
   update() {
-    const w = this.w; if (this.kind === 'wolf') return this.wolf();
+    const w = this.w; if (this.kind === 'wolf' || this.kind === 'bear') return this.wolf(); if (this.kind === 'fox') return this.fox();
     const fr = this.kind === 'deer' ? 4.6 : 3.2;
     if ((w.tick + this.id) % 4 === 0) {
       let tx = null, ty = null, bd = fr;
@@ -42,20 +44,21 @@ class Animal {
     else this.wander(this.kind === 'deer' ? 0.04 : 0.05, this.kind === 'deer' ? 7 : 4, this.kind === 'deer' ? deerHub(w, this) : null);
   }
   wolf() {
-    const w = this.w; this.life--; this.hunger += 0.02;
+    const w = this.w, bear = this.kind === 'bear'; if (bear && w.season === 3) { this.moving = false; this.target = null; return }       // bears sleep through the winter
+    this.life--; this.hunger += 0.02;
     if (this.life <= 0) { this.alive = false; return }
     // nearby villagers who are fighting hurt it
     for (const v of w.vills) if (v.fighting && Math.hypot(v.x - this.x, v.y - this.y) < 2.6) this.hp -= (0.1 + 0.15 * v.skill.hunt + (v.role === 'hunter' ? 0.1 : 0)) * (w.has('ironwork') ? 1.25 : 1);
     if (this.hp <= 0) {
-      this.alive = false; const h = w.vills.filter(v => v.fighting && Math.hypot(v.x - this.x, v.y - this.y) < 4);
-      w.emit('wolfslain', h.length ? `${h.map(v => v.name).slice(0, 2).join(' and ')} drove off a wolf for good.` : 'A wolf was killed.', { h }); for (const v of h) v.skill.hunt = Math.min(1, v.skill.hunt + 0.05); return;
+      this.alive = false; const h = w.vills.filter(v => v.fighting && Math.hypot(v.x - this.x, v.y - this.y) < 4), nm = bear ? 'a bear' : 'a wolf';
+      w.emit('wolfslain', h.length ? `${h.map(v => v.name).slice(0, 2).join(' and ')} drove off ${nm} for good.` : `${bear ? 'A bear' : 'A wolf'} was killed.`, { h }); for (const v of h) v.skill.hunt = Math.min(1, v.skill.hunt + 0.05); return;
     }
     if (this.hp < 12) { let n = null, nd = 1e9; for (const v of w.vills) { const d = Math.hypot(v.x - this.x, v.y - this.y); if (d < nd) { nd = d; n = v } } if (n) this.stepTo(this.x + (this.x - n.x) * 4, this.y + (this.y - n.y) * 4, 0.12); this.life -= 3; return }
     if ((w.tick + this.id) % 5 === 0) {
       let best = null, bd = 1e9;
       for (const v of w.vills) {
         if (v.sleeping && v.home != null) continue; const d = Math.hypot(v.x - this.x, v.y - this.y);
-        if (d < 9 && d < bd && (v.isChild() || w.season === 3 || this.hunger > 90 || !w.vills.some(o => o !== v && !o.isChild() && Math.hypot(o.x - v.x, o.y - v.y) < 4))) { bd = d; best = v }       // the "alone" scan only for the few villagers in range
+        if (d < (bear ? 6 : 9) && d < bd && (bear ? this.hunger > 60 && (v.isChild() || !w.vills.some(o => o !== v && !o.isChild() && Math.hypot(o.x - v.x, o.y - v.y) < 4)) : (v.isChild() || w.season === 3 || this.hunger > 90 || !w.vills.some(o => o !== v && !o.isChild() && Math.hypot(o.x - v.x, o.y - v.y) < 4)))) { bd = d; best = v }       // the "alone" scan only for the few villagers in range
       }
       for (const a of w.animals) if (a.alive && (a.kind === 'deer' || a.kind === 'rabbit')) { const d = Math.hypot(a.x - this.x, a.y - this.y); if (d < 12 && d * 0.7 < bd) { bd = d * 0.7; best = a } }
       this.target = best;
@@ -64,10 +67,24 @@ class Animal {
     if (t && t.alive !== false) {
       const d = Math.hypot(t.x - this.x, t.y - this.y);
       if (d < 1.3) {
-        if (t instanceof Villager) { t.health -= 0.35; t.cause = 'wolf'; if (w.tick % 40 === 0) { w.sayAt(t, `A wolf is attacking ${t.name}!`); nudge(w, 'defense', 0.012) } }
+        if (t instanceof Villager) { t.health -= bear ? 0.5 : 0.35; if (bear) this.hunger -= 0.6; t.cause = bear ? 'bear' : 'wolf'; if (w.tick % 40 === 0) { w.sayAt(t, `${bear ? 'A bear' : 'A wolf'} is attacking ${t.name}!`); nudge(w, 'defense', 0.012) } }
         else if (this.w.tick % 6 === 0) { t.alive = false; this.hunger = 0 }
-      } else this.stepTo(t.x, t.y, 0.1);
-    } else this.wander(0.05, 9);
+      } else this.stepTo(t.x, t.y, bear ? 0.07 : 0.1);
+    } else this.wander(bear ? 0.035 : 0.05, bear ? 5 : 9);
+  }
+  /* a fox lives on rabbits, keeps out of sight of villagers, and goes hungry when the rabbits are gone */
+  fox() {
+    const w = this.w; this.hunger += 0.015;
+    if (this.hunger > 420 && (w.tick + this.id) % 60 === 0) { this.alive = false; return }       // no rabbits for days: it dies out, and the rabbits recover
+    if ((w.tick + this.id) % 6 === 0) {
+      let fear = null, fd = 5; for (const v of w.vills) { const d = Math.hypot(v.x - this.x, v.y - this.y); if (d < fd) { fd = d; fear = v } }
+      if (fear) { this.fleeing = 10; this.tx = clamp(this.x + (this.x - fear.x) * 3, 2, CFG.W - 2); this.ty = clamp(this.y + (this.y - fear.y) * 3, 2, CFG.H - 2); this.wait = 0; this.target = null }
+      else if (this.hunger > 40) { let best = null, bd = 70; for (const a of w.animals) if (a.alive && a.kind === 'rabbit' && !(this.badId === a.id && this.badUntil > w.tick)) { const d = Math.hypot(a.x - this.x, a.y - this.y); if (d < bd) { bd = d; best = a } } this.target = best }
+    }
+    if (this.fleeing > 0) { this.fleeing--; this.stepTo(this.tx, this.ty, 0.12); return }
+    const t = this.target;
+    if (t && t.alive) { const d = Math.hypot(t.x - this.x, t.y - this.y); if (d < 0.9) { if ((w.tick + this.id) % 4 === 0) { t.alive = false; this.hunger = Math.max(0, this.hunger - 70); this.target = null } } else if (this.stepTo(t.x, t.y, 0.1)) { this.badId = t.id; this.badUntil = w.tick + 900; this.target = null } }       // blocked (water, a cliff): try another rabbit
+    else this.wander(0.045, 6);
   }
 }
 
@@ -87,5 +104,42 @@ function animalsNewDay(w) {
     if (rc < 90) for (const a of w.animals.slice()) if (a.kind === 'rabbit' && a.alive && w.r() < 0.12) { const n = new Animal(w, 'rabbit', a.x | 0, a.y | 0); n.x = a.x; n.y = a.y; w.animals.push(n) }
   }
   { const wc = count('wolf'); if (wc >= 2 && wc < 8 && count('deer') >= 14 && w.season < 2 && w.r() < 0.03) { const m = w.animals.find(a => a.alive && a.kind === 'wolf'); if (m) { const n = new Animal(w, 'wolf', m.x | 0, m.y | 0); n.x = m.x; n.y = m.y; w.animals.push(n) } } }
+  wildlifeDay(w);
   if (count('deer') < 8) { for (let g = 0; g < 20; g++) { const x = w.hx + 8 + ((w.r() * 144) | 0), y = w.hy + 8 + ((w.r() * 96) | 0); if (Math.hypot(x - w.cx, y - w.cy) > 24 && w.walkable(y * CFG.W + x)) { for (let k = 0; k < 3; k++)w.animals.push(new Animal(w, 'deer', x, y)); break } } }
+}
+
+/* ----- v0.41: wildlife that comes and goes ----- */
+const WILD = { from: 40, rabbitMin: 5, foxFrom: 60, foxMax: 8, bearFrom: 140, bearPop: 20, bearMax: 2, bearGap: 40, back: 16, wolfGap: 96, every: 4 };
+const wildState = w => w.wild || (w.wild = { seen: {}, gone: {}, on: {}, wolf: 0, bear: 0, next: 0, back: { deer: 0, rabbit: 0, fox: 0, bear: 0, wolf: 0 }, ever: {} });
+const WILD_NAME = { deer: 'deer', rabbit: 'rabbits', fox: 'foxes', bear: 'bears', wolf: 'wolves' };
+/* a walkable tile near the edge of the home region and well away from the town: where animals come in from */
+function wildEdge(w, salt, near) {
+  let best = null, bd = 1e9; for (let k = 0; k < (near ? 8 : 1); k++) { const p = wildEdge1(w, salt + k * 101); if (!p) continue; const d = near ? Math.hypot(p.x - near.x, p.y - near.y) : 0; if (d < bd) { bd = d; best = p } } return best;
+}
+function wildEdge1(w, salt) {
+  const { W, H } = CFG, x0 = w.hx + 3, x1 = w.hx + 157, y0 = w.hy + 3, y1 = w.hy + 109;
+  for (let k = 0; k < 48; k++) {
+    const side = hash2(w.day * 977 + salt, k * 31 + 7) % 4, u = (hash2(k + salt, w.day) % 1000) / 1000, d = 2 + (hash2(salt + k, 5) % 5);
+    const x = side === 0 ? x0 + d : side === 1 ? x1 - d : Math.round(x0 + u * (x1 - x0)), y = side === 2 ? y0 + d : side === 3 ? y1 - d : Math.round(y0 + u * (y1 - y0));
+    if (Math.hypot(x - w.cx, y - w.cy) > 28 && x > 2 && y > 2 && x < W - 2 && y < H - 2 && w.walkable(y * W + x)) return { x, y };
+  }
+  return null;
+}
+function wildlifeDay(w) {
+  if (w.day < WILD.from) return; const S = wildState(w), cnt = { deer: 0, rabbit: 0, fox: 0, bear: 0, wolf: 0 }; for (const a of w.animals) if (a.alive) cnt[a.kind]++;
+  for (const k of ['deer', 'rabbit', 'fox', 'bear']) {       // an extinction note, once, and a note when the kind returns
+    if (cnt[k]) { S.seen[k] = true; if (S.gone[k]) delete S.gone[k]; if (!S.on[k]) S.on[k] = w.day }
+    else if (S.seen[k] && !S.gone[k]) { const stay = w.day - (S.on[k] || w.day); S.on[k] = 0; S.gone[k] = w.day; if (stay < 20) continue; w.emit('event', `The last ${WILD_NAME[k]} are gone from the land.${k === 'rabbit' ? ' The foxes will go hungry.' : k === 'deer' ? ' Hunters will have to range further.' : ''}`, { kind: 'wildlife' }) }
+  }
+  if (cnt.wolf) { S.wolf = w.day; S.ever.wolf = true }
+  if (w.day < S.next) return; S.next = w.day + WILD.every;
+  const arrive = (kind, n, text) => { const prey = kind === 'fox' ? w.animals.find(a => a.alive && a.kind === 'rabbit' && hash2(a.id, w.day) % 7 === 0) || w.animals.find(a => a.alive && a.kind === 'rabbit') : null, p = wildEdge(w, kind.length * 13 + n, prey); if (!p) return false; for (let i = 0; i < n; i++) w.animals.push(new Animal(w, kind, p.x, p.y)); S.back[kind]++; w.emit('event', text, { kind: 'wildlife', at: p }); return true };
+  const gap = k => !S.gone[k] || w.day - S.gone[k] >= (k === 'fox' ? 50 : WILD.back);
+  if (cnt.rabbit < WILD.rabbitMin && gap('rabbit')) arrive('rabbit', 6, S.gone.rabbit ? 'Rabbits have found their way back to the meadows.' : 'A few rabbits have wandered in from beyond the hills.');
+  if (cnt.deer < 3 && gap('deer') && S.gone.deer) arrive('deer', 4, 'Deer have wandered back in from beyond the hills.');
+  const foxCap = Math.min(WILD.foxMax, Math.floor(cnt.rabbit / 10));
+  if (w.day >= WILD.foxFrom && cnt.rabbit >= 20 && cnt.fox === 0 && gap('fox')) arrive('fox', 2, S.gone.fox ? 'Foxes have come back, drawn by the rabbits.' : 'Foxes have been seen at the edge of the meadows, after the rabbits.');
+  else if (cnt.fox >= 2 && cnt.fox < foxCap && w.season < 2 && cnt.rabbit >= 30 && hash2(w.day, 41) % 100 < 18) { const m = w.animals.find(a => a.alive && a.kind === 'fox'); if (m) { const n = new Animal(w, 'fox', m.x | 0, m.y | 0); n.x = m.x; n.y = m.y; w.animals.push(n) } }
+  if (w.pop >= WILD.bearPop && w.day >= WILD.bearFrom && w.trees >= 150 && cnt.bear < WILD.bearMax && w.season < 3 && w.day - S.bear >= WILD.bearGap && hash2(w.day, 77) % 100 < 30 && gap('bear')) { if (arrive('bear', 1, 'A bear has been seen in the far woods. Keep the children close and do not walk alone at the edges.')) S.bear = w.day }
+  if (S.ever.wolf && !cnt.wolf && w.day - S.wolf >= WILD.wolfGap && cnt.deer >= 16 && w.season < 3 && w.pop >= 6) { if (arrive('wolf', 2, 'Wolves have been seen again at the edge of the land: the old packs have found their way back.')) S.wolf = w.day }
 }

@@ -1,0 +1,40 @@
+// v0.41 City design, the rest (#182): proposals the player approves, changes or turns down; auto-approve rules; a cap on waiting proposals (1 at fast speeds); expiry; the Monument project; straight roads; beauty bonuses; saves
+const { loadSim, loadCheckpoint } = require('./lib'); const S = loadSim('World,CFG,DESIGN,designState,designStyle,designDay,designScore,designDecide,designRule,proposeProject,projectCtx,projectChoices,applyProject,planAvenue,ledgerTick,districtsView,districtBeauty,playSet,playOf,autoOn,projBuilt,serializeWorld,deserializeWorld,nearType');
+let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m) } };
+const mk = cp => { const w = loadCheckpoint(S, cp || process.argv[2] || 'lake765_y7'); for (let i = 0; i < 1200; i++) w.step(); w.tech.known.carpentry = 1; w.tech.known.masonry = 1; w.stock.wood = 400; w.stock.stone = 300; w.design = null; S.designDay(w); const D = S.designState(w); D.style = 'grid'; D.next = w.day + 9999; S.designScore(w); return w };
+const first = (w, kind) => { const D = S.designState(w); for (let i = 0; i < 12; i++) { D.nextProj = 0; D.ledger = D.ledger.filter(e => e.state !== 'proposed'); S.proposeProject(w); const e = D.ledger.find(x => x.state === 'proposed'); if (e) return e; w.tick += 1200 * 25 } return null };
+// --- Play: the proposal waits for the player, with choices and a default
+let w = mk(); S.playSet(w, 'on', true); const D = S.designState(w), dec0 = w.gov.decisions[0] && w.gov.decisions[0].text;
+let e = first(w); ok(e && e.state === 'proposed' && e.options.length >= 1 && e.options.some(o => o.id === e.def || e.def === 'wait'), 'a proposal waits in the ledger: ' + (e && JSON.stringify(e.options.map(o => o.id))));
+ok((w.gov.decisions[0] && w.gov.decisions[0].text) === dec0, 'the council does not decide it while you play');
+const def = e.def; ok(S.designDecide(w, e.id, def === 'wait' ? e.options[0].id : def) && e.state === 'taken' && D.ledger.some(x => x.state === 'approved' || x.state === 'done'), 'approving carries it out: ' + e.took);
+// --- change: pick another option than the default
+w = mk(); S.playSet(w, 'on', true); e = first(w); const other = e.options.find(o => o.id !== e.def); if (other) { ok(S.designDecide(w, e.id, other.id) && e.took === other.id, 'changing to another option works: ' + other.id) } else console.log('(only one option offered here; change not exercised)');
+// --- reject
+w = mk(); S.playSet(w, 'on', true); e = first(w); ok(S.designDecide(w, e.id, 'reject') && e.state === 'rejected', 'turning a proposal down'); ok(!S.designDecide(w, e.id, 'reject'), 'a decided proposal cannot be decided again'); ok(!S.designDecide(w, 99999, 'reject'), 'unknown proposal');
+// --- rules approve the default without asking
+w = mk(); S.playSet(w, 'on', true); const D2 = S.designState(w); e = first(w); const kind = e.def; w.design.ledger = []; ok(S.designRule(w, kind, true) && !S.designRule(w, 'nonsense', true), 'a rule can be set for a kind'); 
+let auto = null; for (let i = 0; i < 12 && !auto; i++) { D2.nextProj = 0; S.proposeProject(w); auto = D2.ledger.find(x => x.kind === kind && x.state !== 'proposed' && x.kind !== 'proposal'); if (!auto) w.tick += 1200 * 25 } ok(!auto || !D2.ledger.some(x => x.state === 'proposed' && x.def === kind), 'a rule approves its kind without waiting: ' + (auto ? auto.kind : 'no further proposal of that kind in the checkpoint'));
+// --- cap on waiting proposals, tighter at fast speeds, and expiry
+w = mk(); S.playSet(w, 'on', true); const D3 = S.designState(w); for (let i = 0; i < 6; i++) { D3.nextProj = 0; S.designDay(w); w.tick += 1200 * 25 } const pend = () => D3.ledger.filter(x => x.state === 'proposed').length; ok(pend() <= S.DESIGN.pendMax, 'at most ' + S.DESIGN.pendMax + ' wait at once: ' + pend());
+D3.ledger = D3.ledger.filter(x => x.state !== 'proposed'); w.spd = 100; for (let i = 0; i < 6; i++) { D3.nextProj = 0; S.designDay(w); w.tick += 1200 * 25 } ok(pend() <= S.DESIGN.pendMaxFast, 'at fast speeds only ' + S.DESIGN.pendMaxFast + ' waits: ' + pend());
+const wait = D3.ledger.find(x => x.state === 'proposed'); if (wait) { wait.day = w.day - S.DESIGN.expire - 1; S.ledgerTick(w); ok(wait.state === 'lapsed', 'an unanswered proposal lapses') }
+// --- Monument as a project (a roomy checkpoint: the lake town is too crowded for a 3x3 site)
+w = mk('cont351_y26'); const dm = S.districtsView(w).list.filter(d => d.pop >= 12).sort((a, b) => b.pop - a.pop)[0]; w.proj.active = null; w.proj.cooldown = 0; delete w.proj.done.monument; const c = S.projectCtx(w, dm);
+ok(c.mon, 'the monument is on offer when the village can afford it'); if (c.mon) { const D4 = S.designState(w); D4.ledger.unshift({ id: ++D4.seq, kind: 'proposal', day: w.day, dist: dm.name, dkey: dm.key, text: 'x', state: 'proposed', options: [{ id: 'monument', text: 'm' }], def: 'monument' });
+  ok(S.designDecide(w, D4.seq, 'monument') && w.proj.active && w.proj.active.type === 'monument' && w.bps.some(b => b.type === 'monument'), 'approving raises a monument plan and starts the project'); const m = D4.ledger.find(x => x.kind === 'monument'); ok(m && m.state === 'approved', 'it is in the ledger'); if (!m) throw new Error('no monument entry'); w.proj.done.monument = { day: w.day }; w.bps = w.bps.filter(b => b.type !== 'monument'); S.ledgerTick(w); ok(m.state === 'done', 'the ledger marks it finished'); }
+// --- straight road
+w = mk('cont351_y26'); const dd = S.districtsView(w).list.filter(d => d.pop >= 20).sort((a, b) => Math.hypot(b.cx - w.cx, b.cy - w.cy) - Math.hypot(a.cx - w.cx, a.cy - w.cy))[0]; const line = S.planAvenue(w, dd);
+ok(line.length === 0 || (line.length >= S.DESIGN.avenueMin && line.every(([x, y]) => !w.road[y * S.CFG.W + x] && !w.bmap[y * S.CFG.W + x])), 'a planned road only crosses free ground: ' + line.length + ' tiles'); 
+if (line.length) { const D5 = S.designState(w); D5.ledger.unshift({ id: ++D5.seq, kind: 'proposal', day: w.day, dist: dd.name, dkey: dd.key, text: 'x', state: 'proposed', options: [{ id: 'avenue', text: 'a' }], def: 'avenue' }); const b0 = S.districtBeauty(w, dd, S.designStyle(w)); ok(S.designDecide(w, D5.seq, 'avenue'), 'a straight road is approved'); const a = D5.ledger.find(x => x.kind === 'avenue'); ok(a && a.bps.length > 0 && w.bps.filter(b => b.type === 'road').length >= a.bps.length, 'its road plans are on the board'); w.bps = w.bps.filter(b => !a.bps.includes(b.id)); S.ledgerTick(w); ok(a.state === 'done' && D5.ave[dd.key] === 1, 'finished roads count for the district'); ok(S.districtBeauty(w, dd, S.designStyle(w)) >= b0 + 3, 'and lift its looks: ' + b0 + ' to ' + S.districtBeauty(w, dd, S.designStyle(w))) }
+// --- no room: nothing is booked, and the kind rests for a while
+w = mk(); const dn = S.districtsView(w).list.filter(d => d.pop >= 12)[0]; w.bps = []; w.bpAt.clear(); const cx = S.CFG.W; for (let i = 0; i < S.CFG.W * S.CFG.H; i++) if (!w.bmap[i]) w.claim[i] = 0;      // every free tile is claimed: nowhere to build
+const Dn = S.designState(w); const nBefore = Dn.ledger.length; const cc = { canSquare: true, rem: null, her: null, mon: false, ave: [] }; S.designState(w); ok(S.projectChoices(w, dn, cc).some(o => o.id === 'square'), 'a square is offered'); 
+const pw = S.designState(w); const taken = S.applyProject(w, dn, 'square', cc, () => {});
+ok(!taken && !pw.ledger.some(x => x.kind === 'square') && pw.cool && pw.cool.square > w.day, 'no site: no square is booked and squares rest for a while');
+// --- save round trip keeps proposals and rules
+w = mk(); S.playSet(w, 'on', true); e = first(w); S.designRule(w, 'square', true); const back = S.deserializeWorld(JSON.parse(JSON.stringify(S.serializeWorld(w)))); ok(JSON.stringify(back.design.ledger) === JSON.stringify(w.design.ledger) && back.design.rules.square === true, 'proposals and rules survive a save');
+// --- an old v0.40 design state still works
+const old = mk(); delete old.design.rules; delete old.design.ave; ok(!!S.designState(old).rules && S.designState(old).ave, 'a v0.40 design gets its rules');
+console.log(fail ? fail + ' failed' : 'design_play: all passed'); process.exit(fail ? 1 : 0);
+

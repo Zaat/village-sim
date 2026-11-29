@@ -192,7 +192,17 @@ function houseArt(g, w, b, night, now) {
   for (const wx of [5, 22]) { const fr = st === 2 ? '#7b8186' : '#5a3a22'; rc(g, fr, X + wx - 1, Y + 18, 7, 7); rc(g, wc, X + wx, Y + 19, 5, 5); rc(g, fr, X + wx + 2, Y + 19, 1, 5); rc(g, fr, X + wx, Y + 21, 5, 1); if (st === 1) { rc(g, '#4a6a8a', X + wx - 2, Y + 18, 1, 7); rc(g, '#4a6a8a', X + wx + 6, Y + 18, 1, 7) } }
   if (lit && (night || s === 3 || w.tod > 0.55)) for (let k = 0; k < 3; k++) { const t = ((now / 700) + k / 3) % 1; g.fillStyle = `rgba(210,210,215,${0.5 * (1 - t)})`; g.fillRect(X + 22 + Math.sin(t * 5 + k) * 2, Y - t * 10, 3 + t * 3, 3 + t * 3) }
 }
+function storeArtLate(g, w, b, now, glass) {          // v0.41: a brick store with an awning, and a glass-fronted one
+  const X = b.x * CFG.T, Y = b.y * CFG.T, s = w.season, full = Math.min(1, w.stock.food / w.cap());
+  rc(g, 'rgba(0,0,0,.22)', X + 1, Y + 29, 31, 3);
+  if (!glass) { rc(g, '#a65a3e', X + 2, Y + 11, 28, 19); for (let r = 0; r < 5; r++) rc(g, '#7d4230', X + 2, Y + 14 + r * 3, 28, 1); rc(g, '#c2652e', X, Y + 6, 32, 6); rc(g, '#9a4a24', X, Y + 11, 32, 1); if (s === 3) rc(g, '#fff', X, Y + 5, 32, 2) }
+  else { rc(g, '#b9bfc4', X + 2, Y + 8, 28, 22); rc(g, '#8e9297', X + 2, Y + 8, 28, 2); rc(g, '#6f747a', X, Y + 6, 32, 3); if (s === 3) rc(g, '#fff', X, Y + 5, 32, 2) }
+  for (let k = 0; k < 8; k++) rc(g, k % 2 ? '#e9dfc8' : (glass ? '#4f9ac0' : '#3f6a4a'), X + 3 + k * 3 + (k > 3 ? 2 : 0), Y + 13, 3, 3);       // awning stripes
+  rc(g, glass ? '#a9d0e6' : '#c8ddea', X + 4, Y + 18, 24, 10); rc(g, '#4b5560', X + 15, Y + 18, 2, 12); rc(g, glass ? '#e8f4fa' : '#d9c48a', X + 5, Y + 19, 8, 2);
+  if (full > 0.15) rc(g, '#d9c48a', X + 5, Y + 24, 5, 4); if (full > 0.45) rc(g, '#d9c48a', X + 21, Y + 24, 5, 4);
+}
 function storeArt(g, w, b, now) {
+  const lv = variantOf('store', eraBuilt(w, b)); if (lv === 'brick' || lv === 'glass') return storeArtLate(g, w, b, now, lv === 'glass');
   const X = b.x * CFG.T, Y = b.y * CFG.T, s = w.season;
   rc(g, 'rgba(0,0,0,.22)', X + 1, Y + 29, 31, 3);
   const st = Math.min(2, b.style || 0), wallC = ['#a88a5a', '#c9b182', '#9ea4aa'][st], lineC = ['#8d7248', '#8a6a42', '#7b8186'][st], roofC = [['#6b5a4a', '#52463a'], ['#8b4a3a', '#6f3a2d'], ['#566472', '#43505c']][st];
@@ -316,6 +326,14 @@ function drawAnimal(g, a, w, now, sel) {
     } else if (a.kind === 'rabbit') {
       const c = w.season === 3 ? '#f0f0ee' : '#b9a98e';
       rc(g, c, -3, -5 - bob, 6, 4); rc(g, c, 2, -7 - bob, 3, 3); rc(g, c, 3, -10 - bob, 1, 3); rc(g, c, 4, -10 - bob, 1, 2); rc(g, '#fff', -4, -5 - bob, 2, 2); rc(g, '#222', 4, -6 - bob, 1, 1);
+    } else if (a.kind === 'fox') {
+      const c = w.season === 3 ? '#d98a50' : '#c8662a';
+      rc(g, c, -5, -7, 8, 4); rc(g, '#f2e8d8', -3, -4, 5, 1); rc(g, '#3a2a22', -5, -3, 1, 3 - bob); rc(g, '#3a2a22', -2, -3, 1, 3); rc(g, '#3a2a22', 1, -3 + bob, 1, 3 - bob);
+      rc(g, c, 3, -9, 4, 4); rc(g, '#3a2a22', 6, -8, 1, 1); rc(g, c, 3, -11, 1, 2); rc(g, c, 5, -11, 1, 2); rc(g, c, -9, -7, 4, 2); rc(g, '#f2e8d8', -10, -7, 1, 2);
+    } else if (a.kind === 'bear') {
+      const c = w.season === 3 ? '#5a4636' : '#4a3626';
+      rc(g, c, -8, -13, 14, 8); rc(g, '#5f4833', -7, -13, 12, 1); rc(g, c, -8, -5, 3, 5 - bob); rc(g, c, -3, -5, 3, 5); rc(g, c, 1, -5 + bob, 3, 5 - bob); rc(g, c, 4, -5, 3, 5);
+      rc(g, c, 5, -17, 6, 6); rc(g, '#8a6a4a', 9, -14, 3, 3); rc(g, '#111', 11, -14, 1, 1); rc(g, '#e8d24a', 8, -16, 1, 1); rc(g, c, 5, -19, 2, 2); rc(g, c, 9, -19, 2, 2);
     } else {
       rc(g, '#6d7278', -7, -10, 12, 5); rc(g, '#8b9096', -6, -10, 10, 1); rc(g, '#4f5358', -7, -5, 1, 4 - bob); rc(g, '#4f5358', -3, -5, 1, 4); rc(g, '#4f5358', 1, -5 + bob, 1, 4 - bob); rc(g, '#4f5358', 4, -5, 1, 4);
       rc(g, '#6d7278', 5, -13, 5, 5); rc(g, '#4f5358', 9, -11, 2, 2); rc(g, '#e8d24a', 7, -12, 1, 1); rc(g, '#6d7278', 5, -15, 1, 2); rc(g, '#6d7278', 8, -15, 1, 2); rc(g, '#555a5f', -9, -10, 3, 2);
@@ -396,6 +414,7 @@ function render(w, sel, now) {
   }
   if (R.lvShow && w._lv) lvOverlay(g, w, x0, x1, y0, y1);
   if (R.distShow) distOverlay(g, w, x0, x1, y0, y1);
+  if (R.beautyShow && w.design && w.design.style) beautyOverlay(g, w, x0, x1, y0, y1);
   R.gcol = new Map(w.groups.map(gr => [gr.id, gr.color])); R.crown = new Set(w.gov.council.map(c => c.id));
   for (const sc of w.scars) if (w.tick < sc.until && inViewR(sc, x0, x1, y0, y1)) scarArt(g, sc, w);
   const rows = []; for (let y = y0; y <= y1 + 3; y++) rows[y] = [];
@@ -423,6 +442,7 @@ function render(w, sel, now) {
   // light & atmosphere (screen space)
   g.setTransform(d, 0, 0, d, 0, 0);
   const tint = [null, 'rgba(255,225,120,.04)', 'rgba(255,140,40,.05)', 'rgba(180,210,255,.05)'][w.season]; if (tint) { g.fillStyle = tint; g.fillRect(0, 0, R.vw, R.vh) }
+  { const hz = ageHaze(techEra(w)); g.fillStyle = `rgba(${hz[0]},${hz[1]},${hz[2]},${hz[3]})`; g.fillRect(0, 0, R.vw, R.vh) }       // v0.41: each age has its own light
   if (dark > 0) { g.fillStyle = `rgba(8,14,46,${0.55 * dark})`; g.fillRect(0, 0, R.vw, R.vh) }
   if (dark > 0.05) {
     g.save(); g.globalCompositeOperation = 'lighter'; const gl = (wx, wy, r, a) => { const sx = (wx - tlx) * z, sy = (wy - tly) * z, rr = r * z; if (!(Number.isFinite(sx) && Number.isFinite(sy) && Number.isFinite(rr) && rr > 2)) return; const gr = g.createRadialGradient(sx, sy, 2, sx, sy, rr); gr.addColorStop(0, `rgba(255,170,70,${a * dark})`); gr.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = gr; g.fillRect(sx - rr, sy - rr, rr * 2, rr * 2) };
@@ -458,7 +478,7 @@ function drawMinimap(w, sel) {
   for (const b of w.boats) if (b.state === 'out') { g.fillStyle = '#fff'; g.fillRect(b.x - 1, b.y - 1, 2, 2) }
   for (const b of w.buildings.values()) { g.fillStyle = b.type === 'farm' ? '#d9b34a' : b.type === 'dock' ? '#8fd0ff' : b.type === 'market' ? '#ffd24a' : b.type === 'plaza' ? '#e6dcb8' : b.type === 'tavern' ? '#e8805a' : PROJECTS[b.type] ? '#ffffff' : (b.type === 'logcamp' || b.type === 'minecamp' || b.type === 'lodge') ? '#ff9a5a' : '#f4f0e0'; g.fillRect(b.x, b.y, b.w, b.h) }
   g.fillStyle = '#b99d6c'; for (let i = 0; i < w.road.length; i++) if (w.road[i]) g.fillRect(i % CFG.W, (i / CFG.W) | 0, 1, 1);
-  for (const a of w.animals) if (a.alive && a.kind === 'wolf') { g.fillStyle = '#ff3b3b'; g.fillRect(a.x - 1, a.y - 1, 2, 2) }
+  for (const a of w.animals) if (a.alive && (a.kind === 'wolf' || a.kind === 'bear')) { g.fillStyle = '#ff3b3b'; g.fillRect(a.x - 1, a.y - 1, 2, 2) }
   for (const v of w.vills) { g.fillStyle = v === sel ? '#fff' : '#ffe24a'; g.fillRect(v.x - 0.5, v.y - 0.5, 1.5, 1.5) }
   const c = R.cam, T = CFG.T; g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect((c.x - R.vw / (2 * c.z)) / T, (c.y - R.vh / (2 * c.z)) / T, R.vw / c.z / T, R.vh / c.z / T);
 }
@@ -533,6 +553,16 @@ function projectArt(g, w, b, now, dark) {
     rc(g, '#3e2a18', X + 17, Y + 28, 14, 18); rc(g, '#5a3d22', X + 18, Y + 29, 6, 17); rc(g, '#5a3d22', X + 25, Y + 29, 5, 17);
     for (let k = 0; k < 4; k++) { rc(g, '#d9b34a', X + 6 + k * 3, Y + 41, 2, 4); rc(g, '#e8c84a', X + 34 + k * 2, Y + 42, 2, 3) }
     rc(g, '#5a3d22', X + 8, Y + 28, 6, 6); rc(g, '#3e2a18', X + 34, Y + 26, 8, 6);
+  } else if (b.type === 'airport') {          // v0.41: a runway with markings, a terminal with a tower, a parked aircraft
+    rc(g, '#4a4f54', X + 2, Y + 30, Wd - 4, 14); for (let k = 0; k < Wd - 14; k += 12) rc(g, '#e8e4d0', X + 8 + k, Y + 36, 6, 1);
+    rc(g, '#c4cdd4', X + 4, Y + 12, 52, 18); rc(g, '#8e9aa4', X + 4, Y + 12, 52, 2); for (let k = 0; k < 7; k++) rc(g, lit ? '#f2d27a' : '#7fb0c8', X + 8 + k * 7, Y + 18, 4, 5);
+    rc(g, '#9aa6b0', X + 62, Y + 2, 6, 28); rc(g, '#7fb0c8', X + 60, Y - 4, 10, 6); rc(g, '#5a6670', X + 59, Y - 5, 12, 1); rc(g, lit ? '#e04a3a' : '#a03a30', X + 64, Y - 8, 2, 3);
+    const ax = X + 96 + ((now / 60) % 1 > 2 ? 0 : 0); rc(g, '#e8eef2', ax, Y + 33, 22, 4); rc(g, '#cfd8de', ax + 16, Y + 31, 5, 3); rc(g, '#6aa0c8', ax + 18, Y + 33, 3, 1); rc(g, '#cfd8de', ax + 7, Y + 29, 3, 12); if (snow) rc(g, '#f4f6fa', X + 4, Y + 11, 52, 1);
+  } else if (b.type === 'datacentre') {          // v0.41: a windowless block with cooling units on the roof and a glowing server hall
+    rc(g, '#aeb6bd', X + 3, Y + 14, Wd - 6, 32); rc(g, '#8c959c', X + 3, Y + 14, Wd - 6, 2); for (let k = 0; k < Wd - 8; k += 8) rc(g, '#98a1a8', X + 3 + k, Y + 16, 1, 30);
+    for (let k = 0; k < 3; k++) { rc(g, '#6a7480', X + 8 + k * 16, Y + 6, 12, 8); rc(g, '#4a525a', X + 10 + k * 16, Y + 8, 8, 4); if ((now / 120 + k) % 4 < 3) rc(g, '#2a323a', X + 12 + k * 16, Y + 9, 4, 2) }
+    rc(g, '#1e2a34', X + 8, Y + 26, Wd - 16, 14); for (let k = 0; k < 5; k++) for (let r = 0; r < 2; r++) rc(g, ((now / 200 + k * 3 + r * 7 + b.id) % 9) < 5 ? '#4fe0a0' : '#2a6a52', X + 11 + k * 9, Y + 29 + r * 6, 5, 2);
+    rc(g, '#5a636b', X + Wd - 16, Y + 38, 10, 8); rc(g, '#d8b56a', X + Wd - 8, Y + 41, 1, 1); if (snow) rc(g, '#f4f6fa', X + 3, Y + 13, Wd - 6, 1);
   } else if (b.type === 'lighthouse') {
     rc(g, '#8f8a80', X + 3, Y + 40, Wd - 6, 6); rc(g, '#dcd8cc', X + 8, Y + 14, 16, 27); rc(g, '#c4282c', X + 8, Y + 20, 16, 4); rc(g, '#c4282c', X + 9, Y + 30, 14, 4); rc(g, '#bdb9ac', X + 20, Y + 14, 4, 27);
     rc(g, '#3a3a40', X + 6, Y + 11, 20, 3); rc(g, '#5a5a62', X + 9, Y + 5, 14, 6); rc(g, lit || w.tod < 0.15 ? '#fff2a8' : '#cfe8f4', X + 11, Y + 6, 10, 4);
@@ -563,7 +593,7 @@ function plazaArt(g, w, b, now, dark) {
   if (dark > 0.3) for (const [lx, ly] of [[X + 3, Y + S / 2], [X + S - 5, Y + S / 2]]) { rc(g, '#4a331c', lx, ly, 2, 8); rc(g, '#ffe58a', lx - 1, ly - 3, 4, 4); g.fillStyle = 'rgba(255,220,130,.16)'; g.beginPath(); g.arc(lx + 1, ly - 1, 22, 0, 6.3); g.fill() }
 }
 function tavernArt(g, w, b, now, dark) {
-  const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, snow = w.season === 3, lit = dark > 0.25 || w.tod > 0.55, stone = w.has('masonry');
+  const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, snow = w.season === 3, lit = dark > 0.25 || w.tod > 0.55, stone = variantOf('tavern', eraBuilt(w, b)) !== 'timber';
   rc(g, 'rgba(0,0,0,.22)', X + 1, Y + 44, Wd, 4);
   rc(g, stone ? '#8f8a80' : '#7a5a34', X + 3, Y + 28, Wd - 6, 18); rc(g, '#a07a4a', X + 3, Y + 18, Wd - 6, 12); for (let k = 0; k < Wd - 6; k += 6) rc(g, '#6f5436', X + 3 + k, Y + 18, 1, 12);
   for (let r = 0; r < 15; r++) { const l = Math.round(r * 1.2); rc(g, r % 2 ? '#5a4030' : '#6a4c38', X + l, Y + 3 + r, Wd - 2 * l, 1) } rc(g, '#3e2a1c', X, Y + 18, Wd, 1); if (snow) rc(g, '#f4f6fa', X + 8, Y + 3, Wd - 16, 2);
@@ -750,18 +780,48 @@ function distOverlay(g, w, x0, x1, y0, y1) {
   }
 }
 
+/* beauty (City card button, v0.41): each district block tinted by its looks score, red plain or spoilt to green well kept, with the number at close range */
+function beautyOverlay(g, w, x0, x1, y0, y1) {
+  const { T } = CFG, c = DIST.cell, D = districtsView(w), B = w.design.beauty || {}, big = R.cam.z >= 0.7;
+  for (const d of D.list) {
+    const v = B[d.key]; if (v === undefined) continue; const X = d.gx * c, Y = d.gy * c; if (X > x1 || Y > y1 || X + c < x0 || Y + c < y0) continue; const k = clamp(v / 100, 0, 1);
+    g.fillStyle = `rgba(${Math.round(210 - 150 * k)},${Math.round(70 + 130 * k)},80,${(0.22 + 0.2 * k).toFixed(2)})`; g.fillRect(X * T, Y * T, c * T, c * T);
+    g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.25)'; g.strokeRect(X * T + 1, Y * T + 1, c * T - 2, c * T - 2);
+    if (big) { g.font = 'bold 15px system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.92)'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; g.strokeText(String(v), (X + c / 2) * T, (Y + c / 2) * T); g.fillText(String(v), (X + c / 2) * T, (Y + c / 2) * T) }
+  }
+}
+
 /* a workshop: low timber hall with a wide open front, a forge hearth with a glowing chimney, a bench and stacked work */
 function powerArt(g, w, b, now, dark) {
-  const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, snow = w.season === 3, ren = w.has('renewables'), E = w.energy, on = !E || E.sup > 0.05, lit = dark > 0.25 || w.tod > 0.55;
+  const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, snow = w.season === 3, ren = w.has('renewables'), E = w.energy, on = !E || E.sup > 0.05, lit = dark > 0.25 || w.tod > 0.55, pv = variantOf('power', eraBuilt(w, b));
   rc(g, 'rgba(0,0,0,.22)', X + 1, Y + 29, Wd, 3);
+  if (pv !== 'steam') return powerPlantArt(g, w, b, now, dark, pv, on, lit, ren);
   rc(g, ren ? '#aeb4ba' : '#7a5446', X + 2, Y + 12, Wd - 4, 18); for (let k = 0; k < Wd - 4; k += 6) rc(g, ren ? '#9aa0a6' : '#6a463a', X + 2 + k, Y + 12, 1, 18);
   rc(g, '#4c5560', X, Y + 8, Wd, 4); if (snow) rc(g, '#f4f6fa', X + 2, Y + 7, Wd - 4, 2);
   for (let k = 0; k < 3; k++) { rc(g, lit && on ? '#f2d27a' : '#33414d', X + 6 + k * 13, Y + 17, 8, 6); rc(g, '#2a323a', X + 6 + k * 13, Y + 20, 8, 1) }       // tall windows, lit while the power is on
   if (ren) { rc(g, '#d8dde2', X + Wd - 7, Y - 12, 2, 20); const a = now / (on ? 260 : 4000); for (let k = 0; k < 3; k++) { const r = a + k * 2.09; g.strokeStyle = '#eef1f4'; g.lineWidth = 1; g.beginPath(); g.moveTo(X + Wd - 6, Y - 12); g.lineTo(X + Wd - 6 + Math.cos(r) * 9, Y - 12 + Math.sin(r) * 9); g.stroke() } }
   else { rc(g, '#55504a', X + Wd - 10, Y - 6, 6, 18); rc(g, '#3c3833', X + Wd - 10, Y - 6, 6, 1); if (on) for (let k = 0; k < 3; k++) { const t = ((now / 800) + k / 3) % 1; g.fillStyle = `rgba(120,120,125,${0.6 * (1 - t)})`; g.fillRect(X + Wd - 9 + Math.sin(t * 3 + k) * 3, Y - 9 - t * 12, 4, 4) } }
 }
+function factoryArt(g, w, b, now, dark, modern) {          // v0.41: a brick works with saw-tooth roofs and a tall stack (Industrial), or a clad hall with vents (Atomic and later)
+  const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, snow = w.season === 3, lit = dark > 0.25 || w.tod > 0.55;
+  rc(g, 'rgba(0,0,0,.22)', X + 1, Y + 29, Wd, 3);
+  if (!modern) {
+    rc(g, '#9a5238', X + 2, Y + 14, Wd - 4, 16); for (let r = 0; r < 4; r++) rc(g, '#7a3f2c', X + 2, Y + 17 + r * 4, Wd - 4, 1);
+    for (let k = 0, n = Math.max(2, Math.floor((Wd - 6) / 12)); k < n; k++) { const sx = X + 3 + k * 12; for (let r = 0; r < 8; r++) rc(g, r === 0 ? '#5d6a77' : '#46525d', sx + r, Y + 6 + r, 12 - r, 1); rc(g, lit ? '#f2d27a' : '#9fc4d8', sx + 1, Y + 7, 1, 7); if (snow) rc(g, '#f4f6fa', sx + 2, Y + 5, 9, 1) }
+    rc(g, '#6a3a2c', X + Wd - 9, Y - 10, 5, 24); rc(g, '#4a2a20', X + Wd - 9, Y - 10, 5, 1);
+    for (let k = 0; k < 3; k++) { const t = ((now / 800) + k / 3) % 1; g.fillStyle = `rgba(90,90,95,${0.65 * (1 - t)})`; g.fillRect(X + Wd - 8 + Math.sin(t * 3 + k) * 3, Y - 13 - t * 14, 5, 5) }
+  } else {
+    rc(g, '#b4b9bd', X + 2, Y + 10, Wd - 4, 20); for (let k = 0; k < Wd - 4; k += 8) rc(g, '#9aa0a6', X + 2 + k, Y + 10, 1, 20); rc(g, '#7a828a', X, Y + 8, Wd, 3);
+    for (let k = 0; k < 3; k++) rc(g, lit ? '#8fd0e8' : '#3a4a58', X + 6 + k * Math.floor((Wd - 14) / 2.5), Y + 14, 9, 4);
+    for (let k = 0; k < 2; k++) { rc(g, '#6a7078', X + 8 + k * 16, Y + 3, 6, 6); rc(g, '#4a4f54', X + 8 + k * 16, Y + 3, 6, 1) }
+    rc(g, '#4a525a', X + Wd - 18, Y + 20, 10, 10); rc(g, '#e8c84a', X + Wd - 18, Y + 20, 10, 1);
+    if (snow) rc(g, '#f4f6fa', X + 2, Y + 7, Wd - 4, 2);
+  }
+  rc(g, '#2a3038', X + 6, Y + 21, 10, 9);
+}
 function workshopArt(g, w, b, now, dark) {
-  const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, snow = w.season === 3, stone = w.has('masonry'), lit = dark > 0.25 || w.tod > 0.55;
+  const era = variantOf('workshop', eraBuilt(w, b)); if (era === 'factory' || era === 'works') return factoryArt(g, w, b, now, dark, era === 'works');
+  const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, snow = w.season === 3, stone = era === 'stone', lit = dark > 0.25 || w.tod > 0.55;
   rc(g, 'rgba(0,0,0,.22)', X + 1, Y + 29, Wd, 3);
   rc(g, stone ? '#8f8a80' : '#7a5a34', X + 2, Y + 14, Wd - 4, 16); for (let k = 0; k < Wd - 4; k += 6) rc(g, stone ? '#7b766d' : '#6a4c2e', X + 2 + k, Y + 14, 1, 16);
   for (let r = 0; r < 9; r++) { const l = Math.round(r * 0.9); rc(g, r % 2 ? '#6a4c38' : '#5a4030', X + l, Y + 4 + r, Wd - 2 * l, 1) } rc(g, '#3e2a1c', X, Y + 13, Wd, 1); if (snow) rc(g, '#f4f6fa', X + 6, Y + 4, Wd - 12, 2);
@@ -771,4 +831,14 @@ function workshopArt(g, w, b, now, dark) {
   rc(g, '#6a4a2a', X + Wd - 12, Y + 20, 9, 3); rc(g, '#4a3220', X + Wd - 11, Y + 23, 1, 6); rc(g, '#4a3220', X + Wd - 5, Y + 23, 1, 6);       // bench
   rc(g, '#8a6a3a', X + 1, Y + 24, 5, 3); rc(g, '#7a5a2e', X + 2, Y + 21, 4, 3);       // stacked stock
   for (let k = 0; k < 2; k++) { const t = ((now / 700) + k / 2) % 1; g.fillStyle = `rgba(190,190,195,${0.55 * (1 - t)})`; g.fillRect(X + Wd - 11 + Math.sin(t * 4 + k) * 2, Y - 2 - t * 9, 3, 3) }
+}
+
+/* v0.41: the plant of the electric age: a steel hall with a cooling tower (Modern, Atomic), or a low glass hall with solar roof and a turbine (Information) */
+function powerPlantArt(g, w, b, now, dark, pv, on, lit, ren) {
+  const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, snow = w.season === 3;
+  rc(g, '#9aa0a6', X + 2, Y + 14, Wd - 4, 16); for (let k = 0; k < Wd - 4; k += 8) rc(g, '#848a90', X + 2 + k, Y + 14, 1, 16); rc(g, '#6a7078', X, Y + 11, Wd, 4); if (snow) rc(g, '#f4f6fa', X + 2, Y + 10, Wd - 4, 2);
+  for (let k = 0; k < 3; k++) { rc(g, lit && on ? '#f2d27a' : '#33414d', X + 6 + k * 13, Y + 19, 8, 6) }
+  if (pv === 'modern') { for (let k = 0; k < Math.floor((Wd - 6) / 6); k++) { rc(g, '#1f3a5a', X + 3 + k * 6, Y + 8, 5, 3); rc(g, '#4f86b8', X + 4 + k * 6, Y + 9, 3, 1) } }          // a roof of solar panels
+  else { const cx = X + Wd - 14; for (let r = 0; r < 20; r++) { const wdt = 12 - Math.round(4 * Math.sin(r / 19 * 3.1)) ; rc(g, '#c4c9ce', cx + 6 - wdt / 2, Y - 8 + r, wdt, 1) } if (on) for (let k = 0; k < 3; k++) { const t = ((now / 900) + k / 3) % 1; g.fillStyle = `rgba(235,238,242,${0.55 * (1 - t)})`; g.fillRect(cx + 2 + Math.sin(t * 3 + k) * 2, Y - 12 - t * 12, 8, 6) } }
+  if (ren) { rc(g, '#d8dde2', X + 8, Y - 12, 2, 20); const a = now / (on ? 260 : 4000); for (let k = 0; k < 3; k++) { const r = a + k * 2.09; g.strokeStyle = '#eef1f4'; g.lineWidth = 1; g.beginPath(); g.moveTo(X + 9, Y - 12); g.lineTo(X + 9 + Math.cos(r) * 9, Y - 12 + Math.sin(r) * 9); g.stroke() } }
 }

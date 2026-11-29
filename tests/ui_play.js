@@ -87,6 +87,7 @@ const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'
   await p.keyboard.press('Escape'); ok(await ev(() => PU.tool === 'select'), 'Esc leaves the tool');
 
   // zones
+  await ev(s => { R.cam.x = (s[0] + 7.5) * CFG.T; R.cam.y = (s[1] - 5) * CFG.T + R.vh * 0.1 / R.cam.z }, spot);       // v0.41: centre on the strip being painted, clear of the control bars (the nearest free spot moves when the village changes)
   await p.keyboard.press('z'); await p.waitForTimeout(100); await p.click('[data-pzone=farm]'); const za = await scr(spot[0] + 6, spot[1] - 5), zb = await scr(spot[0] + 9, spot[1] - 5);
   await p.mouse.move(za[0], za[1]); await p.mouse.down(); await p.mouse.move(zb[0], zb[1], { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(150);
   ok(await ev(() => world.play.nz > 2 && Object.values(world.play.zones).includes('farm')), 'dragging with the zone tool paints tiles: ' + await ev(() => world.play.nz));

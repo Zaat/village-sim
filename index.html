@@ -12,7 +12,8 @@
 <div id="app">
   <div id="stage">
     <canvas id="cv"></canvas>
-    <div id="hud"><span id="hudDate"></span><span id="hudTime"></span><span id="hudWarn" style="display:none"></span><button id="hudConcern" style="display:none" title="Concerns">⚑ 0</button><span id="hudRes"></span></div>
+    <div id="hud"><span id="hudDate"></span><span id="hudTime"></span><span id="hudWarn" style="display:none"></span><span id="hudRes"></span></div>
+    <button id="hudConcern" style="display:none" title="Concerns">⚑ 0</button>
     <button id="layBack"></button>
     <div id="toasts"></div>
     <div id="concernPanel" style="display:none"><div class="cnhead"><b>Concerns</b><button id="cnClose" title="Close">✕</button></div><div id="cnBody"></div></div>
@@ -30,7 +31,7 @@
       <span class="seg" id="modeSw" title="Watch the village live its life, or Play and take the lead"><button data-mode="watch" class="on">Watch</button><button data-mode="play">Play</button></span><span id="ptools" style="display:none">
       <span class="grp"><button data-tool="select" class="on" title="Select and inspect (V)"><svg class="ic"><use href="#i-select"/></svg>Select</button><button data-tool="build" title="Place buildings (B)"><svg class="ic"><use href="#i-build"/></svg>Build</button><button data-tool="road" title="Lay roads (R)"><svg class="ic"><use href="#i-road"/></svg>Road</button><button data-tool="zone" title="Paint zones for the village to build in (Z)"><svg class="ic"><use href="#i-zone"/></svg>Zone</button><button id="ppan" title="Move the map instead of painting (or hold Space)"><svg class="ic"><use href="#i-hand"/></svg></button></span>
       <span class="sep"></span><button id="presearch" title="Choose what the village studies">Research</button><button id="pcrowd" title="How the townsfolk who are not individually in play share their work">Crowd</button>
-      <span class="sep"></span><span class="hint wide">Village plans</span><span class="grp"><button data-auto="build" data-tip="Buildings" class="on">Buildings</button><button data-auto="research" data-tip="Research" class="on">Research</button><button data-auto="jobs" data-tip="Jobs" class="on">Jobs</button></span>
+      <span class="sep"></span><span class="hint wide">Village plans</span><span class="grp"><button data-auto="build" data-tip="Buildings" class="on">Buildings</button><button data-auto="research" data-tip="Research" class="on">Research</button><button data-auto="jobs" data-tip="Jobs" class="on">Jobs</button><button data-auto="treasury" data-tip="Treasury" class="on">Treasury</button></span>
       </span>
     </div>
     <div id="pstack"><div id="ppanel" style="display:none"></div><div id="pcmd" style="display:none"></div></div><div id="pmenu" style="display:none"></div><div id="pnote"></div><div id="tip" style="display:none"></div><div id="pconf" style="display:none"><button id="pcok" title="Build here">✓</button><button id="pcno" title="Cancel">✕</button></div><div id="pundo" style="display:none"></div><div id="pghost" style="display:none"></div>
@@ -127,7 +128,7 @@
     <section class="tab on" id="tab_village">
     <div class="card" id="statCard"></div>
     <div class="card"><h3>History</h3><canvas id="chart" width="300" height="84"></canvas>
-      <div class="leg"><span><i style="background:#8fd18b"></i>population</span><span><i style="background:#e0a458"></i>food stock</span></div></div>
+      <div class="leg"><span><i style="background:#8fd18b"></i>population</span><span><i style="background:#e0a458"></i>food stock</span><span><i style="background:#6fb7e0"></i>food balance per day</span></div></div>
     <div class="card" id="sel"><h3>Inspector</h3><div class="hint">Click something on the map.</div></div>
     </section>
     <section class="tab" id="tab_society">
@@ -140,7 +141,9 @@
     </section>
     <section class="tab" id="tab_progress">
     <div class="card"><h3>Knowledge &amp; discoveries</h3><div id="techCard"></div><div class="btnrow" style="margin-top:6px"><button id="treeBtn">Tree of knowledge…</button></div></div>
-    <div class="card"><h3>Trade &amp; treasury</h3><div id="econCard"></div></div>
+    <div class="card"><h3>Rank &amp; ambitions</h3><div id="rankCard"></div></div>
+    <div class="card"><h3>Trade &amp; prices</h3><div id="econCard"></div></div>
+    <div class="card"><h3>Treasury</h3><div id="treasuryCard"></div></div>
     <div class="card"><h3>Livelihoods</h3><div id="livCard"></div></div>
     <div class="card" id="harbourBox"><h3>Harbour &amp; trade abroad</h3><div id="harbourCard"></div></div>
     <div class="card" id="discBox"><h3>Expeditions &amp; discoveries</h3><div id="discCard"></div></div>
@@ -190,6 +193,7 @@
 <script src="src/history.js"></script>
 <script src="src/events.js"></script>
 <script src="src/buildings.js"></script>
+<script src="src/looks.js"></script>
 <script src="src/character.js"></script>
 <script src="src/regime.js"></script>
 <script src="src/strife.js"></script>
@@ -215,6 +219,9 @@
 <script src="src/city.js"></script>
 <script src="src/energy.js"></script>
 <script src="src/design.js"></script>
+<script src="src/treasury.js"></script>
+<script src="src/ranks.js"></script>
+<script src="src/renewal.js"></script>
 <script src="src/diag.js"></script>
 <script src="src/crowd.js"></script>
 <script src="src/play.js"></script>

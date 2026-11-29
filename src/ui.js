@@ -21,7 +21,7 @@ const ROLE_COL = { farmer: '#d8b84a', woodcutter: '#b0562a', miner: '#8a929a', b
 /* panels redraw only when their content actually changed, which stops needless reflow and flicker */
 (function () {
   const desc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
-  for (const id of ['statCard', 'techCard', 'econCard', 'livCard', 'projCard', 'chronCard', 'neighCard', 'warCard', 'cityCard', 'cultCard', 'deathCard', 'harbourCard', 'discCard', 'regimeCard', 'councilCard', 'groupCard', 'talkCard', 'nowCard', 'feedCard', 'yearsCard', 'sel', 'diagBody', 'mindLog']) {
+  for (const id of ['statCard', 'techCard', 'econCard', 'treasuryCard', 'rankCard', 'livCard', 'projCard', 'chronCard', 'neighCard', 'warCard', 'cityCard', 'cultCard', 'deathCard', 'harbourCard', 'discCard', 'regimeCard', 'councilCard', 'groupCard', 'talkCard', 'nowCard', 'feedCard', 'yearsCard', 'sel', 'diagBody', 'mindLog']) {
     const el = document.getElementById(id); if (!el) continue;
     Object.defineProperty(el, 'innerHTML', { configurable: true, get() { return desc.get.call(this) }, set(v) { if (this._h !== v) { this._h = v; desc.set.call(this, v) } } });
   }
@@ -124,7 +124,7 @@ $('set_open').addEventListener('change', e => {            // a sandbox switch: 
 function adoptWorld(w) {
   try { $('mapnow').textContent = MAP_TYPES[w.arch].label + ' · ' + CFG.W + '×' + CFG.H + ' · seed ' + w.seed + '. ' + MAP_TYPES[w.arch].blurb } catch (e) { }
   if (tt) { tt = null; $('ttGo').disabled = false; $('ttCancel').disabled = true; $('ttSel').disabled = false }
-  world = w; world.mind = mindApi; selected = null; follow = false; R.terrKey = ''; renderWorldLine(); puWorld(); if (typeof sndWorld === 'function') sndWorld(w);
+  world = w; world.spd = speed; world.mind = mindApi; selected = null; follow = false; R.terrKey = ''; renderWorldLine(); puWorld(); if (typeof sndWorld === 'function') sndWorld(w);
   world.listeners.push(type => { if (type === 'season' && !tt && autosaveOn && $('autosave').checked) saveToStorage(false) });
   world.dbg.onFault = () => dbgPersist(world); world.profReset();
   for (const k of Object.keys(SETTING_DEFAULTS)) $('set_' + k).checked = !!world.settings[k]; $('set_hardship').value = String(world.settings.hardship == null ? 1 : world.settings.hardship); $('set_philosophy').value = world.settings.philosophy || 'balanced'; $('set_open').value = String(world.settings.openKnowledge || 0);
@@ -308,9 +308,11 @@ function nameOf(id) { const v = world.vills.find(x => x.id === id); return v ? v
 function updateUI() {
   overCheck(); renderConcerns();
   const w = world, hrs = (6 + w.tod * 24) % 24, hh = Math.floor(hrs), mm = Math.floor((hrs - hh) * 60), s = w.season;
-  $('hudDate').textContent = `Year ${w.year} · ${SEASONS[s]} · Day ${w.seasonDay}`;
+  $('hudDate').textContent = `${i18n('Y{n}', { n: w.year })} · ${i18n(SEASONS[s])} ${w.seasonDay} · ${i18n('Day {n}', { n: w.day })}`; $('hudDate').title = `Day ${w.day} since the village began: day ${w.seasonDay} of ${SEASONS[s].toLowerCase()}, year ${w.year}`;
   { const pp = Math.max(1, w.pop), fd = Math.floor(w.stock.food), wd = Math.floor(w.stock.wood); $('hudRes').innerHTML = `<span>People <b>${w.pop}</b></span> <span class="${fd < pp * 0.5 ? 'low' : ''}">Food <b>${fd}</b></span> <span class="${wd < pp * 0.3 ? 'low' : ''}">Wood <b>${wd}</b></span>` }
-  $('hudTime').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}${w.isNight() ? ' ☾' : ''} · ${AGES[techEra(w)]}${w.cold ? ' · freezing' : w.festival ? ' · ' + w.holiday : w.harsh && s === 3 ? ' · harsh winter' : w.drought && s === 1 ? ' · drought' : ''}`;
+  { const st = w.cold ? 'freezing' : w.festival ? w.holiday : w.harsh && s === 3 ? 'harsh winter' : w.drought && s === 1 ? 'drought' : '', ht = $('hudTime'), night = w.isNight(), clk = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, ic = w.cold || (w.harsh && s === 3) ? '❄' : w.festival ? '🎉' : w.drought && s === 1 ? '☀' : '', key = clk + '|' + night + '|' + AGES[techEra(w)] + '|' + st;
+    if (ht._k !== key) { ht._k = key; ht.textContent = ''; const part = (t, cls) => { const e = document.createElement('span'); e.textContent = t; if (cls) e.className = cls; ht.appendChild(e) };
+      part(clk, 'hudClk'); if (night) part(' ☾', 'hudNight'); part(' · ' + AGES[techEra(w)], 'hudAge'); if (st) part(' · ' + st, 'hudSt'); if (ic) part(' ' + ic, 'hudIc'); $('hud').title = clk + (night ? ' ☾' : '') + ' · ' + AGES[techEra(w)] + (st ? ' · ' + st : '') } }       // v0.41: each piece is its own span, so a narrow bar keeps only the night mark and a status icon (the whole line is the tooltip) and does not grow
   const cap = w.cap(), an = {}; for (const a of w.animals) if (a.alive) an[a.kind] = (an[a.kind] || 0) + 1;
   const stg = {}; for (const v of w.vills) stg[v.stage()] = (stg[v.stage()] || 0) + 1; if (w.crowd) { stg.child = (stg.child || 0) + w.crowd.kids; stg.adult = (stg.adult || 0) + w.crowd.adults; stg.elder = (stg.elder || 0) + w.crowd.elders }
   const roles = {}; for (const v of w.vills) if (v.age >= CFG.CHILD_DAYS && !v.isElder()) roles[v.role || 'forager'] = (roles[v.role || 'forager'] || 0) + 1;
@@ -322,7 +324,7 @@ function updateUI() {
     <div class="grid" style="margin-top:6px"><div><span>Homes</span> ${w.houses().length} (${w.beds()} beds)</div><div><span>Fields</span> ${w.of('farm').length}</div><div><span>Storehouses</span> ${w.of('store').length}</div><div><span>Roads</span> ${w.road.reduce((a, b) => a + b, 0)}</div>
     <div><span>Deer</span> ${an.deer || 0}</div><div><span>Wolves</span> ${an.wolf || 0}</div>${w.of('dock').length ? `<div><span>Docks / boats</span> ${w.of('dock').length} / ${w.boats.length}</div>` : ''}${w.of('logcamp').length + w.of('minecamp').length + w.of('lodge').length ? `<div><span>Camps</span> ${w.of('logcamp').length} log · ${w.of('minecamp').length} mine · ${w.of('lodge').length} lodge</div>` : ''}</div>
     <div class="chips">${Object.entries(roles).map(([r, n]) => `<span class="chip"><i style="background:${ROLE_COL[r] || '#888'}"></i>${r} ${n}</span>`).join('')}</div>`;
-  if (curTab === 'progress') { renderTech(); renderEcon(); renderLiv(); renderHarbour(); renderDisc(); renderProjects() } else if (curTab === 'world') { renderChron(); renderOutposts(); renderNeigh(); renderWar(); renderCity() } else if (curTab === 'society') { renderRegime(); renderCouncil(); renderLives(); renderGroups(); renderCulture(); renderDeaths() }       // only the visible tab is redrawn
+  if (curTab === 'progress') { renderRanks(); renderTech(); renderEcon(); renderTreasury(); renderLiv(); renderHarbour(); renderDisc(); renderProjects() } else if (curTab === 'world') { renderChron(); renderOutposts(); renderNeigh(); renderWar(); renderCity() } else if (curTab === 'society') { renderRegime(); renderCouncil(); renderLives(); renderGroups(); renderCulture(); renderDeaths() }       // only the visible tab is redrawn
   if (curTab === 'stats') renderStats(); if (curTab === 'events') renderEvents();
   updateInspector(); drawChart();
 }
@@ -467,11 +469,14 @@ function districtCard(w) {
 }
 /* City design card: the plan, the looks score, and the project ledger */
 function designCard(w) {
-  const D = w.design; if (!D || !D.style) return w.pop >= 60 ? `<div class="hint" style="margin-top:6px">No plan yet. The council will draw one once the village reaches ${DESIGN.first} people.</div>` : '';
+  const D = w.design; if (!D || !D.style) return w.pop >= 60 ? `<div class="hint" style="margin-top:6px">${i18n('No plan yet. The council will draw one once the village reaches {n} people.', { n: DESIGN.first })}</div>` : '';
   const view = districtsView(w), rows = view.list.filter(d => D.beauty[d.key] !== undefined).sort((a, b) => D.beauty[a.key] - D.beauty[b.key]);
-  let h = `<div style="border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:6px"><div class="hint">${designText(w)}</div>`;
+  let h = `<div style="border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:6px"><div class="hint">${designText(w)}</div>${w.renew && renewText(w) ? `<div class="hint" style="margin-top:3px">${escapeHtml(renewText(w))}</div>` : ''}`;
   h += rows.slice(0, 6).map(d => `<div class="hint" style="display:flex;gap:6px;align-items:center"><span style="width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.name)}</span><span style="flex:1;height:6px;background:var(--line);border-radius:3px"><i style="display:block;height:6px;border-radius:3px;width:${D.beauty[d.key]}%;background:#9bbf7a"></i></span><b style="width:24px;text-align:right">${D.beauty[d.key]}</b></div>`).join('');
-  const L = D.ledger.slice(0, 5); if (L.length) h += `<div class="hint" style="margin-top:4px">Projects</div>` + L.map(e => `<div class="hint">${escapeHtml(e.text)} · ${e.state === 'done' ? 'finished' : e.state === 'lapsed' ? 'lapsed' : 'under way'} · ${cnYear(e.day)}</div>`).join('');
+  const play = typeof puOn === 'function' && puOn(), wait = D.ledger.filter(e => e.state === 'proposed'), L = D.ledger.filter(e => e.state !== 'proposed').slice(0, 5), STATE = { done: i18n('finished'), lapsed: i18n('lapsed'), rejected: i18n('turned down'), taken: i18n('approved') };
+  for (const e of wait) h += `<div class="proj" style="margin-top:6px;padding:5px 6px;border:1px solid var(--acc);border-radius:5px"><div class="hint"><b>${i18n('Waiting for you:')}</b> ${escapeHtml(e.text)}</div>${e.options.map(o => `<button class="btn" style="display:block;width:100%;text-align:left;margin-top:3px;${o.id === e.def ? 'border-color:var(--acc)' : ''}" data-ddec="${e.id}" data-dopt="${o.id}">${o.id === e.def ? i18n('Approve: ') : i18n('Change to: ')}${escapeHtml(o.text)}</button>`).join('')}<button class="btn" style="display:block;margin-top:3px" data-ddec="${e.id}" data-dopt="reject">${i18n('Turn it down')}</button></div>`;
+  if (L.length) h += `<div class="hint" style="margin-top:4px">${i18n('Projects')}</div>` + L.map(e => `<div class="hint">${escapeHtml(e.text)} · ${STATE[e.state] || i18n('under way')} · ${cnYear(e.day)}</div>`).join('');
+  if (play) h += `<div class="hint" style="margin-top:6px">${i18n('Approve automatically:')}</div><div class="hint">${Object.keys(DESIGN_KINDS).map(k => `<label style="margin-right:8px;white-space:nowrap"><input type="checkbox" data-drule="${k}"${D.rules && D.rules[k] ? ' checked' : ''}> ${escapeHtml(i18n(DESIGN_KINDS[k]))}</label>`).join('')}</div>`;
   return h + '</div>';
 }
 function renderCity() {
@@ -487,10 +492,14 @@ function renderCity() {
   if (bits.length) html += `<div class="hint" style="margin-top:4px">So far: ${bits.join(', ')}.</div>`;
   if (typeof designText === 'function') html += designCard(w);
   const hd = w.hdiag; if (hd && hd.why.length && w.beds() < w.pop + 2) html += `<div class="hint" style="margin-top:4px;color:#e0b86a">Housing is held up: ${escapeHtml(hd.why.join('; '))}.</div>`;
-  html += `<div style="margin-top:6px"><button id="lvBtn" class="btn">${R.lvShow ? 'Hide' : 'Show'} land value on the map</button> <button id="distBtn" class="btn">${R.distShow ? 'Hide' : 'Show'} districts on the map</button></div>`;
+  html += `<div style="margin-top:6px"><button id="lvBtn" class="btn">${i18n('{a} land value on the map', { a: i18n(R.lvShow ? 'Hide' : 'Show') })}</button> <button id="distBtn" class="btn">${i18n('{a} districts on the map', { a: i18n(R.distShow ? 'Hide' : 'Show') })}</button>${w.design && w.design.style ? ` <button id="beautyBtn" class="btn">${i18n('{a} beauty on the map', { a: i18n(R.beautyShow ? 'Hide' : 'Show') })}</button>` : ''}</div>`;
   if (R.distShow) html += districtCard(w);
-  if (R.lvShow) html += `<div class="hint" style="margin-top:4px">Green is cheap ground, red is dear. Value comes from the centre, services, roads and the shore, so early on only the ground around the camp is tinted.</div>`;
+  if (R.beautyShow) html += `<div class="hint" style="margin-top:4px">${i18n('Each district block is tinted by its looks: red is plain or spoilt, green is well kept. The number is the score out of 100.')}</div>`;
+  if (R.lvShow) html += `<div class="hint" style="margin-top:4px">${i18n('Green is cheap ground, red is dear. Value comes from the centre, services, roads and the shore, so early on only the ground around the camp is tinted.')}</div>`;
   el.innerHTML = html; const bt = $('lvBtn'); if (bt) bt.onclick = () => { R.lvShow = !R.lvShow; renderCity() };
+  const bb = $('beautyBtn'); if (bb) bb.onclick = () => { R.beautyShow = !R.beautyShow; renderCity() };
+  el.querySelectorAll('[data-ddec]').forEach(b => b.onclick = () => { designDecide(world, +b.dataset.ddec, b.dataset.dopt); renderCity() });
+  el.querySelectorAll('[data-drule]').forEach(b => b.onchange = () => { designRule(world, b.dataset.drule, b.checked); renderCity() });
   const db = $('distBtn'); if (db) db.onclick = () => { R.distShow = !R.distShow; if (!R.distShow) R.distSel = null; renderCity() };
   el.querySelectorAll('[data-dsel]').forEach(b => b.onclick = () => { R.distSel = +b.dataset.dsel; renderCity() });
   el.querySelectorAll('[data-dord]').forEach(b => b.onclick = () => { districtOrder(world, +b.dataset.dkey, b.dataset.dord || null); renderCity() });
@@ -535,7 +544,10 @@ function renderDeaths() {
 function renderCulture() {
   const w = world, el = $('cultCard'), C = w.cul; if (!C) { el.innerHTML = '<div class="hint">Weddings, funerals and shared stories will build a culture here.</div>'; return }
   const sick = plagueSick(w), sc = Math.round(C.score), col = sc >= 55 ? '#7ad07a' : sc >= 25 ? '#d9c26a' : '#e07a5a';
-  let html = `<div class="polh" title="${escapeHtml(i18n('Culture grows with weddings (+0.8 each), funerals (+0.4 per person honoured) and story nights (+0.6), and fades a little every day. It slightly speeds up research and nudges how the village is governed. A village of 160 or more people holds gatherings nearly every day, so it usually reaches 100; a better, more detailed culture measure is planned.'))}"><span class="hint">Culture <span style="opacity:.6">ⓘ</span></span><span class="hint">${sc}/100</span></div><div class="bar"><i style="background:${col};width:${sc}%"></i></div>
+  const P = C.p || { trad: 0, learn: 0, her: 0, tog: 0 }, kf = cultureKnownFor(w), pc = v => v >= 55 ? '#7ad07a' : v >= 25 ? '#d9c26a' : '#e07a5a';
+  let html = `<div class="polh" title="${escapeHtml(i18n('Culture is four things, each 0 to 100 and measured per person, so a big town is not simply a bigger number: Traditions (weddings, funerals and story nights lately), Learning (a library, curious minds, crafts known), Heritage (years, old homes kept, great works) and Togetherness (mood and unity). The overall figure is their weighted mean. It slightly speeds up research and nudges how the village is governed.'))}"><span class="hint">${i18n('Culture')} <span style="opacity:.6">ⓘ</span></span><span class="hint">${sc}/100</span></div><div class="bar"><i style="background:${col};width:${sc}%"></i></div>
+    ${kf ? `<div class="hint" style="margin-top:3px">${i18n(kf)}</div>` : ''}
+    ${['trad', 'learn', 'her', 'tog'].map(k => `<div class="polh" style="margin-top:3px"><span class="hint">${i18n(CULT.names[k])}</span><span class="hint">${Math.round(P[k])}</span></div><div class="bar" style="height:4px"><i style="background:${pc(P[k])};width:${Math.round(P[k])}%"></i></div>`).join('')}
     <div class="hint" style="margin-top:4px">${C.weddings} weddings · ${C.funerals} funerals · ${C.tales} story nights${C.floods ? ' · ' + C.floods + ' floods' : ''}${C.plagues ? ' · ' + C.plagues + ' plagues (' + C.plagueDead + ' dead)' : ''}</div>`;
   if (sick) html += `<div class="hint" style="margin-top:4px">🤒 ${sick} ill${C.plague.quarantine ? ', quarantined' : ''}.</div>`;
   if (C.guilds.length) html += C.guilds.map(g => `<div class="grp"><b>${escapeHtml(g.name)}</b> <span class="hint">${g.members} members · dues paid ${Math.round(g.dues)}</span></div>`).join(''); else html += '<div class="hint" style="margin-top:4px">No guilds yet (they need coinage and five in one trade).</div>';
@@ -576,6 +588,41 @@ function renderEcon() {
     <div class="hint">${w.of('market').length ? (c ? `${escapeHtml(c.name)} ${c.sea ? '(by ship) ' : ''}stay until day ${c.leaves}.` : `Next merchants expected around day ${E.nextCaravan}.`) : 'Build a market and merchants will come.'}</div>
     <div class="ledger">${compactList('trades', E.trades.map(t => `<div class="techrow">${escapeHtml(t.text)}<span class="hint">${ydTag(t.day)}</span></div>`), 4, 12)}</div>
     ${coin ? `<div class="hint" style="margin-top:6px">Wealth: median ${cs.length ? cs[cs.length >> 1] : 0} coins · richest ${rich.map(v => escapeHtml(v.name) + ' ' + (v.coins || 0)).join(', ') || '–'}</div>` : ''}`;
+}
+/* v0.41: the Treasury part of the card: the budget, what came in and went out by kind (this year and last), public works, and in Play the hands to change it */
+function treasuryCard(w) {
+  const V = treasuryView(w); if (!V) return ''; const mine = typeof puOn === 'function' && puOn() && w.play && w.play.auto.treasury === false, row = r => `<tr><td>${escapeHtml(i18n(r.name))}</td><td>${r.now}</td><td class="hint">${r.was || '–'}</td></tr>`;
+  const opt = (v, cur, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${escapeHtml(t)}</option>`, ctl = mine ? `<div class="tctl">
+    <label>${i18n('Budget')} <select data-tset="preset">${Object.keys(BUDGETS).map(k => opt(k, V.preset, i18n(BUDGETS[k].name))).join('')}${V.preset === 'custom' ? opt('custom', 'custom', i18n('Custom')) : ''}</select></label>
+    <label>${i18n('Works share')} <input type="range" data-tset="works" min="0" max="60" value="${Math.round(V.works * 100)}"> <span class="hint">${Math.round(V.works * 100)}%</span></label>
+    <label>${i18n('Wages')} <select data-tset="wages">${opt('full', V.wages, i18n('Full'))}${opt('half', V.wages, i18n('Half'))}${opt('none', V.wages, i18n('None'))}</select></label>
+    <label>${i18n('Relief')} <select data-tset="relief">${opt('on', V.relief, i18n('When food is low'))}${opt('famine', V.relief, i18n('Only in a famine'))}${opt('off', V.relief, i18n('Never'))}</select></label>
+    <label>${i18n('Next works')} <select data-tset="focus">${opt('auto', V.focus, i18n('Whatever is needed'))}${Object.keys(WORKS).map(k => opt(k, V.focus, i18n(WORKS[k].name))).join('')}</select></label></div>` : '';
+  return `<div class="tsec"><div class="hint" style="margin-top:8px"><b>${escapeHtml(i18n('Budget: {name}', { name: i18n(V.budget.name) }))}</b> (${V.by === 'player' ? i18n('set by you') : V.by === 'council' ? i18n('set by the council on {day}', { day: ydTag(V.set) }) : i18n('the default')}) · ${i18n('about {n} coins in a day', { n: V.perDay })}</div>
+    <div class="hint">${escapeHtml(i18n(V.budget.blurb))}${V.arrears >= 3 ? ' <b>' + i18n('Wages are behind.') + '</b>' : ''}</div>${ctl}
+    <table class="prices tbook"><tr><td><b>${i18n('Income')}</b></td><td class="hint">Y${V.year}</td><td class="hint">${i18n('last')}</td></tr>${V.income.map(row).join('')}<tr><td><b>${i18n('Total')}</b></td><td>${V.inTotal}</td><td class="hint">${V.prevIn || '–'}</td></tr>
+    <tr><td><b>${i18n('Spending')}</b></td><td></td><td></td></tr>${V.spending.map(row).join('')}<tr><td><b>${i18n('Total')}</b></td><td>${V.outTotal}</td><td class="hint">${V.prevOut || '–'}</td></tr></table>
+    <div class="hint">${i18n('Set aside for public works: {n} coins', { n: V.pot })}${V.wells ? ' · ' + i18n('wells dug {n}', { n: V.wells }) : ''}${V.walls ? ' · ' + i18n('wall stages {n}', { n: V.walls }) : ''}${V.reliefTotal ? ' · ' + i18n('food bought in famines {n}', { n: V.reliefTotal }) : ''}</div>
+    ${V.log.length ? `<div class="ledger">${V.log.map(l => `<div class="techrow">${escapeHtml(i18n(WORKS[l.kind].name))} · ${i18n('{n} coins', { n: l.cost })}<span class="hint">${ydTag(l.day)}</span></div>`).join('')}</div>` : ''}</div>`;
+}
+/* v0.41: the settlement's rank and the next great works, each with its reward stated before it is won */
+function renderRanks() {
+  const w = world, el = $('rankCard'); if (!el) return; const V = ranksView(w), recent = V.last && w.day - V.last.day <= 12;
+  const bar = (f, c) => `<span style="display:block;height:6px;background:var(--line);border-radius:3px"><i style="display:block;height:6px;border-radius:3px;width:${Math.round(100 * f)}%;background:${c || 'var(--acc)'}"></i></span>`;
+  let h = `<div class="era"><b>${escapeHtml(i18n(V.rank.name))}</b><span class="hint">${V.next ? i18n('{n} more people to become a {rank}', { n: V.toNext, rank: i18n(V.next.name).toLowerCase() }) : i18n('the highest rank')}${V.renown ? ' · ' + i18n('renown {n}', { n: V.renown }) : ''}</span></div>${V.next ? bar(V.frac) : ''}`;
+  if (recent) h += `<div class="hint" style="margin-top:6px;padding:4px 6px;border:1px solid var(--acc);border-radius:5px">${V.last.kind === 'rank' ? escapeHtml(i18n('★ New rank: {rank}. A feast and gifts from the neighbours.', { rank: i18n(V.rank.name) })) : escapeHtml(i18n('★ Ambition won: {name}', { name: i18n((AMBITIONS.find(a => a.id === V.last.id) || {}).name || '') }))}</div>`;
+  h += V.ambitions.length ? `<div class="hint" style="margin-top:8px"><b>${i18n('Ambitions')}</b></div>` + V.ambitions.map(a => `<div style="margin-top:5px"><div style="display:flex;justify-content:space-between;gap:6px"><b>${escapeHtml(i18n(a.name))}</b><span class="hint">${a.have} / ${a.want}</span></div>${bar(a.have / a.want, '#9bbf7a')}<div class="hint">${escapeHtml(i18n(a.text))} ${escapeHtml(i18n('Reward: {r}.', { r: a.reward }))}</div></div>`).join('') : `<div class="hint" style="margin-top:8px">${i18n('No ambitions to chase just now. New ones appear as the settlement grows and learns.')}</div>`;
+  if (V.done.length) h += `<div class="hint" style="margin-top:8px">${i18n('Won ({n} of {t}): {list}', { n: V.done.length, t: V.total, list: V.done.map(d => escapeHtml(i18n(d.name))).join(', ') })}</div>`;
+  if (V.hist.length) h += `<div class="ledger" style="margin-top:4px">${V.hist.slice().reverse().map(x => `<div class="techrow">${escapeHtml(i18n((RANKS.find(r => r.id === x.rank) || {}).name || x.rank))}<span class="hint">Y${x.year}</span></div>`).join('')}</div>`;
+  el.innerHTML = h;
+}
+function renderTreasury() {
+  const w = world, card = $('treasuryCard'), box = card.parentElement, on = w.has('coinage'); box.style.display = on ? '' : 'none'; if (!on) return;
+  const a = document.activeElement; if (a && card.contains(a) && /^(SELECT|INPUT)$/.test(a.tagName)) return;       // do not rebuild a control while it is being used
+  const V = treasuryView(w); card.innerHTML = `<div class="era"><b>${i18n('{n} coins', { n: V.treasury })}</b><span class="hint">${i18n('about {n} in a day · tax {p}%', { n: V.perDay, p: Math.round(taxRate(w) * 100) })}</span></div>${treasuryCard(w)}`; wireTreasury(card);
+}
+function wireTreasury(card) {
+  card.querySelectorAll('[data-tset]').forEach(el => { const go = () => { treasurySet(world, el.dataset.tset, el.dataset.tset === 'works' ? el.value / 100 : el.value); renderTreasury() }; if (el.type === 'range') el.onchange = go; else el.onchange = go });
 }
 function renderLiv() {
   const w = world, el = $('livCard'); if (!el) return; const S = livelihoodSummary(w), L = LIV(w);
@@ -671,10 +718,10 @@ function compactList(id, rows, recent = 5, max = 30) {       // rows: html strin
 const humanAge = days => `${ageYears(days)} (about ${humanYears(days)} in human years)`;
 const ageYears = days => { const y = days * CFG.LIFE_BASE / (CFG.DPS * 4); return y < 1 ? `${Math.round(days * CFG.LIFE_BASE)} days` : `${y.toFixed(1)} years` };
 const spark = h => { const mx = Math.max(1, ...h); return `<span class="spark">${h.map((n, i) => `<i style="height:${Math.max(2, Math.round(16 * n / mx))}px;opacity:${i === h.length - 1 ? 0.55 : 1}" title="${n} visit${n === 1 ? '' : 's'}"></i>`).join('')}</span>` };
-const BUILDING_NAMES = { plaza: 'Village square', tavern: 'Tavern', workshop: 'Workshop', power: 'Power station', hall: 'Great Hall', library: 'Library', bastion: 'Bastion', monument: 'Monument', amphitheatre: 'Amphitheatre', granaryhall: 'Great Granary', lighthouse: 'Lighthouse', temple: 'Temple', foundry: 'Foundry', citadel: 'Citadel', barracks: 'Barracks', watchtower: 'Watchtower', market: 'Market square', house: 'Home', farm: 'Field', store: 'Storehouse', campfire: 'Village campfire', dock: 'Dock', logcamp: 'Logging camp', minecamp: 'Mining camp', lodge: 'Hunting lodge' };
+const BUILDING_NAMES = { plaza: 'Village square', tavern: 'Tavern', workshop: 'Workshop', power: 'Power station', hall: 'Great Hall', library: 'Library', bastion: 'Bastion', monument: 'Monument', amphitheatre: 'Amphitheatre', granaryhall: 'Great Granary', lighthouse: 'Lighthouse', temple: 'Temple', foundry: 'Foundry', airport: 'Airport', datacentre: 'Data centre', citadel: 'Citadel', barracks: 'Barracks', watchtower: 'Watchtower', market: 'Market square', house: 'Home', farm: 'Field', store: 'Storehouse', campfire: 'Village campfire', dock: 'Dock', logcamp: 'Logging camp', minecamp: 'Mining camp', lodge: 'Hunting lodge' };
 const bName = s => s.type === 'house' ? HOUSE_STYLES[s.style || 0] : s.type === 'store' ? ['Storehouse', 'Timber storehouse', 'Stone granary'][Math.min(2, s.style || 0)] : BUILDING_NAMES[s.type] || s.type;
 const OUTPUT = { logcamp: 'firewood', minecamp: 'stone', lodge: 'food', farm: 'food', dock: 'food' };
-const VENUES = { monument: 'sightseers', temple: 'visitors', library: 'readers', lighthouse: 'sightseers', bastion: 'sightseers', citadel: 'sightseers', barracks: 'visits', watchtower: 'sightseers', foundry: 'sightseers', granaryhall: 'sightseers', plaza: 'visits', tavern: 'visits', hall: 'visits', amphitheatre: 'visits', market: 'visits', campfire: 'visits', dock: 'landings' };
+const VENUES = { monument: 'sightseers', temple: 'visitors', library: 'readers', lighthouse: 'sightseers', bastion: 'sightseers', citadel: 'sightseers', barracks: 'visits', watchtower: 'sightseers', foundry: 'sightseers', granaryhall: 'sightseers', airport: 'visitors', datacentre: 'sightseers', plaza: 'visits', tavern: 'visits', hall: 'visits', amphitheatre: 'visits', market: 'visits', campfire: 'visits', dock: 'landings' };
 function buildingPanel(w, s, extra) {
   const pct = Math.max(0, Math.round(100 * s.hp / s.maxHp)), cx = s.x + s.w / 2, cy = s.y + s.h / 2;
   const near = w.vills.filter(v => !v.isChild() && Math.hypot(v.x - cx, v.y - cy) < Math.max(s.w, s.h) + 2.5);
@@ -767,8 +814,8 @@ function updateInspector() {
       ${s.isChild() ? '' : `<div class="opinions"><div class="hint">Opinions</div>${opBar('Growth', s.op.growth)}${opBar('Leisure', s.op.labor)}${opBar('Strict law', s.op.law)}${opBar('Watch', s.op.defense)}${opBar('Taxes', s.op.tax || 0)}</div>`}
       <div class="story"><div class="hint">Life story</div>${s.bio.slice(-8).reverse().map(b => `<div><b>D${b.day}</b>${escapeHtml(b.text)}</div>`).join('') || '<div class="hint">Just beginning.</div>'}</div>`;
   } else if (s instanceof Animal && s.alive) {
-    const mx = s.kind === 'wolf' ? 40 : s.kind === 'deer' ? 20 : 5, near = w.vills.filter(v => !v.isChild() && Math.hypot(v.x - s.x, v.y - s.y) < 8), pack = s.kind === 'wolf' ? w.animals.filter(a => a.alive && a.kind === 'wolf' && Math.hypot(a.x - s.x, a.y - s.y) < 12).length : 0;
-    el.innerHTML = `<h3>Animal</h3><div class="big">${s.kind === 'wolf' ? 'Wolf' : s.kind === 'deer' ? (s.sex === 'm' ? 'Stag' : 'Deer') : 'Rabbit'}</div><div class="hint">${s.kind === 'wolf' ? 'A predator. Hunters and brave villagers will fight it; others flee.' : 'Wild game. Hunters track it for food.'}</div>
+    const mx = s.kind === 'bear' ? 90 : s.kind === 'wolf' ? 40 : s.kind === 'deer' ? 20 : s.kind === 'fox' ? 8 : 5, near = w.vills.filter(v => !v.isChild() && Math.hypot(v.x - s.x, v.y - s.y) < 8), pack = s.kind === 'wolf' ? w.animals.filter(a => a.alive && a.kind === 'wolf' && Math.hypot(a.x - s.x, a.y - s.y) < 12).length : 0;
+    el.innerHTML = `<h3>Animal</h3><div class="big">${s.kind === 'wolf' ? 'Wolf' : s.kind === 'bear' ? 'Bear' : s.kind === 'fox' ? 'Fox' : s.kind === 'deer' ? (s.sex === 'm' ? 'Stag' : 'Deer') : 'Rabbit'}</div><div class="hint">${s.kind === 'wolf' ? 'A predator. Hunters and brave villagers will fight it; others flee.' : s.kind === 'bear' ? 'A bear from the far woods. Dangerous, sleeps through the winter. A strong watch can drive it off.' : s.kind === 'fox' ? 'Lives on rabbits and keeps clear of people. Harmless to villagers.' : 'Wild game. Hunters track it for food.'}</div>
       ${bar('Health', 100 * Math.max(0, s.hp) / mx, '#8fd18b')}${bar('Hunger (full)', s.hunger, '#e0a458')}
       ${sec('Details', kvs([['Sex', s.sex === 'm' ? 'Male' : 'Female'], s.born !== undefined ? ['Age', ageYears(w.day - s.born)] : null, ['Doing', s.moving ? (s.target ? 'Hunting or fleeing' : 'Roaming') : 'Resting'], ['Position', `${Math.round(s.x)}, ${Math.round(s.y)}`], s.kind === 'wolf' ? ['Pack nearby', pack] : null, ['Villagers near', near.length]]))}`;
   } else if (s && s.role && s.loyalty !== undefined && s.state) {
@@ -811,11 +858,19 @@ function evShowAt(x, y) {
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; showTab(b.dataset.tab) }); showTab(curTab, true);
 const chart = $('chart'), cc = chart.getContext('2d');
 function drawChart() {
-  const h = world.hist, cw = chart.width, ch = chart.height; cc.clearRect(0, 0, cw, ch); if (h.length < 2) return;
+  const dpr = Math.min(3, window.devicePixelRatio || 1), cssW = Math.round(chart.clientWidth) || 300, cssH = Math.round(chart.clientHeight) || 84;       // draw at the size it is shown and at the screen's sharpness, so a wide card (Overlay, bottom tabs) does not stretch the lines and the text
+  if (chart.width !== Math.round(cssW * dpr) || chart.height !== Math.round(cssH * dpr)) { chart.width = Math.round(cssW * dpr); chart.height = Math.round(cssH * dpr) }
+  cc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const h = world.hist, cw = cssW, ch = cssH; cc.clearRect(0, 0, cw, ch); if (h.length < 2) return;
   const n = h.length, maxP = Math.max(10, ...h.map(p => p.pop)), maxF = Math.max(40, ...h.map(p => p.food)), bw = (cw - 2) / (n - 1), cols = ['#2e4a2a', '#4a4a22', '#4a3622', '#2a3a4a'];
-  h.forEach((p, i) => { cc.fillStyle = cols[p.season]; cc.globalAlpha = 0.5; cc.fillRect(1 + i * bw, 0, bw + 1, ch); cc.globalAlpha = 1 });
+  cc.globalAlpha = 0.5; for (let i = 0, j; i < n; i = j) { j = i; while (j < n && h[j].season === h[i].season) j++; const x0 = i ? 1 + i * bw : 0, x1 = j >= n ? cw : 1 + j * bw; cc.fillStyle = cols[h[i].season]; cc.fillRect(x0, 0, x1 - x0, ch) } cc.globalAlpha = 1;       // one band per run of a season: no faint seams between samples
   const line = (key, max, col) => { cc.strokeStyle = col; cc.lineWidth = 1.5; cc.beginPath(); h.forEach((p, i) => { const X = i / (n - 1) * (cw - 2) + 1, Y = ch - 3 - (p[key] / max) * (ch - 8); i ? cc.lineTo(X, Y) : cc.moveTo(X, Y) }); cc.stroke() };
-  line('food', maxF, '#e0a458'); line('pop', maxP, '#8fd18b'); cc.fillStyle = '#c4ccd3'; cc.font = '10px sans-serif'; cc.fillText('pop max ' + maxP, 4, 11);
+  line('food', maxF, '#e0a458'); line('pop', maxP, '#8fd18b');
+  // v0.41: the food balance per day (the stores now against a day ago): above the line the fields keep up, below it the stores are being eaten
+  const per = 12, bal = h.map((p, i) => i >= per ? p.food - h[i - per].food : 0), maxB = Math.max(8, ...bal.map(Math.abs)), mid = Math.round(ch / 2);
+  cc.strokeStyle = 'rgba(196,204,211,.25)'; cc.lineWidth = 1; cc.setLineDash([3, 3]); cc.beginPath(); cc.moveTo(0, mid + 0.5); cc.lineTo(cw, mid + 0.5); cc.stroke(); cc.setLineDash([]);
+  cc.strokeStyle = '#6fb7e0'; cc.lineWidth = 1.2; cc.beginPath(); bal.forEach((b, i) => { const X = i / (n - 1) * (cw - 2) + 1, Y = mid - (b / maxB) * (ch / 2 - 6); i ? cc.lineTo(X, Y) : cc.moveTo(X, Y) }); cc.stroke();
+  cc.fillStyle = '#c4ccd3'; cc.font = '10px sans-serif'; cc.fillText('pop max ' + maxP, 4, 11);
 }
 
 /* ---------- input ---------- */
@@ -855,6 +910,7 @@ mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId);
 const SPEED_STEPS = [0.25, 0.5, 1, 3, 10, 30, 100, 999]; let lastSpeed = 10, pendingTicks = 0;
 const speedText = s => s <= 0 ? 'Paused' : s >= 999 ? 'Max' : s === 0.25 ? '¼×' : s === 0.5 ? '½×' : s + '×';
 function setSpeed(s) {
+  if (world) world.spd = s;
   DBG.speedSince = performance.now();
   speed = s; if (s > 0) lastSpeed = s;
   document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === s));

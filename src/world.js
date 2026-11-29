@@ -199,10 +199,10 @@ class World {
     for (let dy = 0; dy < bp.h; dy++) for (let dx = 0; dx < bp.w; dx++) this.bpAt.delete((bp.y + dy) * CFG.W + bp.x + dx);
     if (bp.type === 'road') { this.road[bp.idx] = this.has('concrete') ? 4 : this.has('roads') ? 3 : this.has('masonry') ? 2 : 1; return }
     if (bp.type === 'bridge') { bridgeTileDone(this, bp); return }
-    if (bp.type === 'upgrade') { const b = this.buildings.get(bp.target); if (b) { b.style = bp.toStyle; ensureStats(this, b); restyle(this, b); this.sayAt(b, `A ${HOUSE_STYLES[bp.toStyle - 1].toLowerCase()} has been rebuilt as a ${HOUSE_STYLES[bp.toStyle].toLowerCase()}.`) } return }
+    if (bp.type === 'upgrade') { const b = this.buildings.get(bp.target); if (b) matUse(this, 'upgrade', bp.toStyle); if (b && bp.renew) { b.style = bp.toStyle; ensureStats(this, b); restyle(this, b); renewFinished(this, b, bp) } else if (b) { b.style = bp.toStyle; ensureStats(this, b); restyle(this, b); this.sayAt(b, `A ${HOUSE_STYLES[bp.toStyle - 1].toLowerCase()} has been rebuilt as a ${HOUSE_STYLES[bp.toStyle].toLowerCase()}.`) } return }
     if (bp.type === 'farm' || bp.type === 'house') { let got = 0; for (let dy = 0; dy < CFG.SIZE[bp.type][1]; dy++) for (let dx = 0; dx < CFG.SIZE[bp.type][0]; dx++) { const i = (bp.y + dy) * CFG.W + bp.x + dx, f = this.feat[i]; if (f === FEAT.OAK || f === FEAT.PINE) { got += this.res[i]; this.clearTile(i) } } if (got) { this.stock.wood = Math.min(this.capOf('wood'), this.stock.wood + got); statCount(this, bp.type === 'farm' ? 'fields_cleared' : 'plots_cleared') } }
     const b = this.addBuilding(bp.type, bp.x, bp.y); b.style = bp.type === 'house' ? siteStyle(this, bp.x, bp.y) : bp.type === 'store' ? styleNow(this) : 0;
-    ensureStats(this, b);
+    ensureStats(this, b); matUse(this, bp.type, b.style);
     if (PROJECTS[bp.type]) { projectDone(this, b, bp); return }
     if (bp.type === 'dock') { b.dir = bp.dir; addBoat(this, b); this.sayAt(b, 'A new dock is finished, and a fishing boat is launched.'); if (this.has('navigation')) addBoat(this, b); return }
     if (bp.type === 'market') this.sayAt(b, 'A market square is opened. Merchants will know where to find us.');
@@ -445,7 +445,7 @@ class World {
   rebuildGrid() {
     const gw = Math.ceil(CFG.W / 6); for (const c of this.grid) c.length = 0;
     for (const v of this.vills) { const i = ((v.y / 6) | 0) * gw + ((v.x / 6) | 0); if (this.grid[i]) this.grid[i].push(v) }
-    this.wolfList = this.animals.filter(a => a.kind === 'wolf' && a.alive);
+    this.wolfList = this.animals.filter(a => (a.kind === 'wolf' || a.kind === 'bear') && a.alive);
   }
   /* ----- main step ----- */
   nature() {
@@ -456,8 +456,9 @@ class World {
     for (const b of this.buildings.values()) if (b.type === 'farm' && b.state === 1) { b.g += g / CFG.FARM_GROW; if (b.g >= 1) { b.state = 2; b.g = 1 } }
     if (this.tick % 50 === 0) for (let k = this.regrow.length - 1; k >= 0; k--) { const g = this.regrow[k]; if (g.at > this.tick || this.season >= 3) continue; if (g.tree) { const i = g.idx; if (this.terr[i] === TERR.GRASS && !this.feat[i] && !this.bmap[i] && !this.road[i] && !this.bpAt.has(i)) { this.feat[i] = g.tree; this.res[i] = 1; this.young.push(i); this.trees++ } } else this.res[g.idx] = 4; this.regrow.splice(k, 1) }
     if (this.tick % Math.round((this.settings.survival ? 400 : 200) * (projBuilt(this, 'lighthouse') ? 0.7 : 1)) === 0 && this.season < 3) for (let i = 0; i < this.fish.length; i++) if (((this.terr[i] === TERR.SHALLOW && this.fish[i] < CFG.FISH_MAX) || (this.terr[i] === TERR.DEEP && this.fish[i] < CFG.FISH_DEEP)) && fishSpawn(this, i)) this.fish[i]++;
-    if (this.tick % 100 === 0 && this.season < 2 && this.trees < this.trees0 * (this.has('forestry') ? 1.6 : 1.3)) {      // saplings spread from existing woods (capped, and never beside roads or buildings); foresters replant more
-      for (let a = 0; a < (this.has('forestry') ? 24 : 14); a++) {
+    if (this.tick % 100 === 0 && this.season < 2 && this.trees < this.trees0 * (this.has('forestry') ? 1.5 : 1.15)) {      // saplings spread from existing woods (capped, and never beside roads or buildings); foresters replant more. v0.41: the woods spread slower while the wood store is full, so a well-stocked town does not out-plant its own need
+      const sc = clamp(1.4 - this.stock.wood / (this.pop * 6 + 300), 0.2, 1), want = (this.has('forestry') ? 24 : 14) * sc, n = Math.floor(want) + (hash2(this.tick, 3) % 100 < (want % 1) * 100 ? 1 : 0);
+      for (let a = 0; a < n; a++) {
         const x = this.hx + 1 + ((this.r() * 158) | 0), y = this.hy + 1 + ((this.r() * 110) | 0), i = y * CFG.W + x;
         if (this.terr[i] !== TERR.GRASS || this.feat[i] || this.bmap[i] || this.road[i] || this.bpAt.has(i) || this.claim[i] >= 0) continue;
         if (Math.hypot(x - this.cx, y - this.cy) < 8) continue;

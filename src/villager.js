@@ -95,7 +95,7 @@ class Villager {
     if (this.hunger <= 0) { this.health -= 0.05; this.cause = 'hunger' }
     else if (this.hunger > 40 && this.health < 100) this.health = Math.min(100, this.health + 0.02 + (w.has('medicine') ? 0.02 : 0) + 0.04 * techFx(w, 'health'));
     if (w.cold) { this.health -= 0.012 * Math.max(0.15, 1 - Math.min(0.7, techFx(w, 'health')) - (w.liv ? w.liv.fx.warm : 0)); this.cause = 'cold' }
-    if (this.health <= 0) { w.kill(this, this.cause === 'wolf' ? 'was killed by a wolf' : this.cause === 'cold' ? 'froze to death' : this.cause === 'fever' ? 'succumbed to the fever' : this.cause === 'sea' ? 'was lost at sea' : this.cause === 'raid' ? 'was killed in a raid' : this.cause === 'war' ? 'fell in battle' : this.cause === 'strife' ? 'was killed in the unrest' : 'starved'); return }
+    if (this.health <= 0) { w.kill(this, this.cause === 'wolf' ? 'was killed by a wolf' : this.cause === 'bear' ? 'was mauled by a bear' : this.cause === 'cold' ? 'froze to death' : this.cause === 'fever' ? 'succumbed to the fever' : this.cause === 'sea' ? 'was lost at sea' : this.cause === 'raid' ? 'was killed in a raid' : this.cause === 'war' ? 'fell in battle' : this.cause === 'strife' ? 'was killed in the unrest' : 'starved'); return }
     if (CFG.CHILD_MORT && this.age < CFG.ADULT_DAYS && w.r() < CFG.CHILD_MORT * Math.max(0.15, 1 - Math.min(0.7, techFx(w, 'health')) - (w.has('medicine') ? 0.2 : 0)) / CFG.TPD) { w.kill(this, 'succumbed to the fever'); return }
     const old = CFG.OLD_DAYS * (w.lifeScale || 1); if (this.age > old && w.r() < ((this.age - old) * 0.03) / CFG.TPD) { w.kill(this, 'passed away peacefully of old age'); return }
     if (this.preg > 0) { this.preg--; if (this.preg === 0) w.birth(this) }
@@ -378,7 +378,7 @@ class Villager {
   }
   planHunt() {
     const w = this.w; let best = null, bd = 48;
-    for (const a of w.animals) { if (!a.alive || a.kind === 'wolf' || (a.noHunt || 0) > w.tick) continue; const d = Math.hypot(a.x - this.x, a.y - this.y); if (d < bd) { bd = d; best = a } }
+    for (const a of w.animals) { if (!a.alive || a.kind === 'wolf' || a.kind === 'bear' || a.kind === 'fox' || (a.noHunt || 0) > w.tick) continue; const d = Math.hypot(a.x - this.x, a.y - this.y); if (d < bd) { bd = d; best = a } }
     if (!best) return false;
     const a = best; this.jobKind = 'hunt';
     this.steps = [go((x, y) => Math.hypot(x + 0.5 - a.x, y + 0.5 - a.y) <= 5.2, null, 'Stalking ' + (a.kind === 'deer' ? 'a deer' : 'a rabbit'), { maxCost: 70, check: () => a.alive, onFail: () => { a.noHunt = w.tick + 1500 } }),

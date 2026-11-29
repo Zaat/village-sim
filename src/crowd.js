@@ -59,12 +59,12 @@ function crowdPeople(w, C) {
   const old = Math.min(C.adults, flow(C, 'old', C.adults / ((CFG.ELDER_DAYS - CFG.ADULT_DAYS) * ls)));
   C.kids -= up; C.adults += up - old; C.elders += old;
   // deaths: old age, ordinary sickness and accidents, and hunger when the stores are bare
-  const hungry = w.stock.food <= 0 ? 1 : 0, dE = Math.min(C.elders, flow(C, 'de', C.elders / (45 * ls))), dA = Math.min(C.adults, flow(C, 'da', C.adults * 0.0012 + hungry * C.adults * 0.03)), dK = Math.min(C.kids, flow(C, 'dk', C.kids * (0.0015 + CFG.CHILD_MORT * Math.max(0.15, 1 - Math.min(0.7, techFx(w, 'health')) - (w.has('medicine') ? 0.2 : 0))) + hungry * C.kids * 0.04));
+  const hungry = w.stock.food <= 0 ? 1 : 0, dE = Math.min(C.elders, flow(C, 'de', C.elders / (45 * ls))), dA = Math.min(C.adults, flow(C, 'da', C.adults * 0.0012 * wellsMul(w) + hungry * C.adults * 0.03)), dK = Math.min(C.kids, flow(C, 'dk', C.kids * (0.0015 + CFG.CHILD_MORT * Math.max(0.15, 1 - Math.min(0.7, techFx(w, 'health')) - (w.has('medicine') ? 0.2 : 0))) + hungry * C.kids * 0.04));
   C.elders -= dE; C.adults -= dA; C.kids -= dK;
   const dead = dE + dA + dK; C.died += dead; w.deaths += dead; if (dead) { noteFlow(w, 'died', dead); statCount(w, 'died', dead); if (dE) statCount(w, 'died_age', dE); if (dA + dK) statCount(w, hungry ? 'died_hunger' : 'died_sickness', dA + dK) }
   const Y = (w.dyr[w.year] = w.dyr[w.year] || {});
-  const mark = (k, g, n) => { if (!n) return; w.causes[k] = (w.causes[k] || 0) + n; const dk = k === 'succumbed to the fever' ? 'sickness' : deathKey(k); Y[dk] = (Y[dk] || 0) + n; Y[g] = (Y[g] || 0) + n };
-  mark('passed away peacefully of old age', 'elder', dE); mark(hungry ? 'starved' : 'succumbed to the fever', 'adult', dA); mark(hungry ? 'starved' : 'succumbed to the fever', 'child', dK);
+  const mark = (k, g, n) => { if (!n) return; w.causes[k] = (w.causes[k] || 0) + n; const dk = deathKey(k); Y[dk] = (Y[dk] || 0) + n; Y[g] = (Y[g] || 0) + n };
+  mark('passed away peacefully of old age', 'elder', dE); mark(hungry ? 'starved' : 'died of everyday illness', 'adult', dA); mark(hungry ? 'starved' : 'died of everyday illness', 'child', dK);       // v0.41: ordinary sickness is its own cause; it used to be filed under the fever, which pushed research and concerns toward medicine in every big town
   // births: the same gates as the village (bread on the table, a bed to put the cradle in), at the rate the village itself shows
   let born = 0;
   if (pop + 1 <= w.beds() && w.stock.food >= pop * 3.5 * (1 - 0.25 * gp) * (w.settings.survival ? 1.3 : 1)) {
@@ -106,7 +106,7 @@ function crowdWork(w, C) {
   C.workers = { fish: Math.round(hfi), food: Math.round(hf), wood: Math.round(hw), stone: Math.round(hs), serve: Math.round(serve) };
   C.hungry = w.stock.food < eat ? C.hungry + 1 : 0; w.stock.food = Math.max(0, w.stock.food - eat);
   if (winter) w.stock.wood = Math.max(0, w.stock.wood - C.n * 0.05);
-  if (w.econ && w.has('coinage')) w.econ.treasury += serve * 0.03;
+  if (w.econ && w.has('coinage')) treasuryIn(w, 'services', serve * 0.03);
 }
 
 function crowdDay(w) {

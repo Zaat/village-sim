@@ -3,7 +3,9 @@
 //   node tools/run.js              quick: only the suites the changed files can affect (vs the last full green run)
 //   node tools/run.js full         every node suite, 2 at a time, writes the green stamp when all pass
 //   node tools/run.js resume       only the node suites not yet green for exactly these sources and their own test file (tests/.passed.json); stamps green when all are
-//   node tools/run.js pages        browser page tests (playwright), stamps pages green
+//   node tools/run.js pages        browser page tests (playwright), all of them, stamps pages green
+//   node tools/run.js presume      only the page suites not yet green for exactly these sources and their own test file (tests/.ppassed.json); stamps pages green when all 32 are (so a run that was cut short can be finished)
+//   node tools/run.js pquick       only the page suites whose own inputs changed since they last passed (suites.json pdeps: the source files a suite really depends on; no entry = all of them); never stamps
 //   node tools/run.js a b c        just these suites
 //   options: --bail (stop at the first failure), --jobs=N
 // Prints each result as it finishes. Suite timings are kept in tests/timings.json and used to order the next run.
@@ -11,8 +13,8 @@ const fs = require('fs'), path = require('path'), cp = require('child_process'),
 const ROOT = path.resolve(__dirname, '..'), T = path.join(ROOT, 'tests'), STAMP = path.join(T, '.stamp.json'), TIMES = path.join(T, 'timings.json');
 const cfg = JSON.parse(fs.readFileSync(path.join(T, 'suites.json'), 'utf8'));
 const args = process.argv.slice(2), flags = args.filter(a => a.startsWith('--')), names = args.filter(a => !a.startsWith('--'));
-const bail = flags.includes('--bail'), jobsFlag = flags.find(a => a.startsWith('--jobs=')), JOBS = jobsFlag ? +jobsFlag.slice(7) : (args[0] === 'pages' ? 1 : 2); // page tests run in real time, so one at a time
-const mode = names[0] === 'full' || names[0] === 'resume' || names[0] === 'pages' || names[0] === 'quick' ? names.shift() : (names.length ? 'list' : 'quick');
+const bail = flags.includes('--bail'), jobsFlag = flags.find(a => a.startsWith('--jobs=')), JOBS = jobsFlag ? +jobsFlag.slice(7) : (/^p(ages|resume|quick)$/.test(args[0]) ? 1 : 2); // page tests run in real time, so one at a time
+const mode = ['full', 'resume', 'pages', 'presume', 'pquick', 'quick'].includes(names[0]) ? names.shift() : (names.length ? 'list' : 'quick');
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch (e) { return d } };
 const fileHashes = () => { // every file that can change what the game or a test does
   const out = {}, add = f => { out[path.relative(ROOT, f)] = crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex') };
@@ -46,15 +48,23 @@ function affected() {
 }
 const PASSED = path.join(T, '.passed.json'), sha = x => crypto.createHash('sha1').update(x).digest('hex').slice(0, 12);
 const simInputs = h => sha(Object.keys(h).filter(k => !isUi(k) && (!/^tests\//.test(k) || /^tests\/(lib\.js|golden\.json)$/.test(k))).sort().map(k => k + h[k]).join(''));
+const PPASSED = path.join(T, '.ppassed.json'), webAll = h => sha(Object.keys(h).filter(k => /^src\/|^index\.html$|^style\.css$/.test(k)).sort().map(k => k + h[k]).join(''));
+const pfull = (h, s) => webAll(h) + ':' + (h['tests/' + s + '.js'] || '') + ':' + (h['tests/lib.js'] || '');       // a page suite is green for every source file plus its own test file
+const pdep = (h, s) => { const d = (cfg.pdeps || {})[s]; const keep = k => !d || (/^src\/(\w+)\.js$/.test(k) ? d.includes(/^src\/(\w+)\.js$/.exec(k)[1]) : d.includes(k)); return sha(Object.keys(h).filter(k => /^src\/|^index\.html$|^style\.css$/.test(k) && keep(k)).sort().map(k => k + h[k]).join('') + (h['tests/' + s + '.js'] || '') + (h['tests/lib.js'] || '')) };   // what a suite really depends on (suites.json pdeps), or everything
 const keyOf = (h, s) => simInputs(h) + ':' + (h['tests/' + s + '.js'] || '');   // a suite is green for these sources plus its own test file
 let list, kind = 'node';
 if (mode === 'full') list = cfg.node;
 else if (mode === 'resume') { const pm = read(PASSED, {}); list = cfg.node.filter(n => pm[n] !== keyOf(H, n)); console.log('resume: ' + (cfg.node.length - list.length) + ' suites already green for these sources, ' + list.length + ' to run' + (list.length ? ': ' + list.join(', ') : '')); if (!list.length) { fs.writeFileSync(STAMP, JSON.stringify({ ...stamp, files: H, hash: total(H), simHash: simHash(H), time: new Date().toISOString(), suites: cfg.node.length, resumed: true }, null, 1)); console.log(' green stamp written: ' + total(H)); process.exit(0) } }
 else if (mode === 'pages') { list = cfg.pages; kind = 'pages' }
+else if (mode === 'presume' || mode === 'pquick') {
+  kind = 'pages'; const pp = read(PPASSED, {}), key = mode === 'presume' ? s => pp[s] && pp[s].full === pfull(H, s) : s => pp[s] && pp[s].dep === pdep(H, s);
+  list = cfg.pages.filter(s => !key(s)); console.log(mode + ': ' + (cfg.pages.length - list.length) + ' page suites already green for ' + (mode === 'presume' ? 'these sources' : 'their own inputs') + ', ' + list.length + ' to run' + (list.length ? ': ' + list.join(', ') : ''));
+  if (!list.length) { if (mode === 'presume') { fs.writeFileSync(STAMP, JSON.stringify({ ...stamp, pagesHash: simHash(H), pagesTime: new Date().toISOString(), pagesResumed: true }, null, 1)); console.log(' page tests stamped for source ' + simHash(H)) } process.exit(0) }
+}
 else if (mode === 'list') list = names;
 else { const a = affected(); list = a.list; console.log(a.why + (list.length ? ' -> ' + list.length + ' suite(s)' : ' -> no node suites needed')) }
 // order: quick/failure-prone first, then the slowest first so the two workers finish together
-const first = cfg.first, est = s => times[s] || cfg.est[s] || 30;
+const first = kind === 'pages' ? (cfg.pfirst || []) : cfg.first, est = s => times[s] || cfg.est[s] || 30;
 list = [...list.filter(s => first.includes(s)).sort((a, b) => first.indexOf(a) - first.indexOf(b)), ...list.filter(s => !first.includes(s)).sort((a, b) => est(b) - est(a))];
 if (!list.length) process.exit(0);
 
@@ -68,9 +78,10 @@ function done() {
   fs.writeFileSync(TIMES, JSON.stringify(times, null, 1));
   try { fs.appendFileSync(path.join(T, 'runlog.jsonl'), JSON.stringify({ t: new Date().toISOString(), mode, kind, n: list.length, failed, wall: Math.round(wall), work: Math.round(sum), jobs: JOBS, bad: Object.keys(results).filter(k => !results[k].ok) }) + '\n') } catch (e) { }       // every run leaves a line: tools/devstats.js reads them
   if (kind === 'node') { const pm = read(PASSED, {}); for (const n of Object.keys(results)) { if (results[n].ok) pm[n] = keyOf(H, n); else delete pm[n] } fs.writeFileSync(PASSED, JSON.stringify(pm, null, 1)) }
+  if (kind === 'pages') { const pp = read(PPASSED, {}); for (const n of Object.keys(results)) { if (results[n].ok) pp[n] = { full: pfull(H, n), dep: pdep(H, n) }; else delete pp[n] } fs.writeFileSync(PPASSED, JSON.stringify(pp, null, 1)) }
   if (!failed && Object.keys(results).length === list.length) {
     if (mode === 'full' || (mode === 'quick' && list.length === cfg.node.length) || (mode === 'resume' && cfg.node.every(n => read(PASSED, {})[n] === keyOf(H, n)))) { fs.writeFileSync(STAMP, JSON.stringify({ ...stamp, files: H, hash: total(H), simHash: simHash(H), time: new Date().toISOString(), suites: list.length }, null, 1)); console.log(' green stamp written: ' + total(H)) }
-    if (mode === 'pages') fs.writeFileSync(STAMP, JSON.stringify({ ...stamp, pagesHash: simHash(H), pagesTime: new Date().toISOString() }, null, 1)), console.log(' page tests stamped for source ' + simHash(H));
+    if (mode === 'pages' || (mode === 'presume' && cfg.pages.every(n => (read(PPASSED, {})[n] || {}).full === pfull(H, n)))) fs.writeFileSync(STAMP, JSON.stringify({ ...stamp, pagesHash: simHash(H), pagesTime: new Date().toISOString() }, null, 1)), console.log(' page tests stamped for source ' + simHash(H));
   }
   process.exit(failed ? 1 : 0);
 }
@@ -86,6 +97,7 @@ function launch() {
       const ok = code === 0 && !/^DIFF/m.test(txt) && !bad;
       const line = (txt.split('\n').filter(l => /passed|no errors|errors 0|ms\/tick|golden/.test(l)).pop() || '').trim().slice(0, 70);
       results[s] = { ok, sec, line }; if (ok) times[s] = Math.round(sec * 10) / 10; else failed++;
+      if (kind === 'pages') { const pp = read(PPASSED, {}); if (ok) pp[s] = { full: pfull(H, s), dep: pdep(H, s) }; else delete pp[s]; fs.writeFileSync(PPASSED, JSON.stringify(pp, null, 1)) }       // recorded as each suite finishes, so a run that is cut short still counts
       console.log((ok ? 'ok     ' : 'FAILED ') + s.padEnd(22) + fmt(sec).padStart(6) + '  ' + (ok ? line : ''));
       if (!ok) { console.log(txt.split('\n').filter(Boolean).slice(-12).map(l => '   | ' + l).join('\n')); if (bail) { for (const q of procs) q.kill(); return done() } }
       if (next >= list.length && !running) done(); else launch();

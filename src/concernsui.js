@@ -64,11 +64,11 @@ const cnBar = (f, cls) => `<div class="cnbar ${cls || ''}"><i style="width:${Mat
 function actHtml(w, a) {
   const live = actLive(w, a);
   if (a.status === 'council') return `<div class="cnact"><span>${escapeHtml(a.label)}</span><small>council deciding…</small></div>`;
-  if (a.status === 'declined') return `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>council declined (day ${a.at})</small></div>`;
+  if (a.status === 'declined') return `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>council declined, day ${a.at}</small></div>`;
   if (a.status === 'lapsed') return `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>no answer</small></div>`;
   const left = Math.max(0, a.until - w.day), f = (w.day - a.start) / Math.max(1, a.until - a.start);
   return live ? `<div class="cnact"><span>${escapeHtml(a.label)}${a.status === 'heeded' ? ' <small>(council agreed)</small>' : ''}</span>${cnBar(f, 'act')}<small>${left} day${left === 1 ? '' : 's'} left</small></div>`
-    : `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>ended day ${a.until}</small></div>`;
+    : `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>ended, day ${a.until}</small></div>`;
 }
 function concernHtml(w, c) {
   const st = concernState(w, c), acts = (c.acts || []).slice(-4), arrow = st.trend > 0 ? '▲ worsening' : st.trend < 0 ? '▼ easing' : '● steady';

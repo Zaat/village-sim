@@ -2,6 +2,37 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.41 — A living city
+The council now has a treasury and the town has goals to work toward, worn homes are rebuilt and old quarters redeveloped, culture is four plain parts, each age has its own look, and wildlife comes and goes.
+
+![The Progress tab with the rank and ambitions card, the trade card and the Treasury](docs/screenshots/v0.41-feature.png)
+
+**Treasury.** A public works budget (roads, wells, walls, festivals), wages for guards and scholars and famine relief, each with an income and spending line by kind on a new Treasury card. The council chooses the budget in Watch; in Play you choose it. The "Save up" budget keeps the chest growing.
+
+**Ranks and ambitions (#145).** A settlement is called a camp, hamlet, village, town, city, great city or metropolis as people come, with a celebration at each step. An Ambitions list names the next great works with the reward shown before it is won (wells, paved roads, a full larder, a loved town, heritage homes, a thousand coins, the great buildings).
+
+**City design, the rest (#182).** In Play the player approves, changes or rejects design projects, with auto-approve rules and a limit on new proposals at fast speeds. A monument project, a beauty overlay on the map and road realignment join the ledger.
+
+**A city that keeps changing (#183).** Homes are rebuilt when they are old or worn (a quarter at a time in a worn district), workshops and foundries move off the dearest ground, and a shrinking town pulls down empty worn homes while keeping enough beds. The council re-plans the layout every 320 days from 150 people.
+
+**Culture, rebuilt (#140).** Four parts, each 0 to 100 and measured per person: Traditions, Learning, Heritage and Togetherness, with a "known for" line. A big town no longer sits at 100, and a camp has no culture until day 30. Old saves start with the parts worked out from what the village is now.
+
+**Look follows the age (#141).** Each age has its own light over the land. Workshops, taverns, stores and power stations keep the look of the age they were built in (see the table in the design notes, entry 26). An Airport (aviation) and a Data centre (the internet) are new great works: the airport draws more newcomers, the data centre gives research a steady lift and needs power. The variants are a data table in `src/looks.js`.
+
+**Iron, clay and gas (#184).** Three more finite seams. Brick and plaster homes use clay, steel homes, power stations and foundries use iron; when a seam is empty the things that need it cost half as much stone again. Gas is a third station fuel, burned after coal and oil. All three show on the resource card, and prospecting can find new faces.
+
+**Forest regrowth (#4).** Saplings spread more slowly while the wood store is full and the woods stop growing sooner past their starting size (15% over, 50% with foresters), so wood stays worth cutting. Long-term growth is not capped.
+
+**Wildlife (#10).** Foxes live on rabbits, bears are dangerous but can be driven off, and animals come back from beyond the map: rabbits, deer and foxes after a gap, bears in a grown town, wolves after a long absence. The last of a kind is noted in the Chronicle. Deaths by wolves and bears are counted together.
+
+**Smaller things.** The Saves dialog fits its rows (#185), the Watch and Play bar is left-aligned and narrower (#186), the Concerns flag moves out of the date bar to sit above the zoom buttons (#187), the in-game help explains the map rings, the flag and the minimap marks, the history graph has a third line for the food balance per day and is drawn sharp at any width (#188), the status bar shows the day number and keeps the time and status in narrow views, and day numbers read the same everywhere ("council declined, day 311", "ended, day 332"), the Growth limits text is not cut off, everyday illness and fever are told apart in the causes of death, and the new cards and overlay hints are in Spanish.
+
+**Tests.** New suites: `ranks_events`, `renewal_events`, `wildlife_events`, `culture_parts`, `looks_events`; 57 node suites and 32 page suites in all. The page suites can resume across runs and a quick mode runs only the suites whose inputs changed. The golden test was updated once, for the culture score (a village under 30 days old now has none).
+
+**Moved.** The transport ladder and planning board (#143) and distance and the sea (#144) move to v0.42 Getting around.
+
+Issues: #4, #10, #140, #141, #145, #182, #183, #184, #185, #186, #187, #188
+
 ### v0.40 — Farming, energy, reach and City design
 Fuel and stone now run out and the village has to answer it, explorers reach other shores, the day's heavy work is spread across the day, and the council starts to plan how the town looks.
 

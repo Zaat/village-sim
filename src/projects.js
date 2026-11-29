@@ -73,6 +73,18 @@ const PROJECTS = {
     fit: v => 0.4 * v.trait.brave + 0.3 * (v.op.defense + 1) / 2 + 0.3 * (v.op.law + 1) / 2,
     focus: 'safety', need: w => clamp(0.9 * (w.rx ? w.rx.A : 0) + 0.3 * lesson(w, 'raids') + (w.strife && (w.strife.shadow || w.strife.civil) ? 0.3 : 0), 0, 1)
   },
+  airport: {
+    name: 'Airport', tech: 'aviation', size: [6, 3], cost: { wood: 60, stone: 160 }, time: 1500, minPop: 150, req: w => powerCount(w) > 0,
+    pitch: 'an airfield and terminal, so that the world can arrive by air', gives: 'More newcomers come, and the village is no longer cut off by distance.',
+    fit: v => 0.4 * v.trait.cur + 0.35 * v.trait.brave + 0.25 * (v.op.growth + 1) / 2,
+    focus: 'enterprise', need: w => clamp(0.2 + (w.pop > 400 ? 0.2 : 0) + (w.has('jetliners') ? 0.2 : 0), 0, 1)
+  },
+  datacentre: {
+    name: 'Data centre', tech: 'internet', size: [4, 3], cost: { wood: 60, stone: 140 }, time: 1300, minPop: 200, req: w => powerCount(w) > 0,
+    pitch: 'a data centre that keeps what the village knows and runs its machines', gives: 'Research gets a steady lift. It needs the power stations to keep running.',
+    fit: v => 0.6 * v.trait.cur + 0.2 * v.trait.ind + 0.2 * (v.op.growth + 1) / 2,
+    focus: 'knowledge', need: w => clamp(0.3 + 0.3 * (1 - Object.keys(w.tech.known).length / Math.max(1, Object.keys(TECHS).length)), 0, 1)
+  },
   lighthouse: {
     name: 'Lighthouse', tech: 'navigation', size: [2, 3], cost: { wood: 40, stone: 60 }, time: 900, minPop: 30, req: w => w.of('dock').length > 0, place: placeLighthouse,
     pitch: 'a lighthouse above the docks to guide the boats home', gives: 'The deep fisheries recover faster, and trading ships come more often.',

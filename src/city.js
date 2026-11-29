@@ -138,14 +138,14 @@ function cityTick(w) {
 function pathDay(w) {
   const { W, H } = CFG, h = w._heat; if (!h) return; for (let i = 0; i < h.length; i++) if (h[i]) h[i] -= (h[i] >> 3) + 1;
   const C = cityState(w), pop = w.pop; if (pop < 25 || w.stock.stone < 3) return;
-  const thr = 18, level = w.has('concrete') ? 4 : w.has('roads') ? 3 : w.has('masonry') ? 2 : 1, open = w.bps.filter(b => b.type === 'road').length;
+  const paving = treasuryRoads(w), thr = paving ? 10 : 18, level = w.has('concrete') ? 4 : w.has('roads') ? 3 : w.has('masonry') ? 2 : 1, open = w.bps.filter(b => b.type === 'road').length;
   const hot = []; for (let i = 0; i < h.length; i++) if (h[i] >= thr) hot.push(i);
   hot.sort((a, b) => h[b] - h[a] || a - b);
   let made = 0, up = 0;
   for (const i of hot) {
     const x = i % W, y = (i / W) | 0;
-    if (w.road[i]) { if (w.road[i] < level && up < 4 && w.stock.stone >= 3) { w.road[i] = level; w.stock.stone -= 1; up++; C.surfaced++ } continue }
-    if (made >= 2 || open + made >= 10 || !autoOn(w, 'build')) continue;
+    if (w.road[i]) { if (w.road[i] < level && up < (paving ? 10 : 4) && (paving || w.stock.stone >= 3)) { w.road[i] = level; if (!paving) w.stock.stone -= 1; up++; C.surfaced++ } continue }
+    if (made >= (paving ? 5 : 2) || open + made >= (paving ? 18 : 10) || !autoOn(w, 'build')) continue;
     if (w.terr[i] !== TERR.GRASS && w.terr[i] !== TERR.SAND) continue; if (w.feat[i] || w.bmap[i] || w.bpAt.has(i) || w.claim[i] >= 0) continue;
     let touch = false; for (let dy = -1; dy <= 1 && !touch; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (w.road[j] || w.bmap[j] || w.bpAt.has(j)) { touch = true; break } }
     if (!touch) continue; makeBp(w, 'road', x, y); made++; C.paved++;
@@ -154,8 +154,9 @@ function pathDay(w) {
 
 /* ---------- daily hook ---------- */
 function cityDay(w) {
-  landValueDay(w); pathDay(w); designDay(w);
+  landValueDay(w); pathDay(w); designDay(w); treasuryDay(w); ranksDay(w);
   if (w.day % 3 === 0 && autoOn(w, 'build')) { foundHamlet(w); renewalDay(w); hamletStores(w) }
+  if (w.day % 2 === 0 && autoOn(w, 'build')) renewDay(w)
 }
 /* what the city looks like, for the card and the diagnostics */
 function cityStats(w) {

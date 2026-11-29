@@ -2,6 +2,17 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## A living city (new in 0.41)
+- **Treasury:** a public works budget (roads, wells, walls, festivals), wages for guards and scholars and famine relief; the Treasury card shows income and spending by kind. The council picks the budget in Watch, you pick it in Play.
+- **Ranks and ambitions:** camp, hamlet, village, town, city, great city, metropolis, each with a celebration and a gift; an Ambitions list shows each reward before it is won.
+- **City design:** approve, change or reject projects in Play, auto-approve rules, a monument project, a beauty overlay on the map (View menu) and road realignment. Re-planning every 320 days from 150 people.
+- **A city that keeps changing:** homes are rebuilt by age and condition, worn quarters are redeveloped through the ledger, workshops and foundries move off dear ground, and a shrinking town reclaims empty worn homes.
+- **Culture:** Traditions, Learning, Heritage and Togetherness (0 to 100 each, per person) and a "known for" line; the overall figure is their weighted mean.
+- **Age looks:** a light for each age; workshops, taverns, stores and power stations keep the look of their age; Airport and Data centre great works.
+- **Deposits:** iron, clay and gas join stone, coal, oil and peat; clay and iron raise stone costs by half when gone; gas is the last station fuel.
+- **Nature:** woods spread slower while wood is plentiful; foxes, bears and returning animals; extinction notes in the Chronicle.
+- **Interface:** day number in the status bar, a food-balance line and sharp drawing on the history graph, a tidier Saves dialog and Watch and Play bar, the Concerns flag above the zoom buttons (not in the date bar), and a Help section on the rings and marks on the map.
+
 ## Farming, energy, reach and City design (new in 0.40)
 - **Farming ladder:** the food card lists what each farming technology adds to a harvest and the next step. It explains; it changes nothing.
 - **Deposits and fuel:** stone, coal, oil and peat are finite, with the amount left and a trend on the resource cards. Heat is wood, then peat or coal, then electricity from power stations.
@@ -15,7 +26,7 @@ The newest sections are first. For one page per release with screenshots see [do
 
 ## Events, performance and polish (new in 0.39.3)
 - **Events tab:** three cards. *Now* shows the season and day, a bar of what the villagers in play are doing (working, sleeping, socialising, free time), the top concern and the last eight days in numbers. *Events* is a ranked feed with chips (All, Important, People, Hardships, Society, Progress, World); at fast speeds it shows only the lines that mattered and says how many small ones are folded away. *Years* has a row per year (people at the start and end, births, deaths, arrivals, a sparkline, big events, a tale) and folds older years into decades. Talk of the village is a fold-out that opens at slow speeds and stays as you left it.
-- **Event pins:** an event with a place has a 📍 that moves the camera there (🏘️ for village-wide events such as storms), and a new event shows a short ring on the map.
+- **Event pins:** an event with a place has a 📍 that moves the camera there (🏘️ for village-wide events such as storms), and a new event shows a short expanding ring on the map: blue-white for a small event, yellow for a medium one, red for a big one (only the bigger ones at fast speeds).
 - **Select more things:** click a boat, a visiting ship or wagon, a tree, a rock, a bush or a building site to see what it is and what it is doing.
 - **A living crowd:** the townsfolk beyond the villagers in play leave their doors at sunrise, walk to fields, camps, quarries, docks and the market, work with their tools, meet at the plaza in the evening, go home and sleep inside at night. Above 30× speed they stand at their doors as before. Drawing only: no change to the simulation or saves.
 - **Build panel (Play):** buildings are grouped (Homes and food, Work, Civic), costs show red when the village cannot afford them, locked buildings say what they need, the stock is shown, and the chosen building has a line about what it does.

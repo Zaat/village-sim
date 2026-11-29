@@ -236,7 +236,7 @@ function judgeInventions(w) {
 /* ----- doing the work (called from the villager's job chain) ----- */
 const near = (w, v, r) => w.vills.filter(o => o !== v && !o.sleeping && Math.hypot(o.x - v.x, o.y - v.y) < r);
 function jobEffect(w, v, t, id) {
-  const L = LIV(w), fx = t.fx, sk = (v.tskill && v.tskill[id]) || 0, b = 1 + 0.6 * sk;
+  const L = LIV(w), fx = t.fx, sk = (v.tskill && v.tskill[id]) || 0, b = (1 + 0.6 * sk) * wageMul(w, id);
   if (t.good) { L.goods[t.good] = (L.goods[t.good] || 0) + 1; if (t.good === 'bread') w.stock.food = Math.min(w.cap(), w.stock.food + 0.8 * b) }
   if (fx === 'care') { for (const o of near(w, v, 12)) if (o.isChild()) { o.mood = Math.min(100, o.mood + 1); for (const pid of o.parentIds) { const p = w.vills.find(x => x.id === pid); if (p) { p.mood = Math.min(100, p.mood + 1.2); p.energy = Math.min(100, p.energy + 1) } } } }
   else if (fx === 'help') { const o = near(w, v, 14).filter(x => x.isElder() || x.health < 60).sort((a, c) => a.health - c.health)[0]; if (o) { o.health = Math.min(100, o.health + 1.5 * b); o.hunger = Math.min(100, o.hunger + 4); o.mood = Math.min(100, o.mood + 1) } }

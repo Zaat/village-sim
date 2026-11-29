@@ -29,8 +29,8 @@ const playVill = (w, id) => w.vills.find(v => v.id === id && v.alive);
 /* ---------- switches and shares ---------- */
 function playSet(w, key, val) {
   const P = playOf(w);
-  if (key === 'on') { P.on = !!val; if (P.on && !P.entered) { P.entered = 1; P.auto.build = false } }      // first time in Play: the council stops building, the player takes over
-  else if (key in P.auto) P.auto[key] = !!val;
+  if (key === 'on') { P.on = !!val; if (P.on && !P.entered) { P.entered = 1; P.auto.build = false; P.auto.treasury = false } }      // first time in Play: the council stops building, the player takes over
+  else if (key in P.auto || key === 'treasury') P.auto[key] = !!val;
   else if (key === 'share') { P.share = val ? { food: +val.food || 0, wood: +val.wood || 0, stone: +val.stone || 0 } : null; if (P.share) { const t = P.share.food + P.share.wood + P.share.stone; if (t > 0.95) for (const k in P.share) P.share[k] *= 0.95 / t } }
   else return false;
   return true;
@@ -63,7 +63,7 @@ function playOrderAt(w, tx, ty) {
   if (f === FEAT.OAK || f === FEAT.PINE) return { k: 'gather', kind: 'wood', x: tx, y: ty, label: 'Cut wood here' };
   if (f === FEAT.STONE) return { k: 'gather', kind: 'stone', x: tx, y: ty, label: 'Quarry stone here' };
   if (f === FEAT.BUSH) return { k: 'gather', kind: 'food', x: tx, y: ty, label: 'Pick berries here' };
-  const an = w.animals.find(a => a.alive && a.kind !== 'wolf' && Math.hypot(a.x - tx - 0.5, a.y - ty - 0.5) < 1.2); if (an) return { k: 'hunt', x: tx, y: ty, label: 'Hunt' };
+  const an = w.animals.find(a => a.alive && a.kind !== 'wolf' && a.kind !== 'bear' && a.kind !== 'fox' && Math.hypot(a.x - tx - 0.5, a.y - ty - 0.5) < 1.2); if (an) return { k: 'hunt', x: tx, y: ty, label: 'Hunt' };
   if (w.terr[i] <= TERR.SHALLOW) return { k: 'fish', x: tx, y: ty, label: 'Fish here' };
   if (w.terr[i] >= TERR.SAND && w.terr[i] !== TERR.PEAK) return { k: 'move', x: tx, y: ty, label: 'Go here' };
   return null;

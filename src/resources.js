@@ -25,7 +25,7 @@ function resourceInfo(w, id) {
     note = `A winter burns about ${per} a day (${per * CFG.DPS} in all)` + (save ? `, ${save}% saved by technology` : '') + (t && t.runs ? `; boats have fetched ${t.wood}` : '') + (state !== 'ok' && t && t.why ? `; no timber run: ${t.why}` : '') + '. ' + energyText(w);
   } else if (id === 'stone') {
     note = depositText(w, 'stone') + (w.energy && w.energy.runs ? ` Boats have fetched ${w.energy.ran} from far shores.` : '');
-    for (const k of ['coal', 'oil', 'peat']) { const t = depositText(w, k); if (t) note += ' ' + t }
+    for (const k of ['coal', 'oil', 'peat', 'gas', 'clay', 'iron']) { const t = depositText(w, k); if (t) note += ' ' + t }
   } else if (id === 'food') note = `${Math.round(w.pop * 0.85)} eaten a day; ${farmLadderText(w)}`;
   return { id, name: R.name, col: R.col, have, want, state, trend, note, use: R.use, subs: R.subs };
 }

@@ -42,7 +42,7 @@ const neighName = n => n.name;
 /* ----- how strong is the village if it is attacked? ----- */
 function defenseScore(w) {
   const ad = adultsOf(w), brave = ad.filter(v => v.trait.brave > 0.55 && v.age < 60 && !v.isElder()).length, friendRaiders = w.neigh && w.neigh.some(n => n.kind === 'raiders' && n.pact === 2);
-  return 1 + 2 * Math.max(0, w.gov.policy.defense) + (projBuilt(w, 'bastion') ? 2 : 0) + (w.has('watchtowers') ? 1 : 0) + (w.has('ironwork') ? 1 : 0) + armyPower(w) + (towerBuilt(w) ? 1 : 0) + 1.5 * lesson(w, 'raids') + Math.min(3, brave / 6) + (w.fortifyUntil > w.day ? 1.5 : 0) + (friendRaiders ? 1.5 : 0) + (w.rx ? w.rx.def : 0) + 3 * techFx(w, 'defence');
+  return 1 + 2 * Math.max(0, w.gov.policy.defense) + (projBuilt(w, 'bastion') ? 2 : 0) + (w.has('watchtowers') ? 1 : 0) + (w.has('ironwork') ? 1 : 0) + armyPower(w) + (towerBuilt(w) ? 1 : 0) + 0.5 * wallsLevel(w) + 1.5 * lesson(w, 'raids') + Math.min(3, brave / 6) + (w.fortifyUntil > w.day ? 1.5 : 0) + (friendRaiders ? 1.5 : 0) + (w.rx ? w.rx.def : 0) + 3 * techFx(w, 'defence');
 }
 
 /* ----- first contact ----- */

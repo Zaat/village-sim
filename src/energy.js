@@ -20,10 +20,10 @@
    Nothing here draws random numbers: seams come from discHash, and the finds
    a prospecting party makes come from it too.
    ========================================================================== */
-const ENERGY = { heat: { coal: 2.5, peat: 0.7 }, share: { elec: 0.5, coal: 0.5, peat: 0.2 }, perStation: 140, burn: { coal: 0.5, oil: 0.3 }, stoneRun: 10, histEvery: 4, histKeep: 40 };
+const ENERGY = { heat: { coal: 2.5, peat: 0.7 }, share: { elec: 0.5, coal: 0.5, peat: 0.2 }, perStation: 140, burn: { coal: 0.5, oil: 0.3, gas: 0.3 }, use: { clay: 3, iron: 4, power: 10, foundry: 6 }, short: 1.5, stoneRun: 10, histEvery: 4, histKeep: 40 };
 Object.assign(CFG.COST, { power: { wood: 30, stone: 40 } }); Object.assign(CFG.BUILD_TIME, { power: 260 }); Object.assign(CFG.SIZE, { power: [3, 2] }); Object.assign(CFG.SOLID, { power: true });
 
-const DEP_NAMES = { stone: 'Stone', coal: 'Coal', oil: 'Oil', peat: 'Peat' };
+const DEP_NAMES = { stone: 'Stone', coal: 'Coal', oil: 'Oil', peat: 'Peat', gas: 'Gas', clay: 'Clay', iron: 'Iron' };
 /* the stone in the ground the villagers can walk to (the home landmass); stone on other land is fetched by boat */
 function stoneLeft(w) { let s = 0; const f = w.feat, r = w.res, reg = landRegions(w), home = reg.label[w.cy * CFG.W + w.cx], L = reg.label; for (let i = 0; i < f.length; i++) if (f[i] === FEAT.STONE && L[i] === home) s += r[i]; return s }
 /* peat lies in the wet ground round the water: grass beside shallows */
@@ -38,7 +38,26 @@ function initEnergy(w) {
   const bog = Math.round(Math.min(6000 * sc, peatBog(w) * 30)), s0 = stoneLeft(w);
   return { coal: seam(41, 6000, 4000), oil: seam(43, 3000, 2500), peat: { total: bog, left: bog, stock: 0 }, stone: { start: s0, left: s0 }, hist: [], sup: 0, brown: 0, shortDays: 0, runs: 0, ran: 0, prospect: 0, finds: 0, stonePer: 0 };
 }
-const EN = w => w.energy || (w.energy = initEnergy(w));
+/* v0.41: three more finite seams. Clay (brick and tile homes use it), iron (steel homes, power stations and foundries use it) and gas (a third fuel for the stations,
+   burned after coal and oil). They come from discHash like the other seams; an older save gets them the first time they are asked for. When clay or iron is gone the things
+   that need it cost half as much stone again (the material is brought in), and gas simply leaves the stations to the other fuels. */
+function addSeams(w, E) {
+  const sc = Math.max(0.6, Math.min(3, CFG.W * CFG.H / 17920)), seam = (k, base, spread) => { const t = Math.round((base + (discHash(w, k) % spread)) * sc); return { total: t, left: t, stock: 0 } };
+  const clay = Math.round(Math.max(800 * sc, Math.min(5000 * sc, peatBog(w) * 22)));
+  E.gas = seam(49, 2500, 2000); E.iron = seam(47, 1500, 1500); E.clay = { total: clay, left: clay, stock: 0 };
+}
+const EN = w => { const E = w.energy || (w.energy = initEnergy(w)); if (!E.clay) addSeams(w, E); return E };
+/* what a thing is made of: the seam it draws on, if any */
+const matOf = (type, style) => type === 'power' ? 'iron' : type === 'foundry' ? 'iron' : (type === 'house' || type === 'upgrade') && (style === 3 || style === 4) ? 'clay' : (type === 'house' || type === 'upgrade') && style >= 6 ? 'iron' : null;
+/* a blueprint's cost: half as much stone again when its seam has run dry */
+function matCost(w, type, style, cost) {
+  const k = matOf(type, style); if (!k || !w.energy || !w.energy[k] || w.energy[k].left > 0) return cost;
+  return { ...cost, stone: Math.ceil((cost.stone || 0) * ENERGY.short) + (cost.stone ? 0 : 2) };
+}
+/* a finished home or station takes its share out of the ground */
+function matUse(w, type, style) {
+  const k = matOf(type, style); if (!k) return; const d = EN(w)[k], q = ENERGY.use[type === 'power' || type === 'foundry' ? type : k]; d.left = Math.max(0, d.left - q);
+}
 
 /* ---- the winter's heat and where it comes from ------------------------------ */
 const powerCount = w => w.of('power').length;
@@ -68,7 +87,7 @@ function heatShares(w) {
 }
 
 /* ---- the daily work -------------------------------------------------------------- */
-const matReady = (w, k) => k === 'coal' ? w.has('mining') && matOk(w, 'coal') : k === 'oil' ? w.has('electricity') && matOk(w, 'oil') && powerCount(w) > 0 : k === 'peat' ? w.has('tools') && EN(w).peat.total > 0 : false;
+const matReady = (w, k) => k === 'gas' ? w.has('electricity') && powerCount(w) > 0 : k === 'clay' || k === 'iron' ? false : k === 'coal' ? w.has('mining') && matOk(w, 'coal') : k === 'oil' ? w.has('electricity') && matOk(w, 'oil') && powerCount(w) > 0 : k === 'peat' ? w.has('tools') && EN(w).peat.total > 0 : false;
 function dig(w, k, target, rate) {
   const d = EN(w)[k]; if (!matReady(w, k) || d.left <= 0 || d.stock >= target) return;
   const q = Math.min(rate, d.left, target - d.stock); d.left -= q; d.stock += q;
@@ -79,18 +98,20 @@ function energyDay(w) {
   dig(w, 'coal', H * CFG.DPS * ENERGY.share.coal / ENERGY.heat.coal + (ren ? 0 : n * ENERGY.burn.coal * 24), 0.4 + pop * 0.012);
   dig(w, 'peat', H * CFG.DPS * ENERGY.share.peat / ENERGY.heat.peat, 0.3 + pop * 0.01);
   dig(w, 'oil', ren ? 0 : n * ENERGY.burn.oil * 24, 0.3 + pop * 0.006);
+  if (!ren && (E.brown > 0.05 || E.coal.left < E.coal.total * 0.3 || E.oil.left < E.oil.total * 0.3)) dig(w, 'gas', n * ENERGY.burn.gas * 24, 0.3 + pop * 0.006);       // gas is the backup: dug only when the stations are short or the other seams are running down
   /* the stations */
   if (!n) { E.sup = 0; E.brown = 0; E.shortDays = 0 }
   else if (ren) { E.sup = 1; E.brown = 0; E.shortDays = 0 }
   else {
     const fc = Math.min(1, E.coal.stock / (n * ENERGY.burn.coal)); E.coal.stock = Math.max(0, E.coal.stock - fc * n * ENERGY.burn.coal);
     const fo = Math.min(1 - fc, E.oil.stock / (n * ENERGY.burn.oil)); E.oil.stock = Math.max(0, E.oil.stock - fo * n * ENERGY.burn.oil);
-    E.sup = Math.min(1, fc + fo); E.brown = 1 - E.sup; E.shortDays = E.brown > 0.05 ? E.shortDays + 1 : 0;
+    const fg = Math.min(1 - fc - fo, E.gas.stock / (n * ENERGY.burn.gas)); E.gas.stock = Math.max(0, E.gas.stock - fg * n * ENERGY.burn.gas);
+    E.sup = Math.min(1, fc + fo + fg); E.brown = 1 - E.sup; E.shortDays = E.brown > 0.05 ? E.shortDays + 1 : 0;
   }
   /* stone: counted from the rock; when the quarries thin out and the stores are short, a boat fetches a load from a far shore */
   E.stone.left = stoneLeft(w);
   if (w.day % ENERGY.histEvery === 0) {
-    E.hist.push({ d: w.day, coal: Math.round(E.coal.left), oil: Math.round(E.oil.left), peat: Math.round(E.peat.left), stone: E.stone.left }); if (E.hist.length > ENERGY.histKeep) E.hist.shift();
+    E.hist.push({ d: w.day, coal: Math.round(E.coal.left), oil: Math.round(E.oil.left), peat: Math.round(E.peat.left), gas: Math.round(E.gas.left), clay: Math.round(E.clay.left), iron: Math.round(E.iron.left), stone: E.stone.left }); if (E.hist.length > ENERGY.histKeep) E.hist.shift();
   }
   stoneRun(w, E);
   if (E.prospect && w.day >= E.prospect) prospectDone(w, E);
@@ -116,7 +137,7 @@ function stoneRun(w, E) {
 /* a prospecting party comes back: old seams that are known may open a new face (at most three times a game) */
 function prospectDone(w, E) {
   E.prospect = 0; const got = [];
-  for (const k of ['coal', 'oil', 'peat']) { const d = E[k]; if (E.finds < 3 && d.total > 0 && (k === 'peat' || matOk(w, k)) && d.left < d.total * 0.6) { const add = Math.round(d.total * 0.25); d.total += add; d.left += add; E.finds++; got.push(DEP_NAMES[k].toLowerCase()) } }
+  for (const k of ['coal', 'oil', 'peat', 'gas', 'clay', 'iron']) { const d = E[k]; if (E.finds < 3 && d.total > 0 && (k === 'peat' || k === 'gas' || k === 'clay' || k === 'iron' || matOk(w, k)) && d.left < d.total * 0.6) { const add = Math.round(d.total * 0.25); d.total += add; d.left += add; E.finds++; got.push(DEP_NAMES[k].toLowerCase()) } }
   w.emit('council', got.length ? `The prospectors return: a new face is opened in the ${got.join(' and ')} workings.` : 'The prospectors return with nothing new: the known deposits are all there is.', {});
 }
 
@@ -139,6 +160,9 @@ function depositInfo(w) {
   if (matReady(w, 'coal') || E.coal.left < E.coal.total) out.push({ id: 'coal', name: 'Coal', left: Math.round(E.coal.left), total: E.coal.total, trend: trendOf('coal'), stock: Math.round(E.coal.stock) });
   if (matReady(w, 'oil') || E.oil.left < E.oil.total) out.push({ id: 'oil', name: 'Oil', left: Math.round(E.oil.left), total: E.oil.total, trend: trendOf('oil'), stock: Math.round(E.oil.stock) });
   if (E.peat.total > 0 && (matReady(w, 'peat') || E.peat.left < E.peat.total)) out.push({ id: 'peat', name: 'Peat', left: Math.round(E.peat.left), total: E.peat.total, trend: trendOf('peat'), stock: Math.round(E.peat.stock) });
+  if ((w.has('electricity') && powerCount(w) > 0) || E.gas.left < E.gas.total) out.push({ id: 'gas', name: 'Gas', left: Math.round(E.gas.left), total: E.gas.total, trend: trendOf('gas'), stock: Math.round(E.gas.stock) });
+  if (styleNow(w) >= 3 || E.clay.left < E.clay.total) out.push({ id: 'clay', name: 'Clay', left: Math.round(E.clay.left), total: E.clay.total, trend: trendOf('clay'), stock: 0 });
+  if (styleNow(w) >= 6 || E.iron.left < E.iron.total) out.push({ id: 'iron', name: 'Iron', left: Math.round(E.iron.left), total: E.iron.total, trend: trendOf('iron'), stock: 0 });
   return out;
 }
 const trendWord = t => t < -0.05 ? 'falling' : t > 0.05 ? 'rising' : 'steady';
@@ -157,7 +181,7 @@ function energyRules(w, C, found) {
   const E = EN(w), n = powerCount(w), yr = CFG.DPS * 4;
   if (n && E.shortDays >= 3) {
     found.push({ key: 'power', sev: E.shortDays > yr * 2 ? 2 : 1, text: `The power station${n > 1 ? 's are' : ' is'} short of fuel and make${n > 1 ? '' : 's'} ${Math.round(E.sup * 100)}% of the power they could.`,
-      why: `${Math.round(E.coal.left)} coal and ${Math.round(E.oil.left)} oil are left in the ground; the village works a little slower while the power is short${E.shortDays > yr ? ', and the shortage has gone on for more than a year' : ''}.`, m: { v: E.sup, ok: 1, bad: 0.3 }, fix: ['prospect', 'nudge_work'] });
+      why: `${Math.round(E.coal.left)} coal, ${Math.round(E.oil.left)} oil and ${Math.round(E.gas.left)} gas are left in the ground; the village works a little slower while the power is short${E.shortDays > yr ? ', and the shortage has gone on for more than a year' : ''}.`, m: { v: E.sup, ok: 1, bad: 0.3 }, fix: ['prospect', 'nudge_work'] });
   }
   const s = E.stone; if (s.start > 0 && s.left < s.start * 0.25 && w.stock.stone < w.capOf('stone') * 0.3 && w.pop >= 30) {
     found.push({ key: 'stone', sev: 1, text: `Only ${s.left} stone is left in the rock round the village, ${Math.round(100 * s.left / s.start)}% of what there was.`,

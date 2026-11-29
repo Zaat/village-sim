@@ -64,11 +64,11 @@ The Society tab keeps the Causes of death card. The Stats tab has a Deaths chart
 *Why.* "Died of fever" hid whether people were dying of the yearly sickness, an epidemic, or ordinary illness, and these call for different responses (food and warmth, quarantine, medicine).
 
 ## 8. Culture: what it is today, and what it should become
-**Shipped** v0.31 · **Revision decided** 2026-11-27 for v0.41
+**Shipped** v0.31 · **Rebuilt** v0.41
 
 Today culture is one score from 0 to 100. Weddings add 0.8, each person honoured at a funeral adds 0.4 and a story night adds 0.6; it fades by about 5% of a point plus 0.11% a day. It slightly speeds research and nudges the regime. In a village of 160 or more people, gatherings are frequent enough that it saturates at 100, which makes the number uninformative.
 
-*Planned model.* One overall figure, with four plainly named parts always visible: **Traditions**, **Learning**, **Heritage** and **Togetherness**, plus a "known for" line, all measured per person so a large town does not automatically max out. Until then the card explains what builds the score.
+*Built in v0.41.* One overall figure, with four plainly named parts always visible: **Traditions** (weddings, funerals and story nights), **Learning** (scholars, schools and discoveries), **Heritage** (old and kept buildings, monuments) and **Togetherness** (festivals, shared meals, few quarrels), plus a "known for" line. Each part is measured per person, so a large town does not automatically max out. A camp younger than 30 days or under 8 people has no culture score yet. Old saves work the parts out from the village as it is and then follow events.
 
 ## 9. Layout modes: Docked, with a Clean view for play and screenshots
 **Decided** 2026-11-28 · **Shipped** v0.39.1
@@ -78,7 +78,7 @@ Today culture is one score from 0 to 100. Weddings add 0.8, each person honoured
 *Tried and removed.* An *Overlay* mode (panel sliding over the map) was built and tested, and dropped the same day: it added buttons and saved little space. Narrow screens keep their own stacked layout.
 
 ## 10. City design and transport planning come as commissions
-**Decided** 2026-11-27 · **First version built** v0.40 · **Rest planned** v0.41
+**Decided** 2026-11-27 · **First version built** v0.40 · **Rest built** v0.41
 
 Beauty and street layout become the work of a council commission, with a visible beauty score per district and a project ledger: every idea, proposal and project listed with its state, proposer, cost and progress. Projects are slow and expensive, and depend on regime, culture and technology. In Watch the council decides; in Play the player can approve, change or reject, with auto-approve rules and a cap on how many proposals appear at fast speeds. Transport planning (roads, rail, stations) shares the same engine and needs the transport ladder first.
 
@@ -123,7 +123,7 @@ A district is a 16x16 block of tiles with homes. The districts overlay tints the
 Each resource has a source, a stock, its consumers, a shortage concern and substitutes by technology. New materials can be added by age (metals, cloth and wool, luxury goods, salt, then uranium and rare earths, later space materials) without touching the rest. Research stays "knowledge" and coins stay "wealth".
 
 ## 17. Transport: abstract before visible
-**Decided** 2026-11-24 · **Planned** v0.41 or v0.42
+**Decided** 2026-11-24 · **Planned** v0.42
 
 Transport grows from feet and loads through pack animals, carts, horses, ships (done), bicycles, rail, cars and aviation. The first step is a transport level, derived from technologies and roads, that sets haul speed, how far depots and districts can lean on each other and commute times; vehicles on the map come later. Distance should matter for any resource: stock on the far side of water is not available as if connected, unless a bridge is built or a route opened, and goods can be carried. Today overseas outposts, bridges, sea and river routes and wood by boat exist; a general distance cost on stockpiles does not.
 
@@ -150,7 +150,7 @@ Profile first. Then exact path caching with invalidation when the map changes (t
 *Built in v0.39.3 (the crowd).* The living crowd runs its own flood over walkable tiles (it never calls the simulation's search, so it cannot spend the simulation's search budget), at most 3 searches a frame, keeps every route for about 24 days, and finds the nearest workplaces through a coarse grid. In the largest saved village (2,770 townsfolk, 711 houses) it costs 0 to 4 ms a frame. The simulation side (staggered decisions, path and neighbour caches) changes the order of events, so it moved to v0.40 with its own golden review rather than joining the shuffle fix, which already changed the golden file.
 
 ## 22. Late-game interest: goals and scale problems, not busywork
-**Direction decided** 2026-11-27 · **Planned** from v0.41
+**Direction decided** 2026-11-27 · **First part built** v0.41
 
 After the population plateaus the game can feel static. The direction is new problems that scale with size (factions, energy, pollution), then a simple loop players can follow without effort: ranks with a celebration from hamlet to metropolis, an Ambitions list of next great works and goals with visible rewards, and scale crises tied to the energy ladder. A second village on a neighbouring map is a bigger idea for later.
 
@@ -176,3 +176,19 @@ The old Events tab was one growing list of lines, hard to read at high speed and
 *Selecting things.* Boats, visiting ships and wagons, and trees, rocks, bushes and building sites can now be selected and show a panel (what a boat is doing, its crew and dock; where visitors are from and when they leave). Single fish tiles are not selectable, because every click on water would select something.
 
 *Why this shape.* One list cannot be both a live view and a history; three cards with a shared record can. The record carries a position because "where" was the question asked most, and ranking by size is what makes fast speeds readable. Alternatives considered: toasts for every event (too noisy at any speed above 1x; pins on the map are enough) and a separate chronicle screen (the Years card is the chronicle).
+
+## 26. Look follows the age: a table, not scattered code
+**Decided** 2026-11-27 · **Built** v0.41
+
+Each of the eleven ages has a palette (`AGE_LOOK` in `src/looks.js`): a faint haze laid over the land (warm and smoky in the early ages, grey with chimneys in the Industrial Age, cool in the Information Age) and the wall, roof and glass colours the newer building arts use. A building keeps the look of the age it was **built** in (`builtEra`; a save from before v0.41 counts the building as the present age, which is how it was drawn), so a workshop raised in the Bronze Age stays timber when the town learns about factories, and a home that is rebuilt takes the new look. Variants come from one table (`BUILD_LOOK`), and `tests/looks_events.js` checks that it is complete and ordered.
+
+| Building | From age | Variant |
+|---|---|---|
+| Workshop | Stone Age / Classical / Industrial / Atomic | timber / stone / factory / works |
+| Tavern | Stone Age / Classical | timber / stone |
+| Store | Stone Age / Medieval / Industrial / Modern | timber / frame / brick / glass |
+| Power station | Stone Age / Modern / Information | steam / plant / modern |
+| Airport | Modern / Atomic / Information | airfield / terminal / hub |
+| Data centre | Atomic / Information | machine room / campus |
+
+*Why a table.* Adding a variant, or another building type, is one row, and the test fails if a row is missing or out of order. *Not done yet.* Farms, docks and civic buildings keep one look; they follow with the transport ladder (v0.42).

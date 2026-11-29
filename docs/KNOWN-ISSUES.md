@@ -8,16 +8,16 @@ What is known to be wrong, missing or deliberately limited, with the GitHub issu
 | The game ran at about 0.6× at 1× in the Claude app's built-in browser, which redraws 255 times a second; the drawing cap (v0.39.2) should have fixed it, and a slow run could not be reproduced at 1× or Max with the same save (it started paused because of the "resume automatically" setting) | Closed; a new Diagnostics report can reopen it | [#137](https://github.com/Zaat/village-sim/issues/137), [#171](https://github.com/Zaat/village-sim/issues/171) |
 | In the Claude app's built-in browser in full screen, the first two tabs show no hand cursor and do not respond | Not reproduced elsewhere. Diagnostics (v0.39.3) now report what sits on top of each tab and the cursor there; it stays open until a report shows the cause | [#174](https://github.com/Zaat/village-sim/issues/174), [#177](https://github.com/Zaat/village-sim/issues/177) |
 | Housing stalled at 54 homes in one early run | Not reproduced; the housing diagnostic exists | [#6](https://github.com/Zaat/village-sim/issues/6) |
-| Forest regrows too fast | Planned for v0.41 | [#4](https://github.com/Zaat/village-sim/issues/4) |
 
 ## Missing or unfinished
 | What | Status | Issue |
 |---|---|---|
 | The crowd figures are decoration: they have no names, cannot be selected, and above 30× speed they stand at their doors instead of walking | By design (entry 21) | [#136](https://github.com/Zaat/village-sim/issues/136) |
-| Culture reaches 100 in any village of about 160 people, so the number says little | Planned model rebuild | [#140](https://github.com/Zaat/village-sim/issues/140) |
+| A village loaded from an older save starts with low Traditions until events accrue, because the four culture parts did not exist before v0.41 | By design; the parts are worked out from the village as it is and then follow events | [#140](https://github.com/Zaat/village-sim/issues/140) |
 | Spanish covers the main screens, menus, Settings, the Events tab and the Play panels; the inspector panels, event texts, thoughts and technology names are English | Ongoing, finished with the interface sweep before 1.0 | [#150](https://github.com/Zaat/village-sim/issues/150) |
 | Date display has no panel behind it | Backlog; needs a discussion first | [#3](https://github.com/Zaat/village-sim/issues/3) |
-| Farm, dock and civic buildings look the same in every age | Planned | [#141](https://github.com/Zaat/village-sim/issues/141) |
+| Farms, docks and civic buildings look the same in every age; workshops, taverns, stores and power stations keep the look of the age they were built in | Partly done in v0.41; the rest follows with the transport ladder | [#141](https://github.com/Zaat/village-sim/issues/141) |
+| Iron, clay and gas are seams that run down by use, not stocks the villagers dig; a spent seam raises stone costs by half | By design (entry 16) | [#184](https://github.com/Zaat/village-sim/issues/184) |
 | Villagers cannot be absorbed by a stronger neighbour (game-over ending) | Backlog | [#146](https://github.com/Zaat/village-sim/issues/146) |
 
 ## By design

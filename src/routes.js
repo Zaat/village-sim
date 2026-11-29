@@ -168,7 +168,7 @@ function tripHome(w, run) {                                         // back at t
   for (const k of TRADE_KEYS) if (run.back[k]) w.stock[k] = Math.min(w.capOf(k), w.stock[k] + run.back[k]);
   if (coin) {
     const net = run.net, comm = w.rx && w.rx.C > 0.4, rate = comm ? 1 : taxRate(w);
-    if (net >= 0) { tax = net * rate; E.treasury += tax; distribute(w, net - tax) } else E.treasury = Math.max(0, E.treasury + net);
+    if (net >= 0) { tax = net * rate; treasuryIn(w, 'trade', tax); distribute(w, net - tax) } else E.treasury = Math.max(0, E.treasury + net);
     const d = run.ship ? w.buildings.get(run.ship.dock) : null; if (d && dockTier(d) >= 3) E.treasury += 2 + 0.03 * Math.max(0, run.rev);          // customs at a port
     E.sold += run.rev; E.bought += run.cost;
   }

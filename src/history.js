@@ -78,7 +78,7 @@ const DEATH_KINDS = {
   age: { label: 'Old age', col: '#9aa5ae', tip: 'A natural end. Better health care and food let people live longer.' },
   starved: { label: 'Hunger', col: '#e0a458', tip: 'Build more farms and storehouses, keep a larger food reserve, send hands to the fields.' },
   cold: { label: 'Cold', col: '#6a8fd0', tip: 'Stock firewood before winter and build enough warm homes; warmer clothes and fuel tech help.' },
-  wolf: { label: 'Wolves', col: '#b8896a', tip: 'Raise the watch, hunt the packs and keep children close to the village.' },
+  wolf: { label: 'Wolves and bears', col: '#b8896a', tip: 'Raise the watch, hunt the packs and keep children close to the village.' },
   fever: { label: 'Fever season', col: '#c678dd', tip: 'Medicine and clean water cut the seasonal fevers; keep stores of food so weak people can recover.' },
   plague: { label: 'Plague', col: '#a64fb0', tip: 'Quarantine and medicine slow a plague; a council that acts early loses far fewer people.' },
   sickness: { label: 'Everyday illness', col: '#d89ae0', tip: 'Ordinary sickness and accidents among the crowd; health technology, medicine and good food bring it down.' },
@@ -86,7 +86,7 @@ const DEATH_KINDS = {
   fight: { label: 'Fighting', col: '#e07a6a', tip: 'Raids, war and unrest: soldiers, watchtowers, treaties and a calmer council.' }
 };
 function deathKey(why) {
-  return /old age/.test(why) ? 'age' : /starv/.test(why) ? 'starved' : /froze/.test(why) ? 'cold' : /wolf/.test(why) ? 'wolf' : /fever|plague|sick/.test(why) ? 'fever' : /sea/.test(why) ? 'sea' : /raid|battle|unrest/.test(why) ? 'fight' : 'age';
+  return /everyday illness/.test(why) ? 'sickness' : /old age/.test(why) ? 'age' : /starv/.test(why) ? 'starved' : /froze/.test(why) ? 'cold' : /wolf|bear/.test(why) ? 'wolf' : /fever|plague|sick/.test(why) ? 'fever' : /sea/.test(why) ? 'sea' : /raid|battle|unrest/.test(why) ? 'fight' : 'age';
 }
 /* v0.40: the all-time column is summed from the same per-year tally as "this year" and "last year", so a row can never read 0 in all while it has deaths this year. (It used to re-read the raw cause text, which files the crowd's ordinary illness under "Fever season".) Saves with no yearly tally fall back to the raw text. */
 function deathTotals(w) {

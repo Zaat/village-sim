@@ -21,34 +21,71 @@ function CUL(w) {
 }
 const culR = (w, salt) => warR(w, 1000 + salt);
 
-/* ----- culture ----- */
+/* ----- culture, rebuilt in v0.41 -----
+   Four parts, each 0-100 and measured per person so a bigger town is not simply a higher number:
+     Traditions    weddings, funerals and story nights in the last 64 days, against the size of the town
+     Learning      a library, curious minds, and how much of the tree of crafts is known
+     Heritage      years of settled life, old homes kept, the great works standing
+     Togetherness  how people feel (mood) and how the village holds together (unity)
+   The overall score (C.score) is a weighted mean of the four and feeds research and the regime as before. Each part eases toward its
+   target a little each day. */
+const CULT = { win: 64, ease: 0.05, wt: { trad: 0.3, learn: 0.25, her: 0.2, tog: 0.25 }, great: ['hall', 'library', 'bastion', 'monument', 'lighthouse'], names: { trad: 'Traditions', learn: 'Learning', her: 'Heritage', tog: 'Togetherness' } };
+function cultureMark(w, C, kind) { (C.log || (C.log = [])).push([w.day, kind]); if (C.log.length > 400) C.log.splice(0, C.log.length - 400) }
+function cultureTargets(w, C) {
+  const pop = Math.max(1, w.pop), ad = adultsOf(w), n = Math.max(1, ad.length), since = w.day - CULT.win; let wed = 0, fun = 0, tale = 0;
+  for (const [d, k] of C.log || []) if (d > since) { if (k === 'w') wed++; else if (k === 'f') fun++; else tale++ }
+  const X = 1.5 * wed + 0.6 * fun + 2.5 * tale + 0.8 * C.guilds.length, D = 6 + pop / 10, trad = 100 * (1 - Math.exp(-X / D));
+  const cur = ad.filter(v => v.trait && v.trait.cur > 0.6).length / n, techs = w.tech && w.tech.known ? Object.keys(w.tech.known).length : 0, all = typeof TECHS !== 'undefined' ? Math.max(1, Object.keys(TECHS).length) : 100;
+  const learn = 25 * (projBuilt(w, 'library') ? 1 : 0) + 30 * Math.min(1, cur / 0.4) + 45 * Math.min(1, techs / (0.45 * all));
+  let heri = 0; for (const h of w.houses()) if (h.heritage) heri++;
+  const great = CULT.great.filter(id => projBuilt(w, id)).length, her = 25 * Math.min(1, w.day / (CFG.TPD ? 32 * 40 : 1280)) + 40 * Math.min(1, heri / (3 + w.houses().length / 60)) + 35 * Math.min(1, great / 3);
+  const mood = ad.length ? ad.reduce((s, v) => s + (v.mood || 0), 0) / n : 50, uni = w.regime && w.regime.ax ? w.regime.ax.cohes : 0.6, tog = 60 * clamp((mood - 30) / 55, 0, 1) + 40 * clamp(uni / 0.8, 0, 1);
+  return { trad, learn, her, tog };
+}
+function cultureParts(w, C) {
+  if (w.day < 30 || w.pop < 8) { C.score = 0; return C.p || { trad: 0, learn: 0, her: 0, tog: 0 } }       // a camp has no culture yet
+  const T = cultureTargets(w, C); if (!C.p) C.p = { trad: T.trad, learn: T.learn, her: T.her, tog: T.tog };
+  for (const k in T) C.p[k] += (T[k] - C.p[k]) * CULT.ease;
+  C.score = Object.keys(CULT.wt).reduce((s, k) => s + CULT.wt[k] * C.p[k], 0); return C.p;
+}
+/* what the village is known for: its strongest part, said with the thing behind it */
+function cultureKnownFor(w) {
+  const C = w.cul; if (!C || !C.p) return ''; const P = C.p, top = Object.keys(P).sort((a, b) => P[b] - P[a])[0]; if (P[top] < 25) return 'Not yet known for anything in particular.';
+  const ad = adultsOf(w), bits = {
+    trad: C.tales >= C.weddings ? 'its story nights and feasts' : 'its weddings and gatherings',
+    learn: projBuilt(w, 'library') ? 'its library and curious minds' : 'its curious minds and the crafts it has learned',
+    her: w.houses().some(h => h.heritage) ? 'its old homes, kept as they were' : 'its long years and great works',
+    tog: 'how closely its people hold together' };
+  return 'Known for ' + bits[top] + '.';
+}
 function cultureDay(w) {
-  const C = CUL(w), R = culR(w, 1), ad = adultsOf(w);
+  const C = CUL(w), R = culR(w, 1), ad = adultsOf(w), big = 1 + Math.floor(w.pop / 150);
   // weddings: a couple who have been together a while hold a feast once
+  let wedN = 0;
   if (w.day % 3 === 0) for (const v of ad) {
     if (v.partner == null || C.wed[v.id] || v.id > v.partner) continue; const p = w.vills.find(x => x.id === v.partner); if (!p || C.wed[p.id]) continue;
-    C.wed[v.id] = C.wed[p.id] = w.day; C.weddings++; C.score = Math.min(100, C.score + 0.8);
+    C.wed[v.id] = C.wed[p.id] = w.day; C.weddings++; cultureMark(w, C, 'w');
     for (const x of ad) if (x.mood !== undefined) x.mood = Math.min(100, x.mood + (x === v || x === p ? 10 : 2));
-    w.emit('culture', `${v.name} and ${p.name} are wed, and the village feasts together.`, { kind: 'wedding' }); break
+    w.emit('culture', `${v.name} and ${p.name} are wed, and the village feasts together.`, { kind: 'wedding' }); if (++wedN >= big) break
   }
   // funerals: the village gathers for those who died since last time
   if (w.deaths > C.deaths) {
     const n = w.deaths - C.deaths; C.deaths = w.deaths;
-    if (w.pop >= 8 && n) { C.funerals += n; C.score = Math.min(100, C.score + 0.4 * n); for (const x of ad) if (x.mournUntil > w.tick) { x.mournUntil -= Math.min(x.mournUntil - w.tick, CFG.TPD * 2); x.mood = Math.min(100, x.mood + 3) } if (n >= 1) w.emit('culture', `The village gathers to bury ${n > 1 ? n + ' of its own' : 'one of its own'} and share memories.`, { kind: 'funeral' }) }
+    if (w.pop >= 8 && n) { C.funerals += n; for (let i = 0; i < Math.min(n, 6); i++) cultureMark(w, C, 'f'); for (const x of ad) if (x.mournUntil > w.tick) { x.mournUntil -= Math.min(x.mournUntil - w.tick, CFG.TPD * 2); x.mood = Math.min(100, x.mood + 3) } if (n >= 1) w.emit('culture', `The village gathers to bury ${n > 1 ? n + ' of its own' : 'one of its own'} and share memories.`, { kind: 'funeral' }) }
   }
   // a storytelling night in winter and at feasts
   if (w.day >= C.nextTale && ad.length >= 10 && (w.season === 3 || R() < 0.3) && !w.cold) {
-    C.nextTale = w.day + 18 + ((R() * 10) | 0); C.tales++; C.score = Math.min(100, C.score + 0.6);
+    C.nextTale = w.day + 18 + ((R() * 10) | 0); C.tales++; cultureMark(w, C, 't');
     for (const x of ad) x.mood = Math.min(100, x.mood + 2);
     w.say('An evening of stories and songs by the fire lifts everyone’s spirits.')
   }
-  C.score = Math.max(0, C.score - 0.05 - 0.0011 * C.score);                                      // traditions need keeping up
+  if (w.day % 2 === 0) cultureParts(w, C);                                                          // the four parts ease toward what the village is now
 }
 
 /* ----- science: culture and curiosity feed research ----- */
 function scienceDay(w) {
   const C = CUL(w), t = w.tech; if (!t || !t.focus || w.day % 4) return;
-  const cur = adultsOf(w).filter(v => v.trait.cur > 0.6).length, lib = projBuilt(w, 'library') ? 1 : 0, boost = (0.4 * lib + 0.01 * cur + 0.004 * C.score) * 0.6;
+  const cur = adultsOf(w).filter(v => v.trait.cur > 0.6).length, lib = projBuilt(w, 'library') ? 1 : 0, dc = projBuilt(w, 'datacentre') && (!w.energy || w.energy.sup > 0.3) ? 0.5 : 0, boost = (0.4 * lib + 0.01 * cur + 0.004 * C.score + dc) * 0.6;
   if (boost > 0.05) { t.points += boost; C.sci += boost }
 }
 
@@ -103,7 +140,7 @@ function guildDay(w) {
   for (const g of C.guilds) {
     const ms = adultsOf(w).filter(v => (v.trade || v.role) === g.trade); g.members = ms.length;
     if (g.members < 3) { g.dead = true; continue }
-    const d = 0.4 * g.members; g.dues += d; C.dues += d; if (w.econ) w.econ.treasury += d * 0.3;
+    const d = 0.4 * g.members; g.dues += d; C.dues += d; if (w.econ) treasuryIn(w, 'dues', d * 0.3);
     for (const v of ms) v.mood = Math.min(100, v.mood + 0.5)
   }
   C.guilds = C.guilds.filter(g => !g.dead)

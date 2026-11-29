@@ -7,7 +7,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13.5px
 canvas#cv{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 canvas#cv.drag{cursor:grabbing}
 #hud{position:absolute;left:12px;top:12px;display:flex;gap:10px;align-items:baseline;background:rgba(16,21,26,.78);border:1px solid var(--line);border-radius:8px;padding:6px 12px;backdrop-filter:blur(4px)}
-#hudDate{font-weight:600;font-size:15px}#hudTime{color:var(--mut);font-variant-numeric:tabular-nums}
+#hudDate{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}#hudTime{color:var(--mut);font-variant-numeric:tabular-nums}#hudTime .hudIc{display:none}
 #ctl{position:absolute;right:12px;top:12px;display:flex;gap:4px;align-items:center;background:rgba(16,21,26,.78);border:1px solid var(--line);border-radius:8px;padding:5px;backdrop-filter:blur(4px)}
 #ctl .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 #ctl{flex-wrap:nowrap;white-space:nowrap}#ctl button{min-width:30px}.stepper{display:inline-flex;align-items:center;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:6px}.stepper button{border:0;background:transparent;padding:4px 7px}#spLabel{min-width:46px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}.presets{display:inline-flex;gap:3px}.rate{font-size:11px;color:var(--mut);min-width:0}
@@ -69,7 +69,7 @@ table.prices{width:100%;border-collapse:collapse;margin:4px 0;font-size:12.5px}t
 .tr.up{color:#e07a6a}.tr.down{color:#8fd18b}
 
 /* fixed-size live panels so nothing shifts while the simulation redraws them */
-#statCard{height:280px;overflow:hidden}#sel{max-height:560px;overflow-y:auto}#techCard{max-height:460px;overflow-y:auto}#econCard{max-height:236px;overflow-y:auto}#councilCard{max-height:430px;overflow-y:auto}#groupCard{max-height:150px;overflow-y:auto}
+#statCard{height:280px;overflow:hidden}#sel{max-height:560px;overflow-y:auto}#techCard{max-height:460px;overflow-y:auto}#rankCard{max-height:420px;overflow-y:auto}#econCard{max-height:236px;overflow-y:auto}#treasuryCard{max-height:520px;overflow-y:auto}#councilCard{max-height:430px;overflow-y:auto}#groupCard{max-height:150px;overflow-y:auto}
 #log{height:230px;max-height:none}#chart{height:84px}
 /* settings drawer: lives over the map, outside the scrolling side panel, so it never moves */
 #drawer{position:absolute;right:12px;top:62px;width:350px;max-height:calc(100% - 262px);overflow-y:auto;background:rgba(16,21,26,.97);border:1px solid var(--line);border-radius:10px;padding:10px;display:none;flex-direction:column;gap:10px;z-index:6;box-shadow:0 10px 34px rgba(0,0,0,.55)}
@@ -82,7 +82,7 @@ table.prices{width:100%;border-collapse:collapse;margin:4px 0;font-size:12.5px}t
 /* narrow windows: the control bar drops below the date HUD instead of covering it */
 #stage{container-type:inline-size}
 #hud{max-width:calc(100% - 24px);flex-wrap:wrap}
-@container (max-width:900px){#hud{flex-wrap:nowrap;white-space:nowrap;padding:5px 9px;gap:6px}#hudTime{display:none}#hudDate{font-size:13px}#hudWarn{max-width:120px;overflow:hidden;text-overflow:ellipsis}#ctl{padding:3px;gap:3px}#ctl button{min-width:28px;padding:3px 6px}#ctl .sep{margin:0 1px}#spLabel{min-width:40px}.stepper button{padding:3px 5px}}
+@container (max-width:900px){#hud{flex-wrap:nowrap;white-space:nowrap;padding:5px 9px;gap:6px}#hudTime{font-size:12px;white-space:nowrap}#hudTime .hudAge,#hudTime .hudClk,#hudTime .hudSt{display:none}#hud{gap:4px}#hudTime .hudNight{margin-left:0}#hudTime .hudIc{display:inline}#hudDate{font-size:13px;min-width:0}#hudWarn{max-width:120px;overflow:hidden;text-overflow:ellipsis}#ctl{padding:3px;gap:3px}#ctl button{min-width:28px;padding:3px 6px}#ctl .sep{margin:0 1px}#spLabel{min-width:40px}.stepper button{padding:3px 5px}}
 @container (max-width:560px){#ctl{top:54px;right:auto;left:12px}#drawer{top:98px;max-height:calc(100% - 290px)}}
 @container (max-width:420px){#drawer{width:calc(100% - 24px)}}
 #chronCard{height:470px;overflow-y:auto}
@@ -114,7 +114,7 @@ table.prices{width:100%;border-collapse:collapse;margin:4px 0;font-size:12.5px}t
 .stattip{position:absolute;top:4px;background:rgba(10,14,18,.94);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11px;pointer-events:none;min-width:150px;z-index:4}.stattip i,.statchip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
 .statlegend{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:6px}.statchip{font-size:11px;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:2px 6px}.statchip:hover{border-color:var(--mut)}
 #statViews button,#statWin button{padding:2px 8px;font-size:11px}#statViews button.on,#statWin button.on{background:var(--acc);color:#0d1a0d;border-color:var(--acc)}
-.evrow{display:flex;gap:8px;align-items:center;font-size:12px;padding:1px 0}.evrow>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.evn{font-weight:600;min-width:34px;text-align:right}.evr{min-width:62px;text-align:right}.up{color:#e0a070}.dn{color:#7ad07a}
+.evrow{display:flex;gap:8px;align-items:baseline;font-size:12px;padding:1px 0}.evrow>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}.evn{font-weight:600;min-width:34px;text-align:right}.evr{min-width:62px;text-align:right}.up{color:#e0a070}.dn{color:#7ad07a}
 
 .statwin{display:flex;gap:4px;margin-top:6px}.statwin button{flex:1}.statlegend{flex-direction:column}
 
@@ -123,7 +123,7 @@ table.prices{width:100%;border-collapse:collapse;margin:4px 0;font-size:12.5px}t
 .brlist{margin:2px 0 6px 8px;border-left:2px solid var(--line);padding-left:8px}.bt{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:1px 0}.bt.k{color:#8fd18b}.bt.a{color:var(--ink)}.bt.l{color:#6d7780}
 
 /* concerns (v0.24.1) */
-#hudConcern{font:inherit;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid #6b5a2c;background:#3a3118;color:#ffcf6a;cursor:pointer}
+#hudConcern{position:absolute;left:12px;bottom:128px;z-index:5;flex:none;font:inherit;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid #6b5a2c;background:#3a3118;color:#ffcf6a;cursor:pointer}
 #hudConcern.crit{border-color:#8f3a3a;background:#4a1d1d;color:#ff9b9b;animation:cnpulse 2s ease-in-out infinite}
 @keyframes cnpulse{50%{box-shadow:0 0 0 3px rgba(255,120,120,.25)}}
 #toasts{position:absolute;left:12px;top:56px;display:flex;flex-direction:column;gap:6px;width:min(300px,calc(100% - 24px));pointer-events:none;z-index:6}
@@ -167,7 +167,7 @@ pre.wline{background:var(--panel2);border-radius:6px;padding:6px 8px;overflow:au
 
 /* ---- Play (v0.35) ---- */
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;border-radius:0;background:var(--panel2)}
-#ptool{position:absolute;left:50%;transform:translateX(-50%);width:max-content;bottom:12px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);background:rgba(16,21,26,.9);border:1px solid var(--line);border-radius:8px;padding:5px;backdrop-filter:blur(4px);z-index:4}
+#ptool{position:absolute;left:12px;width:max-content;bottom:12px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-start;max-width:calc(100% - 24px);background:rgba(16,21,26,.9);border:1px solid var(--line);border-radius:8px;padding:5px;backdrop-filter:blur(4px);z-index:4}
 #ptool .grp{display:inline-flex;gap:2px}#ptool .sep{width:1px;height:20px;background:var(--line);margin:0 3px}
 #ptool [data-auto]:not(.on){background:#3a3118;border-color:#6b5a2c;color:#ffcf6a}
 #pstack{position:absolute;left:50%;transform:translateX(-50%);bottom:62px;display:flex;flex-direction:column;align-items:center;gap:6px;width:min(480px,calc(100% - 24px));pointer-events:none;z-index:4}#pstack>*{pointer-events:auto}
@@ -183,7 +183,7 @@ pre.wline{background:var(--panel2);border-radius:6px;padding:6px 8px;overflow:au
 #pghost{position:absolute;pointer-events:none;z-index:5;font-size:12px;padding:2px 8px;border-radius:5px;background:rgba(16,21,26,.92);border:1px solid var(--line);white-space:nowrap}#pghost.ok{border-color:#4fb36f}#pghost.bad{border-color:#c25555;color:#ffb0b0}
 .pord{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 body.playing #hint{display:none}body.playing #zoomCtl{bottom:62px}
-@media (max-width:820px){#ptool{left:50%;right:auto;bottom:6px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}#ptool #ptools{flex-wrap:nowrap}#ptool>*,#ptools>*{flex:none}#ptool .wide{display:none}#ptool button{white-space:nowrap}#pstack{bottom:56px;max-height:calc(100% - 120px)}#ppanel{max-height:38vh}.pgrid{display:flex;overflow-x:auto;scrollbar-width:none}.pgrid button{flex:none;min-width:104px}body.playing #mini{bottom:56px}body.playing #zoomCtl{bottom:56px}}
+@media (max-width:820px){#ptool{left:6px;right:auto;bottom:6px;width:max-content;max-width:calc(100% - 12px);flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}#ptool #ptools{flex-wrap:nowrap}#ptool>*,#ptools>*{flex:none}#ptool .wide{display:none}#ptool button{white-space:nowrap}#pstack{bottom:56px;max-height:calc(100% - 120px)}#ppanel{max-height:38vh}.pgrid{display:flex;overflow-x:auto;scrollbar-width:none}.pgrid button{flex:none;min-width:104px}body.playing #mini{bottom:56px}body.playing #zoomCtl{bottom:56px}}
 #ptools{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center}#modeSw button.on{background:var(--acc);color:#0d1a0d}
 body.playing #mini{bottom:62px}
 #over{position:absolute;inset:0;background:rgba(5,8,11,.7);display:flex;align-items:center;justify-content:center;z-index:31}#over h3{font-size:18px}
@@ -224,9 +224,9 @@ body[data-layout=clean] #layBack{display:block}
 details.earlier{margin-top:2px}details.earlier summary{cursor:pointer;margin:3px 0}
 .sparkable{cursor:help;text-decoration:underline dotted rgba(160,175,190,.4);text-underline-offset:3px}
 
-.saverow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}
+.saverow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}.saverow>div:first-child{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
 .saverow input{flex:1;min-width:0}
-.saverow .btnrow{margin:0;flex-wrap:wrap;justify-content:flex-end}
+.saverow .btnrow{margin:0;flex:0 1 auto;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
 .saverow input{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:5px 8px;font:inherit}
 .saverow .btnrow button{min-width:64px}
 /* v0.39.3 Events tab: Now, Feed, Years, pins */
@@ -248,3 +248,11 @@ details.evyr{border-top:1px solid #20282f;padding:4px 0}details.evyr>summary{cur
 #keysOv .kfoot{margin-top:8px;color:var(--mut);font-size:11px}
 .gchip{flex:none;font-size:11.5px;font-weight:600;padding:0 7px;border-radius:9px;border:1px solid;line-height:15px;cursor:help;white-space:nowrap}
 .evl .evd{flex:none;font-size:10.5px;color:var(--mut);min-width:26px;margin-right:2px;font-variant-numeric:tabular-nums}
+
+/* v0.41 Treasury card */
+.tctl{display:grid;gap:4px;margin:6px 0;font-size:12px}.tctl label{display:flex;justify-content:space-between;align-items:center;gap:8px}.tctl select{max-width:60%}.tctl input[type=range]{flex:1;min-width:60px}
+.tbook td{padding:1px 4px}.tbook td:nth-child(n+2){text-align:right}
+/* v0.41: the Concerns flag lives above the zoom buttons, not in the date bar (that bar is for the date and for notices) */
+body.playing #hudConcern{bottom:138px}
+@media (max-width:820px){body.playing #hudConcern{bottom:132px}}
+body[data-layout=clean] #hudConcern{bottom:12px}
