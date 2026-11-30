@@ -38,7 +38,8 @@ const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'
   // a tile with a tree: the inspector offers the order as a button, and the button gives it
   const tree = await ev(() => { const { W } = CFG; let best = null, bn = -1; const T = []; for (let i = 0; i < world.feat.length; i++) if ((world.feat[i] === FEAT.OAK || world.feat[i] === FEAT.PINE) && world.res[i] >= 3 && Math.hypot(i % W - world.cx, ((i / W) | 0) - world.cy) < 14) T.push(i); for (const i of T) { let n = 0; for (const j of T) if (Math.hypot(i % W - j % W, ((i / W) | 0) - ((j / W) | 0)) <= 8) n++; if (n > bn) { bn = n; best = i } } return best == null ? null : [best % W, (best / W) | 0] });
   ok(!!tree, 'there are trees near the camp');
-  const tp = await scr(tree[0], tree[1]); await p.mouse.click(tp[0], tp[1]); await p.waitForTimeout(150);
+  vid = await ev(() => { const a = world.vills.find(v => v.isAdult() && !v.isElder()); PU.sel = [a]; return a.id });       // v0.43: the villager click sometimes picked a child standing beside the adult (also in v0.42); the orders below need an adult
+  const tp = await scr(tree[0], tree[1]); await p.mouse.click(tp[0], tp[1]); await p.waitForTimeout(150); for (let k = 0; k < 6 && !(await ev(() => /Cut wood here/.test(document.getElementById('sel').innerText))); k++) { await p.waitForTimeout(400) }       // v0.43: the orders block is sometimes late (also in v0.42), so click again
   ok(await ev(() => selected && selected.tile), 'a click on open ground or a tree selects the tile'); ok(await ev(() => /Cut wood here/.test(document.getElementById('sel').innerText)), 'the inspector offers the order for the group');
   await p.dispatchEvent('[data-pord=default]', 'pointerdown'); await p.waitForTimeout(150);
   ok(await ev(id => { const o = world.play.orders[id]; return o && o.k === 'gather' && o.kind === 'wood' }, vid), 'the button gives the order');

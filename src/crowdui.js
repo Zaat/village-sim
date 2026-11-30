@@ -188,6 +188,7 @@ function cwVehicleKind(w, role, s) {
 }
 function cwVehicle(g, ax, ay, kind, dir, now, s) {
   const r = (c, x, y, w2, h2) => { g.fillStyle = c; g.fillRect(dir > 0 ? ax + x : ax - x - w2 + 1, ay + y, w2, h2) }, bob = ((now / 140 + s) | 0) % 2;
+  R.vehSeen = R.vehSeen || []; if (R.vehSeen.length < 12) R.vehSeen.push({ s, ax, ay, kind }); if (s === R.vehFollow) R.vehPos = { x: ax, y: ay, t: now };       // v0.43: the camera can follow one vehicle (key V)
   r('rgba(0,0,0,.25)', -6, 0, 13, 2);
   if (kind === 'cart') { r('#8a6a3a', -6, -6, 9, 4); r('#b98a4a', -5, -7, 7, 1); r('#3a2a18', -5, -2 + bob * 0, 3, 3); r('#3a2a18', 0, -2, 3, 3); r('#7a5a34', 4, -5, 5, 3); r('#4a3622', 8, -7, 2, 3); r('#c9b48a', 9, -9, 2, 2) }
   else if (kind === 'truck') { r('#6f7a86', -7, -8, 9, 6); r('#b98a4a', -6, -9, 7, 1); r('#c8553a', 2, -7, 5, 5); r('#9ad0e8', 5, -6, 2, 2); r('#2a2a30', -5, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3) }

@@ -395,6 +395,7 @@ function drawVillager(g, v, w, now, sel) {
 
 /* ---------- main draw ---------- */
 function render(w, sel, now) {
+  R.vehSeenLast = R.vehSeen || []; R.vehSeen = [];
   const { W, H, T } = CFG, g = R.g, c = R.cam, z = c.z, d = R.dpr, key = w.seed + ':' + w.arch + ':' + w.season + ':' + W + ':' + (w.terrVer || 0);
   if (R.terrKey !== key) { buildTerrain(w); R.terrKey = key }
   R.hasPlaza = w.of('plaza').length > 0;
@@ -433,12 +434,14 @@ function render(w, sel, now) {
   }
   if (sel instanceof Villager && sel.alive && sel.path.length) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sel.x * T, sel.y * T); for (const p of sel.path) g.lineTo((p % W + .5) * T, ((p / W | 0) + .5) * T); g.stroke() }
   if (sel && sel.tile && !sel.type) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(sel.x * T + .5, sel.y * T + .5, T - 1, T - 1) }
-  if (sel && sel.type && sel.w) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(sel.x * T - .5, sel.y * T - .5, sel.w * T + 1, sel.h * T + 1); if (sel.maxHp) { const pr = Math.max(0, sel.hp / sel.maxHp); rc(g, 'rgba(0,0,0,.7)', sel.x * T, sel.y * T - 6, sel.w * T, 4); rc(g, conditionColor(sel), sel.x * T + 1, sel.y * T - 5, Math.round((sel.w * T - 2) * pr), 2) } }
+  if (sel && sel.type && sel.w) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(sel.x * T - .5, sel.y * T - .5, sel.w * T + 1, sel.h * T + 1); const rise = sel.type === 'house' && (sel.style || 0) >= 6 ? ((sel.style === 8 ? 58 : sel.style === 7 ? 50 : 40) - 30) : 0;       /* v0.43 (#212): a tall building keeps its footprint box and gets a dashed outline up its full height, with the health bar at the top */
+    if (rise > 0) { g.save(); g.setLineDash([3, 3]); g.strokeRect(sel.x * T - .5, sel.y * T - rise - .5, sel.w * T + 1, rise + 1); g.restore() } if (sel.maxHp) { const pr = Math.max(0, sel.hp / sel.maxHp); rc(g, 'rgba(0,0,0,.7)', sel.x * T, sel.y * T - rise - 6, sel.w * T, 4); rc(g, conditionColor(sel), sel.x * T + 1, sel.y * T - rise - 5, Math.round((sel.w * T - 2) * pr), 2) } }
   if (w.play && w.play.on && typeof playDraw === 'function') playDraw(g, w, now);
   if (w.festival) bunting(g, w, now);
   if (w.fog && w.seen) { updateFog(w); g.imageSmoothingEnabled = true; g.drawImage(R.fog, 0, 0, W * T, H * T); g.imageSmoothingEnabled = false }      // unexplored lands and sea stay in the mist, covering everything beneath
   if (w.neigh) for (const n of w.neigh) if (n.found && Math.abs(n.x * T - c.x) < R.vw / z && Math.abs(n.y * T - c.y) < R.vh / z) neighLabel(g, n);
   if (w.out) { for (const o of w.out.list) if (o.state === 'active' || o.state === 'travelling') outpostTraffic(g, w, o, now, sel === o); for (const o of w.out.list) if (o.state === 'active' && Math.abs(o.x * T - c.x) < R.vw / z + 60 && Math.abs(o.y * T - c.y) < R.vh / z + 60) outpostLabel(g, o) }
+  try { drawTraffic(g, w, now, tlx, tly, z) } catch (e) { console.error(e) }
   // light & atmosphere (screen space)
   g.setTransform(d, 0, 0, d, 0, 0);
   const tint = [null, 'rgba(255,225,120,.04)', 'rgba(255,140,40,.05)', 'rgba(180,210,255,.05)'][w.season]; if (tint) { g.fillStyle = tint; g.fillRect(0, 0, R.vw, R.vh) }
@@ -453,8 +456,47 @@ function render(w, sel, now) {
     g.fillStyle = 'rgba(255,255,255,.85)';
     for (const p of R.snow) { p.y += p.s * 0.004 * (R.vh / 600 + 0.5); p.x += Math.sin(now / 1500 + p.d) * 0.0004 + 0.0003; if (p.y > 1) { p.y = -0.02; p.x = Math.random() } if (p.x > 1) p.x = 0; g.fillRect(p.x * R.vw, p.y * R.vh, 1.5 + p.s, 1.5 + p.s) }
   }
+  try { drawBeauty(g, w, tlx, tly, z, dark) } catch (e) { console.error(e) }
   try { pinsUpdate(w, now); drawPins(g, now, tlx, tly, z) } catch (e) { R.pins = []; console.error(e) }
   try { drawBubbles(g, w, sel, now, tlx, tly, z) } catch (e) { R.vo = null; console.error(e) }
+}
+/* v0.43: a train on the longest straight run of road once the village has railways, and a jet circling a built airport once it has jetliners. Display only: no random numbers, nothing stored in the world. */
+function railRun(w) {
+  const key = w.day + ':' + w.buildings.size; if (R.railKey === key) return R.railSeg; R.railKey = key; let best = null; const W = CFG.W;
+  for (let y = 0; y < CFG.H; y++) { let x = 0; while (x < W) { if (w.road[y * W + x] >= 2) { let e = x; while (e + 1 < W && w.road[y * W + e + 1] >= 2) e++; if (e - x >= 6 && (!best || e - x > best.n)) best = { x, y, n: e - x + 1 }; x = e + 1 } else x++ } }
+  return R.railSeg = best;
+}
+function drawTraffic(g, w, now, tlx, tly, z) {
+  const T = CFG.T, L = typeof transportLevel === 'function' ? transportLevel(w) : 0;
+  if (L >= 2) { const sg = railRun(w); if (sg && Math.abs((sg.x + sg.n / 2) * T - R.cam.x) < R.vw / z + sg.n * T && Math.abs(sg.y * T - R.cam.y) < R.vh / z + 40) {
+    const len = sg.n * T, cars = 4, tl = cars * 13 + 4, span = len - tl, ph = (now / 1000 * 26) % (span * 2), px = ph < span ? ph : span * 2 - ph, dir = ph < span ? 1 : -1, Y = sg.y * T + 9;
+    const seg = (cx, w2, col) => rc(g, col, sg.x * T + px + (dir > 0 ? cx : tl - cx - w2), Y, w2, 6);
+    rc(g, 'rgba(0,0,0,.25)', sg.x * T + px, Y + 6, tl, 2);
+    seg(0, 12, '#3b4a63'); seg(2, 4, '#c8553a'); seg(8, 3, '#9ad0e8'); for (let k = 1; k <= cars; k++) { seg(k * 13 - 0, 12, k % 2 ? '#8a6a3a' : '#6f7a86'); seg(k * 13 + 1, 10, k % 2 ? '#b98a4a' : '#8d98a4') }
+  } }
+  if (w.has('jetliners')) for (const b of w.buildings.values()) if (b.type === 'airport') {
+    const cx = (b.x + b.w / 2) * T, cy = (b.y + b.h / 2) * T, a = now / 9000, rx = 7 * T, ry = 4 * T, X = cx + Math.cos(a) * rx, Y = cy + Math.sin(a) * ry - 26, dx = -Math.sin(a) * rx, dy = Math.cos(a) * ry, ang = Math.atan2(dy, dx);
+    if (Math.abs(X - R.cam.x) > R.vw / z + 40 || Math.abs(Y - R.cam.y) > R.vh / z + 40) break;
+    g.save(); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(X, Y + 26, 9, 3, ang, 0, 6.2832); g.fill(); g.translate(X, Y); g.rotate(ang); rc(g, '#e8eaed', -9, -2, 18, 4); rc(g, '#e8eaed', -2, -9, 4, 18); rc(g, '#c8553a', 7, -1, 3, 2); rc(g, '#9ad0e8', 5, -1, 2, 1); g.restore(); break;
+  }
+}
+/* v0.43: screen-only finish: a soft vignette (stronger when zoomed out or in photo mode), villager names (N), and a one-line mood caption (photo mode). No random numbers, nothing written to the world. */
+function drawBeauty(g, w, tlx, tly, z, dark) {
+  const T = CFG.T, vw = R.vw, vh = R.vh;
+  const a = R.photo ? 0.5 : z < 1.2 ? Math.min(0.4, (1.2 - z) * 0.55) : 0;
+  if (a > 0.02) { const gr = g.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.35, vw / 2, vh / 2, Math.hypot(vw, vh) * 0.62); gr.addColorStop(0, 'rgba(10,8,6,0)'); gr.addColorStop(1, `rgba(10,8,6,${a})`); g.fillStyle = gr; g.fillRect(0, 0, vw, vh) }
+  if (R.photo || z < 1.2) { const t = w.tod, gold = t > 0.42 && t < 0.62 ? Math.sin((t - 0.42) / 0.2 * Math.PI) : t < 0.08 ? 1 - t / 0.08 : 0; if (gold > 0.02) { g.fillStyle = `rgba(255,176,88,${0.09 * gold})`; g.fillRect(0, 0, vw, vh) } }       // golden hour, only when zoomed out or in photo mode
+  if (R.names && z >= 1.3) {
+    g.save(); g.font = '600 ' + Math.round(Math.min(13, 8 + z * 1.6)) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3; let n = 0;
+    for (const v of w.vills) { const sx = (v.x * T - tlx) * z, sy = (v.y * T - tly) * z - 16 * z; if (sx < -40 || sy < -20 || sx > vw + 40 || sy > vh + 20) continue; if (++n > 70) break; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(v.name, sx, sy); g.fillStyle = '#f4efe0'; g.fillText(v.name, sx, sy) }
+    g.restore();
+  }
+  if (R.photo) {
+    const season = ['Spring', 'Summer', 'Autumn', 'Winter'][w.season] || '', t = w.tod, part = t < 0.25 ? 'morning' : t < 0.5 ? 'afternoon' : t < 0.65 ? 'evening' : 'night';
+    const adults = w.vills.filter(v => v.isAdult && v.isAdult()), m = adults.length ? adults.reduce((s, v) => s + v.mood, 0) / adults.length : 60, mw = m > 80 ? 'joyful' : m > 62 ? 'content' : m > 42 ? 'uneasy' : m > 25 ? 'unhappy' : 'miserable';
+    const txt = `${season} ${part} · Year ${w.year} · ${w.pop} villagers · a ${mw} village`;
+    g.save(); g.font = '500 15px Georgia,serif'; g.textAlign = 'center'; const tw = g.measureText(txt).width + 36; g.fillStyle = 'rgba(12,10,8,.55)'; g.fillRect(vw / 2 - tw / 2, vh - 52, tw, 30); g.fillStyle = '#f1e7cf'; g.fillText(txt, vw / 2, vh - 31); g.restore();
+  }
 }
 function inViewR(b, x0, x1, y0, y1) { return b.x + b.w >= x0 && b.x <= x1 && b.y + b.h >= y0 && b.y <= y1 }
 function scarArt(g, sc, w) {

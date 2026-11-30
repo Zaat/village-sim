@@ -9,7 +9,7 @@
    it to 1× (a setting, off by default). Reads world.concerns only.
    ========================================================================== */
 const ALERT_KEY = 'villagesim.alerts';
-const alertPrefs = { mode: 'off', toasts: true };
+const alertPrefs = { mode: 'off', toasts: true, smart: false };
 try { Object.assign(alertPrefs, JSON.parse(localStorage.getItem(ALERT_KEY) || '{}')) } catch (e) { }
 const saveAlertPrefs = () => { try { localStorage.setItem(ALERT_KEY, JSON.stringify(alertPrefs)) } catch (e) { } };
 const cnUI = { open: false, sig: '', toasts: new Map(), dismissed: new Set(), note: '' };
@@ -20,6 +20,7 @@ function concernsInit() {
   $('hudConcern').onclick = () => toggleConcerns();
   $('cnClose').onclick = () => toggleConcerns(false);
   $('alertMode').value = alertPrefs.mode; $('alertToasts').checked = alertPrefs.toasts;
+  $('alertSmart').checked = !!alertPrefs.smart; $('alertSmart').onchange = e => { alertPrefs.smart = e.target.checked; saveAlertPrefs(); clearToasts() };
   $('alertMode').onchange = e => { alertPrefs.mode = e.target.value; saveAlertPrefs() };
   $('alertToasts').onchange = e => { alertPrefs.toasts = e.target.checked; saveAlertPrefs(); if (!alertPrefs.toasts) clearToasts() };
   $('cnBody').addEventListener('click', e => {
@@ -38,9 +39,26 @@ function toggleConcerns(on) {
   if (cnUI.open) { for (const id of [...cnUI.toasts.keys()]) { cnUI.dismissed.add(id); removeToast(id) } renderConcerns(true) }
 }
 function removeToast(id) { const el = cnUI.toasts.get(id); if (el) { el.remove(); cnUI.toasts.delete(id) } }
+function clearSingles() { for (const id of [...cnUI.toasts.keys()]) if (id !== -1) removeToast(id) }
 function clearToasts() { for (const id of [...cnUI.toasts.keys()]) removeToast(id) }
+function smartOn() { return alertPrefs.smart && world && ((typeof speed === 'number' && speed >= 30) || world.pop >= 1000) }
+/* v0.43 (#199): one grouped notice that is rewritten as concerns come and go (the worst one named first) */
+function groupToast() {
+  const C = world.concerns, list = C ? C.list.filter(c => c.sev >= 2 && !(C.muted[c.key] > world.day)).sort((a, b) => b.sev - a.sev) : []; const id = -1;
+  if (cnUI.open || cnUI.dismissed.has(id) || !list.length) { removeToast(id); return }
+  let el = cnUI.toasts.get(id); if (!el) { el = document.createElement('div'); el.className = 'toast crit'; el.dataset.id = id; $('toasts').appendChild(el); cnUI.toasts.set(id, el) }
+  el.innerHTML = `<button class="tx" title="Dismiss">✕</button><b>${list.length === 1 ? escapeHtml(list[0].title) : list.length + ' critical concerns'}</b><div>${list.length === 1 ? escapeHtml(list[0].text) : escapeHtml(list.slice(0, 3).map(c => c.title).join(' · ')) + (list.length > 3 ? ' · and ' + (list.length - 3) + ' more' : '')}</div><div class="hint">Click to see what can be done</div>`;
+}
+/* v0.43 (#218): a finished concern says so, and why, for a few seconds; the Settled list keeps it afterwards */
+let settleN = 0;
+function settledToast(d) {
+  const id = -1000 - (settleN++), el = document.createElement('div'); el.className = 'toast ok'; el.dataset.id = id;
+  el.innerHTML = `<button class="tx" title="Dismiss">✕</button><b>✓ ${escapeHtml(d.title)}</b><div>${escapeHtml(settleWhy(d).replace(/^./, m => m.toUpperCase()))}${d.days ? ' · ' + d.days + ' day' + (d.days === 1 ? '' : 's') : ''}</div>`;
+  while ([...cnUI.toasts.keys()].filter(k => k <= -1000).length >= 2) removeToast([...cnUI.toasts.keys()].find(k => k <= -1000));
+  $('toasts').appendChild(el); cnUI.toasts.set(id, el); setTimeout(() => removeToast(id), 12000);
+}
 function addToast(c) {
-  if (!alertPrefs.toasts || cnUI.open || cnUI.dismissed.has(c.id)) return; removeToast(c.id);
+  if (!alertPrefs.toasts || cnUI.open || cnUI.dismissed.has(c.id)) return; if (smartOn()) { clearSingles(); groupToast(); return } removeToast(-1); removeToast(c.id);
   while (cnUI.toasts.size >= 3) removeToast(cnUI.toasts.keys().next().value);
   const el = document.createElement('div'); el.className = 'toast crit'; el.dataset.id = c.id;
   el.innerHTML = `<button class="tx" title="Dismiss">✕</button><b>${escapeHtml(c.title)}</b><div>${escapeHtml(c.text)}</div><div class="hint">Click to see what can be done</div>`;
@@ -49,7 +67,7 @@ function addToast(c) {
 /* called when a world is adopted: show what is already critical, announce nothing new */
 function concernsReset() {
   clearToasts(); cnUI.dismissed.clear(); cnUI.sig = ''; cnUI.note = '';
-  const C = world.concerns; if (!C) return; C.pending.length = 0;
+  const C = world.concerns; if (!C) return; C.pending.length = 0; if (C.done) C.done.length = 0;
   for (const c of C.list) if (c.sev >= 2 && !(C.muted[c.key] > world.day)) addToast(c);
 }
 function ordersLine(w) {
@@ -84,7 +102,7 @@ function concernHtml(w, c) {
     <div class="cnm">${cnBar(st.frac, st.trend < 0 ? 'ease' : st.trend > 0 ? 'worse' : '')}<small>${arrow}</small></div>
     <div>${escapeHtml(c.text)}</div><div class="hint">${escapeHtml(c.why || '')} · since ${cnYear(c.since)}, day ${c.since}</div>${c.adv ? `<div class="hint">Research that could help: <b>${escapeHtml(c.adv.name)}</b> (about ${c.adv.cost} points).</div>` : ''}${note}
     ${acts.map(a => actHtml(w, a)).join('')}
-    ${st.state === 'responding' ? `<details class="cnmore"><summary class="hint">More responses</summary><div class="cnr">${btns}</div></details>` : `<div class="cnr">${btns}</div>`}</div>`;
+    ${st.state === 'responding' && free.length > 2 ? `<details class="cnmore" data-key="${escapeHtml(c.key)}"${cnUI.more && cnUI.more.has(c.key) ? ' open' : ''}><summary class="hint">More responses</summary><div class="cnr">${btns}</div></details>` : `<div class="cnr">${btns}</div>`}</div>`;
 }
 /* v0.40 council record: title, rating, counts and the stories behind them */
 const CN_OUT = { answered: 'answered', eased: 'eased on its own', bad: 'ended badly' };
@@ -106,18 +124,21 @@ function renderConcerns(force) {
     if (typeof tt !== 'undefined' && tt) continue;                                   // a fast-forward test is running
     if (alertPrefs.mode === 'pause' && speed > 0) setSpeed(0); else if (alertPrefs.mode === 'slow' && speed > 1) setSpeed(1);
   }
-  for (const id of [...cnUI.toasts.keys()]) if (!list.some(c => c.id === id && c.sev >= 2)) removeToast(id);
+  for (const id of [...cnUI.toasts.keys()]) if (id > 0 && !list.some(c => c.id === id && c.sev >= 2)) removeToast(id);
+  while (C.done && C.done.length) { const d = C.done.shift(); if (!cnUI.open && alertPrefs.toasts && !(typeof tt !== 'undefined' && tt)) settledToast(d) }
+  if (alertPrefs.toasts && smartOn()) { clearSingles(); groupToast() } else removeToast(-1);
   if (!cnUI.open) return;
   const pnl = $('concernPanel'), held = !!(pnl && pnl.matches && pnl.matches(':hover'));       // while the pointer is over the list, only a real change redraws it (the day count would otherwise rebuild it every moment at fast speeds and swallow clicks)
   if (!held || cnUI.dk == null) cnUI.dk = Math.floor(w.day / 4);
-  const sig = cnUI.dk + '|' + list.map(c => c.id + ':' + c.sev + ':' + c.text.length + ':' + (c.acts || []).map(a => a.status).join('')).join(',') + '|' + C.hist.length + '|' + cnUI.note;
+  const sig = cnUI.dk + '|' + list.map(c => c.id + ':' + c.sev + ':' + (held ? '' : c.text.length) + ':' + (c.acts || []).map(a => a.status).join('')).join(',') + '|' + C.hist.length + '|' + cnUI.note;
   if (!force && sig === cnUI.sig) return; cnUI.sig = sig;
-  const fresh = C.hist.filter(h => w.day - h.end <= 16).map(h => `<div class="cn done"><b>${h.out === 'bad' ? '✗' : '✓'} ${escapeHtml(h.title)}</b> <span class="hint">${CN_OUT[h.out] || 'resolved'} day ${h.end}${h.pts ? ' · ' + h.pts + ' pt' + (h.pts === 1 ? '' : 's') : ''}${h.did && h.did.length ? ' · tried: ' + escapeHtml(h.did.join(', ').toLowerCase()) : ''}</span></div>`).join(''), hist = C.hist.slice(0, 8).map(h => `<div class="hint">${cnYear(h.end)}: ${escapeHtml(h.title.toLowerCase())} ${h.out === 'bad' ? 'ended badly' : h.out === 'answered' ? 'answered' : 'eased'} (since day ${h.since})</div>`).join('');
+  const fresh = C.hist.filter(h => w.day - h.end <= 16).map(h => `<div class="cn done"><b>${h.out === 'bad' ? '✗' : '✓'} ${escapeHtml(h.title)}</b> <span class="hint">${escapeHtml(settleWhy(h))} · day ${h.end}${h.days ? ' · lasted ' + h.days + 'd' : ''}${h.pts ? ' · ' + h.pts + ' pt' + (h.pts === 1 ? '' : 's') : ''}</span></div>`).join(''), hist = C.hist.slice(0, 8).map(h => `<div class="hint">${cnYear(h.end)}: ${escapeHtml(h.title.toLowerCase())} — ${escapeHtml(settleWhy(h))} (day ${h.since} to ${h.end})</div>`).join('');
   const keep = pnl ? pnl.scrollTop : 0;
   $('cnBody').innerHTML = (cnUI.note ? `<div class="cnnote">${escapeHtml(cnUI.note)}</div>` : '') + ordersLine(w)
-    + (list.length ? list.sort((a, b) => concernRank(w, b) - concernRank(w, a)).map(c => concernHtml(w, c)).join('') : '<div class="hint" style="padding:6px 0">Nothing worries the village right now. It watches its population, food, firewood, stone and metal, and the unity of its people and outposts.</div>')
-    + ordersPanel(w, list.length) + fresh + recordHtml(w) + (hist ? `<details id="cnHist" style="margin-top:8px"${cnUI.histOpen ? ' open' : ''}><summary class="hint">Recently eased</summary>${hist}</details>` : '');
+    + (list.length ? list.sort((a, b) => b.sev - a.sev || a.since - b.since || a.id - b.id).map(c => concernHtml(w, c)).join('') : '<div class="hint" style="padding:6px 0">Nothing worries the village right now. It watches its population, food, firewood, stone and metal, and the unity of its people and outposts.</div>')
+    + ordersPanel(w, list.length) + fresh + recordHtml(w) + (hist ? `<details id="cnHist" style="margin-top:8px"${cnUI.histOpen ? ' open' : ''}><summary class="hint">Settled recently</summary>${hist}</details>` : '');
   const hd = $('cnHist'); if (hd) hd.ontoggle = () => { cnUI.histOpen = hd.open };
+  for (const d of document.querySelectorAll('#cnBody .cnmore')) d.ontoggle = () => { cnUI.more = cnUI.more || new Set(); d.open ? cnUI.more.add(d.dataset.key) : cnUI.more.delete(d.dataset.key) };
   const od = $('cnOrders'); if (od) od.ontoggle = () => { cnUI.ordersOpen = od.open };
   if (pnl) pnl.scrollTop = keep;       // a refresh keeps the reader's place
 }

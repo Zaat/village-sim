@@ -22,6 +22,7 @@
       <span class="stepper"><button id="spDown" title="Slower ( [ )">◂</button><span id="spLabel" title="Simulation speed">10×</span><button id="spUp" title="Faster ( ] )">▸</button></span>
       <span class="presets wide"><button data-sp="1">1×</button><button data-sp="3">3×</button><button data-sp="10" class="on">10×</button><button data-sp="30">30×</button><button data-sp="100">100×</button><button data-sp="999" title="As fast as your machine can go">Max</button></span>
       <button id="stepBtn" title="Advance one day ( . ) · hold Shift for one season">⏭</button>
+      <select id="runTo" title="Run to… then show what happened (it never stops on its own otherwise)" aria-label="Run to"><option value="">Run to…</option><option value="season">Next season</option><option value="year">Next year</option><option value="decade">Next decade</option><option value="milestone">Next milestone</option><option value="finding">Next discovery</option></select>
       <span id="rate" class="rate wide"></span>
       <span class="sep"></span>
       <button id="sndBtn" title="Music is off (M)">♪</button><button id="menuBtn" title="Menu: new world, save, settings, how to play, about">☰</button><button id="fol" title="Follow selected (F)">◎<span class="wide"> Follow</span></button><button id="gear" title="Settings, saving, Claude counsel and diagnostics (G)">⚙<span class="wide"> Settings</span></button>
@@ -59,6 +60,7 @@
       <div class="hint" style="margin-bottom:6px">What should happen when something becomes critical (falling population, famine, a faction about to leave)?</div>
       <select id="alertMode" style="width:100%"><option value="off">Only show the badge and toast</option><option value="pause">Pause the game</option><option value="slow">Slow the game to 1×</option></select>
       <label class="tog" style="margin-top:8px"><input type="checkbox" id="alertToasts" checked><span class="sw"></span><span>Toasts for critical concerns <span class="hint">stay until dismissed</span></span></label>
+      <label class="tog" style="margin-top:8px"><input type="checkbox" id="alertSmart"><span class="sw"></span><span>Speed-aware notices <span class="hint">at 30× and faster, or in a town of a thousand or more, critical concerns arrive as one grouped notice (count and the worst first) instead of one each</span></span></label>
       <label class="tog" style="margin-top:8px"><input type="checkbox" id="set_councilSelf"><span class="sw"></span><span>Council answers persistent concerns by itself <span class="hint">in Watch mode, after a concern has stood a few days and is not easing; a weak council picks poorly or acts late. Off by default</span></span></label>
     </div>
     <div class="card"><h3>Save &amp; load</h3>
@@ -90,7 +92,7 @@
     </details>
     <div class="card"><h3>Time travel</h3>
       <div class="hint" style="margin-bottom:6px">Skip ahead and see what the village becomes. A copy is kept first, so you can undo the skip afterwards.</div>
-      <div style="display:flex;gap:6px;align-items:center"><select id="ttSel"><option value="8">One season</option><option value="32" selected>One year</option><option value="64">Two years</option><option value="160">Five years</option><option value="320">Ten years (slow)</option></select><button id="ttGo">Fast-forward</button><button id="ttCancel" disabled>Stop</button></div>
+      <div style="display:flex;gap:6px;align-items:center"><select id="ttSel"><option value="8">One season</option><option value="32" selected>One year</option><option value="64">Two years</option><option value="160">Five years</option><option value="320">Ten years (slow)</option></select><button id="ttGo">Fast-forward</button><button id="ttCancel" disabled>Stop</button><button id="ttUndo" disabled title="Available after a fast-forward: goes back to just before it">Undo</button></div>
       <div class="bar" style="margin-top:8px"><i id="ttBar" style="background:var(--acc);width:0"></i></div><div class="hint" id="ttInfo">Ready.</div><div id="ttResult" class="hint"></div></div>
     <div class="card"><h3>World</h3>
       <div class="hint" id="mapnow"></div>
@@ -103,7 +105,7 @@
     <div id="over" style="display:none"><div class="nwbox">
       <h3 id="over_title"></h3><div id="over_text" style="margin-bottom:10px"></div>
       <canvas id="over_chart" width="470" height="90" style="width:100%;height:90px;display:block;background:#10151a;border-radius:6px"></canvas>
-      <div id="over_facts" class="kvl" style="margin:10px 0"></div><div id="over_tales"></div><div class="hint" id="over_rec" style="margin:4px 0 8px"></div>
+      <div id="over_facts" class="kvl" style="margin:10px 0"></div><div id="over_why"></div><div id="over_tales"></div><div class="hint" id="over_rec" style="margin:4px 0 8px"></div>
       <div class="hint wline" id="over_line" style="margin-bottom:10px"></div>
       <div class="btnrow"><button id="over_again" class="on" title="The same seed and settings, from the start">Same world again</button><button id="over_new">New world…</button><button id="over_cont" title="Keep watching what is left">Keep watching</button><button id="over_copy">Copy world line</button></div>
     </div></div>
@@ -172,7 +174,9 @@
       <div class="btnrow" style="margin-top:10px"><button id="statCsv">Export CSV</button><button id="statJson">Export JSON</button></div></div>
     </section>
     <section class="tab" id="tab_events">
+    <div class="card" id="sumCard" style="display:none"></div>
     <div class="card" id="nowCard"></div>
+    <div class="card" id="momCard"></div>
     <div class="card" id="feedCard"></div>
     <div class="card" id="yearsCard"></div>
     <div class="card" id="talkCard"></div>
@@ -193,6 +197,7 @@
 <script src="src/projects.js"></script>
 <script src="src/history.js"></script>
 <script src="src/events.js"></script>
+<script src="src/moments.js"></script>
 <script src="src/buildings.js"></script>
 <script src="src/looks.js"></script>
 <script src="src/character.js"></script>

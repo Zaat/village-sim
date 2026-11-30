@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
   await p.click('#feedCard [data-chip=all]'); await p.waitForTimeout(200);
   // fast speed folds minor lines
   await p.evaluate(() => { __sim.setSpeed(100) }); await p.waitForTimeout(800);
-  ok(await p.evaluate(() => !document.querySelector('#feedCard .evl.t0') && /Fast speed/.test(document.getElementById('feedCard').textContent)), 'at fast speed All shows only important lines and says so');
+  ok(await p.evaluate(() => !document.querySelector('#feedCard .evl.t0') && /Showing what mattered/.test(document.getElementById('feedCard').textContent)), 'All shows only the lines that mattered (no small ones) and says so');
   ok(await p.evaluate(() => !document.getElementById('talkDet').open), 'Talk of the village is folded at fast speed');
   await p.evaluate(() => { __sim.setSpeed(0) }); await p.waitForTimeout(500);
   ok(await p.evaluate(() => document.getElementById('talkDet').open), 'and open again when slow');

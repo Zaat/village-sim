@@ -1,6 +1,6 @@
 // v0.40 council record: outcomes (answered, eased, ended badly), severity points, rating and title, no effect on the random stream
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,CN,concernsDay,respond,councilRecord,concernRecord,concernPoints});';
+const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,CN,concernsDay,respond,councilRecord,concernRecord,concernPoints,settleWhy});';
 const ctx={console:{log(){},error(){}},Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let fail=0;const ok=(c,m)=>{if(!c){fail++;console.log('FAIL',m)}};
 const day=(w,n=1)=>{for(let d=0;d<n;d++){for(let t=0;t<1200;t++)w.step()}};
@@ -32,6 +32,10 @@ const fh=C.hist.find(h=>h.key==='food');ok(fh&&fh.out==='answered'&&fh.pts>=1,'t
 // no random numbers: the record does not move the random stream
 const a=new ctx.World(77,{map:'island'}),b2=new ctx.World(77,{map:'island'});day(a,8);day(b2,8);ctx.councilRecord(a);ctx.councilRecord(a);
 ok(a.r()===b2.r(),'reading the record does not change the random stream');
+// v0.43 (#218): a finished concern remembers why it ended and queues a notice
+const hh=C.hist.find(h=>h.key==='food');ok(hh&&hh.by==='you'&&hh.days>=0,'the food concern ended by your order: '+JSON.stringify(hh&&hh.by));
+ok(Array.isArray(C.done)&&C.done.some(d=>d.title&&d.by==='you'),'a settled notice is queued for the screen');
+ok(/your order/.test(ctx.settleWhy({by:'you',out:'answered',did:['Rationing']}))&&/council/.test(ctx.settleWhy({by:'council',out:'answered'}))&&/own/.test(ctx.settleWhy({by:'self',out:'eased'}))&&/badly/.test(ctx.settleWhy({by:'you',out:'bad'})),'the reason reads right for you, the council, on its own and ended badly');
 // an old save without a record list loads
 delete C.log;ok(ctx.councilRecord(w).total>=0&&Array.isArray(ctx.CN(w).log),'a concerns state without a record list is repaired');
 console.log(fail?'FAILED '+fail:'concerns_record ok');process.exit(fail?1:0);

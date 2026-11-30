@@ -2,6 +2,27 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.43 — Moments and beauty
+The village keeps its big scenes, you can run time to the next thing that matters, and the town looks better from far away.
+
+![The Moments card, a run-to summary and the zoomed-out town with names](docs/screenshots/v0.43-feature.png)
+
+**Moments (#200).** Big events become scenes with a catchline, a short story, what two villagers said in their own voices, and a button that jumps to where it happened. They show on a Moments card, a Moments view of the Events feed, and the end of a game.
+
+**Run to… (#201).** A menu in the control bar runs time to the next season, year, decade, milestone or discovery, then shows what happened. Time Travel shows the same summary, and its Undo button is always visible (yellow when it can be used). The Events feed keeps about six lines a day, counts the small ones, and an Everything chip lists them all (#213).
+
+**Zoomed-out beauty and photo mode (#203).** Soft edges and golden-hour light when zoomed out, a Names toggle (N), photo mode (P) that hides the panels and adds a caption and a Save picture button, a train on the longest straight road once railways exist, a jet at the airport, and a key (V) that follows a vehicle.
+
+**Speed-aware notices (#199).** A setting, off by default: at 30 times speed or in a town of a thousand people, critical concerns arrive as one grouped notice.
+
+**Cards and tooltips (#210, #211, #212, #216).** The Population card grows to fit, resource rows show only what the village can use, and the red notice is short and only appears when something is short ("Fuel failing: coal left 40%"). Causes of death show a graph on hover, the Chronicle no longer leaves white space, tall buildings get a full-height outline, and the population trend tooltip leads with the net change. The game-over screen now says how it ended.
+
+**Settled concerns (#218).** A finished concern no longer just vanishes: a green notice says it is settled and why (your order, the council acted, or it settled on its own), with how many days it lasted. The Concerns panel keeps a "Settled recently" list with the same reasons, and the Events feed line says it too.
+
+Issues: #199, #200, #201, #203, #210, #211, #212, #213, #216, #218
+
+**Tools and tests.** New suites `moments_events`, `moments_ui` and `traffic_ui`; `tools/devstats.js idle` subtracts time spent waiting. The simulation is untouched: the golden hash is equal to v0.42.
+
 ### v0.42 — Economy and transport
 The town gets a working economy of stone, wood, metal and carried goods, slower late ages, and a Concerns panel that says what to do.
 

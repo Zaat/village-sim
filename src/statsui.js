@@ -117,14 +117,19 @@ function tagSparks() {
   let tip = null;
   const hide = () => { if (tip) tip.style.display = 'none' };
   document.addEventListener('mouseover', e => {
-    const el = e.target.closest && e.target.closest('[data-spark]'); if (!el || !world || !world.stats) return hide();
-    const id = el.dataset.spark, S = world.stats, a = S.s[id], def = STAT_SERIES.find(s => s.id === id); if (!a || !def || a.length < 3) return hide();
+    const el = e.target.closest && e.target.closest('[data-spark],[data-vals]'); if (!el || !world || !world.stats) return hide();
+    if (el.dataset.vals) { const v = el.dataset.vals.split(',').map(Number), n = v.length, mx = Math.max(1, ...v), W = 214, H = 54, bw = Math.max(2, W / Math.max(n, 1) - 2); if (!tip) { tip = document.createElement('div'); tip.className = 'stattip'; tip.style.cssText = 'position:fixed;z-index:60;pointer-events:none;width:230px;padding:8px'; document.body.appendChild(tip) }
+      tip.innerHTML = `<div class="hint" style="white-space:pre-line;margin-bottom:5px;color:inherit">${escapeHtml(el.dataset.tip || '')}</div><div style="font-weight:600;margin-bottom:3px">${escapeHtml(el.dataset.label || '')}</div><svg width="${W}" height="${H}">${v.map((x, i) => `<rect x="${(i * (W / n)).toFixed(1)}" y="${(H - 2 - x / mx * (H - 6)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(x / mx * (H - 6) + 2).toFixed(1)}" fill="#e0a458"/>`).join('')}</svg><div class="hint" style="display:flex;justify-content:space-between"><span>Year 1</span><span>Year ${n}</span></div>`;
+      const r1 = el.getBoundingClientRect(); tip.style.display = 'block'; tip.style.left = Math.max(8, Math.min(innerWidth - 246, r1.left)) + 'px'; tip.style.top = Math.min(innerHeight - 160, r1.bottom + 6) + 'px'; return }
+    const id = el.dataset.spark, S = world.stats, a = S.s[id], def = STAT_SERIES.find(s => s.id === id), txt = el.dataset.tip ? `<div class="hint" style="white-space:pre-line;margin-bottom:5px;color:inherit">${escapeHtml(el.dataset.tip)}</div>` : '';
+    if (txt && (!a || !def || a.length < 3)) { if (!tip) { tip = document.createElement('div'); tip.className = 'stattip'; tip.style.cssText = 'position:fixed;z-index:60;pointer-events:none;width:230px;padding:8px'; document.body.appendChild(tip) } tip.innerHTML = txt; const r0 = el.getBoundingClientRect(); tip.style.display = 'block'; tip.style.left = Math.max(8, Math.min(innerWidth - 246, r0.left)) + 'px'; tip.style.top = Math.min(innerHeight - 130, r0.bottom + 6) + 'px'; return }
+    if (!a || !def || a.length < 3) return hide();
     if (!tip) { tip = document.createElement('div'); tip.className = 'stattip'; tip.style.cssText = 'position:fixed;z-index:60;pointer-events:none;width:230px;padding:8px'; document.body.appendChild(tip) }
     const n = Math.min(a.length, 160), v = a.slice(-n), lo = Math.min(...v), hi = Math.max(...v), sp = Math.max(1e-9, hi - lo), W = 214, H = 54;
     const d0 = S.days[S.days.length - n] ?? 0, d1 = S.days[S.days.length - 1] ?? world.day, L = CFG.DPS * 4, yd = d => 'Y' + (Math.floor((d - 1) / L) + 1) + ' D' + (((d - 1) % L) + 1);
     const pts = v.map((x, i) => (i / Math.max(1, n - 1) * W).toFixed(1) + ',' + (H - 3 - (x - lo) / sp * (H - 6)).toFixed(1)).join(' ');
-    tip.innerHTML = `<div style="font-weight:600;margin-bottom:3px">${escapeHtml(i18n(def.label))}</div><svg width="${W}" height="${H}"><polyline fill="none" stroke="#8fd18b" stroke-width="1.5" points="${pts}"/></svg><div class="hint" style="display:flex;justify-content:space-between"><span>${yd(d0)}</span><span>now ${fmtStat(id, v[v.length - 1])}</span></div><div class="hint">low ${fmtStat(id, lo)} · high ${fmtStat(id, hi)}</div>`;
+    tip.innerHTML = txt + `<div style="font-weight:600;margin-bottom:3px">${escapeHtml(i18n(def.label))}</div><svg width="${W}" height="${H}"><polyline fill="none" stroke="#8fd18b" stroke-width="1.5" points="${pts}"/></svg><div class="hint" style="display:flex;justify-content:space-between"><span>${yd(d0)}</span><span>now ${fmtStat(id, v[v.length - 1])}</span></div><div class="hint">low ${fmtStat(id, lo)} · high ${fmtStat(id, hi)}</div>`;
     const r = el.getBoundingClientRect(); tip.style.display = 'block'; tip.style.left = Math.max(8, Math.min(innerWidth - 246, r.left)) + 'px'; tip.style.top = Math.min(innerHeight - 130, r.bottom + 6) + 'px';
   });
-  document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('[data-spark]')) hide() });
+  document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('[data-spark],[data-vals]')) hide() });
 })();

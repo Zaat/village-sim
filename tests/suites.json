@@ -59,7 +59,8 @@
   "renewal_events",
   "wildlife_events",
   "culture_parts",
-  "looks_events"
+  "looks_events",
+  "moments_events"
  ],
  "first": [
   "save",
@@ -106,7 +107,9 @@
   "ui_legend",
   "ui_narrow_v042",
   "ui_crowd_walk",
-  "ui_build"
+  "ui_build",
+  "moments_ui",
+  "traffic_ui"
  ],
  "ui_only": [
   "render",
@@ -330,6 +333,9 @@
   ],
   "projects": [
    "looks_events"
+  ],
+  "moments": [
+   "moments_events"
   ]
  },
  "est": {
@@ -398,7 +404,10 @@
   "renewal_events": 30,
   "wildlife_events": 60,
   "culture_parts": 40,
-  "looks_events": 30
+  "looks_events": 30,
+  "moments_events": 10,
+  "moments_ui": 40,
+  "traffic_ui": 30
  },
  "pfirst": [
   "ui_play",
@@ -435,6 +444,21 @@
    "stats",
    "statsui",
    "history",
+   "ui",
+   "index.html",
+   "style.css"
+  ],
+  "moments_ui": [
+   "moments",
+   "events",
+   "eventsui",
+   "ui",
+   "index.html",
+   "style.css"
+  ],
+  "traffic_ui": [
+   "render",
+   "crowdui",
    "ui",
    "index.html",
    "style.css"

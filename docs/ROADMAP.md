@@ -2,7 +2,7 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.42** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.43** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
@@ -21,11 +21,8 @@ A single, smoother birth model for villagers and crowd, and a faster march throu
 
 Issues: [#152](https://github.com/Zaat/village-sim/issues/152) · Milestone: [Pace redesign](https://github.com/Zaat/village-sim/milestone/53)
 
-## v0.43: Moments and beauty — planned
-Screen-only release: Moments with a history tab and album, an advance menu with decade summary, speed-aware notices (off by default), a beautiful zoomed-out town with photo mode, and an honest game-over screen. Simulation untouched (hash-equal).
-
 ## v0.44: Space — planned
-A space race against neighbouring civilizations, orbit and colonies: the ages beyond the information age.
+A space race against neighbouring civilizations, orbit and colonies: the ages beyond the information age. Also planned here: villagers who ask questions (#202), a Moments album page, a difficulty estimate for a new world (#217), and the simulation halves of the honest game over.
 
 Issue: [#153](https://github.com/Zaat/village-sim/issues/153) · Milestone: [v0.43 Space](https://github.com/Zaat/village-sim/milestone/55)
 

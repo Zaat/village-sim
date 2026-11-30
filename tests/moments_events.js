@@ -1,0 +1,21 @@
+'use strict';
+/* v0.43: Moments, the day digest and the run-to targets read the record and change nothing in the sim */
+const { loadSim } = require('./lib');
+const S = loadSim('World,CFG,momentsUpdate,momentsList,evDayLines,evDigest,periodSummary,runToMake,runToHit,serializeWorld,deserializeWorld,evRecord');
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m) } };
+const w = new S.World(12); for (let i = 0; i < S.CFG.TPD * S.CFG.DPS * 6; i++) w.step();
+const before = JSON.stringify([w.day, w.pop, w.births, w.deaths]);
+const n = S.momentsUpdate(w), list = S.momentsList(w);
+ok(n === list.length && n > 0, 'big events became moments: ' + n);
+ok(list.every(m => m.c && m.s && Array.isArray(m.lines)), 'each has a catchline, story and lines');
+ok(list.some(m => m.lines.length === 2), 'some scenes carry two voices');
+ok(S.momentsUpdate(w) === 0, 'a second scan adds nothing');
+ok(JSON.stringify([w.day, w.pop, w.births, w.deaths]) === before, 'the sim state is untouched');
+const w2 = S.deserializeWorld(JSON.parse(JSON.stringify(S.serializeWorld(w)))); ok(S.momentsList(w2).length === list.length, 'moments survive save and load');
+const e = w.ev.list; for (let i = 0; i < 12; i++) S.evRecord(w, 'Small thing ' + i, 'chat'); S.evRecord(w, 'A big thing', 'regime');
+const r = S.evDayLines(w, w.day, 6); ok(r.lines.length <= 6 && r.folded >= 7, 'digest caps at six and folds the rest: ' + r.lines.length + '/' + r.folded);
+ok(r.lines.some(l => l.s === 'A big thing'), 'the big line survives the cut');
+const o = S.runToMake(w, 'season'); ok(o.day > w.day && !S.runToHit(w, o), 'season target is ahead');
+const m = S.runToMake(w, 'milestone'); ok(!S.runToHit(w, m), 'milestone waits'); S.evRecord(w, 'Another big thing', 'regime'); ok(S.runToHit(w, m), 'milestone hit by a new big event');
+const ps = S.periodSummary(w, 1, w.day); ok(ps.moments.length > 0 && ps.end === w.pop, 'period summary');
+console.log(fails ? fails + ' failed' : 'moments ok'); process.exit(fails ? 1 : 0);

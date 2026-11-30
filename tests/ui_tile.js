@@ -23,7 +23,7 @@ const { chromium } = require('playwright');
   }
   const st = await clickTile('stone'); if (st) ok(/Nearest (mining camp|store)/.test(st.text) || /No depot yet/.test(st.text), 'outcrop card names the nearest depot or says none');
   // #196: a click on a resource row opens its reference sheet; the hover tip stays short
-  await p.evaluate(() => { updateUI() }); const tip = await p.evaluate(() => { const r = document.querySelector('.res[data-rid="wood"]'); return r ? r.title : null });
+  await p.evaluate(() => { updateUI() }); const tip = await p.evaluate(() => { const r = document.querySelector('.res[data-rid="wood"]'); return r ? r.dataset.tip : null });
   ok(tip && tip.length < 140, 'resource hover tip is short: ' + tip);
   await p.evaluate(() => document.querySelector('.res[data-rid="wood"]').click()); await p.waitForTimeout(100);
   ok(await p.evaluate(() => /Used for/.test(document.getElementById('modal_b').innerText) && /Instead of it/.test(document.getElementById('modal_b').innerText)), 'click on a resource row opens the reference sheet');

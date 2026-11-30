@@ -290,7 +290,7 @@ function bar(label, val, col) { return `<div class="hint">${label} ${Math.round(
 /* a resource bar with a mark where the store should be, a trend arrow and, when short, why (v0.37) */
 function resRow2(w, id, cap) {
   const I = resourceInfo(w, id), pct = v => clamp(v / cap * 100, 0, 100), arrow = I.trend > 0.5 ? '▲' : I.trend < -0.5 ? '▼' : '▬', tc = I.state === 'short' ? '#e07a5f' : I.state === 'watch' ? '#e0a458' : '#8fd18b';
-  return `<div class="res" data-rid="${id}" style="cursor:pointer" title="${escapeHtml(I.name + ' ' + Math.floor(I.have) + ' of ' + cap + (I.state === 'ok' ? ', healthy' : I.state === 'watch' ? ', getting low' : ', short') + (I.days != null && I.days < 40 ? ', about ' + Math.max(1, Math.round(I.days)) + ' days left' : '') + '. Click for what it is for and how to get more.')}"><span class="hint">${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b>${Math.floor(I.have)} / ${cap} <span style="color:${tc}">${arrow}</span>${I.days != null && I.days < 40 ? `<small style="color:${tc}"> ${Math.max(1, Math.round(I.days))}d</small>` : ''}</b></div>`;
+  return `<div class="res" data-rid="${id}" style="cursor:pointer" data-spark="${id}" data-tip="${escapeHtml(I.name + ' ' + Math.floor(I.have) + ' of ' + cap + (I.state === 'ok' ? ', healthy' : I.state === 'watch' ? ', getting low' : ', short') + (I.days != null && I.days < 40 ? ', about ' + Math.max(1, Math.round(I.days)) + ' days left' : '') + '. Click for what it is for and how to get more.')}"><span class="hint">${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b>${Math.floor(I.have)} / ${cap} <span style="color:${tc}">${arrow}</span>${I.days != null && I.days < 40 ? `<small style="color:${tc}"> ${Math.max(1, Math.round(I.days))}d</small>` : ''}</b></div>`;
 }
 /* v0.42 (#196): the reference sheet for a resource opens on a click, so the hover tip stays short and does not fight the trend graph */
 function resSheet(id) {
@@ -301,9 +301,9 @@ document.addEventListener('click', e => { const r = e.target.closest && e.target
 /* one fixed-height notice under the three bars (v0.38.1): the worst short or low store explains itself, held for a few seconds so it does not flicker, and a quiet line fills the slot when all is well, so the card below never moves */
 function resNotice(w) {
   const now = performance.now(); let best = null;
-  for (const id of ['food', 'wood', 'stone', 'metal', 'fuel'].filter(k => resShown(w, k))) { const I = resourceInfo(w, id); if (I.state !== 'ok' && I.note && (!best || (I.state === 'short' && best.state !== 'short'))) best = { id, state: I.state, text: I.name + ': ' + I.note } }
+  for (const id of ['food', 'wood', 'stone', 'metal', 'fuel'].filter(k => resShown(w, k))) { const I = resourceInfo(w, id); if (I.state !== 'ok' && I.note && (!best || (I.state === 'short' && best.state !== 'short'))) best = { id, state: I.state, text: I.name + (I.state === 'short' ? ' failing' : ' low') + ': ' + (id === 'fuel' ? fuelShort(w) || I.note : I.note) } }
   const k = R.resNote; if (best) { if (!k || k.text !== best.text) R.resNote = { text: best.text, state: best.state, until: now + 12000 } } else if (k && now > k.until) R.resNote = null;
-  const n = R.resNote, t = n ? n.text : 'Stores are healthy. Hover a bar to see what it is for.';
+  const n = R.resNote; if (!n) return ''; const t = n.text;       // v0.43 (#216): the red line shows only when something is short; otherwise the card is shorter
   return `<div class="resnote${n ? '' : ' calm'}" title="${escapeHtml(t)}"${n && n.state === 'short' ? ' style="color:#e07a5f"' : ''}>${escapeHtml(t)}</div>`;
 }
 function resRow(name, val, cap, col) { return `<div class="res"><span class="hint">${name}</span><div class="bar"><i style="background:var(--acc);width:${clamp(val / cap * 100, 0, 100)}%;background:${col}"></i></div><b>${Math.floor(val)} / ${cap}</b></div>` }
@@ -538,7 +538,8 @@ function renderDeaths() {
   let h = `<div class="polh"><span class="hint"><b>${total}</b> deaths in all</span><span class="hint">this year ${sum(cur)} · last year ${sum(prev)}</span></div>
     <div class="dgrid"><span class="hint"></span><span class="hint"></span><span class="hint dn">all</span><span class="hint dn">this yr</span><span class="hint dn">last yr</span>`;
   for (const k of keys) { const D = DEATH_KINDS[k], n = all[k] || 0; if (!n && !(cur[k] || prev[k])) continue;
-    h += `<span style="color:${D.col}">${D.label}</span><div class="bar" style="margin:6px 0"><i style="background:${D.col};width:${Math.round(n / mx * 100)}%"></i></div><b class="dn">${n} <span class="hint">${Math.round(n / total * 100)}%</span></b><b class="dn">${cur[k] || 0}</b><b class="dn">${prev[k] || 0}</b>` }
+const ys = []; for (let y = 1; y <= yr; y++) ys.push((w.dyr[y] || {})[k] || 0); const dv = `data-vals="${ys.join(',')}" data-label="${escapeHtml(D.label)} deaths a year" data-tip="${escapeHtml(D.label + ': ' + n + ' in all (' + Math.round(n / total * 100) + '%), ' + (cur[k] || 0) + ' this year, ' + (prev[k] || 0) + ' last year.\n' + D.tip)}"`;
+    h += `<span ${dv} class="sparkable" style="color:${D.col}">${D.label}</span><div class="bar" ${dv} style="margin:6px 0"><i style="background:${D.col};width:${Math.round(n / mx * 100)}%"></i></div><b class="dn">${n} <span class="hint">${Math.round(n / total * 100)}%</span></b><b class="dn">${cur[k] || 0}</b><b class="dn">${prev[k] || 0}</b>` }
   h += '</div>';
   const grp = { child: 0, adult: 0, elder: 0 }; for (const y in w.dyr) for (const g in grp) grp[g] += w.dyr[y][g] || 0;
   if (grp.child + grp.adult + grp.elder) h += `<div class="hint" style="margin-top:2px">Recorded by age: ${grp.child} children · ${grp.adult} adults · ${grp.elder} elders</div>`;
@@ -664,9 +665,17 @@ function renderRegime() {
 /* v0.40 growth: a small coloured chip (arrow and yearly rate) on the population heading row beside the mood, so it takes no new space. The line below, which was already there, keeps last year's births, arrivals, deaths and departures, and when the village is not growing it says why instead. */
 function growthParts(w) { return [[flowYear(w, 'born'), 'born'], [flowYear(w, 'arrived'), 'arrived'], [flowYear(w, 'died'), 'died'], [flowYear(w, 'left'), 'left']].filter(p => p[0] > 0).map(p => `${p[0]} ${p[1]}`) }
 function growthChip(w) {
-  const g = growthStatus(w), parts = growthParts(w), icon = { growing: '▲', slowing: '↗', flat: '→', falling: '▼', new: '…' }[g.state], pct = g.state === 'new' ? '' : ' ' + (g.rate >= 0 ? '+' : '') + Math.round(g.rate * 100) + '%';
-  const tip = (g.state === 'new' ? 'Growth: not enough history yet.' : `${g.word}: ${pct.trim()} a year, over the past year.`) + (g.reasons.length ? ' Why: ' + g.reasons.join(', ') + '.' : '') + (parts.length ? ' Past year: ' + parts.join(', ') + '.' : '');
-  return `<span class="gchip" title="${escapeHtml(tip)}" style="color:${g.col};border-color:${g.col}66;background:${g.col}1f">${icon}${pct}</span>`;
+  const g = growthStatus(w), icon = { growing: '▲', slowing: '↗', flat: '→', falling: '▼', new: '…' }[g.state], pct = g.state === 'new' ? '' : ' ' + (g.rate >= 0 ? '+' : '') + Math.round(g.rate * 100) + '%';
+  const bo = flowYear(w, 'born'), ar = flowYear(w, 'arrived'), di = flowYear(w, 'died'), le = flowYear(w, 'left'), gain = bo + ar, loss = di + le, net = gain - loss, L = [];
+  if (g.state === 'new') L.push('Growth: not enough history yet.');
+  else {
+    L.push(`${g.word}: ${pct.trim()} a year`);
+    L.push(`Past year: ${net > 0 ? '+' : net < 0 ? '−' : ''}${Math.abs(net)} people (${gain} gained, ${loss} lost)`);
+    if (gain) L.push(`  Gained: ${[bo && bo + ' born', ar && ar + ' arrived'].filter(Boolean).join(', ')}`);
+    if (loss) L.push(`  Lost: ${[di && di + ' died', le && le + ' left'].filter(Boolean).join(', ')}`);
+  }
+  if (g.reasons.length) L.push('Why: ' + g.reasons.join(', '));
+  return `<span class="gchip" data-spark="pop" data-tip="${escapeHtml(L.join('\n'))}" style="color:${g.col};border-color:${g.col}66;background:${g.col}1f">${icon}${pct}</span>`;
 }
 function flowLine(w) {
   if (!w.flow) return ''; const g = growthStatus(w), parts = growthParts(w);
@@ -913,7 +922,7 @@ function pick(sx, sy) {
 const mini = $('mini');
 function miniGo(e) { const r = mini.getBoundingClientRect(); R.cam.x = (e.clientX - r.left) / r.width * CFG.W * CFG.T; R.cam.y = (e.clientY - r.top) / r.height * CFG.H * CFG.T; follow = false; clampCam() }
 mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); miniGo(e); mini._d = true }); mini.addEventListener('pointermove', e => { if (mini._d) miniGo(e) }); mini.addEventListener('pointerup', () => mini._d = false);
-const SPEED_STEPS = [0.25, 0.5, 1, 3, 10, 30, 100, 999]; let lastSpeed = 10, pendingTicks = 0;
+const SPEED_STEPS = [0.25, 0.5, 1, 3, 10, 30, 100, 999]; let lastSpeed = 10, pendingTicks = 0, runTarget = null;
 const speedText = s => s <= 0 ? 'Paused' : s >= 999 ? 'Max' : s === 0.25 ? '¼×' : s === 0.5 ? '½×' : s + '×';
 function setSpeed(s) {
   if (world) world.spd = s;
@@ -926,17 +935,29 @@ const stepSpeed = dir => { const cur = speed > 0 ? speed : lastSpeed; let i = SP
 const advance = big => { if (tt) return; pendingTicks += CFG.TPD * (big ? CFG.DPS : 1); if (speed > 0) { lastSpeed = speed; setSpeed(0) } };
 document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSpeed(+b.dataset.sp));
 $('playBtn').onclick = () => setSpeed(speed > 0 ? 0 : lastSpeed || 10); $('spDown').onclick = () => stepSpeed(-1); $('spUp').onclick = () => stepSpeed(1); $('stepBtn').onclick = e => advance(e.shiftKey);
+/* v0.43: "Run to…" runs at the current speed (at least 30x) until the target, then pauses and shows what happened; Pause or any speed key cancels it */
+$('runTo').onchange = () => { const k = $('runTo').value; $('runTo').value = ''; if (!k || !world || tt) return; momentsUpdate(world); runTarget = runToMake(world, k); if (!(speed >= 30)) setSpeed(100) };
+function runToCheck() { if (!runTarget || !world) return; if (speed === 0) { runTarget = null; return } if (runToHit(world, runTarget)) { const a = runTarget.from, b = world.day; runTarget = null; setSpeed(0); renderRunSummary(a, b) } }
 $('zin').onclick = () => zoomAt(1.3, R.vw / 2, R.vh / 2); $('zout').onclick = () => zoomAt(1 / 1.3, R.vw / 2, R.vh / 2);
 $('fol').onclick = () => { follow = !follow && !!selected; $('fol').classList.toggle('on', follow) };
 /* v0.40: "?" shows a light key cheat sheet over the map (not a dialog); ? again, Esc or a click closes it */
-const KEY_ROWS = [['Drag, W A S D, arrows', 'Pan the map'], ['Wheel, + / -', 'Zoom'], ['Click', 'Inspect'], ['Space', 'Pause or resume'], ['1 to 6', 'Speed: 1×, 3×, 10×, 30×, 100×, Max'], ['[ and ]', 'Slower, faster'], ['. and >', 'Advance one day, one year'], ['F', 'Follow the selected villager'], ['G', 'Settings'], ['L', 'Clean view on or off'], ['M', 'Sound on or off'], ['B R Z V', 'Play: build, road, zone, select'], ['Esc', 'Close, deselect'], ['?', 'This list']];
+const KEY_ROWS = [['Drag, W A S D, arrows', 'Pan the map'], ['Wheel, + / -', 'Zoom'], ['Click', 'Inspect'], ['Space', 'Pause or resume'], ['1 to 6', 'Speed: 1×, 3×, 10×, 30×, 100×, Max'], ['[ and ]', 'Slower, faster'], ['. and >', 'Advance one day, one year'], ['F', 'Follow the selected villager'], ['N', 'Show or hide villager names'], ['V', 'Follow a vehicle on the road (again to stop)'], ['P', 'Photo mode (hides the panels; Esc leaves)'], ['G', 'Settings'], ['L', 'Clean view on or off'], ['M', 'Sound on or off'], ['B R Z V', 'Play: build, road, zone, select'], ['Esc', 'Close, deselect'], ['?', 'This list']];
 function keysToggle(force) {
   const el = $('keysOv'); if (!el) return; const on = force === undefined ? el.style.display === 'none' : force;
   if (on) { el.innerHTML = '<h4>Keys</h4><div class="kg">' + KEY_ROWS.map(([k, d]) => `<span>${k.split(', ').map(x => '<kbd>' + escapeHtml(x) + '</kbd>').join(' ')}</span><span>${escapeHtml(d)}</span>`).join('') + '</div><div class="kfoot">Press ? or Esc to close</div>' }
   el.style.display = on ? '' : 'none';
 }
+/* v0.43: Names (N) and photo mode (P): panels hidden, a caption, Esc or P leaves, and the S key (or the button) saves the picture */
+try { R.names = localStorage.getItem('villagesim.names') === '1' } catch (e) { }
+function namesToggle() { R.names = !R.names; try { localStorage.setItem('villagesim.names', R.names ? '1' : '0') } catch (e) { } }
+function photoMode(on) {
+  R.photo = on === undefined ? !R.photo : on; document.body.classList.toggle('photo', R.photo);
+  let b = $('photoSave'); if (!b) { b = document.createElement('button'); b.id = 'photoSave'; b.textContent = '📷 Save picture'; b.onclick = photoSave; document.body.appendChild(b) } b.style.display = R.photo ? 'block' : 'none'; resizeRender();
+}
+function photoSave() { try { render(world, null, performance.now()); R.cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'village-y' + world.year + '-d' + world.day + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }) } catch (e) { dbgNote('photo', e) } }
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return; if (puKey(e)) return; keys[e.key.toLowerCase()] = true;
+  if (!e.ctrlKey && !e.metaKey && !e.altKey) { const k = e.key.toLowerCase(); if (k === 'n') namesToggle(); if (k === 'v') { if (R.vehFollow != null) { R.vehFollow = null; R.vehPos = null } else if (R.vehSeenLast && R.vehSeenLast.length) { const m = R.vehSeenLast[0]; R.vehFollow = m.s; R.vehPos = { x: m.ax, y: m.ay, t: performance.now() }; follow = false } } if (k === 'p') photoMode(); if (R.photo && k === 'escape') { photoMode(false); return } }
   if (e.code === 'Space') { e.preventDefault(); setSpeed(speed === 0 ? lastSpeed || 10 : 0) }
   if (e.key === '[') stepSpeed(-1); if (e.key === ']') stepSpeed(1); if (e.key === '.') advance(e.shiftKey); if (e.key === '>') advance(true);
   const m = { '1': 1, '2': 3, '3': 10, '4': 30, '5': 100, '6': 999 }[e.key]; if (m) setSpeed(m);       // 6 is Max: as fast as the machine can go
@@ -997,7 +1018,7 @@ async function startTimeTravel(days) {
   try { await savesPut('undo', 'Before time travel', { ...saveMeta(w), speed: prevSpeed }, JSON.stringify(serializeWorld(w))) } catch (e) { ttStarting = false; setSpeed(prevSpeed); $('ttInfo').textContent = 'Could not keep a copy to undo with, so nothing was skipped. Use Export file, then try again.'; return }
   ttStarting = false; if (world !== w || tt) return;
   tt = { target: w.tick + days * CFG.TPD, start: w.tick, days, prevSpeed, t0: performance.now(), day0: w.day, pop0: w.pop, deaths0: w.deaths, chron0: w.chron ? w.chron.events.length : 0, known0: new Set(Object.keys(w.tech.known)), done0: new Set(Object.keys(w.proj.done)), logMark: (w.chron && w.chron.events[0]) || null };
-  setSpeed(0); $('ttGo').disabled = true; $('ttCancel').disabled = false; $('ttSel').disabled = true; $('ttResult').innerHTML = '';
+  setSpeed(0); $('ttUndo').disabled = true; $('ttGo').disabled = true; $('ttCancel').disabled = false; $('ttSel').disabled = true; $('ttResult').innerHTML = '';
 }
 function stepTimeTravel() {
   const w = world, T = tt, t0 = performance.now();
@@ -1014,13 +1035,14 @@ function finishTimeTravel() {
   const spanDays = w.day - T.day0, esc = escapeHtml;
   $('ttInfo').textContent = T.cancel ? 'Stopped early.' : 'Done.';
   $('ttResult').innerHTML = `<b>${spanDays} days passed.</b> Population ${T.pop0} → ${w.pop}, ${w.deaths - T.deaths0} died.${newTech.length ? `<br>Discovered: ${esc(newTech.join(', '))}.` : ''}${newProj.length ? `<br>Built: ${esc(newProj.join(', '))}.` : ''}${w.gov.ruling ? `<br>${esc(w.gov.ruling.name)} leads the council.` : ''}${evs.length ? '<br>' + evs.map(e => '· ' + esc(e.text.length > 90 ? e.text.slice(0, 87) + '…' : e.text)).join('<br>') : ''}`;
-  w.say(`Time travel: ${spanDays} days passed.`); $('ttResult').innerHTML += '<div style="margin-top:6px"><button id="ttUndo">Undo: go back to before</button></div>'; $('ttUndo').onclick = undoTimeTravel;
+  w.say(`Time travel: ${spanDays} days passed.`); $('ttUndo').disabled = false; try { renderRunSummary(Math.max(1, w.day - spanDays), w.day, true) } catch (e) { dbgNote('summary', e) }
 }
 async function undoTimeTravel() {
   if (tt || ttStarting) return;
-  try { const r = await savesGet('undo'); if (!r) { $('ttInfo').textContent = 'No earlier copy found.'; return } adoptWorld(deserializeWorld(JSON.parse(r.text))); setSpeed(10); $('ttResult').textContent = ''; $('ttInfo').textContent = 'Back to before the skip.'; $('ttBar').style.width = '0' }
+  try { const r = await savesGet('undo'); if (!r) { $('ttInfo').textContent = 'No earlier copy found.'; return } adoptWorld(deserializeWorld(JSON.parse(r.text))); setSpeed(10); $('ttResult').textContent = ''; $('ttUndo').disabled = true; $('ttInfo').textContent = 'Back to before the skip.'; $('ttBar').style.width = '0' }
   catch (e) { $('ttInfo').textContent = 'Could not restore: ' + ((e && e.message) || e) }
 }
+$('ttUndo').onclick = undoTimeTravel;
 $('ttGo').onclick = () => startTimeTravel(+$('ttSel').value); $('ttCancel').onclick = () => { if (tt) tt.cancel = true };
 let lastDrawAt = 0, draws = 0;
 let tickMax = 0;       // the recent worst tick, in ms (decays), used by the frame loop below
@@ -1030,12 +1052,14 @@ function frame(now) {
     const dtRaw = now - last, dt = Math.min(250, dtRaw); last = now; DBG.dtMax = Math.max(DBG.dtMax || 0, dtRaw);
     if (tt) stepTimeTravel();
     if (pendingTicks > 0 && !tt) { const t0 = performance.now(); try { while (pendingTicks > 0 && performance.now() - t0 < 30) { world.step(); pendingTicks-- } } catch (e) { dbgNote('step', e); dbgPersist(world); pendingTicks = 0 } }
+    if (runTarget) runToCheck();
     if (speed > 0) {
       acc += dt / 1000 * CFG.TPS * speed; let n = Math.floor(acc); acc -= n; const t0 = performance.now(); let ran = 0;
       const budget = speed >= 100 ? 28 : 14;      /* v0.40: at 100x the budget is 28 ms (was 45) and a frame also stops when a heavy tick (the recent worst) would no longer fit, so long frames stay near 30 ms */
        try { while (n-- > 0) { const a0 = performance.now(); world.step(); ran++; const a1 = performance.now(); tickMax = Math.max(tickMax * 0.97, a1 - a0); if (a1 - t0 + (speed >= 100 ? tickMax : 0) > budget) { acc = Math.min(acc + Math.max(0, n), 4); break } } } catch (e) { dbgNote('step', e); dbgPersist(world) }
       DBG.tpf = (DBG.tpf || 0) * 0.9 + ran * 0.1; if (ran > 0) DBG.stepMs = DBG.stepMs ? DBG.stepMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0       // the time of the frames that ticked: empty frames at 1x no longer pull it to zero
     }
+    if (R.vehFollow != null) { const vp = R.vehPos; if (!vp || now - vp.t > 2500) { R.vehFollow = null; R.vehPos = null } else { const cc = R.cam; cc.x += (vp.x - cc.x) * Math.min(1, dt / 220); cc.y += (vp.y - cc.y) * Math.min(1, dt / 220) } }
     const pan = 520 * dt / 1000 / R.cam.z, c = R.cam;
     if (keys['w'] || keys['arrowup']) { c.y -= pan; follow = false } if (keys['s'] || keys['arrowdown']) { c.y += pan; follow = false } if (keys['a'] || keys['arrowleft']) { c.x -= pan; follow = false } if (keys['d'] || keys['arrowright']) { c.x += pan; follow = false }
     if (follow && selected && Number.isFinite(selected.x) && Number.isFinite(selected.y) && selected.alive !== false) { const tx = selected.type ? (selected.x + selected.w / 2) * CFG.T : selected.x * CFG.T, ty = selected.type ? (selected.y + selected.h / 2) * CFG.T : selected.y * CFG.T; c.x += (tx - c.x) * 0.12; c.y += (ty - c.y) * 0.12 }

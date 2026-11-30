@@ -13,7 +13,8 @@ const { chromium } = require('playwright');
   await p.waitForTimeout(200);
   ok(await p.evaluate(() => document.getElementById('hudConcern').style.display !== 'none' && /⚑ [1-9]/.test(document.getElementById('hudConcern').textContent)), 'badge shows the count');
   ok(await p.evaluate(() => document.getElementById('hudConcern').classList.contains('crit')), 'badge turns critical');
-  ok(await p.evaluate(() => document.querySelectorAll('#toasts .toast').length === 1), 'one toast for the critical concern');
+  ok(await p.evaluate(() => document.querySelectorAll('#toasts .toast.crit').length === 1), 'one toast for the critical concern');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#toasts .toast.ok')].every(t => /Settled|your order|council|ended/.test(t.textContent))), 'a settled notice, if shown, says why');
   await p.screenshot({ path: 'tests/ui_concern_toast.png' });
   // open the panel from the badge; the toast gives way to it
   await p.click('#hudConcern'); await p.waitForTimeout(200);

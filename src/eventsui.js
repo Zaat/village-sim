@@ -17,7 +17,7 @@
    Talk of the village sits below, open at slow speeds and folded when fast.
    ========================================================================== */
 const EVUI = { chip: 'all', rows: 60, open: new Set(['y']), talkOpen: null };
-const EV_CHIPS = [['all', 'All'], ['big', 'Important'], ['people', 'People'], ['hard', 'Hardships'], ['society', 'Society'], ['progress', 'Progress'], ['world', 'World']];       // shown through i18n()
+const EV_CHIPS = [['all', 'All'], ['mom', 'Moments'], ['big', 'Important'], ['full', 'Everything'], ['people', 'People'], ['hard', 'Hardships'], ['society', 'Society'], ['progress', 'Progress'], ['world', 'World']];       // shown through i18n()
 const EV_DOING_COL = { working: '#d9a441', sleeping: '#5b6c9d', socialising: '#c97b9a', 'free time': '#79b0c9' };
 try { const c = localStorage.getItem('villagesim.evchip'); if (c && EV_CHIPS.some(x => x[0] === c)) EVUI.chip = c } catch (e) { }
 
@@ -68,12 +68,22 @@ function evRowHtml(e, dated) {
 }
 function renderEvFeed() {
   const w = world, el = $('feedCard'); if (!el || !w) return; const sp = typeof speed === 'number' ? speed : 1, chip = EVUI.chip;
-  const fast = sp > 10 && chip === 'all', opt = { limit: EVUI.rows + 1, minTier: chip === 'big' || fast ? (chip === 'big' ? 2 : 1) : 0, group: ['people', 'hard', 'society', 'progress', 'world'].includes(chip) ? chip : null };
-  const list = evFeed(w, opt), more = list.length > EVUI.rows; if (more) list.pop();
+  if (chip === 'mom') {       // v0.43: the Moments album as a feed view: every scene, newest first, with the voices
+    momentsUpdate(w); const all = momentsList(w), list = all.slice(0, EVUI.rows);
+    let h = `<h3>${i18n('Events')}</h3><div class="evchips">${EV_CHIPS.map(([k, l]) => `<button data-chip="${k}" class="${chip === k ? 'on' : ''}">${i18n(l)}</button>`).join('')}</div>`;
+    if (!list.length) h += `<div class="hint" style="margin-top:6px">${i18n('The big scenes of this village will be kept here.')}</div>`;
+    h += list.map(m => `<div class="mom" style="padding:6px 0;border-bottom:1px solid #20282f"><div style="font-weight:600;font-size:13px">${ydTag(m.d)} ${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div><div style="font-size:12.5px;line-height:1.4;margin:2px 0">${escapeHtml(m.s)}</div>${m.lines.map(l => `<div class="hint" style="margin-left:8px;font-style:italic"><b style="font-style:normal">${escapeHtml(l.who)}:</b> “${escapeHtml(l.say)}”</div>`).join('')}</div>`).join('');
+    if (all.length > list.length) h += `<button class="evmore" id="evMore">${i18n('Show older moments')}</button>`;
+    el.innerHTML = h; return;
+  }
+  const opt = { limit: EVUI.rows * 3 + 1, minTier: chip === 'big' ? 2 : chip === 'all' ? 1 : 0, group: ['people', 'hard', 'society', 'progress', 'world'].includes(chip) ? chip : null };
+  let list = evFeed(w, opt), foldedDay = {}; if (chip === 'all' && list.length) { const d0 = list[list.length - 1].d; for (const e of evFeed(w, { limit: 4000, fromDay: d0 })) if (e.t === 0) foldedDay[e.d] = (foldedDay[e.d] || 0) + 1 }       // v0.43 (#213): the main view keeps the significant lines (medium and big); the everyday small ones are counted per day, and the Everything chip lists them
+  if (chip === 'all') { const seen = {}, keep = []; for (const e of list) { const top = (seen[e.d] = seen[e.d] || []); if (e.t === 2 || top.length < 6) { top.push(e); keep.push(e) } else foldedDay[e.d] = (foldedDay[e.d] || 0) + 1 } list = keep }       // v0.43: the day digest: about six lines a day, big ones always, the rest counted
+  const more = list.length > EVUI.rows; if (more) list.length = EVUI.rows;
   let h = `<h3>${i18n('Events')}</h3><div class="evchips">${EV_CHIPS.map(([k, l]) => `<button data-chip="${k}" class="${chip === k ? 'on' : ''}">${i18n(l)}</button>`).join('')}</div>`;
-  if (fast) { const folded = evFeed(w, { limit: 400, fromDay: w.day - 7 }).filter(e => e.t === 0).length; h += `<div class="hint" style="margin:4px 0">${i18n('Fast speed: showing the important lines')}${folded ? '; ' + i18n('{n} minor ones in the last eight days are folded away', { n: folded }) : ''}.</div>` }
+  if (chip === 'all') h += `<div class="hint" style="margin:4px 0">${i18n('Showing what mattered; everyday small things are counted under each day. “Everything” lists them all.')}</div>`;
   if (!list.length) h += '<div class="hint" style="margin-top:6px">' + i18n('Nothing here yet.') + '</div>';
-  let day = -1; for (const e of list) { if (e.d !== day) { day = e.d; h += `<div class="evday">${ydTag(e.d)} <span class="hint">${i18n(SEASONS[Math.floor((e.d - 1) / CFG.DPS) % 4])}</span></div>` } h += evRowHtml(e) }
+  let day = -1, prevDay = -1; const foldLine = d => foldedDay[d] ? `<div class="hint" style="margin-left:24px">${i18n('{n} smaller things', { n: foldedDay[d] })}</div>` : ''; for (const e of list) { if (e.d !== day) { if (day !== -1) h += foldLine(day); day = e.d; h += `<div class="evday">${ydTag(e.d)} <span class="hint">${i18n(SEASONS[Math.floor((e.d - 1) / CFG.DPS) % 4])}</span></div>` } h += evRowHtml(e) } if (day !== -1) h += foldLine(day);
   if (more) h += `<button class="evmore" id="evMore">${i18n(EVUI.rows > 60 ? 'Show more' : 'Show older events')}</button>`;
   el.innerHTML = h;
 }
@@ -99,9 +109,37 @@ function renderEvYears() {
   el.innerHTML = h || '<h3>' + i18n('Years') + '</h3><div class="hint">' + i18n('The first year is still being written.') + '</div>';
 }
 
-function renderEvents() { if (!world) return; renderEvNow(); renderEvFeed(); renderEvYears(); renderTalk() }
+/* ---- Moments: the album of big scenes (v0.43) ---- */
+function momGoHtml(m) { return m.x !== undefined ? `<button class="evgo" data-x="${m.x}" data-y="${m.y}" title="${i18n('Show on the map')}" aria-label="${i18n('Show on the map')}">📍</button>` : '' }
+function renderMoments() {
+  const w = world, el = $('momCard'); if (!el || !w) return; momentsUpdate(w); const all = momentsList(w), list = all.slice(0, EVUI.moms || 8);
+  let h = `<h3>${i18n('Moments')}</h3>`;
+  if (!list.length) h += `<div class="hint">${i18n('The big scenes of this village will be kept here.')}</div>`;
+  for (const m of list) {
+    h += `<div class="mom"><div class="mc">${ydTag(m.d)} ${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div><div class="ms">${escapeHtml(m.s)}</div>` +
+      m.lines.map(l => `<div class="mq"><b>${escapeHtml(l.who)}:</b> “${escapeHtml(l.say)}”</div>`).join('') + '</div>';
+  }
+  if (all.length > list.length) h += `<button class="evmore" id="momMore">${i18n('Show older moments')}</button>`;
+  el.innerHTML = h;
+}
+/* ---- the report shown when a "Run to…" arrives ---- */
+function renderRunSummary(a, b, undo) {
+  const w = world, el = $('sumCard'); if (!el || !w) return; momentsUpdate(w); const P = periodSummary(w, a, b), dg = evDigest(w, Math.max(a, b - 12), b, 6);
+  let h = `<h3>${i18n('What happened')} <span class="hint">${ydTag(a)} → ${ydTag(b)}</span> <button class="evmore" id="sumClose" style="float:right">${i18n('Close')}</button>${undo ? `<button id="sumUndo" style="float:right;margin-right:6px;background:#4a4020;border-color:#c9b04a;color:#ffe9a0">${i18n('Undo')}</button>` : ''}</h3>`;
+  h += `<div class="hint">${P.start != null && P.end != null ? i18n('{a} → {b} people', { a: P.start, b: P.end }) + ' · ' : ''}${i18n('{n} born', { n: P.births })} · ${i18n('{n} died', { n: P.deaths })}${P.arrivals ? ' · ' + i18n('{n} arrived', { n: P.arrivals }) : ''}</div>`;
+  if (P.moments.length) h += P.moments.map(m => `<div class="mom"><div class="mc">${ydTag(m.d)} ${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div><div class="ms">${escapeHtml(m.s)}</div></div>`).join('');
+  else h += `<div class="hint" style="margin-top:4px">${i18n('A quiet stretch.')}</div>`;
+  if (dg.length) { h += `<div class="sumday">${i18n('The last days:')}</div>`; for (const d of dg.slice(-5)) { h += `<div class="evday">${ydTag(d.day)}</div>` + d.lines.map(e => evRowHtml(e)).join('') + (d.folded ? `<div class="hint">${i18n('{n} smaller things', { n: d.folded })}</div>` : '') } }
+  el.innerHTML = h; el.style.display = ''; showTab('events');
+}
+function renderEvents() { if (!world) return; renderMoments(); renderEvNow(); renderEvFeed(); renderEvYears(); renderTalk() }
 
 /* ---- clicks ---- */
+(function () {
+  const mc = document.getElementById('momCard'), sc = document.getElementById('sumCard'), goM = e => { const b = e.target.closest('.evgo'); if (b && world) { evShowAt(+b.dataset.x, +b.dataset.y); return true } return false };
+  if (mc) mc.addEventListener('click', e => { if (goM(e)) return; if (e.target.closest('#momMore')) { EVUI.moms = (EVUI.moms || 8) + 12; renderMoments() } });
+  if (sc) sc.addEventListener('click', e => { if (goM(e)) return; if (e.target.closest('#sumUndo')) { sc.style.display = 'none'; undoTimeTravel(); return } if (e.target.closest('#sumClose')) sc.style.display = 'none' });
+})();
 (function () {
   const feed = document.getElementById('feedCard'), years = document.getElementById('yearsCard'), talk = document.getElementById('talkCard'); if (!feed) return;
   const go = e => { const b = e.target.closest('.evgo'); if (!b || !world) return false; evShowAt(b.dataset.v ? null : +b.dataset.x, b.dataset.v ? null : +b.dataset.y); return true };

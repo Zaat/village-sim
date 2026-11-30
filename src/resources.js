@@ -16,11 +16,17 @@ const RESOURCES = {
 };
 /* v0.42: what a store holds. Fuel is the coal and peat in the stores in firewood-equivalents (the heat they give); metal and the others are plain stocks. */
 function stockOf(w, id) { if (id === 'fuel') { const E = EN(w); return Math.round(E.coal.stock * ENERGY.heat.coal + E.peat.stock * ENERGY.heat.peat) } return w.stock[id] || 0 }
-const resShown = (w, id) => id === 'metal' ? w.has('ironwork') : id === 'fuel' ? w.has('mining') || stockOf(w, 'fuel') > 0 : true;
+const resShown = (w, id) => id === 'metal' ? w.has('ironwork') : id === 'fuel' ? w.has('mining') || stockOf(w, 'fuel') >= 5 : true;
 /* net change per day over the last two samples of the stock series (they are 4 days apart) */
 function resourceTrend(w, id) {
   const a = w.stats && w.stats.s && w.stats.s[id]; if (!a || a.length < 2) return 0;
   return (a[a.length - 1] - a[a.length - 2]) / (w.stats.every || 4);
+}
+/* the short form for the card's notice line (the full text stays in the sheet): what is left in the ground and, when wood is not the only heat, the shares */
+function fuelShort(w) {
+  const sh = heatShares(w), bits = []; for (const k of ['coal', 'peat']) { const d = depositInfo(w).find(x => x.id === k); if (d && d.total) bits.push(`${k} left ${Math.round(100 * d.left / d.total)}%`) }
+  const mix = [sh.wood < 100 && sh.wood + '% wood', sh.coal && sh.coal + '% coal', sh.peat && sh.peat + '% peat', sh.elec && sh.elec + '% power'].filter(Boolean).join(', ');
+  return [mix, bits.join(', ')].filter(Boolean).join('; ');
 }
 function resourceInfo(w, id) {
   const R = RESOURCES[id], have = stockOf(w, id), want = R.want(w), r = want > 0 ? have / want : 1, trend = resourceTrend(w, id);

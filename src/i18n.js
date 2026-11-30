@@ -6,6 +6,14 @@
 const I18N = {
   lang: 'en', key: 'villagesim.lang', langs: { en: 'English', es: 'Español' },
   ES: {
+    // v0.43: Moments, run-to, photo mode
+    'Moments': 'Momentos', 'The big scenes of this village will be kept here.': 'Las grandes escenas de esta aldea se guardarán aquí.', 'Show older moments': 'Mostrar momentos anteriores',
+    'What happened': 'Lo que pasó', 'A quiet stretch.': 'Un tramo tranquilo.', 'The last days:': 'Los últimos días:', '{n} smaller things': '{n} cosas menores', '{n} arrived': 'llegaron {n}',
+    'A day to remember': 'Un día para recordar', 'The village gathers': 'La aldea se reúne', 'A turn in a life': 'Un giro en una vida', 'A hard day': 'Un día duro', 'The village holds together': 'La aldea se mantiene unida', 'A day nobody forgets': 'Un día que nadie olvida',
+    'The village decides': 'La aldea decide', 'A new order': 'Un nuevo orden', 'Voices raised': 'Voces alzadas', 'Something new': 'Algo nuevo', 'A step forward': 'Un paso adelante', 'Hands that built': 'Manos que construyeron',
+    'News from beyond': 'Noticias de más allá', 'Strangers at the edge': 'Forasteros en el límite', 'The world looks in': 'El mundo se asoma', 'Everything': 'Todo',
+    'Showing what mattered; everyday small things are counted under each day. “Everything” lists them all.': 'Se muestra lo importante; las cosas pequeñas del día a día se cuentan bajo cada día. «Todo» las lista todas.',
+    'Undo': 'Deshacer', 'Run to…': 'Ir hasta…', 'Next season': 'Próxima estación', 'Next year': 'Próximo año', 'Next decade': 'Próxima década', 'Next milestone': 'Próximo hito', 'Next discovery': 'Próximo descubrimiento',
     // control bar and speeds
     'Concerns': 'Preocupaciones', 'Close': 'Cerrar', 'Max': 'Máx.', 'Follow': 'Seguir', 'Settings': 'Ajustes', 'Watch': 'Observar', 'Play': 'Jugar',
     'Pause / play (Space)': 'Pausa / reanudar (Espacio)', 'Slower ( [ )': 'Más lento ( [ )', 'Faster ( ] )': 'Más rápido ( ] )', 'Simulation speed': 'Velocidad de la simulación',

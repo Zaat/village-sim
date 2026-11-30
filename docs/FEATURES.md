@@ -2,7 +2,18 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
-## Economy and transport (new in 0.42)
+## Moments and beauty (new in 0.43)
+
+- **Settled concerns.** When a concern ends, a green notice says why: your order, the council acted, or it settled on its own. The Concerns panel keeps a "Settled recently" list with the reason and how long it lasted.
+
+- Big events are kept as Moments: a catchline, a short story, what two villagers said, and a button to see the place. They show on a card in the Events tab, in a Moments view of the feed, and on the game-over screen ("How it ended").
+- A "Run to…" menu in the control bar runs time to the next season, year, decade, milestone or discovery and shows what happened. Time Travel shows the same summary, with an Undo button that is always visible.
+- The Events feed keeps what mattered (about six lines a day) and counts the small things; the Everything chip lists them all.
+- Zoomed out the town has soft edges and golden-hour light; N shows villager names, P is photo mode (panels hidden, a caption, Save picture), V follows a vehicle, and a train and a jet appear once the village has railways and jetliners.
+- Speed-aware notices (Settings, off by default) group critical concerns into one notice at speed or in big towns.
+- Cards: the Population card grows to fit; resource rows show only what is usable; the notice is short ("Fuel failing: coal left 40%"); causes of death and the population trend show graphs on hover.
+
+## Economy and transport (0.42)
 
 - Late-age research is slower; the two final techs take about 14 years each.
 - Wood is replanted by idle hands; demolished buildings return stone and wood; deep rock opens with Mining; ore is smelted into Metal.

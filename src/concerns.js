@@ -223,7 +223,7 @@ function concernsDay(w) {
   try { councilSelfDay(w, C) } catch (e) { w.fault && w.fault('councilself', e) }
   for (let i = C.list.length - 1; i >= 0; i--) {
     const c = C.list[i]; if (seen.has(c.key)) continue;
-    if (++c.miss >= 3) { C.list.splice(i, 1); const rec = concernRecord(w, C, c); C.hist.unshift({ key: c.key, title: c.title, sev: c.max, since: c.since, end: w.day, text: c.text, out: rec.out, pts: rec.pts, did: (c.acts || []).map(a => a.label).filter((x, j, a) => a.indexOf(x) === j) }); if (C.hist.length > 12) C.hist.pop(); w.say(`Concern eased: ${c.title.toLowerCase()}.`) }
+    if (++c.miss >= 3) { C.list.splice(i, 1); const rec = concernRecord(w, C, c); const made = (c.acts || []).filter(a => a.status !== 'declined' && a.status !== 'lapsed'), by = !made.length ? 'self' : made.some(a => !a.self) ? 'you' : 'council', h = { key: c.key, title: c.title, sev: c.max, since: c.since, end: w.day, text: c.text, out: rec.out, pts: rec.pts, by, days: w.day - c.since, did: (c.acts || []).map(a => a.label).filter((x, j, a) => a.indexOf(x) === j) }; C.hist.unshift(h); if (C.hist.length > 12) C.hist.pop(); (C.done = C.done || []).push({ id: c.id, title: c.title, out: rec.out, by, days: h.days, did: h.did }); if (C.done.length > 6) C.done.shift(); w.say(`Concern eased: ${c.title.toLowerCase()} (${settleWhy(h).toLowerCase()}).`) }
   }
   for (const k in C.muted) if (C.muted[k] <= w.day) delete C.muted[k];
 }
@@ -235,6 +235,8 @@ function concernsDay(w) {
 const CN_BAND = [[0.85, 'Steady hand'], [0.68, 'Sure footed'], [0.5, 'Getting by'], [0.3, 'Slow to act'], [0, 'Asleep at the table']];
 function concernBase(w) { const S = w.strife; return { sec: S ? S.secessions || 0 : 0, op: typeof outpostsAlive === 'function' && w.out ? outpostsAlive(w).length : 0, pop: w.pop } }
 function concernPoints(c, endDay) { return Math.min(5, (c.max >= 2 ? 3 : 1) + (endDay - c.since >= 32 ? 1 : 0) + ((c.deep || 0) >= 0.95 ? 1 : 0)) }
+/* v0.43 (#218): why a concern ended, in a few words */
+function settleWhy(h) { return h.out === 'bad' ? 'ended badly' : h.by === 'you' ? 'your order' + (h.did && h.did.length ? ': ' + h.did[0].replace(/ \(council\)$/, '') : '') : h.by === 'council' ? 'the council acted' : !h.by && h.out === 'answered' ? 'answered' : 'settled on its own' }
 function concernRecord(w, C, c) {
   const b = c.base || concernBase(w), S = w.strife, op = typeof outpostsAlive === 'function' && w.out ? outpostsAlive(w).length : 0;
   const bad = (S && (S.secessions || 0) > b.sec) || op < b.op || (b.pop >= 20 && w.pop <= b.pop * 0.8);

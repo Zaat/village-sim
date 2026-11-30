@@ -4,8 +4,8 @@
    The news list in ABOUT is rewritten at each release (tools/release.sh checks that its version matches APP_VERSION). */
 const ABOUT = {
   home: 'https://github.com/Zaat/village-sim', issues: 'https://github.com/Zaat/village-sim/issues/new/choose', changelog: 'https://github.com/Zaat/village-sim/blob/main/CHANGELOG.md', license: 'https://github.com/Zaat/village-sim/blob/main/LICENSE',
-  version: '0.42', name: 'Economy and transport',
-  news: ['The economy is real now: wood is replanted, buildings give back stone and wood when they come down, deep rock opens with Mining, ore is smelted into a Metal store, and carts, trucks and cars move goods on the crowd routes.', 'The Concerns panel says what is short and what to do: stone, metal and power concerns, days left, a Locate button, research that could help and an Orders section. Any tile can be selected, resource rows open a reference sheet, and How to play ends with a legend.', 'The last three ages take longer, and the two final technologies about fourteen years each; small towns get there later.'],
+  version: '0.43', name: 'Moments and beauty',
+  news: ['The village keeps its big scenes as Moments: a short story, what two villagers said, and a button that jumps to the place. A new Run to… menu runs time to the next season, year, decade, milestone or discovery and tells you what happened.', 'Zoomed out the town looks better: press N for names, P for photo mode (with a Save picture button) and V to follow a vehicle. Speed-aware notices are in Settings, off by default.'],
 };
 const HELP = `
 <h4>The idea</h4><p>A small village on its own island or shore. Watch it grow from a handful of people into a town: farms, houses, trade, ideas, quarrels. Every world is made from a seed, so the same seed always starts the same land.</p>
