@@ -274,3 +274,30 @@ body[data-layout=clean] #hudConcern{bottom:12px}
 /* v0.43: photo mode hides every panel and control */
 body.photo #side,body.photo #ctl,body.photo #ptool,body.photo #hud,body.photo #hudConcern,body.photo #toasts,body.photo #mini,body.photo #concernPanel,body.photo #sndPanel,body.photo #layBack,body.photo #hint,body.photo .zoomctl,body.photo #zin,body.photo #zout{display:none!important}
 #photoSave{position:fixed;right:14px;top:14px;z-index:90;display:none;background:rgba(20,18,14,.7);color:#f1e7cf;border:1px solid #6b5f45;border-radius:8px;padding:6px 12px;cursor:pointer}
+
+.evleft{color:#e8a87c;font-weight:600}
+
+.spc{margin:4px 0 6px;padding:5px 7px;border-radius:6px;background:#1b232b}.spc.lost{opacity:.6}.spc.self-sufficient{box-shadow:inset 3px 0 #8fd18b}
+
+/* v0.44: the victory screen: a banner of two worlds, gold header, tiles for the numbers, the way here as a row of medals */
+#over_hero,#over_kicker{display:none}
+#over.win .nwbox{width:min(640px,94vw);padding:0 0 16px;overflow-x:hidden;border:1px solid #d8b24a;background:radial-gradient(ellipse at 50% 0,#243247 0,#121a24 60%);box-shadow:0 0 0 1px #6b5520,0 0 46px rgba(216,178,74,.35),0 14px 44px rgba(0,0,0,.6)}
+#over.win #over_hero{display:block;width:100%;height:150px;border-radius:11px 11px 0 0}
+#over.win #over_kicker{display:block;text-align:center;margin-top:-8px;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#e9cf85;text-shadow:0 1px 6px #000}
+#over.win h3{margin:2px 0 4px;text-align:center;font-size:34px;line-height:1.05;letter-spacing:.1em;text-transform:uppercase;font-weight:800;background:linear-gradient(#fff3c2,#e0b449 55%,#a8761c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
+#over.win #over_text,#over.win #over_chart,#over.win #over_rec,#over.win #over_line,#over.win .btnrow,#over.win #over_why,#over.win #over_tales,#over.win #over_facts{margin-left:18px;margin-right:18px}
+#over.win #over_text{text-align:center;color:#d9dfe5;margin-top:0;margin-bottom:10px}
+#over.win #over_chart{display:none}
+#over.win #over_facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;margin-bottom:6px}
+#over.win #over_facts>div{display:block;text-align:center;background:linear-gradient(#1c2837,#141c27);border:1px solid #33445a;border-radius:8px;padding:7px 4px 6px}
+#over.win #over_facts>div.gold{border-color:#a8832d;background:linear-gradient(#2d2812,#1b180c)}
+#over.win #over_facts b{display:block;font-size:20px;line-height:1.15;color:#fff}#over.win #over_facts .gold b{color:#f2cf6b}
+#over.win #over_facts .hint{font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+#over.win .medals{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+#over.win .medal{font-size:12px;border:1px solid #6b5a2a;background:rgba(216,178,74,.1);color:#f0dca0;border-radius:999px;padding:3px 10px}
+#over.win .sech2{text-align:center;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:#9fb0c0;margin:10px 0 2px}
+#over.win #over_tales .tale{font-size:12px}
+@media (max-width:520px){#over.win h3{font-size:25px}#over.win #over_hero{height:110px}#over.win #over_facts{grid-template-columns:repeat(2,1fr)}#over.win #over_facts b{font-size:17px}}
+#over.win #over_chart{display:none!important}
+#over.win #over_facts{margin:6px 18px!important}
+#over.win #over_rec{margin:4px 18px!important}

@@ -58,11 +58,11 @@ function evDigest(w, a, b, max) { const out = []; for (let d = a; d <= b; d++) {
 /* a short report of what happened from day a to day b */
 function periodSummary(w, a, b) {
   const E = w.ev && w.ev.list || [], S = w.stats, big = E.filter(e => e.d >= a && e.d <= b && e.t === 2), mom = momEnsure(w).list.filter(m => m.d >= a && m.d <= b);
-  let born = 0, died = 0, arr = 0;
+  let born = 0, died = 0, arr = 0, left = 0;
   const L = CFG.DPS * 4, y0 = Math.floor((a - 1) / L), y1 = Math.floor((b - 1) / L), yv = k => (S && S.ev && S.ev[k] && S.ev[k].y) || [];
-  for (let y = y0; y <= y1; y++) { born += yv('born')[y] || 0; died += yv('died')[y] || 0; arr += yv('arrivals')[y] || 0 }
+  for (let y = y0; y <= y1; y++) { born += yv('born')[y] || 0; died += yv('died')[y] || 0; arr += yv('arrivals')[y] || 0; left += yv('left')[y] || 0 }
   const popAt = day => { if (!S || !S.s || !S.s.pop || !S.days || !S.days.length) return null; let best = null; for (let i = 0; i < S.days.length; i++) { if (S.days[i] <= day) best = S.s.pop[i]; else break } return best == null ? S.s.pop[0] : best };
-  return { a, b, start: popAt(a), end: b >= w.day ? w.pop : popAt(b), births: born, deaths: died, arrivals: arr, big: big.slice(-10), moments: mom.slice(-6) };
+  return { a, b, start: popAt(a), end: b >= w.day ? w.pop : popAt(b), births: born, deaths: died, arrivals: arr, left, big: big.slice(-10), moments: mom.slice(-6) };
 }
 /* what "run to…" waits for. Returns {kind, day?, from} to be tested by runToHit; 'milestone' is the next big event, 'finding' the next progress line */
 const RUNTO_KINDS = [['season', 'Next season'], ['year', 'Next year'], ['decade', 'Next decade'], ['milestone', 'Next milestone'], ['finding', 'Next discovery']];

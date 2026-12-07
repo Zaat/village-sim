@@ -60,7 +60,11 @@
   "wildlife_events",
   "culture_parts",
   "looks_events",
-  "moments_events"
+  "moments_events",
+  "events_leave",
+  "design_square",
+  "pace_lessons",
+  "lastage_space"
  ],
  "first": [
   "save",
@@ -109,7 +113,8 @@
   "ui_crowd_walk",
   "ui_build",
   "moments_ui",
-  "traffic_ui"
+  "traffic_ui",
+  "ui_space"
  ],
  "ui_only": [
   "render",
@@ -169,7 +174,9 @@
    "save",
    "living",
    "golden",
-   "outposts"
+   "outposts",
+   "pace_lessons",
+   "lastage_space"
   ],
   "concerns": [
    "concerns_events",
@@ -185,7 +192,8 @@
    "stats_events",
    "stats_legacy",
    "save",
-   "golden"
+   "golden",
+   "events_leave"
   ],
   "war": [
    "war_events",
@@ -231,7 +239,9 @@
   "gameover": [
    "gameover_events",
    "save",
-   "golden"
+   "golden",
+   "pace_lessons",
+   "lastage_space"
   ],
   "timber": [
    "timber_events",
@@ -274,7 +284,8 @@
    "living",
    "treasury_events",
    "ranks_events",
-   "renewal_events"
+   "renewal_events",
+   "events_leave"
   ],
   "design": [
    "city_design",
@@ -284,10 +295,13 @@
    "perf",
    "design_play",
    "ranks_events",
-   "renewal_events"
+   "renewal_events",
+   "design_square"
   ],
   "history": [
-   "death_totals"
+   "death_totals",
+   "pace_lessons",
+   "lastage_space"
   ],
   "treasury": [
    "treasury_events",
@@ -335,7 +349,18 @@
    "looks_events"
   ],
   "moments": [
-   "moments_events"
+   "moments_events",
+   "events_leave"
+  ],
+  "town": [
+   "events_leave"
+  ],
+  "strife": [
+   "events_leave"
+  ],
+  "buildings": [
+   "events_leave",
+   "pace_lessons"
   ]
  },
  "est": {
@@ -367,6 +392,7 @@
   "ui_crowd": 20,
   "ui_play": 35,
   "ui_over": 15,
+  "ui_space": 8,
   "ui_help": 15,
   "ui_v0391": 30,
   "ui_saves": 25,
@@ -407,7 +433,11 @@
   "looks_events": 30,
   "moments_events": 10,
   "moments_ui": 40,
-  "traffic_ui": 30
+  "traffic_ui": 30,
+  "events_leave": 10,
+  "design_square": 5,
+  "pace_lessons": 8,
+  "lastage_space": 15
  },
  "pfirst": [
   "ui_play",

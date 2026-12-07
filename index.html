@@ -103,6 +103,7 @@
     <div id="menu" style="display:none"><button data-mn="new">New world…</button><button data-mn="scen">Scenarios…</button><button data-mn="save">Save now</button><button data-mn="load" id="mn_load">Saves…</button><hr><button data-mn="settings">Settings</button><button data-mn="fullscreen" id="mn_fs">Full screen (X)</button><hr><button data-mn="help">How to play</button><button data-mn="about">About</button><div class="mver" id="menuVer"></div></div>
     <div id="modal" style="display:none"><div class="nwbox"><div class="drawerhead"><h3 id="modal_t"></h3><button id="modal_x" title="Close (Esc)">✕</button></div><div id="modal_b" class="mbody"></div></div></div>
     <div id="over" style="display:none"><div class="nwbox">
+      <canvas id="over_hero" width="640" height="150"></canvas><div id="over_kicker"></div>
       <h3 id="over_title"></h3><div id="over_text" style="margin-bottom:10px"></div>
       <canvas id="over_chart" width="470" height="90" style="width:100%;height:90px;display:block;background:#10151a;border-radius:6px"></canvas>
       <div id="over_facts" class="kvl" style="margin:10px 0"></div><div id="over_why"></div><div id="over_tales"></div><div class="hint" id="over_rec" style="margin:4px 0 8px"></div>
@@ -117,6 +118,7 @@
       <div class="hint" style="margin-top:10px">Hardship <span class="hint">· you can change it later in Settings</span></div><div id="nw_hard" class="nwchoices"></div>
       <div class="hint" style="margin-top:10px">Philosophy <span class="hint">· what the village tends to study first</span></div><div id="nw_phil" class="nwchoices"></div>
       <div class="hint" style="margin-top:10px">Open knowledge <span class="hint">· a sandbox option; marks the world as a sandbox</span></div><div id="nw_open" class="nwchoices"></div>
+      <div id="nw_diff" style="margin-top:10px"></div>
       <div class="btnrow" style="margin-top:8px"><button id="nw_check" title="Generate this world and list what it is good for">Check this world</button></div><div id="nw_traits" class="hint" style="margin-top:6px"></div>
       <div class="hint" id="nw_note" style="margin-top:8px"></div>
       <div class="btnrow" style="margin-top:12px"><button id="nw_go" class="on">Start</button><button id="nw_cancel">Cancel</button></div>
@@ -208,6 +210,7 @@
 <script src="src/stats.js"></script>
 <script src="src/concerns.js"></script>
 <script src="src/outposts.js"></script>
+<script src="src/space.js"></script>
 <script src="src/bridges.js"></script>
 <script src="src/terraform.js"></script>
 <script src="src/discovery.js"></script>

@@ -2,6 +2,14 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## Space (new in 0.44)
+
+- Five last-age technologies: fusion, AI, spaceflight, orbit and off-world settlement. Each needs a pilot site (fusion plant, AI centre, launch site); the tech card shows what it is waiting for, the write-up days and the trade boost.
+- Colonies on another world: a crew of 40 and a stock of coins, food, wood and stone; the council is asked. A Space card lists each colony's people and self-sufficiency, and neighbour cards show how many final technologies they know.
+- Victory: 120 people and 64 days of self-sufficiency. The victory screen has an animated banner, number tiles and "The way here"; you may keep watching. A neighbour with all five finals founds a rival colony.
+- Small towns (under 4,000 people) pay more for technologies from age 8. A village a quarter smaller than last year learns an autopsy lesson; a collapse waits one day for a birth or arrival; later-age buildings have more hit points and wear slower.
+- The new-world dialog rates the world Gentle to Harsh with reasons and research pace. Fire events count by age, the Years card shows departures, town squares spread out. Big numbers on the Village card and treasury are shortened (78.4k, 1.2M) with the exact figure on hover. Spanish for all of it.
+
 ## Moments and beauty (new in 0.43)
 
 - **Settled concerns.** When a concern ends, a green notice says why: your order, the council acted, or it settled on its own. The Concerns panel keeps a "Settled recently" list with the reason and how long it lasted.

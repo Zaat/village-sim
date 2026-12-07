@@ -2,6 +2,23 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.44 — Space
+The last ages need pilot sites, the village can settle another world and win, and small towns pay a research price.
+
+![The victory screen: a ship between two worlds, gold header, number tiles and medals](docs/screenshots/v0.44-space.png)
+
+**Last-age technologies (#204).** Fusion, AI, spaceflight, orbit and off-world settlement. Each needs its pilot site (fusion plant, AI centre, launch site) before the knowledge is written up, and trade or a neighbour that already knows it speeds it along. The tech card says what it is waiting for.
+
+**Space race and colonies (#153).** Send a crew of 40 to found a colony, resupply it until it feeds itself, and win at 120 people after 64 self-sufficient days. A neighbour with all five finals founds a rival. The victory screen has a banner of the two worlds, a gold header, number tiles and medals; you can keep watching.
+
+**Pace and small towns (#224).** Technologies from age 8 cost more below 4,000 people. A village a quarter smaller than a year ago learns an autopsy lesson from its worst preventable cause of death. A collapse waits one day for a birth or arrival. Later-age buildings are tougher and wear slower.
+
+**Difficulty estimate (#217).** The new-world dialog rates the world and names the reasons. **Small fixes:** fire events count by age (#219), departures on the Years card (#220), town squares spread out (#221).
+
+Issues: #153, #204, #217, #219, #220, #221, #224, #225
+
+**Tools and tests.** New suites `pace_lessons`, `lastage_space` and `ui_space`; `tools/probe_finals.js` for last-age pace. The golden hash is equal to v0.43.
+
 ### v0.43 — Moments and beauty
 The village keeps its big scenes, you can run time to the next thing that matters, and the town looks better from far away.
 

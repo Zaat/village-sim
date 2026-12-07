@@ -196,7 +196,7 @@ Each of the eleven ages has a palette (`AGE_LOOK` in `src/looks.js`): a faint ha
 ## 27. Deliberately not in Village Sim
 Things we considered and chose not to build, so they are not re-proposed by accident:
 - A wall-clock pacing target for research: pace is set per age in game days and measured, not tuned to how long a player waits.
-- A separate coach or advisor: concerns are ranked and something super urgent is flagged; the optional AI council arrives in v0.45.
+- A separate coach or advisor: concerns are ranked and something super urgent is flagged; the optional AI council arrives in v0.46.
 - Council self-correction on by default: it exists as a setting, off by default, and a weak council acts later and worse.
 - Hidden hard caps: limits come from stocks, seams and costs the player can see.
 

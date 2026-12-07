@@ -85,6 +85,25 @@ const PROJECTS = {
     fit: v => 0.6 * v.trait.cur + 0.2 * v.trait.ind + 0.2 * (v.op.growth + 1) / 2,
     focus: 'knowledge', need: w => clamp(0.3 + 0.3 * (1 - Object.keys(w.tech.known).length / Math.max(1, Object.keys(TECHS).length)), 0, 1)
   },
+  /* v0.44 (#204): pilot sites. A final technology cannot be finished until its site stands; the council wants the site as soon as that technology is within reach. */
+  fusionplant: {
+    name: 'Fusion plant', tech: 'fission', size: [4, 3], cost: { wood: 80, stone: 200 }, time: 1800, minPop: 300, req: w => powerCount(w) > 0, pilot: true,
+    pitch: 'a pilot fusion plant, to show that a small sun can be held in a bottle', gives: 'The study of fusion can be finished once this stands.',
+    fit: v => 0.5 * v.trait.cur + 0.3 * v.trait.ind + 0.2 * (v.op.growth + 1) / 2,
+    focus: 'knowledge', need: w => pilotNeed(w, 'fusionplant')
+  },
+  aicentre: {
+    name: 'AI centre', tech: 'computers', size: [4, 3], cost: { wood: 60, stone: 180 }, time: 1600, minPop: 300, req: w => projBuilt(w, 'datacentre') && powerCount(w) > 0, pilot: true,
+    pitch: 'an AI centre, where the first thinking machines are trained', gives: 'The study of artificial intelligence can be finished once this stands. It needs a data centre and power.',
+    fit: v => 0.6 * v.trait.cur + 0.2 * v.trait.ind + 0.2 * (v.op.growth + 1) / 2,
+    focus: 'knowledge', need: w => pilotNeed(w, 'aicentre')
+  },
+  launchsite: {
+    name: 'Launch site', tech: 'rocketry', size: [5, 3], cost: { wood: 80, stone: 220 }, time: 2000, minPop: 300, req: w => powerCount(w) > 0, pilot: true,
+    pitch: 'a launch site, with pads, a gantry and a control room', gives: 'Spaceflight, orbital habitats and off-world settlement can be finished once this stands.',
+    fit: v => 0.4 * v.trait.brave + 0.3 * v.trait.cur + 0.3 * (v.op.growth + 1) / 2,
+    focus: 'knowledge', need: w => pilotNeed(w, 'launchsite')
+  },
   lighthouse: {
     name: 'Lighthouse', tech: 'navigation', size: [2, 3], cost: { wood: 40, stone: 60 }, time: 900, minPop: 30, req: w => w.of('dock').length > 0, place: placeLighthouse,
     pitch: 'a lighthouse above the docks to guide the boats home', gives: 'The deep fisheries recover faster, and trading ships come more often.',
@@ -108,6 +127,8 @@ function placeLighthouse(w) {
 for (const id in PROJECTS) {
   const p = PROJECTS[id]; CFG.COST[id] = p.cost; CFG.SIZE[id] = p.size; CFG.BUILD_TIME[id] = p.time; CFG.SOLID[id] = true;
 }
+/* how much the council wants a pilot site: a lot once the technology that needs it is the one being studied, some while it is within reach */
+const pilotNeed = (w, site) => { const t = w.tech; if (t.focus && FINALS[t.focus] && FINALS[t.focus].site === site) return 0.95; return FINAL_IDS.some(id => FINALS[id].site === site && techAvailableRaw(w).includes(id)) ? 0.6 : 0.2 };
 const projBuilt = (w, id) => !!(w.proj && w.proj.done[id]);
 const avgMood = w => { const a = adultsOf(w); return a.length ? a.reduce((s, v) => s + v.mood, 0) / a.length : 60 };
 function initProjects(w) { w.proj = { active: null, done: {}, cooldown: 10 } }

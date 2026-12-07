@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon-512.png" width="112" alt="Village Sim icon"></p>
 <h1 align="center">Village Sim</h1>
-<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.43 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
+<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.44 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
 
 <h2 align="center"><a href="https://zaat.github.io/village-sim/">▶&nbsp; Play it now in your browser</a></h2>
 <p align="center"><b>One click. No install, no account.</b> Works on a computer, a tablet or a phone.<br><sub>Start a world, then watch it live, or switch to Play and take the lead. <a href="https://zaat.github.io/village-sim/">zaat.github.io/village-sim</a></sub></p>
@@ -44,6 +44,7 @@
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+**[v0.44 Space](docs/releases/v0.44.md):** five last-age technologies that need pilot sites, colonies on another world and a victory screen, a small-town research price, autopsy lessons, a one-day grace before a village ends, and a difficulty estimate for new worlds.
 **[v0.43 Moments and beauty](docs/releases/v0.43.md):** big events kept as scenes, a Run to… menu with summaries, photo mode, names, and a nicer zoomed-out town.
 
 **[v0.42 Economy and transport](docs/releases/v0.42.md):** a working economy of stone, wood, metal and carried goods, a transport ladder, slower late ages, and a Concerns panel with an Orders section.
@@ -93,6 +94,7 @@ Open the **Diagnostics** panel and use **Copy report**. It holds timings, state 
 
 | Version | Title |
 |---|---|
+| [v0.44](docs/releases/v0.44.md) | Space |
 | [v0.43](docs/releases/v0.43.md) | Moments and beauty |
 | [v0.42](docs/releases/v0.42.md) | Economy and transport |
 | [v0.41](docs/releases/v0.41.md) | A living city |
