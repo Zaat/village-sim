@@ -148,7 +148,12 @@ function feudFight(w, a, b) {            // a brawl between two villagers can li
 }
 function feudMarriage(w, a, b) {
   const f = LV(w).feuds.find(f => !f.over && ((f.ka.has(a.id) && f.kb.has(b.id)) || (f.ka.has(b.id) && f.kb.has(a.id)))); if (!f) return;
-  f.heat *= 0.4; f.ka.add(a.id); f.kb.add(b.id); a.story(`Their love for ${b.name} softened an old feud.`); b.story(`Their love for ${a.name} softened an old feud.`); livesLog(w, `${a.name} and ${b.name} wed across a feud.`);
+  f.wed = true; f.heat *= 0.4; f.ka.add(a.id); f.kb.add(b.id); a.story(`Their love for ${b.name} softened an old feud.`); b.story(`Their love for ${a.name} softened an old feud.`); livesLog(w, `${a.name} and ${b.name} wed across a feud.`);
+}
+/* v0.45 (#215): what a feud was about and how it ended, kept after it is over (newest first, 40 at most) */
+function feudEnded(w, f, gone, oneSide) {
+  const L = LV(w), how = f.wed ? 'softened by a marriage' : f.med ? 'settled by mediation' : gone ? 'ended when its first quarrellers were gone' : oneSide ? 'died out with one side' : (w.gov && w.gov.mediation) || w.festival ? 'cooled, helped by the elders and the festivals' : 'cooled with time';
+  f.how = how; (L.past = L.past || []).unshift({ na: f.na, nb: f.nb, cause: f.cause, since: f.since, end: w.day, how, side: f.side ? (f.side === 'a' ? f.na : f.nb) : null }); if (L.past.length > 40) L.past.length = 40;
 }
 function feudDay(w) {
   const L = LV(w), g = w.gov;
@@ -158,7 +163,7 @@ function feudDay(w) {
     for (const x of ka) for (const y of kb) { if (x === y) continue; const k = w.relKey(x, y), r = w.rel.get(k) || 0; if (r > -85) w.rel.set(k, r - 2.2 * f.heat) }
     f.heat -= 0.009 + (g.mediation ? 0.01 : 0) + (gone ? 0.02 : 0) + (w.festival ? 0.03 : 0);
     if (f.heat >= 0.7 && w.day - f.asked > 30 && g.council.length) { f.asked = w.day; askAboutFeud(w, f) }
-    if (f.heat < 0.12 || !ka.length || !kb.length) { f.over = true; L.stats.reconciled++; for (const v of [...ka, ...kb].slice(0, 6)) v.story(`The feud between ${f.na} and ${f.nb} faded away.`); w.emit('feud', `The feud between the kin of ${f.na} and ${f.nb} has faded.`, { f }); livesLog(w, `Feud ${f.na}/${f.nb} ended.`) }
+    if (f.heat < 0.12 || !ka.length || !kb.length) { f.over = true; L.stats.reconciled++; feudEnded(w, f, gone, !ka.length || !kb.length); for (const v of [...ka, ...kb].slice(0, 6)) v.story(`The feud between ${f.na} and ${f.nb} faded away.`); w.emit('feud', `The feud between the kin of ${f.na} and ${f.nb} has faded.`, { f }); livesLog(w, `Feud ${f.na}/${f.nb} ended.`) }
   }
   L.feuds = L.feuds.filter(f => !f.over || w.day - (f.endDay = f.endDay || w.day) < 40);
   if (w.day >= L.nextSpawn) {                   // old grudges can harden into feuds
@@ -173,7 +178,7 @@ function askAboutFeud(w, f) {
   ask(w, {
     kind: 'feud', topic: `The feud between the kin of ${a.name} and ${b.name} (over ${f.cause}) is hot (${Math.round(f.heat * 100)}%) and spoils the village. Fights are likely. What should the council do?`, options, default: kind > 0.5 || w.gov.mediation ? 'mediate' : w.gov.policy.law > 0.3 ? 'side' : 'ignore',
     apply: (id, sp, reason, src) => {
-      if (id === 'mediate') { f.heat = Math.max(0.1, f.heat - 0.4); LV(w).stats.mediated++; const pa = vById(w, f.a), pb = vById(w, f.b); if (pa && pb) { w.rel.set(w.relKey(pa, pb), Math.max(w.getRel(pa, pb), -10) + 25); pa.mood = Math.min(100, pa.mood + 3); pb.mood = Math.min(100, pb.mood + 3) } recordDecision(w, `to mediate the feud between ${f.na} and ${f.nb}.`, sp, src) }
+      if (id === 'mediate') { f.med = true; f.heat = Math.max(0.1, f.heat - 0.4); LV(w).stats.mediated++; const pa = vById(w, f.a), pb = vById(w, f.b); if (pa && pb) { w.rel.set(w.relKey(pa, pb), Math.max(w.getRel(pa, pb), -10) + 25); pa.mood = Math.min(100, pa.mood + 3); pb.mood = Math.min(100, pb.mood + 3) } recordDecision(w, `to mediate the feud between ${f.na} and ${f.nb}.`, sp, src) }
       else if (id === 'side') { f.side = 'a'; f.heat = Math.max(0.1, f.heat - 0.15); recordDecision(w, `to side with ${f.na}'s kin in their feud.`, sp, src); for (const o of [...f.kb].map(x => vById(w, x)).filter(Boolean)) o.mood = Math.max(0, o.mood - 3) }
       else { f.heat = Math.min(1, f.heat + 0.05); recordDecision(w, `to stay out of the feud between ${f.na} and ${f.nb}.`, sp, src) }
     }

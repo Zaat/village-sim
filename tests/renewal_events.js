@@ -32,6 +32,11 @@ S.lvAt = (w, x, y) => (x === dearB.x && y === dearB.y) ? vmax * 0.9 : vmax * 0.2
 ok(R5.moves.length === 1 && w5.bps.some(b => b.id === R5.moves[0].bp), 'a move is planned: a new workshop is marked on cheaper ground'); ok(w5.buildings.has(dearB.id), 'the old workshop stays until the new one stands');
 if (R5.moves.length) { const m = R5.moves[0]; w5.complete(w5.bps.find(b => b.id === m.bp)); R5.next = 0; w5.tick += 2400; S.renewDay(w5); ok(!w5.buildings.has(dearB.id) && R5.n.moved === 1 && R5.moves.length === 0, 'the old workshop is taken down once the new one stands') }
 S.lvAt = lv0;
+// --- v0.45 (#195): a field in the dear middle of a grown town is given up for one at the edge (never in a lean year, never with fewer than four fields)
+{ const w7 = fresh(), R7 = S.renewState(w7), fs = w7.of('farm'); ok(fs.length >= S.RENEW.farmMin, 'the town has fields: ' + fs.length); S.landValueDay(w7); const lv1 = S.lvAt, vmax7 = w7.city.vmax, dearF = fs[0];
+  S.lvAt = (w, x, y) => (x === dearF.x && y === dearF.y) ? vmax7 * 0.9 : vmax7 * 0.2; w7.stock.food = 1; R7.next = 0; R7.nextMove = 0; w7.stock.wood = 900; w7.day % 2 && (w7.tick += 1200); S.renewDay(w7); ok(R7.moves.length === 0, 'no field moves in a lean year');
+  w7.stock.food = w7.pop * 20; R7.next = 0; R7.nextMove = 0; w7.tick += 2400; S.renewDay(w7); const mv = R7.moves.find(m => m.type === 'farm'); ok(!!mv && w7.bps.some(b => b.id === mv.bp), 'a move is planned: a new field is marked on cheaper ground'); ok(w7.buildings.has(dearF.id), 'the old field stays until the new one stands');
+  if (mv) { w7.complete(w7.bps.find(b => b.id === mv.bp)); R7.next = 0; w7.tick += 2400; S.renewDay(w7); ok(!w7.buildings.has(dearF.id), 'the old field is taken down once the new one stands') } S.lvAt = lv1 }
 // --- decline and reclaim
 const w6 = fresh(); const R6 = S.renewState(w6); R6.peak = Math.round(w6.pop * 1.8); const empty = w6.houses().filter(h => !h.occ.length && !h.heritage); for (const h of empty.slice(0, 12)) { R6.empty[h.id] = w6.day - 200; h.hp = h.maxHp * 0.3 }
 w6.crowd.n = Math.round(w6.crowd.n * 0.45); const bedsBefore = w6.beds(), hb = w6.houses().length; for (let i = 0; i < 20; i++) { R6.next = 0; w6.day % 2 && (w6.tick += 1200); S.renewDay(w6); w6.tick += 2400 }

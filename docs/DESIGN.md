@@ -196,7 +196,16 @@ Each of the eleven ages has a palette (`AGE_LOOK` in `src/looks.js`): a faint ha
 ## 27. Deliberately not in Village Sim
 Things we considered and chose not to build, so they are not re-proposed by accident:
 - A wall-clock pacing target for research: pace is set per age in game days and measured, not tuned to how long a player waits.
-- A separate coach or advisor: concerns are ranked and something super urgent is flagged; the optional AI council arrives in v0.45.
+- A separate coach or advisor: concerns are ranked and something super urgent is flagged; the optional AI council arrives in v0.46.
 - Council self-correction on by default: it exists as a setting, off by default, and a weak council acts later and worse.
 - Hidden hard caps: limits come from stocks, seams and costs the player can see.
 
+
+## 28. Decisions you answer, and how big changes are grown (v0.45)
+**Decided** 2026-12-07 · **Built** v0.45 (`decisions.js`, `questions.js`)
+
+*Questions.* Until v0.45 the council answered every neighbour question; the player could only watch. Now a question flagged for the player waits on a card in Play, one at a time, with a breather after each answer and a game year to answer; if nobody does, the council decides and says so. "Just notify" in the Alerts and decisions setting is the uninterrupted mode (the default): nothing asks and nothing pauses. Neighbour moves (gift, demand tribute, spy, steal) and villagers' questions (shelter, a wedding across a feud, a feast, a shrine, a craftsman's method) use the same card. Both draw from random streams of their own, so adding them did not move any existing world.
+
+*Fields move out of dear ground.* The soft layout (centre homes and trade, a trade quarter on cheaper ground, fields in blocks on the edge) already existed; v0.45 lets a field in the dear middle of a grown town be given up for one at the edge, as workshops already did, never in a lean year.
+
+*How bigger changes are grown (Albert, 2026-12-07).* A change that is not ready is built in the game behind an off switch, kept dormant, and tested and tuned across releases without touching saves or the golden baseline; it is switched on when it is ready. Simplifications that make the game more coherent and realistic are welcome. First candidate: the single birth model (entry 3), which still lives only in the pace-lab tool and moves into the game behind a switch in a later release.

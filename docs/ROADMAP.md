@@ -2,7 +2,7 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.43** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.45** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
@@ -17,24 +17,24 @@ The transport ladder and the sea, on the project engine that v0.40 and v0.41 bui
 Issues: [#143](https://github.com/Zaat/village-sim/issues/143), [#144](https://github.com/Zaat/village-sim/issues/144)
 
 ## Pace — proposed
-A single, smoother birth model for villagers and crowd, and a faster march through the ages (the last current age by about year 30 instead of 60), calibrated with the pace lab tool across maps and hardship levels. Waits for a decision after more play testing; see DESIGN.md entry 3.
+A single, smoother birth model for villagers and crowd, and a faster march through the ages (the last current age by about year 30 instead of 60), calibrated with the pace lab tool across maps and hardship levels. Waits for a decision after more play testing; see DESIGN.md entry 3. Deferred from v0.45 on Albert's word: the plan is to build it into the game dormant behind an off switch (no effect on saves or the golden) and test it across releases, then switch it on. A play test around 160 people showed a small population jump where the town changes from followed villagers to the crowd; one birth rule for both should remove it.
 
 Issues: [#152](https://github.com/Zaat/village-sim/issues/152) · Milestone: [Pace redesign](https://github.com/Zaat/village-sim/milestone/53)
 
-## v0.44: Space — planned
-A space race against neighbouring civilizations, orbit and colonies: the ages beyond the information age. Also planned here: villagers who ask questions (#202), a Moments album page, a difficulty estimate for a new world (#217), and the simulation halves of the honest game over.
-
-Issue: [#153](https://github.com/Zaat/village-sim/issues/153) · Milestone: [v0.43 Space](https://github.com/Zaat/village-sim/milestone/55)
-
-## v0.45: Generative minds — proposed
+## v0.46: Generative minds — proposed
 Focus villagers keep a small memory and compose their thoughts and talk from their situation, instead of picking lines from tables; cached Claude-written lines for notable villagers. Cost stays bounded because only about 160 villagers are simulated one by one (DESIGN.md entry 1).
 
-Issue: [#154](https://github.com/Zaat/village-sim/issues/154) · Milestone: [v0.44 Generative minds](https://github.com/Zaat/village-sim/milestone/56)
+Issue: [#154](https://github.com/Zaat/village-sim/issues/154) · Milestone: [v0.46 Generative minds](https://github.com/Zaat/village-sim/milestone/56)
 
 ## v1.0
 After the content releases above, and one last task before it ships: a **full interface sweep** (every screen, in both languages, on a computer and a phone; the Play layout), together with the browser and web API review and the rest of the Spanish translation (the inspector panels, event texts, thoughts and technology names).
 
 Issues: [#149](https://github.com/Zaat/village-sim/issues/149), [#151](https://github.com/Zaat/village-sim/issues/151), [#150](https://github.com/Zaat/village-sim/issues/150) · Milestone: [v1.0](https://github.com/Zaat/village-sim/milestone/57)
+
+## Proposed, not scheduled
+- **Cities on every terrain (#230).** Stilt and pier districts on shallows, hillside terraces on rock, later tunnels and viaducts, built without destroying the resources underneath. Recommended as its own release after v0.45.
+- **More building types and variety (#232).** Lighthouses on every coast, harbour buildings, civic buildings that change with the age, variants by terrain and culture. Needs a design talk first.
+- **Players should not see the villagers-in-play count (#231).** Keep it in Diagnostics.
 
 ## Tooling and backlog (no release attached)
 - A date panel behind the date display (needs a discussion first), test impact analysis, more suites converted to checkpoints, telemetry beyond the world line, an immersive 3D view as a stretch idea.
@@ -53,7 +53,7 @@ Things decided against, with the reason, so they are not proposed again by accid
 - **A game server, accounts or multiplayer.** The game is one page that runs from files, with saves in the browser. The only server is the optional music-ratings tally, which the game never needs. A game server would bring cost, privacy duties and something that can go down.
 - **A build step, a bundler or third-party code.** Plain script tags and code written for the project: anyone can open the folder and read it, and licences stay simple.
 - **Third-party art, fonts or audio.** Pixels are drawn in code and the music is generated live.
-- **Asking Claude, or any service, for lines during a run.** Generative minds (v0.44) use lines written ahead and cached, so a village never waits for a network and a run never depends on a service being up.
+- **Asking Claude, or any service, for lines during a run.** Generative minds (v0.46) use lines written ahead and cached, so a village never waits for a network and a run never depends on a service being up.
 - **Giving orders on a plain click.** A click selects and inspects; orders need a deliberate second step so nothing happens by accident (entry 14).
 - **Results that depend on the browser.** The same seed gives the same village everywhere; code that cannot promise that (a random sort comparator, a clock read, an unordered scan) is a bug (entry 4).
 - **Following every crowd figure to the pixel in fast play.** Above 30x the crowd stands at its doors; following walkers there would cost frames for something nobody can see.

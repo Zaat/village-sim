@@ -249,7 +249,7 @@ function deliberate(w, req) {
 }
 function recordDecision(w, text, speeches, source) {
   const g = w.gov; g.decisions.unshift({ day: w.day, text, speeches, source }); if (g.decisions.length > 12) g.decisions.pop();
-  w.emit('council', `Council: ${text}${source === 'claude' ? ' (deliberated with Claude)' : ''}`, { text, speeches });
+  w.emit('council', `${source === 'player' ? 'You decide' : 'Council'}: ${text}${source === 'claude' ? ' (deliberated with Claude)' : ''}`, { text, speeches });
   speeches.slice(0, 3).forEach(s => w.say(`   ${s.who}: “${s.line}”`));
 }
 function councilBase(w) {

@@ -141,8 +141,22 @@ function newWorld(seed, opts) {
   adoptWorld(new World(seed, { ...loadSettings(), hardship: (opts && opts.hardship != null) ? opts.hardship : +lsGet('villagesim.hardship', '1'), philosophy: (opts && opts.phil) || lsGet('villagesim.phil', 'balanced'), openKnowledge: (opts && opts.open != null) ? opts.open : +lsGet('villagesim.open', '0'), fade: true, map: type }, MAP_SIZES[size].dims));
 }
 /* ---- the new-world dialog ---- */
+/* v0.44 (#217): a first estimate of how hard a world will be, from its settings and map (a rule of thumb, not a fitted model; the pace figures are from tools/probe_pace.js and probe_finals.js) */
+function worldDifficulty(type, hard, open) {
+  const set = loadSettings(), why = []; let sc = 0;
+  if (hard === 0) { sc -= 2; why.push(i18n('gentle hardship')) } else if (hard === 2) { sc += 3; why.push(i18n('harsh hardship: thin harvests and cold winters')) }
+  for (const [k, txt] of [['survival', 'survival rules on'], ['disasters', 'disasters on'], ['crime', 'crime on'], ['raids', 'raids on']]) if (set[k]) { sc += 1; why.push(i18n(txt)) }
+  if (type === 'archipelago') { sc += 1; why.push(i18n('islands: boats are needed to reach anyone')) } else if (type === 'lakeland') { sc += 0.5; why.push(i18n('lakes: homes and farms need careful placing')) }
+  if (open >= 1) { sc -= open === 1 ? 1.5 : 3; why.push(i18n('open knowledge: research is easier')) }
+  const level = sc <= 0 ? 'Gentle' : sc <= 2 ? 'Moderate' : sc <= 4 ? 'Demanding' : 'Harsh';
+  return { level, score: sc, why };
+}
+function worldDifficultyHtml(type, hard, open) {
+  const d = worldDifficulty(type, hard, open);
+  return `<b>${i18n('Difficulty')}: ${i18n(d.level)}</b> <span class="hint">${d.why.length ? '· ' + d.why.join(', ') : ''}</span><div class="hint">${i18n('Research pace: the first ages by about year 60, the Information Age by about year 108 and the last technologies about a century later with trade (about 160 years alone) for a town of 4,000. A town of 1,500 is about a third slower in the late ages.')}</div>`;
+}
 let nwType = 'auto', nwSize = 'standard', nwHard = 1, nwPhil = 'balanced', nwOpen_ = 0;
-function nwRender() { if ($('nw_traits')) $('nw_traits').textContent = '';
+function nwRender() { if ($('nw_traits')) $('nw_traits').textContent = ''; if ($('nw_diff')) $('nw_diff').innerHTML = worldDifficultyHtml(nwType, nwHard, nwOpen_);
   $('nw_types').innerHTML = [['auto', 'Auto', 'Chosen by the seed'], ...Object.keys(MAP_TYPES).map(k => [k, MAP_TYPES[k].label, MAP_TYPES[k].blurb])].map(([k, l, b]) => `<button data-t="${k}" class="${nwType === k ? 'sel' : ''}"><b>${l}</b><span>${b}</span></button>`).join('');
   $('nw_sizes').innerHTML = Object.keys(MAP_SIZES).map(k => `<button data-s="${k}" class="${nwSize === k ? 'sel' : ''}"><b>${MAP_SIZES[k].label}</b><span>${MAP_SIZES[k].note}</span></button>`).join('');
   $('nw_hard').innerHTML = HARDSHIP.map((h, i) => `<button data-h="${i}" class="${nwHard === i ? 'sel' : ''}"><b>${h.name}</b><span>${h.note}</span></button>`).join('');
@@ -290,7 +304,7 @@ function bar(label, val, col) { return `<div class="hint">${label} ${Math.round(
 /* a resource bar with a mark where the store should be, a trend arrow and, when short, why (v0.37) */
 function resRow2(w, id, cap) {
   const I = resourceInfo(w, id), pct = v => clamp(v / cap * 100, 0, 100), arrow = I.trend > 0.5 ? '▲' : I.trend < -0.5 ? '▼' : '▬', tc = I.state === 'short' ? '#e07a5f' : I.state === 'watch' ? '#e0a458' : '#8fd18b';
-  return `<div class="res" data-rid="${id}" style="cursor:pointer" data-spark="${id}" data-tip="${escapeHtml(I.name + ' ' + Math.floor(I.have) + ' of ' + cap + (I.state === 'ok' ? ', healthy' : I.state === 'watch' ? ', getting low' : ', short') + (I.days != null && I.days < 40 ? ', about ' + Math.max(1, Math.round(I.days)) + ' days left' : '') + '. Click for what it is for and how to get more.')}"><span class="hint">${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b>${Math.floor(I.have)} / ${cap} <span style="color:${tc}">${arrow}</span>${I.days != null && I.days < 40 ? `<small style="color:${tc}"> ${Math.max(1, Math.round(I.days))}d</small>` : ''}</b></div>`;
+  return `<div class="res" data-rid="${id}" style="cursor:pointer" data-spark="${id}" data-tip="${escapeHtml(I.name + ' ' + Math.floor(I.have) + ' of ' + cap + (I.state === 'ok' ? ', healthy' : I.state === 'watch' ? ', getting low' : ', short') + (I.days != null && I.days < 40 ? ', about ' + Math.max(1, Math.round(I.days)) + ' days left' : '') + '. Click for what it is for and how to get more.')}"><span class="hint">${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b title="${Math.floor(I.have)} / ${cap}">${short(Math.floor(I.have))} / ${short(cap)} <span style="color:${tc}">${arrow}</span>${I.days != null && I.days < 40 ? `<small style="color:${tc}"> ${Math.max(1, Math.round(I.days))}d</small>` : ''}</b></div>`;
 }
 /* v0.42 (#196): the reference sheet for a resource opens on a click, so the hover tip stays short and does not fight the trend graph */
 function resSheet(id) {
@@ -306,13 +320,13 @@ function resNotice(w) {
   const n = R.resNote; if (!n) return ''; const t = n.text;       // v0.43 (#216): the red line shows only when something is short; otherwise the card is shorter
   return `<div class="resnote${n ? '' : ' calm'}" title="${escapeHtml(t)}"${n && n.state === 'short' ? ' style="color:#e07a5f"' : ''}>${escapeHtml(t)}</div>`;
 }
-function resRow(name, val, cap, col) { return `<div class="res"><span class="hint">${name}</span><div class="bar"><i style="background:var(--acc);width:${clamp(val / cap * 100, 0, 100)}%;background:${col}"></i></div><b>${Math.floor(val)} / ${cap}</b></div>` }
+function resRow(name, val, cap, col) { return `<div class="res"><span class="hint">${name}</span><div class="bar"><i style="background:var(--acc);width:${clamp(val / cap * 100, 0, 100)}%;background:${col}"></i></div><b title="${Math.floor(val)} / ${cap}">${short(Math.floor(val))} / ${short(cap)}</b></div>` }
 function opBar(label, v) { const a = Math.abs(v) * 50; return `<div class="opr"><span>${label}</span><div class="opb"><i style="left:${v < 0 ? 50 - a : 50}%;width:${a}%;background:${v < 0 ? '#6a8fd0' : '#e0a458'}"></i></div></div>` }
 function skillWord(s) { return s > 0.7 ? 'expert' : s > 0.45 ? 'skilled' : s > 0.2 ? 'capable' : 'novice' }
 function moodWord(m) { return m > 80 ? 'joyful' : m > 62 ? 'content' : m > 42 ? 'uneasy' : m > 25 ? 'unhappy' : 'miserable' }
 function nameOf(id) { const v = world.vills.find(x => x.id === id); return v ? v.name : null }
 function updateUI() {
-  overCheck(); renderConcerns();
+  overCheck(); renderConcerns(); decisionsRender();
   const w = world, hrs = (6 + w.tod * 24) % 24, hh = Math.floor(hrs), mm = Math.floor((hrs - hh) * 60), s = w.season;
   $('hudDate').textContent = `${i18n('Y{n}', { n: w.year })} · ${i18n(SEASONS[s])} ${w.seasonDay} · ${i18n('Day {n}', { n: w.day })}`; $('hudDate').title = `Day ${w.day} since the village began: day ${w.seasonDay} of ${SEASONS[s].toLowerCase()}, year ${w.year}`;
   { const pp = Math.max(1, w.pop), fd = Math.floor(w.stock.food), wd = Math.floor(w.stock.wood); $('hudRes').innerHTML = `<span>People <b>${w.pop}</b></span> <span class="${fd < pp * 0.5 ? 'low' : ''}">Food <b>${fd}</b></span> <span class="${wd < pp * 0.3 ? 'low' : ''}">Wood <b>${wd}</b></span>` }
@@ -327,12 +341,35 @@ function updateUI() {
     ${flowLine(w)}
     <div class="hint" style="margin-bottom:4px">${stg.infant || 0} infants · ${stg.child || 0} children · ${stg.youth || 0} youths · ${stg.adult || 0} adults · ${stg.elder || 0} elders</div>
     ${resRow2(w, 'food', w.capOf('food'))}${resRow2(w, 'wood', w.capOf('wood'))}${resRow2(w, 'stone', w.capOf('stone'))}${resShown(w, 'fuel') ? resRow2(w, 'fuel', w.capOf('wood')) : ''}${resShown(w, 'metal') ? resRow2(w, 'metal', w.capOf('metal')) : ''}${resNotice(w)}
-    <div class="grid" style="margin-top:6px"><div><span>Homes</span> ${w.houses().length} (${w.beds()} beds)</div><div><span>Fields</span> ${w.of('farm').length}</div><div><span>Storehouses</span> ${w.of('store').length}</div><div><span>Roads</span> ${w.road.reduce((a, b) => a + b, 0)}</div>
+    <div class="grid" style="margin-top:6px"><div><span>Homes</span> ${w.houses().length} <span title="${w.beds()} beds">(${short(w.beds())} beds)</span></div><div><span>Fields</span> ${w.of('farm').length}</div><div><span>Storehouses</span> ${w.of('store').length}</div><div><span>Roads</span> ${w.road.reduce((a, b) => a + b, 0)}</div>
     <div><span>Deer</span> ${an.deer || 0}</div><div><span>Wolves</span> ${an.wolf || 0}</div>${w.of('dock').length ? `<div><span>Docks / boats</span> ${w.of('dock').length} / ${w.boats.length}</div>` : ''}${w.of('logcamp').length + w.of('minecamp').length + w.of('lodge').length ? `<div><span>Camps</span> ${w.of('logcamp').length} log · ${w.of('minecamp').length} mine · ${w.of('lodge').length} lodge</div>` : ''}</div>
     <div class="chips">${Object.entries(roles).map(([r, n]) => `<span class="chip"><i style="background:${ROLE_COL[r] || '#888'}"></i>${r} ${n}</span>`).join('')}</div>`;
   if (curTab === 'progress') { renderRanks(); renderTech(); renderEcon(); renderTreasury(); renderLiv(); renderHarbour(); renderDisc(); renderProjects() } else if (curTab === 'world') { renderChron(); renderOutposts(); renderNeigh(); renderWar(); renderCity() } else if (curTab === 'society') { renderRegime(); renderCouncil(); renderLives(); renderGroups(); renderCulture(); renderDeaths() }       // only the visible tab is redrawn
   if (curTab === 'stats') renderStats(); if (curTab === 'events') renderEvents();
   updateInspector(); drawChart();
+}
+/* v0.44 (#204): why a technology is waiting beyond its points: the pilot site of a final technology, the write-up gap, and how fast trade and teaching make it go */
+function techWaitHtml(w, id) {
+  if (!FINALS[id] || w.tech.known[id]) return '';
+  const wt = techWaiting(w, id).filter(x => x.kind === 'gap' && w.tech.focus === id && w.tech.points >= techCost(w, id)), b = finalBoost(w, id), site = FINALS[id].site, nm = i18n(finalSiteName(id));
+  const rows = [projBuilt(w, site) ? `<span style="color:#7fd08a">✓ ${i18n('{site} stands', { site: nm })}</span>` : `<span style="color:#e8a87c">✗ ${i18n('needs {site} to be built (a great work)', { site: nm })}</span>`];
+  for (const x of wt) rows.push(i18n('writing up the last finding, {n} days', { n: x.days }));
+  rows.push(b > 1.01 ? i18n('trade and teaching: ×{n}', { n: b.toFixed(1) }) : i18n('no trade partners yet: the full solo pace'));
+  return `<div class="hint btg">${rows.join('<br>')}</div>`;
+}
+/* v0.44 (#153): the space race card: shown once spaceflight is learned or a colony exists */
+function spaceCardHtml(w) {
+  const S = w.space; if (!w.has('spaceflight') && !(S && S.colonies.length)) return '';
+  let h = `<div class="hint" style="margin:8px 0 3px">${i18n('Space')}</div>`;
+  if (S) for (const c of S.colonies) {
+    const st = { founding: i18n('just landed'), growing: i18n('growing'), 'self-sufficient': i18n('feeds itself'), lost: i18n('lost') }[c.state] || c.state, sup = c.sup > 0 ? i18n('supplied') : i18n('NOT supplied'), alive = c.state !== 'lost';
+    h += `<div class="spc ${c.state}"><b>${escapeHtml(c.name)}</b> <span class="hint">${st} · ${i18n('founded year {n}', { n: c.year })}</span><div class="hint">${i18n('{n} people', { n: Math.round(c.pop) })}${c.lost ? ' · ' + i18n('{n} lost', { n: c.lost }) : ''}${alive ? ' · ' + i18n('self-sufficiency {n}%', { n: Math.round(c.suff * 100) }) : ''}${alive && c.suff < 1 ? ' · ' + sup : ''}</div>${alive ? `<div class="tprog"><i style="width:${Math.round(c.suff * 100)}%"></i></div>` : ''}${alive ? `<div class="hint">${c.suff >= 1 && c.pop >= SPACE.win.pop ? i18n('Standing alone for {a} of {b} days.', { a: c.full || 0, b: SPACE.win.days }) : i18n('Victory: {a} people, fully self-sufficient for {b} days.', { a: SPACE.win.pop, b: SPACE.win.days })}</div>` : ''}</div>`;
+  }
+  const why = w.has('offworld') ? colonyBlockers(w) : [], F = FINAL_IDS.filter(id => w.tech.known[id]).length, list = why.map(escapeHtml).join('; ');
+  if (!S || !S.colonies.length) h += `<div class="hint">${i18n('{a} of {b} final technologies learned.', { a: F, b: FINAL_IDS.length })}${w.has('offworld') ? (why.length ? ' ' + i18n('A colony waits: {why}.', { why: list }) : ' ' + i18n('Ready to found a colony.')) : ''}</div>`;
+  else if (why.length && S.colonies.every(c => c.state === 'self-sufficient')) h += `<div class="hint">${i18n('Another colony waits: {why}.', { why: list })}</div>`;
+  if (S && S.rival) h += `<div class="hint">${i18n('{name} founded a colony on another world in year {n}.', { name: escapeHtml(S.rival.name), n: S.rival.year })}</div>`;
+  return h;
 }
 function techRowHtml(w, id, avail) {
   const t = w.tech, T = TECHS[id], U = unlocksOf(id), open = openLevel(w), gaps = techGaps(w, id), raw = techAvailableRaw(w).includes(id);
@@ -342,7 +379,7 @@ function techRowHtml(w, id, avail) {
   else if (st === 'l') { const m = T.req.filter(r => !t.known[r]).map(r => TECHS[r].name); tail += m.length ? ' · needs ' + m.join(', ') : ' · opens with the next age' }
   const gv = `<div class="hint btg">${st === 'k' || st === 'a' ? 'Gives: ' : 'Would give: '}${U.gives.map(escapeHtml).join(' · ')}${U.needs.length ? '<br>Needs: ' + U.needs.map(g => (GATES[g].ok(w) ? '✓ ' : '✗ ') + GATES[g].name).join(', ') : ''}</div>`;
   const grant = open && !t.known[id] ? ` <button class="grant" data-grant="${id}" title="Sandbox: learn this now">Grant</button>` : '';
-  return `<div class="bt ${st}" title="${escapeHtml(T.desc)}"><span>${T.name}${grant}</span><span class="hint">${tail}</span></div>${gv}`;
+  return `<div class="bt ${st}" title="${escapeHtml(T.desc)}"><span>${T.name}${grant}</span><span class="hint">${tail}</span></div>${gv}${techWaitHtml(w, id)}`;
 }
 let techOpen = null;                    // the branch whose list is open in the Ages panel
 function renderTech() {
@@ -352,7 +389,8 @@ function renderTech() {
   const ageBar = AGES.map((a, i) => `<i title="${a}" style="background:${i < era ? '#8fd18b' : i === era ? '#e0b070' : '#2b333b'}"></i>`).join('');
   let h = `<div class="era"><b>${AGES[era]}</b><span class="hint">${known.length} of ${total} discoveries</span></div><div class="agebar">${ageBar}</div>
     <div class="hint" style="margin:4px 0 6px">${nextAge !== null ? `${have} of the ${need} needed in the ${AGES[era]} to reach the ${AGES[nextAge]}.` : 'The last age. Everything else is still to be discovered.'}</div>`;
-  h += focus ? `<div class="hint">Studying <b style="color:var(--ink)">${focus.name}</b> <span style="color:${BRANCHES[focus.branch].col}">· ${BRANCHES[focus.branch].name.toLowerCase()}</span> · ${Math.round(t.points)} / ${techCost(w, t.focus)}</div><div class="tprog"><i style="width:${pct}%"></i></div><div class="hint">${focus.desc}</div>` : avail.length ? `<div class="hint">The council will choose what to study next.</div>` : `<div class="hint">Nothing to study until the next age begins.</div>`;
+  h += focus ? `<div class="hint">Studying <b style="color:var(--ink)">${focus.name}</b> <span style="color:${BRANCHES[focus.branch].col}">· ${BRANCHES[focus.branch].name.toLowerCase()}</span> · ${Math.round(t.points)} / ${techCost(w, t.focus)}</div><div class="tprog"><i style="width:${pct}%"></i></div><div class="hint">${focus.desc}</div>${techWaitHtml(w, t.focus)}` : avail.length ? `<div class="hint">The council will choose what to study next.</div>` : `<div class="hint">Nothing to study until the next age begins.</div>`;
+  h += spaceCardHtml(w);
   h += `<div class="hint" style="margin:8px 0 3px">Branches of knowledge</div>` + Object.keys(BRANCHES).map(b => {
     const ids = TECH_BY_BRANCH[b], k = ids.filter(id => t.known[id]).length, nowOpen = techOpen === b, open = ids.filter(id => avail.includes(id));
     return `<div class="brrow" data-br="${b}"><span class="brn" style="color:${BRANCHES[b].col}">${BRANCHES[b].name}</span><span class="brbar"><i style="width:${Math.round(100 * k / ids.length)}%;background:${BRANCHES[b].col}"></i></span><span class="hint brk">${k}/${ids.length}${open.length ? ' · ' + open.length + ' open' : ''}</span></div>${nowOpen ? `<div class="brlist">${ids.slice().sort((x, y) => TECHS[x].age - TECHS[y].age).map(id => techRowHtml(w, id, avail)).join('')}</div>` : ''}`;
@@ -368,10 +406,10 @@ function renderDisc() {
   const mats = MAT_LIST.map(m => { const src = matSource(w, m); return `<span class="chip" title="${src === 'found' ? 'found by an expedition' : src === 'trade' ? 'bought from a neighbour' : 'not yet found: look in the far places once we know the craft, or buy it from a friendly neighbour'}" style="margin-right:6px;color:${src ? '#8fd18b' : '#6c7782'}">${src ? '✓' : '·'} ${MATS[m].name}</span>` }).join('');
   let h = `<div class="hint" style="margin-bottom:3px">Materials the later technologies need</div><div>${mats}</div>`;
   const run = D.exped.filter(e => e.state === 'running' || e.state === 'pending');
-  if (run.length) h += `<div class="hint" style="margin:6px 0 2px">On the road</div>` + run.map(e => { const s = D.sites.find(x => x.id === e.site), K = s && SITE_KINDS[s.kind], l = e.leader ? w.vills.find(v => v.id === e.leader) : null; return `<div class="techrow"><b>${K ? K.name : 'An expedition'}</b> <span class="hint">${e.state === 'pending' ? 'waiting for someone to lead it' : (l ? escapeHtml(l.name) + ' leads, ' : '') + (e.mode === 'sea' ? 'by boat' : 'on foot')}</span></div>` }).join('');
-  const sites = D.sites.filter(s => s.known && !s.done); if (sites.length) h += `<div class="hint" style="margin:6px 0 2px">Heard of, not yet visited (${sites.length})</div>` + sites.slice(0, 5).map(s => `<div class="techrow"><b>${SITE_KINDS[s.kind].name}</b> <span class="hint">${Math.round(Math.hypot(s.x - w.cx, s.y - w.cy))} tiles ${compass(w, s.x, s.y)}${s.mat && w.has(SURVEY[s.mat]) ? ', may hold ' + MATS[s.mat].name : ''}</span></div>`).join('');
+  if (run.length) h += `<div class="hint" style="margin:6px 0 2px">On the road</div>` + run.map(e => { const s = D.sites.find(x => x.id === e.site), K = s && SITE_KINDS[s.kind], l = e.leader ? w.vills.find(v => v.id === e.leader) : null; return `<div class="techrow"><b${K ? ` class="sitelink" data-site="${s.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show on the map"` : ''}>${K ? K.name : 'An expedition'}</b> <span class="hint">${e.state === 'pending' ? 'waiting for someone to lead it' : (l ? escapeHtml(l.name) + ' leads, ' : '') + (e.mode === 'sea' ? 'by boat' : 'on foot')}</span></div>` }).join('');
+  const sites = D.sites.filter(s => s.known && !s.done); if (sites.length) h += `<div class="hint" style="margin:6px 0 2px">Heard of, not yet visited (${sites.length})</div>` + sites.slice(0, 5).map(s => `<div class="techrow"><b class="sitelink" data-site="${s.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show on the map">${SITE_KINDS[s.kind].name}</b> <span class="hint">${Math.round(Math.hypot(s.x - w.cx, s.y - w.cy))} tiles ${compass(w, s.x, s.y)}${s.mat && w.has(SURVEY[s.mat]) ? ', may hold ' + MATS[s.mat].name : ''}</span></div>`).join('');
   if (D.log.length) h += `<div class="hint" style="margin:6px 0 2px">Returned</div>` + compactList('disclog', D.log.map(l => `<div class="techrow"><span class="hint">${ydTag(l.day)}</span> ${escapeHtml(l.text)}</div>`), 4, 8);
-  h += `<div class="hint" style="margin-top:6px">${D.done} expeditions returned · ${D.lost} lost · ${D.lore} old writings found${D.deals ? ' · ' + D.deals + ' lessons bought' : ''}</div>`; el.innerHTML = h;
+  h += `<div class="hint" style="margin-top:6px">${D.done} expeditions returned · ${D.lost} lost · ${D.lore} old writings found${D.deals ? ' · ' + D.deals + ' lessons bought' : ''}</div>`; el.innerHTML = h; el.onclick = e => { const b = e.target.closest('[data-site]'); if (!b || !world.disc) return; const st = world.disc.sites.find(x => String(x.id) === b.dataset.site); if (st) evShowAt(st.x, st.y) };
 }
 function renderHarbour() {
   const w = world, el = $('harbourCard'), box = $('harbourBox'), t = w.trade2; const show = !!(t && w.neigh && w.has('trade') && (w.of('dock').length || w.neigh.some(n => n.reach === 'land' && n.found))); box.style.display = show ? '' : 'none'; if (!show) return;
@@ -386,7 +424,7 @@ function renderHarbour() {
   if (a && an) { const sk = a.skipper != null ? w.vills.find(v => v.id === a.skipper) : null; h += `<div style="margin:6px 0 2px">${a.state === 'pending' ? 'A trading trip to' : `${sk ? escapeHtml(sk.name) + ' is on the way to' : 'On the way to'}`} <b>${escapeHtml(an.name)}</b> by ${a.plan.label}${a.state === 'pending' ? ', waiting for someone to take the helm' : ''}.</div>` }
   else h += `<div class="hint" style="margin:6px 0 2px">${app > 1.4 ? 'The village is eager to trade abroad.' : app < 0.6 ? 'The village is wary of foreign trade.' : 'The village trades abroad when it pays.'}${t.lastPlan ? ` Best prospect: ${escapeHtml(t.lastPlan.n)}.` : ''}</div>`;
   const rs = Object.entries(t.routes).filter(([, r]) => r.standing).map(([id, r]) => { const n = w.neigh.find(x => x.id === +id); return n ? `<div class="hint">Standing route to <b style="color:var(--ink)">${escapeHtml(n.name)}</b>: ${r.trips} trip${r.trips === 1 ? '' : 's'}${coin ? ', ' + (r.profit >= 0 ? '+' : '') + r.profit + ' coins' : ''}</div>` : '' }).join(''); h += rs;
-  if (L.trips || L.lost) h += `<div class="stats" style="margin-top:6px"><div><span class="hint">Trips made</span><b>${L.trips}</b></div><div><span class="hint">${coin ? 'Profit' : 'Goods gained'}</span><b>${coin ? (L.profit >= 0 ? '+' : '') + L.profit + ' coins' : L.imports + ' loads'}</b></div>${coin ? `<div><span class="hint">Sold abroad</span><b>${L.exports}</b></div><div><span class="hint">Bought abroad</span><b>${L.imports}</b></div>` : ''}${L.lost ? `<div><span class="hint">Lost at sea or road</span><b>${L.lost}</b></div>` : ''}</div>`;
+  if (L.trips || L.lost) h += `<div class="stats" style="margin-top:6px"><div><span class="hint">Trips made</span><b>${L.trips}</b></div><div><span class="hint">${coin ? 'Profit' : 'Goods gained'}</span><b>${coin ? (L.profit >= 0 ? '+' : '') + short(L.profit) + ' coins' : L.imports + ' loads'}</b></div>${coin ? `<div><span class="hint">Sold abroad</span><b>${short(L.exports)}</b></div><div><span class="hint">Bought abroad</span><b>${short(L.imports)}</b></div>` : ''}${L.lost ? `<div><span class="hint">Lost at sea or road</span><b>${L.lost}</b></div>` : ''}</div>`;
   if (t.trips.length) h += `<div class="story" style="margin-top:6px"><div class="hint">Recent trips</div>${compactList('trips', t.trips.map(x => `<div>${ydTag(x.day)} ${escapeHtml(x.text)}</div>`), 3, 12)}</div>`;
   el.innerHTML = h || '<div class="hint">No trade abroad yet.</div>';
 }
@@ -418,7 +456,7 @@ function neighPanel(w, n) {
   const rows = [['People', 'about ' + n.pop + (n.pop > w.pop ? ' (more than us)' : n.pop < w.pop * 0.6 ? ' (fewer than us)' : ' (about as many as us)')], ['Kind', NEIGH_KINDS[n.kind].label], ['Temper', temper], ['Strength', n.strength != null ? Math.round(n.strength) + (w.war && w.settings.raids ? ' fighters, roughly' : '') : '—'], ['Found', 'day ' + (n.foundDay != null ? n.foundDay : '?')], ['Distance', compass(w, n.x, n.y) + ', ' + trav]];
   const dips = [['Treaty', PACT_NAMES[n.pact || 0]], ['Trades done', n.tradeCount || 0], ['Gifts and aid', n.gifts || 0], ['Favours owed to us', n.owes || 0], ['Raids on us', n.raids || 0]];
   if (n.grudge > 0.05) dips.push(['Grudge', n.grudge > 0.5 ? 'deep' : 'some']); if (n.tribute > w.day) dips.push(['Paid for peace until', 'day ' + n.tribute]);
-  const knowHtml = kn ? `<div class="hint">Knows ${kn.length} crafts${ageOf != null ? ', as far as the ' + AGES[ageOf] : ''}.</div>${theyOnly.length ? `<div class="hint"><b>They know, we do not:</b> ${names(theyOnly)}</div>` : ''}${weOnly.length ? `<div class="hint"><b>We know, they do not:</b> ${names(weOnly)}</div>` : ''}` : '<div class="hint">What they know is a mystery to us so far.</div>';
+  const knowHtml = kn ? `<div class="hint">Knows ${kn.length} crafts${ageOf != null ? ', as far as the ' + AGES[ageOf] : ''}.</div>${theyOnly.length ? `<div class="hint"><b>They know, we do not:</b> ${names(theyOnly)}</div>` : ''}${weOnly.length ? `<div class="hint"><b>We know, they do not:</b> ${names(weOnly)}</div>` : ''}${(n.space || 0) ? `<div class="hint">${i18n('Space programme: {a} of {b} final technologies', { a: n.space, b: FINAL_IDS.length })}${w.space && w.space.rival && w.space.rival.nid === n.id ? ' · ' + i18n('has a colony on another world') : ''}.</div>` : ''}` : '<div class="hint">What they know is a mystery to us so far.</div>';
   return `<h3>Settlement</h3><div class="big">${escapeHtml(n.name)}</div><div class="hint">${escapeHtml(NEIGH_KINDS[n.kind].blurb)} Offers ${escapeHtml(NEIGH_PROFILE[n.kind].goods)}.</div>
     <div class="polh" style="margin-top:6px"><span class="hint">${relLabel(r)} toward us (${r > 0 ? '+' : ''}${r})</span><span class="hint">${PACT_NAMES[n.pact || 0]}</span></div><div class="bar"><i style="background:${col};width:${Math.round((r + 100) / 2)}%"></i></div>
     ${sec('About', kvs(rows))}${sec('Dealings', kvs(dips))}${sec('Knowledge', knowHtml)}${n.colony ? sec('Origin', `<div class="hint">Founded on day ${n.colony.day} by ${escapeHtml(n.colony.circle)}, who left ${n.colony.mode === 'peace' ? 'in peace' : 'in bitterness'}.</div>`) : ''}${n.hist && n.hist.length ? sec('Recent history', n.hist.slice(0, 8).map(h => `<div class="hint">${escapeHtml(h)}</div>`).join('')) : ''}`;
@@ -431,6 +469,11 @@ function outpostPanel(w, o) {
     ${travelling ? '' : bar('Loyalty to the village: ' + LOY_WORDS(o.loyalty), o.loyalty * 100, loyCol(o.loyalty)) + bar('Stores of food', clamp(o.food / (30 + o.pop * 7) * 100, 0, 100), '#e0a458')}
     ${sec('Details', kvs(rows))}${o.founders && o.founders.length ? sec('Founders', `<div class="hint">${o.founders.map(escapeHtml).join(', ')}${o.fl > o.founders.length ? ' and others' : ''}</div>`) : ''}`;
 }
+/* v0.45: in Play, the village can make moves toward a neighbour it has met */
+function moveButtons(w, n) {
+  if (!(w.play && w.play.on) || !n.met) return '';
+  return '<div class="movebar">' + Object.keys(MOVES).map(a => { const why = canMove(w, n, a), odds = a === 'gift' ? '' : ' · ' + i18n('about {p}% to work', { p: Math.round(100 * moveOdds(w, n, a)) }); return `<button data-move="${a}" data-nid="${n.id}" ${why ? 'disabled' : ''} title="${escapeHtml(i18n(MOVES[a].blurb) + odds + (why ? ' (' + why + ')' : ''))}">${i18n(MOVES[a].label)}</button>` }).join('') + '</div>';
+}
 function renderNeigh() {
   const w = world, el = $('neighCard'), box = el.parentElement; box.style.display = w.neigh ? '' : 'none'; if (!w.neigh) return; box.style.order = w.neigh.some(n => n.found) ? '' : '9'; /* v0.38.1: sized to its content; with nobody met yet it drops to the bottom of the tab */
   const anyLand = w.neigh.some(n => n.reach === 'land');
@@ -442,13 +485,13 @@ function renderNeigh() {
   if (w.fortifyUntil > w.day) html += `<div class="hint" style="margin-bottom:6px">🛡 The village is on guard for ${w.fortifyUntil - w.day} more days.</div>`;
   html += found.map(n => {
     const r = Math.round(n.rel || 0), col = r >= 40 ? '#7ad07a' : r >= 12 ? '#b8d070' : r > -12 ? '#d9c26a' : '#e07a5a', pct = Math.round((r + 100) / 2);
-    return `<div class="grp"><b class="nblink" data-nb="${n.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show details">${escapeHtml(n.name)}</b> <span class="hint">${NEIGH_KINDS[n.kind].label} · about ${n.pop} people</span>
+    return `<div class="grp"><b class="nblink" data-nb="${n.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show details">${escapeHtml(n.name)}</b> <span class="hint">${NEIGH_KINDS[n.kind].label} · about ${short(n.pop)} people</span>
       <div class="polh" style="margin-top:3px"><span class="hint">${relLabel(r)} (${r > 0 ? '+' : ''}${r})</span><span class="hint">${PACT_NAMES[n.pact || 0]}</span></div><div class="bar"><i style="background:${col};width:${pct}%"></i></div>
       <div class="hint">${compass(w, n.x, n.y)} · ${n.reach === 'land' ? Math.max(1, Math.round(n.dist / 108 * 10) / 10) + ' day' + (n.dist > 140 ? 's' : '') + ' on foot' : Math.max(1, Math.round(n.dist / 84 * 10) / 10) + ' day' + (n.dist > 100 ? 's' : '') + ' by boat'} · offers ${escapeHtml(NEIGH_PROFILE[n.kind].goods)}</div>
-      ${n.colony ? `<div class="hint">Founded on day ${n.colony.day} by ${escapeHtml(n.colony.circle)}, who left ${n.colony.mode === 'peace' ? 'in peace' : 'in bitterness'}.</div>` : ''}${n.tribute > w.day ? `<div class="hint">Paid for peace until day ${n.tribute}</div>` : ''}${n.hist && n.hist[0] ? `<div class="hint">${escapeHtml(n.hist[0])}</div>` : ''}</div>`;
+      ${moveButtons(w, n)}${n.colony ? `<div class="hint">Founded on day ${n.colony.day} by ${escapeHtml(n.colony.circle)}, who left ${n.colony.mode === 'peace' ? 'in peace' : 'in bitterness'}.</div>` : ''}${n.tribute > w.day ? `<div class="hint">Paid for peace until day ${n.tribute}</div>` : ''}${n.hist && n.hist[0] ? `<div class="hint">${escapeHtml(n.hist[0])}</div>` : ''}</div>`;
   }).join('');
   html += left ? `<div class="hint" style="margin-top:6px">${left} more land${left > 1 ? 's' : ''} may lie in the mist.${w.neigh.some(n => !n.found && n.reach === 'navigation') && !w.has('navigation') ? ' The farthest need better navigation.' : ''}</div>` : '';
-  el.innerHTML = html; el.onclick = e => { const b = e.target.closest('[data-nb]'); if (!b) return; const nb = w.neigh.find(x => String(x.id) === b.dataset.nb); if (nb) { selected = nb; showTab('village'); updateUI() } };
+  el.innerHTML = html; el.onclick = e => { const mv = e.target.closest('[data-move]'); if (mv && !mv.disabled) { const nb = w.neigh.find(x => String(x.id) === mv.dataset.nid); if (nb) { doMove(w, nb, mv.dataset.move, 'player'); renderNeigh() } return } const b = e.target.closest('[data-nb]'); if (!b) return; const nb = w.neigh.find(x => String(x.id) === b.dataset.nb); if (nb) { selected = nb; showTab('village'); evShowAt(nb.x, nb.y) } };
 }
 const UNIT_ICON = { militia: '🪓', spearman: '🔱', archer: '🏹', swordsman: '⚔️', legionary: '🛡', musketeer: '🔫' };
 /* ---- the city card: layout character, density, rings, hamlets, redevelopment ---- */
@@ -558,7 +601,7 @@ function renderCulture() {
     <div class="hint" style="margin-top:4px">${C.weddings} weddings · ${C.funerals} funerals · ${C.tales} story nights${C.floods ? ' · ' + C.floods + ' floods' : ''}${C.plagues ? ' · ' + C.plagues + ' plagues (' + C.plagueDead + ' dead)' : ''}</div>`;
   if (sick) html += `<div class="hint" style="margin-top:4px">🤒 ${sick} ill${C.plague.quarantine ? ', quarantined' : ''}.</div>`;
   if (C.guilds.length) html += C.guilds.map(g => `<div class="grp"><b>${escapeHtml(g.name)}</b> <span class="hint">${g.members} members · dues paid ${Math.round(g.dues)}</span></div>`).join(''); else html += '<div class="hint" style="margin-top:4px">No guilds yet (they need coinage and five in one trade).</div>';
-  if (C.sold || C.stolen || C.caught || C.stolenBy || C.lostSpies) html += `<div class="hint" style="margin-top:6px">Lessons sold ${C.sold} (${Math.round(C.earned)} coins) · crafts lost to spies ${C.stolen}, spies caught ${C.caught}${C.stolenBy ? ' · crafts taken ' + C.stolenBy : ''}${C.lostSpies ? ' · our spies caught ' + C.lostSpies : ''}</div>`;
+  if (C.sold || C.stolen || C.caught || C.stolenBy || C.lostSpies) html += `<div class="hint" style="margin-top:6px">Lessons sold ${C.sold} (${short(Math.round(C.earned))} coins) · crafts lost to spies ${C.stolen}, spies caught ${C.caught}${C.stolenBy ? ' · crafts taken ' + C.stolenBy : ''}${C.lostSpies ? ' · our spies caught ' + C.lostSpies : ''}</div>`;
   if (w.out && w.out.list.some(o => o.head)) html += `<div class="hint" style="margin-top:6px">Outpost leaders: ${w.out.list.filter(o => o.head && o.state === 'active').map(o => escapeHtml(o.head) + ' of ' + escapeHtml(o.name)).join(', ')}</div>`;
   el.innerHTML = html;
 }
@@ -590,11 +633,11 @@ function renderEcon() {
   const coin = w.has('coinage'), arrow = d => d > 0.15 ? '▲' : d < -0.15 ? '▼' : '•', ad = w.vills.filter(v => v.isAdult()), rich = ad.slice().sort((a, b) => (b.coins || 0) - (a.coins || 0)).slice(0, 3), cs = ad.map(v => v.coins || 0).sort((a, b) => a - b);
   const c = E.caravan;
   const tr = coin && w.stats && w.stats.s && w.stats.s.treasury ? w.stats.s.treasury.slice(-48) : [], line = (() => { if (tr.length < 4) return ''; const lo = Math.min(...tr), hi = Math.max(...tr), sp = Math.max(1, hi - lo), W = 200, H = 26; return `<svg class="tline" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="#8fd18b" stroke-width="1.5" points="${tr.map((v, i) => (i / (tr.length - 1) * W).toFixed(1) + ',' + (H - 2 - (v - lo) / sp * (H - 4)).toFixed(1)).join(' ')}"/></svg><div class="hint" style="margin-top:-2px">Treasury over the last ${tr.length} readings: ${Math.round(lo)} to ${Math.round(hi)} coins</div>` })();
-  card.innerHTML = `${coin ? `<div class="era"><b>${Math.round(E.treasury)} coins</b><span class="hint">treasury · tax ${Math.round(taxRate(w) * 100)}%</span></div>${line}` : '<div class="era"><b>Bartering</b><span class="hint">no coins yet</span></div>'}
-    <table class="prices">${['wood', 'stone', 'food'].map(k => `<tr><td>${k}</td><td>${coin ? E.prices[k].toFixed(1) + ' coins' : w.stock[k] + ' in store'}</td><td class="tr ${E.trend[k] > 0.15 ? 'up' : E.trend[k] < -0.15 ? 'down' : ''}">${arrow(E.trend[k])}</td></tr>`).join('')}</table>
+  card.innerHTML = `${coin ? `<div class="era"><b title="${Math.round(E.treasury)} coins">${short(Math.round(E.treasury))} coins</b><span class="hint">treasury · tax ${Math.round(taxRate(w) * 100)}%</span></div>${line}` : '<div class="era"><b>Bartering</b><span class="hint">no coins yet</span></div>'}
+    <table class="prices">${['wood', 'stone', 'food'].map(k => `<tr><td>${k}</td><td>${coin ? E.prices[k].toFixed(1) + ' coins' : short(w.stock[k]) + ' in store'}</td><td class="tr ${E.trend[k] > 0.15 ? 'up' : E.trend[k] < -0.15 ? 'down' : ''}">${arrow(E.trend[k])}</td></tr>`).join('')}</table>
     <div class="hint">${w.of('market').length ? (c ? `${escapeHtml(c.name)} ${c.sea ? '(by ship) ' : ''}stay until day ${c.leaves}.` : `Next merchants expected around day ${E.nextCaravan}.`) : 'Build a market and merchants will come.'}</div>
     <div class="ledger">${compactList('trades', E.trades.map(t => `<div class="techrow">${escapeHtml(t.text)}<span class="hint">${ydTag(t.day)}</span></div>`), 4, 12)}</div>
-    ${coin ? `<div class="hint" style="margin-top:6px">Wealth: median ${cs.length ? cs[cs.length >> 1] : 0} coins · richest ${rich.map(v => escapeHtml(v.name) + ' ' + (v.coins || 0)).join(', ') || '–'}</div>` : ''}`;
+    ${coin ? `<div class="hint" style="margin-top:6px">Wealth: median ${short(cs.length ? cs[cs.length >> 1] : 0)} coins · richest ${rich.map(v => escapeHtml(v.name) + ' ' + short(v.coins || 0)).join(', ') || '–'}</div>` : ''}`;
 }
 /* v0.41: the Treasury part of the card: the budget, what came in and went out by kind (this year and last), public works, and in Play the hands to change it */
 function treasuryCard(w) {
@@ -626,7 +669,7 @@ function renderRanks() {
 function renderTreasury() {
   const w = world, card = $('treasuryCard'), box = card.parentElement, on = w.has('coinage'); box.style.display = on ? '' : 'none'; if (!on) return;
   const a = document.activeElement; if (a && card.contains(a) && /^(SELECT|INPUT)$/.test(a.tagName)) return;       // do not rebuild a control while it is being used
-  const V = treasuryView(w); card.innerHTML = `<div class="era"><b>${i18n('{n} coins', { n: V.treasury })}</b><span class="hint">${i18n('about {n} in a day · tax {p}%', { n: V.perDay, p: Math.round(taxRate(w) * 100) })}</span></div>${treasuryCard(w)}`; wireTreasury(card);
+  const V = treasuryView(w); card.innerHTML = `<div class="era"><b>${i18n('{n} coins', { n: short(V.treasury) })}</b><span class="hint">${i18n('about {n} in a day · tax {p}%', { n: V.perDay, p: Math.round(taxRate(w) * 100) })}</span></div>${treasuryCard(w)}`; wireTreasury(card);
 }
 function wireTreasury(card) {
   card.querySelectorAll('[data-tset]').forEach(el => { const go = () => { treasurySet(world, el.dataset.tset, el.dataset.tset === 'works' ? el.value / 100 : el.value); renderTreasury() }; if (el.type === 'range') el.onchange = go; else el.onchange = go });
@@ -690,6 +733,7 @@ function renderLives() {
   const top = [...fams.entries()].filter(([, f]) => f.ad).sort((a, b) => b[1].st - a[1].st || b[1].n - a[1].n).slice(0, 5), feuds = L.feuds.filter(f => !f.over);
   let h = top.length ? `<div class="hint" style="margin-bottom:3px">Leading families</div>` + top.map(([n, f]) => `<div class="polh"><span><b>${escapeHtml(n)}</b> <span class="hint">${f.n} ${f.n === 1 ? 'person' : 'people'}${f.own ? ' · owns ' + f.own : ''}</span></span><span class="hint">${STATUS_WORDS(f.st / f.ad)}</span></div>`).join('') : '';
   h += feuds.length ? `<div class="hint" style="margin:8px 0 3px">Feuds</div>` + feuds.map(f => `<div class="grp"><b>${escapeHtml(f.na)}</b> <span class="hint">against</span> <b>${escapeHtml(f.nb)}</b> <span class="hint">· ${escapeHtml(f.cause)} · since day ${f.since}</span><div class="bar"><i style="background:${f.heat > 0.6 ? '#e07a5a' : '#d9c26a'};width:${Math.round(f.heat * 100)}%"></i></div></div>`).join('') : `<div class="hint" style="margin-top:6px">No family quarrels at the moment.</div>`;
+  if (L.past && L.past.length) h += `<details class="evyr" style="margin-top:6px"><summary class="hint">Past feuds (${L.past.length})</summary>` + L.past.slice(0, 12).map(f => `<div class="grp"><b>${escapeHtml(f.na)}</b> <span class="hint">and</span> <b>${escapeHtml(f.nb)}</b> <span class="hint">· ${escapeHtml(f.cause)} · Y${Math.floor(f.since / (CFG.DPS * 4)) + 1}\u2013Y${Math.floor(f.end / (CFG.DPS * 4)) + 1} · ${escapeHtml(f.how)}${f.side ? ' · the council sided with ' + escapeHtml(f.side) : ''}</span></div>`).join('') + `</details>`;
   const S = L.stats; if (S.feuds || S.inherited || S.hobbies) h += `<div class="stats" style="margin-top:6px"><div><span class="hint">Estates passed on</span><b>${S.inherited}</b></div><div><span class="hint">Feuds so far</span><b>${S.feuds}</b></div><div><span class="hint">Mended</span><b>${S.reconciled}</b></div><div><span class="hint">Pastimes enjoyed</span><b>${S.hobbies}</b></div></div>`;
   if (L.log.length) h += `<div class="story" style="margin-top:6px">${L.log.slice(0, 3).map(x => `<div>${escapeHtml(x)}</div>`).join('')}</div>`;
   el.innerHTML = h;
@@ -733,10 +777,10 @@ function compactList(id, rows, recent = 5, max = 30) {       // rows: html strin
 const humanAge = days => `${ageYears(days)} (about ${humanYears(days)} in human years)`;
 const ageYears = days => { const y = days * CFG.LIFE_BASE / (CFG.DPS * 4); return y < 1 ? `${Math.round(days * CFG.LIFE_BASE)} days` : `${y.toFixed(1)} years` };
 const spark = h => { const mx = Math.max(1, ...h); return `<span class="spark">${h.map((n, i) => `<i style="height:${Math.max(2, Math.round(16 * n / mx))}px;opacity:${i === h.length - 1 ? 0.55 : 1}" title="${n} visit${n === 1 ? '' : 's'}"></i>`).join('')}</span>` };
-const BUILDING_NAMES = { plaza: 'Village square', tavern: 'Tavern', workshop: 'Workshop', power: 'Power station', hall: 'Great Hall', library: 'Library', bastion: 'Bastion', monument: 'Monument', amphitheatre: 'Amphitheatre', granaryhall: 'Great Granary', lighthouse: 'Lighthouse', temple: 'Temple', foundry: 'Foundry', airport: 'Airport', datacentre: 'Data centre', citadel: 'Citadel', barracks: 'Barracks', watchtower: 'Watchtower', market: 'Market square', house: 'Home', farm: 'Field', store: 'Storehouse', campfire: 'Village campfire', dock: 'Dock', logcamp: 'Logging camp', minecamp: 'Mining camp', lodge: 'Hunting lodge' };
+const BUILDING_NAMES = { plaza: 'Village square', tavern: 'Tavern', workshop: 'Workshop', power: 'Power station', hall: 'Great Hall', library: 'Library', bastion: 'Bastion', monument: 'Monument', amphitheatre: 'Amphitheatre', granaryhall: 'Great Granary', lighthouse: 'Lighthouse', temple: 'Temple', foundry: 'Foundry', airport: 'Airport', datacentre: 'Data centre', fusionplant: 'Fusion plant', aicentre: 'AI centre', launchsite: 'Launch site', citadel: 'Citadel', barracks: 'Barracks', watchtower: 'Watchtower', market: 'Market square', house: 'Home', farm: 'Field', store: 'Storehouse', campfire: 'Village campfire', dock: 'Dock', logcamp: 'Logging camp', minecamp: 'Mining camp', lodge: 'Hunting lodge' };
 const bName = s => s.type === 'house' ? HOUSE_STYLES[s.style || 0] : s.type === 'store' ? ['Storehouse', 'Timber storehouse', 'Stone granary'][Math.min(2, s.style || 0)] : BUILDING_NAMES[s.type] || s.type;
 const OUTPUT = { logcamp: 'firewood', minecamp: 'stone', lodge: 'food', farm: 'food', dock: 'food' };
-const VENUES = { monument: 'sightseers', temple: 'visitors', library: 'readers', lighthouse: 'sightseers', bastion: 'sightseers', citadel: 'sightseers', barracks: 'visits', watchtower: 'sightseers', foundry: 'sightseers', granaryhall: 'sightseers', airport: 'visitors', datacentre: 'sightseers', plaza: 'visits', tavern: 'visits', hall: 'visits', amphitheatre: 'visits', market: 'visits', campfire: 'visits', dock: 'landings' };
+const VENUES = { monument: 'sightseers', temple: 'visitors', library: 'readers', lighthouse: 'sightseers', bastion: 'sightseers', citadel: 'sightseers', barracks: 'visits', watchtower: 'sightseers', foundry: 'sightseers', granaryhall: 'sightseers', airport: 'visitors', datacentre: 'sightseers', fusionplant: 'sightseers', aicentre: 'sightseers', launchsite: 'sightseers', plaza: 'visits', tavern: 'visits', hall: 'visits', amphitheatre: 'visits', market: 'visits', campfire: 'visits', dock: 'landings' };
 function buildingPanel(w, s, extra) {
   const pct = Math.max(0, Math.round(100 * s.hp / s.maxHp)), cx = s.x + s.w / 2, cy = s.y + s.h / 2;
   const near = w.vills.filter(v => !v.isChild() && Math.hypot(v.x - cx, v.y - cy) < Math.max(s.w, s.h) + 2.5);
@@ -751,7 +795,7 @@ function buildingPanel(w, s, extra) {
     const fe = s.fert ?? 1;
     people = sec('Field', `<div class="hint">${['Bare soil, waiting to be sown.', 'Crops growing: ' + Math.round(s.g * 100) + '%.', 'Ripe and ready to harvest.'][s.state]}</div><div class="hint">Soil: <b>${fe >= 1.03 ? 'rich' : fe >= 0.9 ? 'good' : fe >= 0.75 ? 'tired' : 'worn out'}</b> (${Math.round(fe * 100)}% yield). ${fe < 0.85 ? 'Fields left bare in winter recover faster; crop rotation wears the soil half as fast.' : ''}</div>`);
   } else if (s.type === 'store') {
-    people = sec('Stores', `<div class="hint">The village holds ${Math.round(w.stock.food)} food, ${Math.round(w.stock.wood)} firewood and ${Math.round(w.stock.stone)} stone of ${w.capOf('food')} food, ${w.capOf('wood')} firewood and ${w.capOf('stone')} stone it can keep. Food keeps in storehouses and granaries; firewood and stone stack in yards that grow with stores, logging camps and quarries, and better stores and tools hold more.</div>`);
+    people = sec('Stores', `<div class="hint">The village holds ${short(Math.round(w.stock.food))} food, ${short(Math.round(w.stock.wood))} firewood and ${short(Math.round(w.stock.stone))} stone of ${short(w.capOf('food'))} food, ${short(w.capOf('wood'))} firewood and ${short(w.capOf('stone'))} stone it can keep. Food keeps in storehouses and granaries; firewood and stone stack in yards that grow with stores, logging camps and quarries, and better stores and tools hold more.</div>`);
   } else if (s.type === 'dock') {
     const bs = w.boats.filter(b => b.dock === s.id);
     const tr = dockTier(s), kinds = {}; for (const b of bs) { const k = b.kind || 'fishing'; kinds[k] = (kinds[k] || 0) + 1 }
@@ -822,7 +866,7 @@ function updateInspector() {
       ${thoughtBlock(w, s)}
       ${bar('Mood (' + moodWord(s.mood) + ')', s.mood, '#c678dd')}${bar('Hunger (full)', s.hunger, '#e0a458')}${bar('Energy', s.energy, '#6a8fd0')}${bar('Health', s.health, '#8fd18b')}
       ${s.desire ? `<div class="hint" style="margin:4px 0"><b>Dreams</b> ${escapeHtml(s.desireText())}</div>` : ''}
-      ${w.has('coinage') ? `<div class="hint">Coins: ${s.coins || 0} (earned ${s.earned || 0} in all)</div>` : ''}
+      ${w.has('coinage') ? `<div class="hint">Coins: ${short(s.coins || 0)} (earned ${short(s.earned || 0)} in all)</div>` : ''}
       ${familyBlock(w, s, home)}
       <div class="hint">Skills: ${sk.length ? sk.map(([k, v]) => k + ' (' + skillWord(v) + ')').join(', ') : 'still learning'}</div>
       <div class="hint">Bonds: ${friends.length ? friends.map(f => escapeHtml(f.o.name) + ' ' + (f.r > 0 ? '+' : '') + Math.round(f.r)).join(', ') : 'none yet'}</div>
@@ -973,6 +1017,8 @@ addEventListener('resize', () => { resizeRender(); clampCam() });
 /* ---------- diagnostics panel ---------- */
 const AUTORESUME_KEY = 'villagesim.autoresume';
 let diagTimer = 0, lastDiag = { frames: 0, t: performance.now(), tick: 0 };
+/* v0.44: short numbers for crowded places (12.3k, 1.2M); the exact figure stays in a tooltip. Below 10,000 nothing changes. */
+function short(n) { if (!Number.isFinite(n)) return '–'; const a = Math.abs(n); if (a < 10000) return String(Math.round(n)); const u = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : [1e3, 'k'], v = a / u[0]; return (n < 0 ? '-' : '') + (v >= 100 ? Math.round(v) : v >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100) + u[1] }
 function fmt(x, d = 2) { return Number.isFinite(x) ? x.toFixed(d) : '–' }
 function updateDiag() {
   $('diagVer').textContent = 'v' + APP_VERSION;

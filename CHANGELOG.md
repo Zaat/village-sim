@@ -2,6 +2,40 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.45 — Neighbours and cities
+Neighbours ask you things and you can act on them, villagers bring questions, and the late game gets uranium and electronics.
+
+![A decision card asks whether to shelter three travellers; the neighbour cards offer gift, tribute, spy and steal](docs/screenshots/v0.45-decisions.png)
+
+**Decisions you answer (#214).** In Play with "Pause" or "Slow" alerts, neighbours' questions wait on a card, one at a time, with a breather between them; the council answers if you let a year pass. Urgent asks (tribute demand, a raid) skip the breather. "Just notify" stays the default and nothing ever asks. You can also act on a neighbour you have met: send a gift, demand tribute from a weaker one, send a spy, or steal by night, each with a cost, odds and a cooldown. In Watch the council now and then tries one too.
+
+**Villagers ask (#202).** About once a decade a family brings the council a question: shelter for travellers, a wedding across a feud, a feast, a shrine, a craftsman's new method.
+
+**Uranium and electronics (#209).** Uranium is a finite seam burned by power stations once fission is known, until renewables take over. Electronics are made from metal and power and spent by the data centre; without them its research boost is halved.
+
+**Cities (#195, #215).** A field in the dear middle of a grown town is given up for a new one at the edge. Feuds are remembered with their cause and outcome.
+
+**Interface (#226, #227, #228, #229).** Short numbers (12.3k, 1.2M) on more cards, click to locate hidden places and neighbours (with their own art), a taller settings drawer on phones, and "Check this world" counts every neighbour. Events filters are All, Highlights, Important, Moments and topics. The concerns toast no longer covers the speed bar on narrow screens. Spanish for all of it.
+
+Issues: #195, #202, #209, #214, #215, #226, #227, #228, #229
+
+### v0.44 — Space
+The last ages need pilot sites, the village can settle another world and win, and small towns pay a research price.
+
+![The victory screen: a ship between two worlds, gold header, number tiles and medals](docs/screenshots/v0.44-space.png)
+
+**Last-age technologies (#204).** Fusion, AI, spaceflight, orbit and off-world settlement. Each needs its pilot site (fusion plant, AI centre, launch site) before the knowledge is written up, and trade or a neighbour that already knows it speeds it along. The tech card says what it is waiting for.
+
+**Space race and colonies (#153).** Send a crew of 40 to found a colony, resupply it until it feeds itself, and win at 120 people after 64 self-sufficient days. A neighbour with all five finals founds a rival. The victory screen has a banner of the two worlds, a gold header, number tiles and medals; you can keep watching.
+
+**Pace and small towns (#224).** Technologies from age 8 cost more below 4,000 people. A village a quarter smaller than a year ago learns an autopsy lesson from its worst preventable cause of death. A collapse waits one day for a birth or arrival. Later-age buildings are tougher and wear slower.
+
+**Difficulty estimate (#217).** The new-world dialog rates the world and names the reasons. **Small fixes:** fire events count by age (#219), departures on the Years card (#220), town squares spread out (#221).
+
+Issues: #153, #204, #217, #219, #220, #221, #224, #225
+
+**Tools and tests.** New suites `pace_lessons`, `lastage_space` and `ui_space`; `tools/probe_finals.js` for last-age pace. The golden hash is equal to v0.43.
+
 ### v0.43 — Moments and beauty
 The village keeps its big scenes, you can run time to the next thing that matters, and the town looks better from far away.
 

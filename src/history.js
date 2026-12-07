@@ -19,7 +19,7 @@ const LESSONS = {
   raids: { name: 'Raids', teaches: 'keep a watch on the dock and stand ready to defend the village' }
 };
 const LESSON_STEPS = [0.3, 0.55, 0.8];
-const CHRON_KINDS = new Set(['regime', 'outpost', 'bridge', 'feud', 'techloss', 'diplomacy', 'voyage', 'discovery', 'era', 'project', 'election', 'lesson', 'event', 'cold', 'faction', 'concern', 'livelihood', 'war', 'culture']);
+const CHRON_KINDS = new Set(['regime', 'outpost', 'bridge', 'feud', 'techloss', 'diplomacy', 'voyage', 'discovery', 'era', 'project', 'election', 'lesson', 'event', 'cold', 'faction', 'concern', 'livelihood', 'war', 'culture', 'space']);
 function initHistory(w) { w.chron = { lessons: Object.fromEntries(Object.keys(LESSONS).map(k => [k, 0])), noted: Object.fromEntries(Object.keys(LESSONS).map(k => [k, 0])), events: [] } }
 const lesson = (w, k) => (w.chron ? w.chron.lessons[k] || 0 : 0);
 function chronicle(w, kind, text) {
@@ -39,7 +39,7 @@ function learn(w, k, amt) {
 }
 /* called from World.emit and World.kill */
 /* tales (v0.36): every event is scored by how rare it is for its kind; the best few are kept for the end screen, so the story told is the odd one, not the daily one */
-const TALE_BASE = { regime: 3, war: 3, feud: 2, faction: 2, discovery: 3, voyage: 3, era: 3, project: 2.5, outpost: 2.5, bridge: 2, election: 1, event: 1.5, death: 0.6, birth: 0.3, holiday: 1, lesson: 1, livelihood: 1.5, culture: 1.5, techloss: 3, diplomacy: 1.5, cold: 1, expedition: 2, terraform: 2.5, wolfslain: 2, crime: 0.8, group: 1.2 };
+const TALE_BASE = { regime: 3, war: 3, feud: 2, faction: 2, discovery: 3, voyage: 3, era: 3, project: 2.5, outpost: 2.5, bridge: 2, election: 1, event: 1.5, death: 0.6, birth: 0.3, holiday: 1, lesson: 1, livelihood: 1.5, culture: 1.5, space: 3, techloss: 3, diplomacy: 1.5, cold: 1, expedition: 2, terraform: 2.5, wolfslain: 2, crime: 0.8, group: 1.2 };
 const TALE_ODD = /\b(last|first|never|coup|stole|banish|fled|burn|fire|famine|storm|wolf|wolves|lost at sea|rival|duel|feud|revolt|secede|strike|prophe|miracle|twin|oldest|mended|refus)/i;
 function taleNote(w, type, text, data) {
   const C = w.chron, base = TALE_BASE[type]; if (!C || !text || !base) return; const seen = C.seen || (C.seen = {}), n = seen[type] = (seen[type] || 0) + 1, tales = C.tales || (C.tales = []);
@@ -63,8 +63,27 @@ function noteEvent(w, type, text, data) {
     else if (why === 'froze to death') learn(w, 'cold', 0.07); else if (why === 'was killed by a wolf') learn(w, 'wolves', 0.04); else if (why === 'succumbed to the fever') learn(w, 'fever', 0.02);
   }
 }
+/* v0.44: the autopsy. When a year ends with the village a quarter smaller than it began (from 30 people up), the council reads the year's own books: which cause took the most people (old age
+   and the sea teach nothing), and how many simply left. The worst preventable cause becomes a standing lesson (one full step: it changes what the council prepares for, as every lesson does).
+   The record is kept in w.chron.autopsies (the last 6) and the chronicle; the end screen and the chronicle read it. */
+const AUTOPSY = { drop: 0.25, minPop: 30, step: 0.32, teach: { starved: 'famine', cold: 'cold', wolf: 'wolves', fever: 'fever', plague: 'fever', sickness: 'fever', fight: 'raids' } };
+function autopsyYear(w) {
+  const C = w.chron; if (!C) return null; const prev = C.popStart, y = w.year - 1; C.popStart = w.pop;
+  if (!prev || prev < AUTOPSY.minPop || w.pop > prev * (1 - AUTOPSY.drop) || y < 1) return null;
+  const D = w.dyr[y] || {}, kinds = Object.keys(DEATH_KINDS).filter(k => k !== 'age' && k !== 'sea' && (D[k] || 0) > 0).sort((a, b) => D[b] - D[a]);
+  const S = typeof ST === 'function' ? ST(w) : null, left = S && S.ev && S.ev.left && S.ev.left.y ? S.ev.left.y[y - 1] || 0 : 0, died = Object.keys(DEATH_KINDS).reduce((a, k) => a + (D[k] || 0), 0);
+  const top = kinds[0] || null, lessonKey = top ? AUTOPSY.teach[top] : null;
+  const rec = { year: y, from: prev, to: w.pop, died, left, top, lesson: lessonKey };
+  (C.autopsies || (C.autopsies = [])).push(rec); if (C.autopsies.length > 6) C.autopsies.shift();
+  const loss = prev - w.pop, why = top ? `${D[top]} of the ${died} deaths were from ${DEATH_KINDS[top].label.toLowerCase()}` : `${died} died`, gone = left ? `, and ${left} left` : '';
+  const text = `Autopsy of year ${y}: the village fell from ${prev} to ${w.pop} (${loss} fewer); ${why}${gone}.` + (lessonKey ? ` The council writes it down: ${LESSONS[lessonKey].teaches}.` : '');
+  w.emit('lesson', text, { k: lessonKey, autopsy: true });       // the chronicle takes every 'lesson' event
+  if (lessonKey) learn(w, lessonKey, AUTOPSY.step);
+  return rec;
+}
 function historyDay(w) {
   const C = w.chron; if (!C) return; const keep = projBuilt(w, 'library') ? 0.995 : 0.99;       // a library keeps lessons alive
+  if ((w.day - 1) % (CFG.DPS * 4) === 0) { try { autopsyYear(w) } catch (e) { w.fault('autopsy', e) } }
   for (const k in C.lessons) { C.lessons[k] *= keep; if (C.lessons[k] < 0.02) { C.lessons[k] = 0; C.noted[k] = 0 } else C.noted[k] = Math.min(C.noted[k], LESSON_STEPS.filter(s => C.lessons[k] >= s - 0.1).length) }
 }
 /* what the village has learned adds to how badly it wants a discovery */

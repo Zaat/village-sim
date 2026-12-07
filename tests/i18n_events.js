@@ -22,4 +22,8 @@ ok(S.langSet('zz') === 'en', 'an unknown language falls back to English');
 { const ES = S.I18N.ES; let n = 0, bad = [];
   for (const k in ES) { n++; const v = ES[k]; if (typeof v !== 'string' || !v.trim()) bad.push('empty ' + k); const a = (k.match(/\{\w+\}/g) || []).sort().join(), b = (v.match(/\{\w+\}/g) || []).sort().join(); if (a !== b) bad.push('slots ' + k) }
   ok(bad.length === 0, 'table is clean: ' + bad.slice(0, 3).join('; ')); ok(n >= 150, 'Spanish table has the core UI: ' + n); }
+// 4. v0.45: the decision card, moves and questions are in Spanish (every i18n('...') text in these files has a line)
+{ const fs = require('fs'), ES = S.I18N.ES, miss = []; for (const f of ['src/questions.js', 'src/decisions.js']) { const t = fs.readFileSync(__dirname + '/../' + f, 'utf8'); for (const m of t.matchAll(/i18n\('((?:[^'\\]|\\.)+)'/g)) if (!(m[1] in ES)) miss.push(m[1].slice(0, 50)); }
+  for (const m of fs.readFileSync(__dirname + '/../src/decisions.js', 'utf8').matchAll(/blurb: '((?:[^'\\]|\\.)+)'/g)) if (!(m[1] in ES)) miss.push(m[1].slice(0, 50));
+  ok(miss.length === 0, 'Spanish for questions and moves: ' + miss.join('; ')); }
 console.log(`i18n_events: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

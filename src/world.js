@@ -387,7 +387,9 @@ class World {
     try { timberDay(this) } catch (e) { this.fault('timber', e) }
     try { voicesDay(this) } catch (e) { this.fault('voices', e) }
     neighbourDay(this);
+    try { neighMoveDay(this); questionsDay(this); decisionsDay(this) } catch (e) { this.fault('moves', e) }
     buildingDay(this);
+    try { spaceDay(this) } catch (e) { this.fault('space', e) }
     try { gameoverDay(this) } catch (e) { this.fault('over', e) }
     try { playDay(this) } catch (e) { this.fault('play', e) }
     characterDay(this);

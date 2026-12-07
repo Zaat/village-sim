@@ -605,6 +605,22 @@ function projectArt(g, w, b, now, dark) {
     for (let k = 0; k < 3; k++) { rc(g, '#6a7480', X + 8 + k * 16, Y + 6, 12, 8); rc(g, '#4a525a', X + 10 + k * 16, Y + 8, 8, 4); if ((now / 120 + k) % 4 < 3) rc(g, '#2a323a', X + 12 + k * 16, Y + 9, 4, 2) }
     rc(g, '#1e2a34', X + 8, Y + 26, Wd - 16, 14); for (let k = 0; k < 5; k++) for (let r = 0; r < 2; r++) rc(g, ((now / 200 + k * 3 + r * 7 + b.id) % 9) < 5 ? '#4fe0a0' : '#2a6a52', X + 11 + k * 9, Y + 29 + r * 6, 5, 2);
     rc(g, '#5a636b', X + Wd - 16, Y + 38, 10, 8); rc(g, '#d8b56a', X + Wd - 8, Y + 41, 1, 1); if (snow) rc(g, '#f4f6fa', X + 3, Y + 13, Wd - 6, 1);
+  } else if (b.type === 'fusionplant') {          // v0.44: a round containment hall with a glowing ring, cooling stacks and a switchyard
+    rc(g, '#9aa3ab', X + 3, Y + 22, Wd - 6, 24); rc(g, '#7d868e', X + 3, Y + 22, Wd - 6, 2); rc(g, '#2a323a', X + Wd / 2 - 14, Y + 8, 28, 14); rc(g, '#3a4650', X + Wd / 2 - 12, Y + 10, 24, 10);
+    { const pu = 0.5 + 0.5 * Math.sin(now / 260); g.fillStyle = `rgba(120,220,255,${0.45 + 0.4 * pu})`; g.fillRect(X + Wd / 2 - 9, Y + 12, 18, 6); g.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * pu})`; g.fillRect(X + Wd / 2 - 3, Y + 14, 6, 2) }
+    rc(g, '#b8bfc6', X + 6, Y + 6, 7, 16); rc(g, '#b8bfc6', X + Wd - 13, Y + 8, 7, 14); rc(g, '#e8eef2', X + 7, Y + 3, 5, 3); rc(g, '#e8eef2', X + Wd - 12, Y + 5, 5, 3);
+    rc(g, '#1e2a34', X + 8, Y + 30, Wd - 16, 12); for (let k = 0; k < 6; k++) rc(g, ((now / 240 + k * 2 + b.id) % 7) < 4 ? '#7fe6ff' : '#2a5a6a', X + 11 + k * 9, Y + 33, 5, 5);
+    rc(g, '#5a636b', X + Wd - 16, Y + 38, 10, 8); if (snow) rc(g, '#f4f6fa', X + 3, Y + 21, Wd - 6, 1);
+  } else if (b.type === 'aicentre') {          // v0.44: a dark glass block with a lit core, server rows and a satellite dish
+    rc(g, '#2c3640', X + 3, Y + 12, Wd - 6, 34); rc(g, '#46525e', X + 3, Y + 12, Wd - 6, 2); for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) rc(g, ((now / 180 + k * 5 + r * 3 + b.id) % 11) < 6 ? '#b48cff' : '#3a2f58', X + 7 + k * 9, Y + 17 + r * 7, 5, 3);
+    rc(g, '#1a232c', X + Wd / 2 - 7, Y + 36, 14, 10); { const pu = 0.5 + 0.5 * Math.sin(now / 340); g.fillStyle = `rgba(190,150,255,${0.3 + 0.5 * pu})`; g.fillRect(X + Wd / 2 - 5, Y + 38, 10, 4) }
+    rc(g, '#8a939b', X + Wd - 14, Y + 4, 2, 9); rc(g, '#cfd6dc', X + Wd - 19, Y + 2, 12, 3); rc(g, '#aeb6bd', X + Wd - 17, Y + 5, 8, 2); if (snow) rc(g, '#f4f6fa', X + 3, Y + 11, Wd - 6, 1);
+  } else if (b.type === 'launchsite') {          // v0.44: a gantry with a rocket on its pad, a control room and fuel tanks; the rocket sits quietly
+    rc(g, '#8f8a80', X + 2, Y + 40, Wd - 4, 6); rc(g, '#6f6a62', X + 2, Y + 40, Wd - 4, 1);
+    rc(g, '#f2f4f6', X + 22, Y + 6, 7, 34); rc(g, '#d8dde2', X + 22, Y + 6, 3, 34); rc(g, '#c4282c', X + 22, Y + 2, 7, 5); rc(g, '#c4282c', X + 20, Y + 34, 3, 6); rc(g, '#c4282c', X + 29, Y + 34, 3, 6);
+    rc(g, '#6a7480', X + 32, Y + 4, 3, 38); for (let k = 0; k < 5; k++) rc(g, '#6a7480', X + 29, Y + 8 + k * 7, 6, 1);
+    rc(g, '#aeb6bd', X + 4, Y + 28, 12, 12); rc(g, '#4a525a', X + 6, Y + 30, 8, 4); rc(g, ((now / 300) | 0) % 2 ? '#7fe6ff' : '#2a5a6a', X + 6, Y + 36, 2, 2);
+    rc(g, '#d8d4c8', X + Wd - 16, Y + 30, 6, 10); rc(g, '#d8d4c8', X + Wd - 8, Y + 30, 6, 10); if (snow) rc(g, '#f4f6fa', X + 4, Y + 28, 12, 1);
   } else if (b.type === 'lighthouse') {
     rc(g, '#8f8a80', X + 3, Y + 40, Wd - 6, 6); rc(g, '#dcd8cc', X + 8, Y + 14, 16, 27); rc(g, '#c4282c', X + 8, Y + 20, 16, 4); rc(g, '#c4282c', X + 9, Y + 30, 14, 4); rc(g, '#bdb9ac', X + 20, Y + 14, 4, 27);
     rc(g, '#3a3a40', X + 6, Y + 11, 20, 3); rc(g, '#5a5a62', X + 9, Y + 5, 14, 6); rc(g, lit || w.tod < 0.15 ? '#fff2a8' : '#cfe8f4', X + 11, Y + 6, 10, 4);
@@ -688,10 +704,24 @@ function wearArt(g, b, now) {
   if (r < 0.35) { const t = ((now / 1100) + b.x * 0.13) % 1; g.fillStyle = `rgba(150,140,125,${0.35 * (1 - t)})`; g.fillRect(X + Wd * 0.3 + Math.sin(t * 5) * 2, Y + Ht * 0.5 - t * 10, 3, 3) }
 }
 
-/* a small flag where the village has heard of something worth a journey (gold on land, blue at sea) */
+/* v0.45 (#227): a known place worth a journey gets its own small landmark (one look per kind) under a slow pulse ring and the old flag, so it reads as special on the map */
 function siteMark(g, s, now) {
-  const T = CFG.T, x = Math.round(s.x * T + T / 2), y = Math.round(s.y * T + T / 2), sea = SITE_KINDS[s.kind].sea, bob = sea ? Math.round(Math.sin(now / 500 + s.id)) : 0;
-  rc(g, 'rgba(0,0,0,0.3)', x - 3, y + 2, 7, 2); rc(g, '#5a4630', x, y - 7 + bob, 1, 9); rc(g, sea ? '#7fd0ff' : '#ffd24a', x + 1, y - 7 + bob, 5, 3); rc(g, sea ? '#3d8fc8' : '#c8932a', x + 1, y - 5 + bob, 5, 1);
+  const T = CFG.T, x = Math.round(s.x * T + T / 2), y = Math.round(s.y * T + T / 2), K = SITE_KINDS[s.kind], sea = K.sea, ph = (now / 1700 + s.id * 0.37) % 1, bob = sea ? Math.round(Math.sin(now / 500 + s.id)) : 0, tw = ((now / 260 + s.id) | 0) % 4;
+  g.save(); g.globalAlpha = 0.55 * (1 - ph); g.strokeStyle = sea ? '#9fe0ff' : '#ffe08a'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y + 3, 7 + ph * 17, 3 + ph * 8, 0, 0, 7); g.stroke(); g.restore();
+  rc(g, 'rgba(0,0,0,0.28)', x - 8, y + 3, 17, 3);
+  switch (s.kind) {
+    case 'ruin': case 'seabed': { const c = s.kind === 'seabed' ? ['#8fb7c4', '#bcd8df'] : ['#a79d8a', '#cfc6b0']; rc(g, c[0], x - 9, y - 1, 4, 5); rc(g, c[1], x - 9, y - 6, 4, 6); rc(g, c[0], x + 5, y - 3, 4, 7); rc(g, c[1], x + 5, y - 8, 4, 6); rc(g, c[0], x - 5, y - 9, 10, 2); rc(g, c[1], x - 6, y - 7, 3, 2); rc(g, c[0], x - 2, y + 1, 3, 3); break }
+    case 'cave': rc(g, '#6f6a62', x - 9, y - 4, 18, 8); rc(g, '#8a8478', x - 6, y - 8, 12, 5); rc(g, '#8a8478', x - 3, y - 10, 6, 3); rc(g, '#14110f', x - 4, y - 3, 8, 7); rc(g, '#14110f', x - 3, y - 5, 6, 2); rc(g, 'rgba(255,190,90,' + (0.35 + 0.15 * (tw & 1)) + ')', x - 2, y, 4, 3); break;
+    case 'outcrop': rc(g, '#2f2f38', x - 9, y - 2, 18, 6); rc(g, '#3d3d48', x - 7, y - 7, 6, 6); rc(g, '#464656', x + 1, y - 10, 6, 9); rc(g, '#2a2a33', x - 3, y - 4, 4, 4); rc(g, tw === 0 ? '#e8e8ff' : '#9a9ab8', x + 3, y - 8, 1, 1); rc(g, tw === 2 ? '#e8e8ff' : '#9a9ab8', x - 6, y - 5, 1, 1); break;
+    case 'hoard': case 'lowwater': { const mud = s.kind === 'lowwater'; rc(g, mud ? '#7d6a4c' : '#6a4f2e', x - 8, y - 2, 16, 5); rc(g, mud ? '#93805e' : '#80613a', x - 5, y - 5, 10, 4); if (mud) { rc(g, '#5a4a32', x - 6, y + 1, 5, 1); rc(g, '#5a4a32', x + 1, y - 1, 4, 1) } rc(g, '#ffd24a', x - 2, y - 7, 4, 3); rc(g, '#fff2a8', x - 1, y - 7, 1, 1); if (tw < 2) { rc(g, '#fff6c8', x + 4, y - 9, 1, 3); rc(g, '#fff6c8', x + 3, y - 8, 3, 1) } break }
+    case 'oldpost': rc(g, '#5c4630', x - 8, y - 5, 2, 9); rc(g, '#5c4630', x + 6, y - 7, 2, 11); rc(g, '#7a5c3c', x - 8, y - 6, 16, 2); rc(g, '#6a4f34', x - 6, y - 10, 5, 3); rc(g, '#6a4f34', x, y - 9, 6, 2); rc(g, '#3d2f20', x - 3, y - 2, 5, 6); rc(g, '#cfc7a6', x - 12, y + 1, 3, 1); rc(g, '#cfc7a6', x + 9, y + 1, 3, 1); break;
+    case 'wreck': case 'ownwreck': case 'deepwreck': { const deep = s.kind === 'deepwreck', c = deep ? '#3a4a5a' : '#5a3d22'; rc(g, c, x - 9, y - 1 + bob, 18, 4); rc(g, deep ? '#2a3846' : '#6f4a2a', x - 6, y - 4 + bob, 3, 4); rc(g, c, x - 1, y - 6 + bob, 3, 6); rc(g, deep ? '#2a3846' : '#6f4a2a', x + 5, y - 4 + bob, 3, 4); rc(g, '#cfc7a6', x - 3, y - 11 + bob, 1, 6); if (s.kind === 'ownwreck') rc(g, '#e07a5a', x - 2, y - 11 + bob, 5, 2); if (deep) for (let k = 0; k < 3; k++) { const t = ((now / 700) + k / 3) % 1; g.fillStyle = `rgba(210,240,255,${0.6 * (1 - t)})`; g.fillRect(x - 5 + k * 5, y - 4 - t * 12, 2, 2) } break }
+    case 'shoals': for (let k = 0; k < 6; k++) { const fx = x - 9 + k * 3 + Math.round(Math.sin(now / 420 + k * 1.7) * 2), fy = y - 4 + ((k * 5) % 7) + bob; rc(g, k % 2 ? '#d9e8f0' : '#9fc4d8', fx, fy, 3, 1); rc(g, '#7aa6c0', fx + 3, fy, 1, 1) } rc(g, 'rgba(255,255,255,0.5)', x - 7, y + 2 + bob, 4, 1); rc(g, 'rgba(255,255,255,0.5)', x + 3, y - 6 + bob, 4, 1); break;
+    case 'whales': { rc(g, '#3e5568', x - 8, y - 1 + bob, 14, 4); rc(g, '#4d667c', x - 4, y - 3 + bob, 8, 3); rc(g, '#3e5568', x + 6, y - 5 + bob, 3, 5); rc(g, '#3e5568', x + 8, y - 7 + bob, 3, 2); const t = (now / 900) % 1; g.fillStyle = `rgba(230,245,255,${0.85 * (1 - t)})`; g.fillRect(x - 5, y - 6 - t * 9 + bob, 1, 5); g.fillRect(x - 7, y - 8 - t * 9 + bob, 5, 1); break }
+    case 'lostcity': { for (let k = -2; k <= 2; k++) { const h = 5 + ((k * k) % 3) * 3; rc(g, '#6e7f68', x + k * 4 - 1, y - h, 3, h + 2); rc(g, '#98ab90', x + k * 4 - 1, y - h, 3, 1) } rc(g, '#55654f', x - 11, y + 1, 22, 2); const gl = 0.25 + 0.2 * Math.sin(now / 450 + s.id); g.fillStyle = `rgba(255,220,120,${gl})`; g.fillRect(x - 10, y - 13, 20, 4); rc(g, '#ffe08a', x - 1, y - 14 + (tw & 1), 2, 2); break }
+    default: break;
+  }
+  rc(g, '#5a4630', x, y - 15 + bob, 1, 6); rc(g, sea ? '#7fd0ff' : '#ffd24a', x + 1, y - 15 + bob, 5, 3); rc(g, sea ? '#3d8fc8' : '#c8932a', x + 1, y - 13 + bob, 5, 1);
 }
 /* ---- outposts: camps that grow into towns, and the carts and ships that link them home ---- */
 function outpostArt(g, w, o, now) {

@@ -251,12 +251,20 @@ function ringSpot(w, d0, d1) {
     if (x > 2 && y > 2 && x < CFG.W - 2 && y < CFG.H - 2 && w.walkable(y * CFG.W + x) && w.search(w.cx - 1, w.cy, (xx, yy) => xx === x && yy === y, d1 * 2.6)) return { x, y };   // must be able to walk to the village
   } return null;
 }
+/* v0.44 (#219): up to 3 people by name; more than that as a count with the ages (children, adults, elders) */
+function whoWord(w, ids) {
+  const vs = ids.map(id => w.vills.find(v => v.id === id)).filter(Boolean); if (!vs.length) return '';
+  if (vs.length <= 3) return vs.length === 1 ? vs[0].name : vs.slice(0, -1).map(v => v.name).join(', ') + ' and ' + vs[vs.length - 1].name;
+  const k = vs.filter(v => v.isChild()).length, e = vs.filter(v => v.isElder()).length, a = vs.length - k - e, bits = [];
+  if (k) bits.push(k + (k === 1 ? ' child' : ' children')); if (a) bits.push(a + (a === 1 ? ' adult' : ' adults')); if (e) bits.push(e + (e === 1 ? ' elder' : ' elders'));
+  return vs.length + ' people (' + bits.join(', ') + ')';
+}
 function fire(w) {
   const hs = w.houses(), st = w.of('store'); if (!hs.length) return;
-  const b = w.r() < 0.2 && st.length > 1 ? st[(w.r() * st.length) | 0] : hs[(w.r() * hs.length) | 0], who = b.occ.map(id => (w.vills.find(v => v.id === id) || {}).name).filter(Boolean);
+  const b = w.r() < 0.2 && st.length > 1 ? st[(w.r() * st.length) | 0] : hs[(w.r() * hs.length) | 0], who = whoWord(w, b.occ);
   if (b.type === 'store') for (const k of ['wood', 'stone', 'food']) w.stock[k] = Math.floor(w.stock[k] * 0.7);
   const gone = damageBuilding(w, b, baseHp(b) * (0.8 + 0.7 * w.r()), 'fire'), what = b.type === 'house' ? 'cabin' : 'storehouse';       // stone and timber stand up to flames better than log and thatch
-  w.emit('event', gone ? `Fire! A ${what} burned to the ground${who.length ? ', leaving ' + who.slice(0, 3).join(', ') + ' homeless' : ''}.` : `Fire! A ${what} is badly scorched but still stands${who.length ? '; ' + who.slice(0, 3).join(', ') + ' put it out' : ''}.`, { kind: 'fire', at: b });
+  w.emit('event', gone ? `Fire! A ${what} burned to the ground${who ? ', leaving ' + who + ' homeless' : ''}.` : `Fire! A ${what} is badly scorched but still stands${who ? '; ' + who + ' put it out' : ''}.`, { kind: 'fire', at: b });
 }
 function storm(w) {
   let n = 0; for (const b of w.of('farm')) if (b.state === 1 && w.r() < 0.6 * (1 - 0.5 * lesson(w, 'storm'))) { b.state = 0; b.g = 0; n++ }
