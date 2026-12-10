@@ -24,43 +24,66 @@
 ## Gallery
 <table>
 <tr>
+<td width="50%"><img src="docs/screenshots/v0.47-ending.png" alt="The ending report"><br><sub><b>The ending report (0.47):</b> why a village ended, and what could have been done.</sub></td>
+<td width="50%"><img src="docs/screenshots/v0.46-services.png" alt="A real city"><br><sub><b>A real city (0.46):</b> schools, hospitals, fire stations, and fires that spread and are fought.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/v0.44-space.png" alt="A new world"><br><sub><b>A new world (0.44):</b> colonies on another world and a victory screen.</sub></td>
+<td width="50%"><img src="docs/screenshots/v0.41-feature.png" alt="A living city"><br><sub><b>A living city (0.41):</b> a treasury, ranks and ambitions, and old quarters rebuilt.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/v0.27-feature.png" alt="Research"><br><sub><b>Research (0.27):</b> every technology says what it gives and what it needs.</sub></td>
 <td width="50%"><img src="docs/screenshots/v0.33-feature.png" alt="City structure"><br><sub><b>City structure (0.33):</b> land value, density, hamlets and workshops.</sub></td>
-<td width="50%"><img src="docs/screenshots/v0.24-feature.png" alt="Ages"><br><sub><b>Ages (0.24):</b> 109 technologies and the buildings they change.</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/v0.24.1-feature.png" alt="Concerns"><br><sub><b>Concerns (0.24.1):</b> the village warns you when people, food or unity are in trouble.</sub></td>
-<td width="50%"><img src="docs/screenshots/v0.23-feature.png" alt="Statistics"><br><sub><b>Statistics (0.23):</b> charts, event rates and records.</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/screenshots/v0.22-feature.png" alt="Society"><br><sub><b>Society (0.22):</b> regimes, councils, feuds and policy that emerge from the people.</sub></td>
-<td width="50%"><img src="docs/screenshots/v0.19-feature.png" alt="Worlds"><br><sub><b>Worlds (0.19):</b> islands, continents, lakes and rivers.</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/screenshots/v0.30-feature.png" alt="Conflict"><br><sub><b>Conflict (0.30):</b> a watch, arms that follow technology, barracks and towers.</sub></td>
 <td width="50%"><img src="docs/screenshots/v0.28-feature.png" alt="Expeditions"><br><sub><b>Expeditions (0.28):</b> ruins, caves, wrecks and fishing grounds to find.</sub></td>
+<td width="50%"><img src="docs/screenshots/v0.31-feature.png" alt="Culture"><br><sub><b>Culture (0.31):</b> weddings, funerals and winter story nights shape a village.</sub></td>
 </tr>
 </table>
 
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
-**[v0.47 A living city, and the end of a village](docs/releases/v0.47.md):** an ending report that says why a village ended and what could have been done, absorption by a rival, rubble and empty homes in a shrinking town, concerns with visible orders, one menu for worlds and saves, and a single, gentler birth model.
-**[v0.46 A real city](docs/releases/v0.46.md):** schools, hospitals, theatres, baths, fire and police stations and a warehouse quay that the village builds and that change how it lives; fires that spread and are fought; a camera that follows big events; people and vehicles at work; lighthouses only where needed.
-**[v0.45 Neighbours and cities](docs/releases/v0.45.md):** decisions you answer in Play, gifts, tribute, spies and theft with neighbours, villagers who bring questions, uranium and electronics, and fields that move out of the town centre.
-**[v0.44 Space](docs/releases/v0.44.md):** five last-age technologies that need pilot sites, colonies on another world and a victory screen, a small-town research price, autopsy lessons, a one-day grace before a village ends, and a difficulty estimate for new worlds.
-**[v0.43 Moments and beauty](docs/releases/v0.43.md):** big events kept as scenes, a Run to… menu with summaries, photo mode, names, and a nicer zoomed-out town.
+<a href="docs/releases/v0.47.md"><img src="docs/screenshots/v0.47-ending.png" width="560" alt="The ending report of a village absorbed by a rival"></a>
 
-**[v0.42 Economy and transport](docs/releases/v0.42.md):** a working economy of stone, wood, metal and carried goods, a transport ladder, slower late ages, and a Concerns panel with an Orders section.
+**[v0.47 A living city, and the end of a village](docs/releases/v0.47.md)**
 
-**[v0.41 A living city](docs/releases/v0.41.md):** the council has a treasury and the town earns ranks and ambitions, worn homes are rebuilt and old quarters redeveloped, culture is four plain parts, each age looks different (with an airport and a data centre), iron, clay and gas run out too, and foxes, bears and returning animals change the wildlife.
-**[v0.40 Farming, energy, reach and City design](docs/releases/v0.40.md):** stone, coal, oil and peat run out and the village has to answer it (winter heat moves from wood to peat, coal and power stations), the food card explains each farming step, explorers reach other islands, the heavy daily work is spread across the day so fast speeds stay smooth, and the council now commissions a layout style for the town, scores every district for looks and keeps a ledger of squares, remodels and heritage homes.
-**[v0.39.3 Events, performance and polish](docs/releases/v0.39.3.md):** a redesigned Events tab (Now, a ranked feed, Years) with pins that show where things happened, a living crowd that walks to work and meets at the plaza, and a fix for villages that differed between browsers.
-**[v0.39.2 Saves and steadier speed](docs/releases/v0.39.2.md):** ten named, compressed saves (Menu > Saves) with an autosave and a backup, a smaller `.json.gz` export, drawing limited to what the village can afford so a fast display no longer slows the simulation, and Diagnostics that say what is limiting the speed.
-**[v0.39.1 Tidier panels and clearer deaths](docs/releases/v0.39.1.md):** a Deaths chart with illness split into fever season, plague and everyday illness; long lists (Chronicle, expeditions, trade, defence) show the recent few and an "Earlier" block, with dates like Y53 D7; hover a stat name for its history; a Clean layout (key L); one Diagnostics card with live timing numbers.
-**[v0.39 Late ages and language](docs/releases/v0.39.md):** the Atomic and Information ages (148 technologies in eleven ages), a Spanish version that follows your browser, full screen, and a fairer early game.
-**[v0.38 Pace](docs/releases/v0.38.md), [v0.37 Metropolis](docs/releases/v0.37.md) and [v0.35 Play](docs/releases/v0.35.md):** a realistic growth pace, big towns kept as a crowd of numbers around the 160 villagers simulated one by one, and a Watch / Play switch that lets you take the lead.
+- An **ending report** that says why a village ended and what could have been done, with graphs and the turning point.
+- **Absorption by a rival** and **rubble and empty homes** in a shrinking town; concerns with visible orders.
+- **One menu** for worlds and saves (a new world asks first and keeps a backup) and a single, gentler birth model.
 
-What is planned next is in the [roadmap](docs/ROADMAP.md).
+**Recent releases**
+
+**[v0.46 A real city](docs/releases/v0.46.md)**: schools, hospitals, theatres, baths, fire and police stations; fires that spread and are fought; lighthouses.
+
+**[v0.45 Neighbours and cities](docs/releases/v0.45.md)**: decisions you answer in Play, gifts, tribute and spies, villagers who ask questions, uranium.
+
+**[v0.44 Space](docs/releases/v0.44.md)**: last-age technologies, colonies on another world, a victory screen and a difficulty estimate.
+
+**[v0.43 Moments and beauty](docs/releases/v0.43.md)**: big events kept as scenes, a Run to… menu, photo mode, a nicer zoomed-out town.
+
+<details>
+<summary>Older releases (v0.35 to v0.42)</summary>
+
+**[v0.42 Economy and transport](docs/releases/v0.42.md)**: stone, wood, metal and carried goods, a transport ladder, and an Orders section in Concerns.
+
+**[v0.41 A living city](docs/releases/v0.41.md)**: a council treasury, ranks and ambitions, rebuilt old quarters, culture, age looks and new wildlife.
+
+**[v0.40 Farming, energy, reach and City design](docs/releases/v0.40.md)**: finite stone, coal and oil, power, explorers, and a layout style for the town.
+
+**[v0.39.3 Events, performance and polish](docs/releases/v0.39.3.md)**: a redesigned Events tab with map pins and a living crowd.
+
+**[v0.39.2 Saves and steadier speed](docs/releases/v0.39.2.md)**: ten named compressed saves, an autosave and a smaller export.
+
+**[v0.39.1 Tidier panels and clearer deaths](docs/releases/v0.39.1.md)**: a Deaths chart, shorter lists, a Clean layout and one Diagnostics card.
+
+**[v0.39 Late ages and language](docs/releases/v0.39.md)**: Atomic and Information ages, Spanish, full screen.
+
+**[v0.38 Pace](docs/releases/v0.38.md), [v0.37 Metropolis](docs/releases/v0.37.md) and [v0.35 Play](docs/releases/v0.35.md)**: a realistic growth pace, big towns as a crowd, and a Watch / Play switch.
+
+</details>
+
+Full details of every release are in the [changelog](CHANGELOG.md) and the release table below. What is planned next is in the [roadmap](docs/ROADMAP.md).
 
 ## Controls
 Drag to pan · wheel to zoom · click a villager, animal or building · WASD/arrows pan · Space pause · 1–6 speed (6 is Max) · F follow selected · G settings drawer · L layout (Docked or Clean) · X full screen · M music · minimap click to jump.
