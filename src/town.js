@@ -27,7 +27,7 @@ function placeBuilding(w, type, wide, at) {       // `at` (a hamlet) restricts t
     }
     if (!ok) continue;
     const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5 || d > dmax) continue;
-    const score = at ? Math.hypot(x - at.x, y - at.y) + w.r() * 2 : type === 'house' ? houseScore(w, x, y, d, pop) : type === 'farm' ? farmScore(w, x, y, d, pop) : type === 'workshop' ? workshopScore(w, x, y, d) : type === 'power' ? powerScore(w, x, y, d) : type === 'store' ? Math.abs(d - 5) + w.r() * 2 : type === 'market' ? Math.abs(d - 5.5) + w.r() * 2 : type === 'plaza' ? Math.abs(d - 4.5) + w.r() * 1.5 : type === 'tavern' ? Math.abs(d - 7) + w.r() * 2 : Math.abs(d - 9) + w.r() * 3;
+    const score = at ? Math.hypot(x - at.x, y - at.y) + w.r() * 2 : SERVICES[type] ? svcScore(w, type, x, y, d) : type === 'house' ? houseScore(w, x, y, d, pop) : type === 'farm' ? farmScore(w, x, y, d, pop) : type === 'workshop' ? workshopScore(w, x, y, d) : type === 'power' ? powerScore(w, x, y, d) : type === 'store' ? Math.abs(d - 5) + w.r() * 2 : type === 'market' ? Math.abs(d - 5.5) + w.r() * 2 : type === 'plaza' ? Math.abs(d - 4.5) + w.r() * 1.5 : type === 'tavern' ? Math.abs(d - 7) + w.r() * 2 : Math.abs(d - 9) + w.r() * 3;
     cands.push({ x, y, score: score + trees * 1.2 });
   }
   if (w.play && w.play.nz && PLACE[type]) { const zs = [], uz = []; for (const c of cands) { const f = zoneFit(w, type, c.x, c.y, bw, bh); if (f > 0) zs.push(c); else if (f === 0) uz.push(c) } cands.splice(0, cands.length, ...(zs.length ? zs : uz)) }       // painted zones (Play): inside the right zone first, never inside another
@@ -111,7 +111,8 @@ function planCamps(w) {
 }
 function placeDock(w) {
   const { W, H } = CFG, docks = w.of('dock'), cands = [];
-  for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
+  const xa = Math.max(3, Math.floor(w.cx - 48)), xb = Math.min(W - 3, Math.ceil(w.cx + 49)), ya = Math.max(3, Math.floor(w.cy - 48)), yb = Math.min(H - 3, Math.ceil(w.cy + 49));       // v0.47: only the square around the camp (the circle test below is unchanged), same order, so the same candidates and the same random draws
+  for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
     const i = y * W + x, t = w.terr[i]; if ((t !== TERR.SAND && t !== TERR.GRASS) || w.feat[i] || w.bmap[i] || w.road[i] || w.bpAt.has(i)) continue;
     const d = Math.hypot(x - w.cx, y - w.cy); if (d > 48 || docks.some(k => Math.hypot(k.x - x, k.y - y) < 7)) continue;
     for (const [ux, uy] of NB) {
@@ -183,6 +184,7 @@ function planTown(w) {
   planPower(w);
   planCamps(w);
   planUpgrades(w);
+  planServices(w);
   planRoads(w);
 }
 
@@ -251,12 +253,13 @@ function ringSpot(w, d0, d1) {
     if (x > 2 && y > 2 && x < CFG.W - 2 && y < CFG.H - 2 && w.walkable(y * CFG.W + x) && w.search(w.cx - 1, w.cy, (xx, yy) => xx === x && yy === y, d1 * 2.6)) return { x, y };   // must be able to walk to the village
   } return null;
 }
-function fire(w) {
-  const hs = w.houses(), st = w.of('store'); if (!hs.length) return;
-  const b = w.r() < 0.2 && st.length > 1 ? st[(w.r() * st.length) | 0] : hs[(w.r() * hs.length) | 0], who = b.occ.map(id => (w.vills.find(v => v.id === id) || {}).name).filter(Boolean);
-  if (b.type === 'store') for (const k of ['wood', 'stone', 'food']) w.stock[k] = Math.floor(w.stock[k] * 0.7);
-  const gone = damageBuilding(w, b, baseHp(b) * (0.8 + 0.7 * w.r()), 'fire'), what = b.type === 'house' ? 'cabin' : 'storehouse';       // stone and timber stand up to flames better than log and thatch
-  w.emit('event', gone ? `Fire! A ${what} burned to the ground${who.length ? ', leaving ' + who.slice(0, 3).join(', ') + ' homeless' : ''}.` : `Fire! A ${what} is badly scorched but still stands${who.length ? '; ' + who.slice(0, 3).join(', ') + ' put it out' : ''}.`, { kind: 'fire', at: b });
+/* v0.44 (#219): up to 3 people by name; more than that as a count with the ages (children, adults, elders) */
+function whoWord(w, ids) {
+  const vs = ids.map(id => w.vills.find(v => v.id === id)).filter(Boolean); if (!vs.length) return '';
+  if (vs.length <= 3) return vs.length === 1 ? vs[0].name : vs.slice(0, -1).map(v => v.name).join(', ') + ' and ' + vs[vs.length - 1].name;
+  const k = vs.filter(v => v.isChild()).length, e = vs.filter(v => v.isElder()).length, a = vs.length - k - e, bits = [];
+  if (k) bits.push(k + (k === 1 ? ' child' : ' children')); if (a) bits.push(a + (a === 1 ? ' adult' : ' adults')); if (e) bits.push(e + (e === 1 ? ' elder' : ' elders'));
+  return vs.length + ' people (' + bits.join(', ') + ')';
 }
 function storm(w) {
   let n = 0; for (const b of w.of('farm')) if (b.state === 1 && w.r() < 0.6 * (1 - 0.5 * lesson(w, 'storm'))) { b.state = 0; b.g = 0; n++ }
@@ -272,18 +275,18 @@ function townNewDay(w) {
     if (s === 1 && w.r() < CFG.DROUGHT_P * sv) { w.drought = true; w.emit('event', 'The summer is dry. The crops grow slowly.', { kind: 'drought' }) }
   }
   if (d < 4) return;
-  if (dis && s >= 1 && s <= 2) { if (w.houses().length && w.r() < 0.012 * sv * (0.35 + 0.65 * Math.min(1, w.houses().length / 8)) * (w.drought ? 2 : 1) * (1 - 0.5 * lesson(w, 'fire'))) fire(w); if (w.r() < 0.02 * sv * (1 - 0.4 * lesson(w, 'storm'))) storm(w) }
+  if (dis && s >= 1 && s <= 2) { if (w.houses().length && w.r() < 0.012 * sv * (0.35 + 0.65 * Math.min(1, w.houses().length / 8)) * (w.drought ? 2 : 1) * (1 - 0.5 * lesson(w, 'fire')) * (1 - 0.3 * Math.min(1, svcFx(w).firestation))) fire(w); if (w.r() < 0.02 * sv * (1 - 0.4 * lesson(w, 'storm'))) storm(w) }
   const cap = w.beds(), gp = w.gov.policy.growth;
   if (cap > pop + 1 && gp > -0.75 && w.r() < CFG.IMM_CHANCE * (projBuilt(w, 'monument') ? 1.35 : 1) * (projBuilt(w, 'airport') ? 1.2 : 1) * renownMul(w) * (1 + 0.8 * gp) / (w.settings.survival ? 2 : 1) * hardOf(w).imm * clamp(((w.prosp == null ? 1 : w.prosp) - 0.5) * 1.3, 0, 1.4) * (pop < 70 ? 1 : 120 / (120 + pop - 70)) * (pop < 8 && d >= 24 ? 2.5 : 1)) {            // travelers seek a home (a failing village with room and food is where survivors turn up: the way out of a collapse)
     const sp = ringSpot(w, 24, 32), n = 1 + ((w.r() * CFG.IMM_MAX) | 0);
     if (sp) {
-      const names = []; for (let k = 0; k < n; k++) { const v = new Villager(w, w.r() < 0.5 ? 'f' : 'm', CFG.ADULT_DAYS + w.r() * 18, sp.x, sp.y); v.hunger = 85; v.story('Arrived at the village as a traveler seeking shelter.'); w.vills.push(v); names.push(v.name) }
+      const names = []; for (let k = 0; k < n; k++) { const v = new Villager(w, w.r() < 0.5 ? 'f' : 'm', CFG.ADULT_DAYS + w.r() * 18, sp.x, sp.y); v.hunger = 85; v.story('Arrived at the village as a traveler seeking shelter.'); remember(w, v, 'arrive'); w.vills.push(v); names.push(v.name) }
       noteFlow(w, 'arrived', n); w.emit('event', `${names.join(', ')} arrive${n === 1 ? 's' : ''} seeking shelter, and ${n === 1 ? 'is' : 'are'} welcomed.`, { kind: 'newcomers', names });
     }
   }
   if (dis && pop >= 14 && s >= 2 && w.r() < 0.045 * sv * hd.sick * clamp(pop / 40, 0.4, 1) * (1 - 0.3 * lesson(w, 'fever'))) {               // a fever sweeps through; the weak and hungry suffer most
     let sick = 0;
-    for (const v of w.vills) if (w.r() < 0.28 * clamp(pop / 30, 0.55, 1)) { const frail = v.isChild() || v.isElder() ? 1.25 : 1; v.health -= (35 + w.r() * 50) * frail * (1.15 - 0.4 * v.hunger / 100) * (w.has('medicine') ? 0.6 : 1) * (1 - 0.3 * lesson(w, 'fever')) * (1 - Math.min(0.75, techFx(w, 'health'))); v.cause = 'fever'; sick++ }
+    for (const v of w.vills) if (w.r() < 0.28 * clamp(pop / 30, 0.55, 1)) { const frail = v.isChild() || v.isElder() ? 1.25 : 1; v.health -= (35 + w.r() * 50) * frail * (1.15 - 0.4 * v.hunger / 100) * (w.has('medicine') ? 0.6 : 1) * (1 - 0.3 * lesson(w, 'fever')) * (1 - Math.min(0.75, techFx(w, 'health'))) * svcFever(w, v); v.cause = 'fever'; sick++ }
     w.emit('event', `A fever sweeps through the village; ${sick} fall ill.`, { kind: 'fever', sick });
   }
   const preyN = w.animals.filter(a => a.alive && a.kind === 'deer').length, wolfChance = (s >= 2 ? 0.14 : s === 0 ? 0.03 : 0.05) * sv * hd.wolf * (projBuilt(w, 'bastion') ? 0.5 : 1) * (1 - 0.08 * wallsLevel(w)) * clamp(preyN / 25, 0.3, 1.4) * (1 - (w.liv ? w.liv.fx.guard : 0));       // packs return to where there is game

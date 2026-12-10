@@ -174,7 +174,7 @@ class World {
     const tech = ['tools', 'carpentry', 'masonry', 'brickwork', 'canals', 'railways', 'steel'].filter(t => this.has(t)).length;
     return Math.round((n + camps * 110) * (1 + 0.08 * tech + techFx(this, 'store')))
   }
-  cap() { let n = 60 + (projBuilt(this, 'granaryhall') ? 120 : 0); const g = this.has('granary') ? 40 : 0; for (const b of this.of('store')) n += 100 + g + 50 * (b.style || 0); return Math.round(n * (1 + techFx(this, 'store'))) }       // v0.37: a better built storehouse (timber, then the stone granary) keeps more in the same ground
+  cap() { let n = 60 + (projBuilt(this, 'granaryhall') ? 120 : 0); const g = this.has('granary') ? 40 : 0; for (const b of this.of('store')) n += 100 + g + 50 * (b.style || 0); n += svcStore(this); return Math.round(n * (1 + techFx(this, 'store'))) }       // v0.37: a better built storehouse (timber, then the stone granary) keeps more in the same ground
   passable(i) { const t = this.terr[i], f = this.feat[i]; return (t === TERR.GRASS || t === TERR.SAND || t === TERR.ROCK) && this.blk[i] === 0 && (f === FEAT.OAK || f === FEAT.PINE || f === FEAT.BUSH) }
   clearTile(i) { const f = this.feat[i]; if (f === FEAT.OAK || f === FEAT.PINE) this.trees--; this.feat[i] = 0; this.res[i] = 0 }
   walkable(i) { const t = this.terr[i]; return (t === TERR.GRASS || t === TERR.SAND || t === TERR.ROCK || t === TERR.FORD || t === TERR.BRIDGE) && this.feat[i] === 0 && this.blk[i] === 0 }
@@ -210,6 +210,7 @@ class World {
     if (bp.type === 'power') this.sayAt(b, this.has('renewables') ? 'A power station is finished. Wind and water will light the village.' : 'A power station is finished. The first lamps and electric hearths come alive.');
     if (bp.type === 'workshop') this.sayAt(b, 'A workshop is finished. The crafts will work side by side now.');
     if (bp.type === 'tavern') this.sayAt(b, 'A tavern opens its doors. Evenings will be livelier.');
+    if (SERVICES[bp.type]) { this.sayAt(b, SERVICES[bp.type].done); statCount(this, 'service_' + bp.type) }
     if (bp.type === 'logcamp') this.sayAt(b, 'A logging camp is raised beside the forest.');
     if (bp.type === 'minecamp') this.sayAt(b, 'A mining camp opens at the rockface.');
     if (bp.type === 'lodge') this.sayAt(b, 'A hunting lodge is built near the game trails.');
@@ -322,7 +323,7 @@ class World {
     if (this.vills.length >= CROWD.focus) { const C = crowdState(this); C.kids++; C.n++; C.born++; this.births++; this.abirths = (this.abirths || 0) + 1; noteFlow(this, 'born'); statCount(this, 'born'); f.lastBirth = this.tick; f.story('Gave birth to a child who will grow up among the townsfolk.'); return }       // the focus is full: the child joins the crowd
     const dad = this.vills.find(v => v.id === f.father), c = new Villager(this, this.r() < 0.5 ? 'f' : 'm', 0, f.tx, f.ty, null, [f, dad]);
     c.home = f.home; c.parentIds = [f.id, dad ? dad.id : null]; if (f.home != null) { const h = this.buildings.get(f.home); if (h) h.occ.push(c.id) }
-    f.kids.push(c.id); if (dad) dad.kids.push(c.id); c.story(`Born to ${f.name}${dad ? ' and ' + dad.name : ''} of House ${c.family}.`); f.story(`Gave birth to ${c.name}.`); if (dad) dad.story(`Became a father to ${c.name}.`);
+    f.kids.push(c.id); if (dad) dad.kids.push(c.id); c.story(`Born to ${f.name}${dad ? ' and ' + dad.name : ''} of House ${c.family}.`); f.story(`Gave birth to ${c.name}.`); if (dad) dad.story(`Became a father to ${c.name}.`); remember(this, f, 'child', c); if (dad) remember(this, dad, 'child', c);
     this.vills.push(c); f.lastBirth = this.tick; this.births++; this.abirths = (this.abirths || 0) + 1; noteFlow(this, 'born');
     this.emit('birth', `${c.name} ${c.family} was born to ${f.name}${dad ? ' and ' + dad.name : ''}.`, { c, f });
   }
@@ -331,7 +332,7 @@ class World {
     try { onChiefDeath(this, v) } catch (e) { this.fault('succession', e) }
     v.alive = false; v.endJob(); this.vills.splice(this.vills.indexOf(v), 1); this.deaths++; noteFlow(this, 'died'); this.causes[why] = (this.causes[why] || 0) + 1; try { noteDeath(this, v, why) } catch (e) { this.fault('deathlog', e) }
     for (const h of this.houses()) { const k = h.occ.indexOf(v.id); if (k >= 0) h.occ.splice(k, 1) }
-    const grieve = (id, d, days, txt) => { const o = this.vills.find(x => x.id === id); if (o) { o.mournUntil = this.tick + CFG.TPD * days; o.mood = Math.max(0, o.mood - d); o.story(txt); experience(o, 'loss', d / 20) } };
+    const grieve = (id, d, days, txt) => { const o = this.vills.find(x => x.id === id); if (o) { o.mournUntil = this.tick + CFG.TPD * days; o.mood = Math.max(0, o.mood - d); o.story(txt); remember(this, o, 'lost', v); experience(o, 'loss', d / 20) } };
     if (v.partner != null) { const p = this.vills.find(x => x.id === v.partner); if (p) p.partner = null; grieve(v.partner, 25, 6, `Lost ${v.name}, their partner.`) }
     for (const id of v.kids) grieve(id, 15, 4, `Lost their parent ${v.name}.`);
     for (const id of v.parentIds) if (id != null) grieve(id, 20, 5, `Lost their child ${v.name}.`);
@@ -348,6 +349,7 @@ class World {
     for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) { const i = (b.y + dy) * W + b.x + dx; this.bmap[i] = 0; this.blk[i] = 0 }
     this.storeAdj.fill(0); this.bldAdj.fill(0); for (const k in this.campAdj) this.campAdj[k].fill(0); for (const x of this.buildings.values()) if (CFG.SOLID[x.type]) this.markAdj(x, this.adjFor(x.type));
     for (const id of b.occ) { const v = this.vills.find(x => x.id === id); if (v) { v.home = null; v.mood = Math.max(0, v.mood - 20); v.story('Lost their home.') } }
+    if (how === 'ruin') { try { rubbleAdd(this, b) } catch (e) { this.fault('rubble', e) } }
     this.connected.delete(b.id); this.scars.push({ x: b.x, y: b.y, w: b.w, h: b.h, until: this.tick + CFG.TPD * 3 });
   }
 
@@ -387,7 +389,12 @@ class World {
     try { timberDay(this) } catch (e) { this.fault('timber', e) }
     try { voicesDay(this) } catch (e) { this.fault('voices', e) }
     neighbourDay(this);
+    try { neighMoveDay(this); questionsDay(this); decisionsDay(this) } catch (e) { this.fault('moves', e) }
     buildingDay(this);
+    try { servicesDay(this) } catch (e) { this.fault('services', e) }
+    try { spaceDay(this) } catch (e) { this.fault('space', e) }
+    try { absorbDay(this) } catch (e) { this.fault('absorb', e) }
+    try { shrinkDay(this) } catch (e) { this.fault("shrink", e) }
     try { gameoverDay(this) } catch (e) { this.fault('over', e) }
     try { playDay(this) } catch (e) { this.fault('play', e) }
     characterDay(this);
@@ -481,6 +488,7 @@ class World {
     this.section('villagers', () => { for (const v of this.vills.slice()) if (v.alive) { try { v.update() } catch (e) { this.entityFault('villager', v, e) } } });
     if (this.tick % 60 === 0) this.section('planner', () => planTown(this));
     if (this.tick % 40 === 7) this.section('city', () => cityTick(this));
+    if (this.tick % FIRE_STEP === 37) this.section('fire', () => fireTick(this));
     if (this.tick % 400 === 0) this.section('groups', () => updateGroups(this));
     if (this.tick % 20 === 0) this.section('voices', () => voicesTick(this));
     if (!this.holidayDone && this.tod > 0.68) this.section('holiday', () => resolveHoliday(this));

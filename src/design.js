@@ -12,7 +12,7 @@
    Left for later: transport, ageing looks beyond the palettes, and rebuilding
    a culture's whole look.
    ========================================================================== */
-const DESIGN = { first: 80, every: 4, projEvery: 24, rethink: 3, ledgerMax: 20, squareRadius: 9, pendMax: 3, pendMaxFast: 1, fast: 30, expire: 60, avenueMin: 6, avenueMax: 26, replan: 320, replanPop: 150 };
+const DESIGN = { first: 80, every: 4, projEvery: 24, rethink: 3, ledgerMax: 20, squareRadius: 9, squareReach: 24, pendMax: 3, pendMaxFast: 1, fast: 30, expire: 60, avenueMin: 6, avenueMax: 26, replan: 320, replanPop: 150 };
 const DESIGN_KINDS = { square: 'Squares', remodel: 'Remodelled homes', heritage: 'Heritage homes', avenue: 'Straightened roads', monument: 'The monument', redevelop: 'Rebuilt quarters' };
 /* the library: real town-plan families as data. compact shifts layoutBias; w weights what each style counts as beautiful */
 const DESIGN_STYLES = {
@@ -40,6 +40,10 @@ const designOptions = w => Object.keys(DESIGN_STYLES).filter(id => styleNow(w) >
 
 /* ----- beauty: a score 0..100 per district, from what is built and how it sits ----- */
 function nearType(w, type, x, y, r) { const r2 = r * r; for (const b of w.buildings.values()) if (b.type === type) { const dx = b.x - x, dy = b.y - y; if (dx * dx + dy * dy <= r2) return true } return false }
+/* v0.44 (#221): is there already a square (built or planned) within reach of this district? The beauty bonus keeps its short radius, but a square is
+   placed up to about 24 tiles from the district's centre (placeNear tries sites around it), so the question "does this district have one" must use that
+   reach and count squares still on the plan; before, a square placed at a side site never counted and each district kept booking another beside it. */
+function squareCovered(w, d) { return nearType(w, 'plaza', d.cx, d.cy, DESIGN.squareReach) || (w.bps || []).some(b => b.type === 'plaza' && Math.hypot(b.x - d.cx, b.y - d.cy) <= DESIGN.squareReach) }
 function districtBeauty(w, d, st) {
   const H = Math.max(1, d.homes), avg = d.tiers.reduce((a, n, i) => a + n * i, 0) / H, uni = Math.max(...d.tiers) / H, S = st ? st.w : DESIGN_STYLES.organic.w;
   let v = 22 + Math.min(30, avg * 6) + S.uniform * uni;
@@ -110,7 +114,7 @@ function planAvenue(w, d) {
 }
 /* what can be done for a district right now (also used again when the player decides, because the town has moved on) */
 function projectCtx(w, d) {
-  const cool = designState(w).cool || {}, canSquare = !(cool.square > w.day) && d.pop >= 25 && !nearType(w, 'plaza', d.cx, d.cy, DESIGN.squareRadius) && w.stock.wood >= 20 && w.has('carpentry');
+  const cool = designState(w).cool || {}, canSquare = !(cool.square > w.day) && d.pop >= 25 && !squareCovered(w, d) && w.stock.wood >= 20 && w.has('carpentry');
   const rem = w.stock.wood >= 16 && w.stock.stone >= 8 ? pickRemodel(w, d) : null, her = pickHeritage(w, d);
   const P = w.proj, mon = !!(!(cool.monument > w.day) && P && !P.active && P.cooldown <= 0 && projAvailable(w).includes('monument') && w.stock.wood >= PROJECTS.monument.cost.wood * 0.5 && w.stock.stone >= PROJECTS.monument.cost.stone * 0.35 && !nearType(w, 'monument', d.cx, d.cy, 14) && !w.bps.some(b => b.proj));
   const st = designStyle(w), ave = (!(cool.avenue > w.day) && st && (w.design.style === 'grid' || w.design.style === 'radial' || w.design.style === 'bastide') && d.pop >= 20 && w.stock.stone >= 12) ? planAvenue(w, d) : [];

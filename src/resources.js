@@ -41,7 +41,7 @@ function resourceInfo(w, id) {
   } else if (id === 'metal') { const E = EN(w); note = `Ore left in the ground: ${Math.round(E.iron.left)} (${Math.round(E.iron.stock || 0)} dug, waiting for the smelter). ${foundryCount(w)} foundr${foundryCount(w) === 1 ? 'y' : 'ies'}${E.smelt ? `; ${E.smelt.toFixed(1)} smelted a day` : E.smeltWhy ? '; smelting stopped: ' + E.smeltWhy : ''}. Made so far ${Math.round(E.metalMade || 0)}, used ${Math.round(E.metalUsed || 0)}; when it is short, new iron things cost extra stone.`
   } else if (id === 'fuel') note = energyText(w) + ` ${depositText(w, 'coal')} ${depositText(w, 'peat')}`.trimEnd()
   else if (id === 'food') note = `${Math.round(w.pop * 0.85)} eaten a day; ${farmLadderText(w)}`;
-  if (days != null && days < 60) note = `About ${Math.max(1, Math.round(days))} days left at the current rate. ` + note;
+  if (days != null && days < 60) { const n = Math.max(1, Math.round(days)); note = `About ${n} day${n === 1 ? '' : 's'} left at the current rate. ` + note }
   if ((id === 'wood' || id === 'stone') && transportLevel(w) > 0) note += ' ' + transportText(w);
   return { id, name: R.name, col: R.col, have, want, state, trend, note, days, use: R.use, subs: R.subs };
 }

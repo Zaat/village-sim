@@ -54,9 +54,15 @@ function fuelFx(w) {
 /* which standing orders are in force right now */
 function ordersOf(w) {
   const O = w.concerns ? w.concerns.orders : null; if (!O) return NO_ORDERS;
-  return { ration: (O.ration || 0) > w.day, food: (O.food || 0) > w.day, fuel: (O.fuel || 0) > w.day, stone: (O.stone || 0) > w.day, allhands: (O.allhands || 0) > w.day, build: (O.build || 0) > w.day };
+  return { ration: (O.ration || 0) > w.day, food: (O.food || 0) > w.day, fuel: (O.fuel || 0) > w.day, stone: (O.stone || 0) > w.day, allhands: (O.allhands || 0) > w.day, build: (O.build || 0) > w.day, muster: (O.muster || 0) > w.day, fortify: (w.fortifyUntil || 0) > w.day };
 }
-const NO_ORDERS = { ration: false, food: false, fuel: false, stone: false, allhands: false, build: false };
+const NO_ORDERS = { ration: false, food: false, fuel: false, stone: false, allhands: false, build: false, muster: false, fortify: false };
+/* v0.47: days an order has left (0 = not in force), for the "in force" chips; orders that are one-off (feast, asks) have none */
+function orderLeft(w, id) {
+  const O = w.concerns ? w.concerns.orders : null; if (!O) return 0;
+  const end = id === 'ration' ? O.ration : id === 'hands_food' ? O.food : id === 'hands_fuel' ? O.fuel : id === 'hands_stone' ? O.stone : id === 'hands_build' ? O.build : id === 'allhands' ? O.allhands : id === 'muster' ? O.muster : id === 'fortify' ? w.fortifyUntil : id === 'prospect' ? (w.energy && w.energy.prospect) : 0;
+  return Math.max(0, (end || 0) - w.day);
+}
 
 /* ----- the ledger: what happened to the population in the last weeks ----- */
 function ledgerSince(w, C, days) {
@@ -82,6 +88,7 @@ function popWhy(w, C, days) {
 /* ----- the rules ----- */
 function popRules(w, C, found) {
   const pop = w.pop;
+  { const D = w.decline; if (D && D.quiet && pop >= 8) found.push({ key: 'ghost', sev: 1, text: `${D.ghosts} homes stand empty (${Math.round(D.share * 100)}% of all homes) since the village shrank.`, why: `The village has fallen to ${pop} from a peak of ${D.peak}. Empty homes wear out unseen and then collapse; the town pulls down the worst of them and gives the ground back. Families and newcomers fill them again.`, m: { v: Math.round(D.share * 100), ok: 10, bad: 30 }, at: D.at || undefined, fix: ['nudge_family', 'feast'] }) }
   if (pop < 8 && pop > 0 && w.day >= 24) {            // v0.39: a tiny village gets a warning long before the end (it ends below 5 people for a month); homes and food are the way out
     const homes = w.beds() - pop;
     found.push({ key: 'pop_tiny', sev: pop <= OVER.low + 1 ? 2 : 1, text: `Only ${pop} ${pop === 1 ? 'person is' : 'people are'} left. Below ${OVER.low} for a month and the village ends.`,
@@ -114,7 +121,7 @@ function fuelWant(w, f) { return Math.min(winterWood(w) * CFG.DPS * f, w.capOf('
 function woodReserve(w) { return w.pop < 40 ? 0 : w.season === 0 ? fuelWant(w, 0.2) : w.season === 1 ? fuelWant(w, 0.5) : w.season === 2 ? fuelWant(w, 1) : winterWood(w) * Math.max(1, CFG.DPS - w.seasonDay + 1) }
 /* v0.42 wording from the ledger: how long a stock lasts at its current rate, and where its flows come from (the shortage autopsy) */
 const TAG_NAME = { work: 'villagers and building', crowd: 'the crowd', upkeep: 'heating, spoilage and storage limits' };
-function leftText(w, k) { const d = typeof daysLeft === 'function' ? daysLeft(w, k) : null; return d != null && d < 60 ? ` About ${Math.max(1, Math.round(d))} day${Math.round(d) === 1 ? '' : 's'} left at the current rate.` : '' }
+function leftText(w, k) { const d = typeof daysLeft === 'function' ? daysLeft(w, k) : null; if (d == null || d >= 60) return ''; const n = Math.max(1, Math.round(d)); return ` About ${n} day${n === 1 ? '' : 's'} left at the current rate.` }
 function flowText(w, k) {
   const r = ledgerRate(w, k); if (r.n < 3) return '';
   const top = (sign) => Object.entries(r.by).filter(([, v]) => v * sign > 0.05).sort((a, b) => b[1] * sign - a[1] * sign).slice(0, 2).map(([t, v]) => `${TAG_NAME[t] || t} ${Math.abs(v).toFixed(1)}`).join(', ');
@@ -177,8 +184,9 @@ function plagueRules(w, C, found) {
 }
 function warRules(w, C, found) {
   if (!w.war || !w.settings || !w.settings.raids) return; const W = w.war, t = threatLevel(w), n = soldiersHome(w).length, tg = targetSize(w);
-  if (t >= 0.35 && n < Math.max(3, tg * 0.5)) found.push({ key: 'defence', sev: t > 0.7 ? 2 : 1, title: 'The village is poorly defended', text: `Hostile neighbours are near, but only ${n} villagers stand in arms (the council wants about ${tg}).`, why: 'A raid on a village with few defenders ends in loot, burning and death.', m: { v: n, ok: Math.max(3, tg * 0.5), bad: 1 }, fix: ['nudge_ease'] });
-  if (W.morale < 0.35 && Object.keys(W.rolls).length >= 3) found.push({ key: 'army', sev: W.morale < 0.2 ? 2 : 1, title: 'The army is going hungry', text: `The ranks are demoralised (${Math.round(W.morale * 100)}%): too little food or too many defeats.`, why: 'Soldiers who are hungry or beaten desert, and the village is left open.', m: { v: W.morale, ok: 0.5, bad: 0.2 }, fix: ['feast'] });
+  if (t >= 0.35 && n < Math.max(3, tg * 0.5)) found.push({ key: 'defence', sev: t > 0.7 ? 2 : 1, title: 'The village is poorly defended', text: `Hostile neighbours are near, but only ${n} villagers stand in arms (the council wants about ${tg}).`, why: 'A raid on a village with few defenders ends in loot, burning and death.', m: { v: n, ok: Math.max(3, tg * 0.5), bad: 1 }, fix: ['muster', 'fortify', 'buy_peace', 'build_defences'] });
+  if (w.absorb && w.absorb.cur) { const c = w.absorb.cur, left = Math.max(0, c.due - w.day); found.push({ key: 'absorb', sev: c.stage === 'final' ? 2 : 1, urgent: c.stage === 'final', title: 'A rival is closing in', text: `${c.name} is gathering to take the village: ${left} day${left === 1 ? '' : 's'} left.`, why: 'Their raiders have beaten the village before and outweigh its defence. A people that takes a village keeps nothing of its old ways.', m: { v: left, ok: ABSORB.window, bad: 3 }, at: null, fix: ['buy_peace', 'fortify', 'muster', 'build_defences'] }) }
+  if (W.morale < 0.35 && Object.keys(W.rolls).length >= 3) found.push({ key: 'army', sev: W.morale < 0.2 ? 2 : 1, title: 'The army is going hungry', text: `The ranks are demoralised (${Math.round(W.morale * 100)}%): too little food or too many defeats.`, why: 'Soldiers who are hungry or beaten desert, and the village is left open.', m: { v: W.morale, ok: 0.5, bad: 0.2 }, fix: ['hands_food', 'ration'] });
 }
 
 /* v0.42 tech advisor: the cheapest technology open to research now whose name or description speaks to the trouble (or what blocks it) */
@@ -303,6 +311,10 @@ function askNudge(w, topic, yes, effect, act) {
 }
 const shiftPolicy = (w, k, d) => { w.gov.policy[k] = clamp(w.gov.policy[k] + d, -1, 1); nudge(w, k, d * 0.2) };
 
+/* v0.47 defence orders: the neighbour who threatens most, what a tribute to it costs, and the next defensive work */
+function peaceTarget(w) { const hs = typeof hostileNeighbours === 'function' ? hostileNeighbours(w) : []; return hs.slice().sort((a, b) => b.strength - a.strength || a.rel - b.rel)[0] || null }
+function peaceCost(w) { return { food: Math.min(Math.round(w.stock.food * 0.2), 50), wood: Math.min(Math.round(w.stock.wood * 0.15), 30), stone: Math.min(Math.round(w.stock.stone * 0.15), 20) } }
+function defenceProject(w) { const av = projAvailable(w); return ['watchtower', 'barracks'].find(id => av.includes(id)) || null }
 const RESPONSES = {
   feast: {
     dur: 20, label: 'Hold a feast', cd: 48, blurb: 'Everyone gathers at the fire tomorrow. Lifts mood and unity for a while.',
@@ -342,6 +354,32 @@ const RESPONSES = {
     dur: 30, label: 'Send prospectors', cd: 90, blurb: 'For 30 days prospectors look for new faces in the coal, oil, gas, clay, iron and peat workings and hurry the next expedition. They may open a deposit that was thought spent.',
     can: w => EN(w).prospect > w.day ? 'Already out' : '',
     run: w => { const E = EN(w); E.prospect = w.day + 30; try { const D = DISC(w); D.nextPlan = Math.min(D.nextPlan, w.day + 1); D.nextRumour = Math.min(D.nextRumour, w.day + 1) } catch (e) { } w.emit('council', 'Prospectors are sent out to look for coal, oil and peat, and for new rock.', {}) } },
+  muster: {
+    dur: 16, label: 'Call the muster', cd: 48, blurb: 'For 16 days more villagers take up arms and gather faster. Costs some food, and takes hands from their work.',
+    cost: w => ({ food: Math.max(15, Math.round(w.pop * 0.4)) }),
+    can: w => { const c = RESPONSES.muster.cost(w); return ordersOf(w).muster ? 'Already in force' : !(w.settings && w.settings.raids) ? 'Nothing to muster against' : w.stock.food - c.food < w.pop * 1.5 ? 'Not enough food to spare' : '' },
+    run: w => { const c = RESPONSES.muster.cost(w); w.stock.food -= c.food; CN(w).orders.muster = w.day + 16; w.emit('council', 'The muster is called: horns sound and villagers take up arms for the days ahead.', {}) } },
+  fortify: {
+    dur: 32, label: 'Fortify', cd: 64, blurb: 'Raise a stronger watch and man the dock day and night: defence is up for a season, and the village is on alert.',
+    cost: () => ({ wood: 10 }),
+    can: w => ordersOf(w).fortify ? 'Already in force' : !(w.settings && w.settings.raids) ? 'Nothing to fortify against' : w.stock.wood < 10 ? 'Not enough wood' : '',
+    run: w => { w.stock.wood -= 10; w.fortifyUntil = w.day + 32; w.gov.policy.defense = Math.max(w.gov.policy.defense, 0.5); const W = WAR(w); W.alertUntil = Math.max(W.alertUntil || 0, w.day + 32); w.emit('council', 'The village is fortified: a stronger watch is set and the dock is manned day and night.', {}) } },
+  buy_peace: {
+    label: 'Buy peace', cd: 40, blurb: 'Send tribute to the neighbour who threatens you most, so it holds its hand for a while. Costs food, firewood and stone.',
+    cost: w => peaceCost(w),
+    can: w => !peaceTarget(w) ? 'No hostile neighbour to pay' : (() => { const c = peaceCost(w); return w.stock.food < c.food + w.pop * 1.5 ? 'Not enough food to spare' : w.stock.wood < c.wood ? 'Not enough wood' : w.stock.stone < c.stone ? 'Not enough stone' : '' })(),
+    run: w => {
+      const n = peaceTarget(w), c = peaceCost(w); if (!n) return; for (const k of ['food', 'wood', 'stone']) give(w, k, c[k]);
+      n.tribute = w.day + 24; n.rel += 14; dlog(w, n, `Tribute is sent to ${n.name}, and its envoys promise to hold back for a time.`, 'tribute'); w.emit('council', `You send tribute to ${n.name} to keep the peace.`, {}) } },
+  build_defences: {
+    label: 'Build defences', cd: 24, blurb: 'Start the next defensive work: a watchtower first, then a barracks. It takes many hands and days of work.',
+    cost: w => { const id = defenceProject(w); return id ? PROJECTS[id].cost : null },
+    can: w => { const P = w.proj; if (!P) return 'Nothing to build yet'; if (P.active) return 'A great work is already under way'; const id = defenceProject(w); if (!id) return 'No defence work left to build'; const c = PROJECTS[id].cost; return w.stock.wood < c.wood * 0.5 || w.stock.stone < c.stone * 0.35 ? 'Not enough wood and stone' : '' },
+    run: w => {
+      const id = defenceProject(w), P = w.proj; if (!id) return; const bp = PROJECTS[id].place ? PROJECTS[id].place(w) : placeBuilding(w, id);
+      if (!bp) { w.say(`The council looks for a site for the ${PROJECTS[id].name} and finds none.`); return }
+      bp.maxWorkers = 6; bp.proj = true; P.waits = 0; P.active = { type: id, since: w.day, backers: [], names: [], champ: 'The council' };
+      w.emit('project', `Work begins on the ${PROJECTS[id].name}, at your order.`, { id }) } },
   nudge_family: {
     label: 'Ask: encourage families', cd: 24, blurb: 'The council may push its growth policy up, so more families raise children.',
     can: () => '', run: (w, act) => askNudge(w, 'You ask the council to do more to help families grow.', 'Encourage families', () => shiftPolicy(w, 'growth', 0.3), act) },
@@ -389,7 +427,7 @@ function concernState(w, c) {
   return { state, live, ...g };
 }
 /* v0.42 Orders panel advisor: the order that best fits the worst open concern (rules; the Claude switch may replace this in v0.45) */
-const ORDER_IDS = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast', 'nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile'];
+const ORDER_IDS = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast', 'muster', 'fortify', 'buy_peace', 'build_defences', 'nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile'];
 function orderAdvice(w) {
   const list = openConcerns(w).slice().sort((a, b) => b.sev - a.sev || a.since - b.since);
   for (const c of list) for (const id of c.fix || []) { const st = responseState(w, id); if (st.ok && !(c.acts || []).some(a => a.id === id && actLive(w, a))) return { id, concern: c.title, why: `${c.title}: ${RESPONSES[id].blurb}` } }
@@ -429,7 +467,7 @@ function councilSelfDay(w, C) {
 /* what a button press did, in one line (Orders and concern cards) */
 function respondText(w, id, key) {
   const r = RESPONSES[id]; if (!r) return 'Unknown order.'; const st = responseState(w, id);
-  if (!st.ok) { if (st.wait) return `${r.label}: on cooldown, ready in ${st.wait} day${st.wait === 1 ? '' : 's'}.`; return `${r.label}: ${st.why.toLowerCase().replace(/^already in force$/, 'already in force' + (r.dur ? ' (' + Math.max(0, ((CN(w).orders[id.replace('hands_', '')] || 0) - w.day)) + ' days left)' : ''))}.` }
+  if (!st.ok) { if (st.wait) return `${r.label}: on cooldown, ready in ${st.wait} day${st.wait === 1 ? '' : 's'}.`; return `${r.label}: ${st.why.toLowerCase().replace(/^already in force$/, 'already in force' + (r.dur ? ' (' + orderLeft(w, id) + ' days left)' : ''))}.` }
   const done = respond(w, id, key); return done ? (r.label + ': ' + (r.dur ? `posted for ${r.dur} days.` : 'the council has been asked.')) : `${r.label}: that is not possible right now.`;
 }
 function muteConcern(w, key, days = 32) { const C = CN(w), c = C.list.find(x => x.key === key); C.muted[key] = w.day + days; (C.mutedAt = C.mutedAt || {})[key] = c ? c.sev : 0 }

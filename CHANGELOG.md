@@ -2,6 +2,76 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.47 — A living city, and the end of a village
+A village now ends in one of three ways and the ending report tells you why; concerns come with real orders you can see in force; towns grow more gently; and a village that shrinks shows it.
+
+![The ending report of a village absorbed by a rival: the cause, what could have been done, and graphs with the turning point](docs/screenshots/v0.47-ending.png)
+
+**The ending report (#249).** Every ended village gets a banner themed by its cause (famine, cold, sickness, war, fire, strife, fading away, people leaving, absorbed), the cause in words, what could have been done, tiles with the facts, graphs in four tabs (People, Food and fuel, Deaths by cause, Society) with the turning point marked and values on hover, and the tales and the council record folded away. Menu > The ending report brings it back.
+
+**Absorbed by a rival (#146).** With raids on, repeated heavy raids by the same people can start a countdown: a concern, real orders (tribute, fortify, muster, build defences), the game slowed once in the last stage, and a last-chance decision. If it runs out the village is absorbed.
+
+**Decline and ruins (#247).** Fallen buildings leave rubble that turns to overgrowth over three years; empty homes get a shuttered look; a shrinking village with many empty homes raises an "Empty streets" concern and one Moment.
+
+**Concerns and orders (#237, #241, #254).** Icons, "in force" chips, a Gentle order for each concern, four defence orders that really lower the danger, short stable text with the details folded, a tidy settled list and council record, and compact statistics tiles.
+
+**One menu, safe new worlds (#252, #253).** New world, Scenarios, Save now, Saves, Export and Import are all in the menu; starting a new village asks first and always keeps the old one as a Backup.
+
+**A single birth model (#152).** Villagers and the crowd grow by one calibrated model, with no sudden jump in year ten. **Minds, part 1:** villagers keep a small capped memory and their thoughts and talk follow from it, with no random numbers.
+
+**Smaller things (#238, #244, #246, #255).** Selecting a place of interest tells you about it; fields look different by the age they were laid out; the rank card gap; and the developer tools (scenario maker, state hash, overflow scan, Spanish lint).
+
+Issues: #146, #152, #237, #238, #241, #244, #246, #247, #249, #252, #253, #254, #255
+
+### v0.46 — A real city
+Schools, hospitals, fire and police stations, theatres, baths and a quay appear, fires spread and are fought, and the camera follows them.
+
+![A burning house in a grown town, a lighthouse on the shore](docs/screenshots/v0.46-services.png)
+
+**Town services (#233).** Seven kinds of building the village raises where homes are uncovered; each reaches the homes around it and gives a small effect, listed with its coverage on the City card.
+
+**Fires and the camera (#234).** Fires grow, spread to close buildings and are fought by neighbours or the fire station. In Play the camera moves to a new fire and the game pauses (a setting, with a tip).
+
+**People and vehicles (#233).** Fire engines, ambulances, patrol cars, pupils, artists, bathers and a modern medevac helicopter, drawn on screen only.
+
+**Lighthouses (#235), looks (#236 first part), hidden count (#231).** One main light at the best spot, stone or timber walls by terrain, and no villagers-in-play number on the cards.
+
+Issues: #231, #233, #234, #235
+
+### v0.45 — Neighbours and cities
+Neighbours ask you things and you can act on them, villagers bring questions, and the late game gets uranium and electronics.
+
+![A decision card asks whether to shelter three travellers; the neighbour cards offer gift, tribute, spy and steal](docs/screenshots/v0.45-decisions.png)
+
+**Decisions you answer (#214).** In Play with "Pause" or "Slow" alerts, neighbours' questions wait on a card, one at a time, with a breather between them; the council answers if you let a year pass. Urgent asks (tribute demand, a raid) skip the breather. "Just notify" stays the default and nothing ever asks. You can also act on a neighbour you have met: send a gift, demand tribute from a weaker one, send a spy, or steal by night, each with a cost, odds and a cooldown. In Watch the council now and then tries one too.
+
+**Villagers ask (#202).** About once a decade a family brings the council a question: shelter for travellers, a wedding across a feud, a feast, a shrine, a craftsman's new method.
+
+**Uranium and electronics (#209).** Uranium is a finite seam burned by power stations once fission is known, until renewables take over. Electronics are made from metal and power and spent by the data centre; without them its research boost is halved.
+
+**Cities (#195, #215).** A field in the dear middle of a grown town is given up for a new one at the edge. Feuds are remembered with their cause and outcome.
+
+**Interface (#226, #227, #228, #229).** Short numbers (12.3k, 1.2M) on more cards, click to locate hidden places and neighbours (with their own art), a taller settings drawer on phones, and "Check this world" counts every neighbour. Events filters are All, Highlights, Important, Moments and topics. The concerns toast no longer covers the speed bar on narrow screens. Spanish for all of it.
+
+Issues: #195, #202, #209, #214, #215, #226, #227, #228, #229
+
+### v0.44 — Space
+The last ages need pilot sites, the village can settle another world and win, and small towns pay a research price.
+
+![The victory screen: a ship between two worlds, gold header, number tiles and medals](docs/screenshots/v0.44-space.png)
+
+**Last-age technologies (#204).** Fusion, AI, spaceflight, orbit and off-world settlement. Each needs its pilot site (fusion plant, AI centre, launch site) before the knowledge is written up, and trade or a neighbour that already knows it speeds it along. The tech card says what it is waiting for.
+
+**Space race and colonies (#153).** Send a crew of 40 to found a colony, resupply it until it feeds itself, and win at 120 people after 64 self-sufficient days. A neighbour with all five finals founds a rival. The victory screen has a banner of the two worlds, a gold header, number tiles and medals; you can keep watching.
+
+**Pace and small towns (#224).** Technologies from age 8 cost more below 4,000 people. A village a quarter smaller than a year ago learns an autopsy lesson from its worst preventable cause of death. A collapse waits one day for a birth or arrival. Later-age buildings are tougher and wear slower.
+
+**Difficulty estimate (#217).** The new-world dialog rates the world and names the reasons. **Small fixes:** fire events count by age (#219), departures on the Years card (#220), town squares spread out (#221).
+
+Issues: #153, #204, #217, #219, #220, #221, #224, #225
+
+**Tools and tests.** New suites `pace_lessons`, `lastage_space` and `ui_space`; `tools/probe_finals.js` for last-age pace. The golden hash is equal to v0.43.
+
 ### v0.43 — Moments and beauty
 The village keeps its big scenes, you can run time to the next thing that matters, and the town looks better from far away.
 

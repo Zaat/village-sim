@@ -16,6 +16,12 @@ grep -q "(new in ${V#v})" "$REPO/docs/FEATURES.md" || { echo "REFUSED: $REPO/doc
 grep -q "^## ${V}[: ]" "$REPO/docs/ROADMAP.md" 2>/dev/null && { echo "REFUSED: docs/ROADMAP.md still lists $V as planned. Remove it (shipped work belongs in FEATURES and the changelog)."; exit 1; }
 awk -v v="### $V " 'index($0,v)==1{f=1;next} /^### /{f=0} f' "$REPO/CHANGELOG.md" | grep -Eq "^Issues: .*#[0-9]+" || { echo "REFUSED: the '### $V' changelog entry needs a line 'Issues: #n, #m' naming the GitHub issues it closes."; exit 1; }
 for L in $(grep -o '](\(docs/\|CHANGELOG\|LICENSE\)[^)#]*' README.md | sed 's/^](//' | sort -u); do [ -e "$REPO/$L" ] || [ -e "$ROOT/$L" ] || { echo "REFUSED: README.md links to $L, which does not exist."; exit 1; }; done
+# Release screenshot (v0.47, Albert: the release pages stopped showing pictures around v0.30): x.y releases must show one on the GitHub release page.
+# The release notes need an ABSOLUTE raw.githubusercontent.com link (a relative ../screenshots path does not render on a release page, as in v0.46) to a file that exists in docs/screenshots.
+SHOT=$(grep -o 'https://raw.githubusercontent.com/Zaat/village-sim/main/docs/screenshots/[^) ]*' "$REPO/docs/releases/$V.md" | head -1)
+case "$V" in v*.*.*) [ -n "$SHOT" ] || echo "note: $V has no screenshot in its release notes (patch releases may skip it)";; *)
+  [ -n "$SHOT" ] || { echo "REFUSED: docs/releases/$V.md has no screenshot: add a line '![caption](https://raw.githubusercontent.com/Zaat/village-sim/main/docs/screenshots/$V-feature.png)' under the title and put the file in docs/screenshots (absolute link; relative links do not show on the release page)"; exit 1; }
+  [ -f "$REPO/docs/screenshots/${SHOT##*/}" ] || [ -f "$ROOT/docs/screenshots/${SHOT##*/}" ] || { echo "REFUSED: the screenshot ${SHOT##*/} named in docs/releases/$V.md is not in docs/screenshots"; exit 1; };; esac
 # What's new and the version lists (v0.41: v0.39.3 and v0.40 shipped without them)
 grep -q "^\*\*\[${V} " README.md || { echo "REFUSED: README.md 'What's new' has no entry starting **[${V} (add one line for this release)"; exit 1; }
 grep -qF "| [${V}](docs/releases/${V}.md) |" README.md || { echo "REFUSED: README.md release-history table has no row for ${V}"; exit 1; }

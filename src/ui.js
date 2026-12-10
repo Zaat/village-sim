@@ -125,6 +125,7 @@ function adoptWorld(w) {
   try { $('mapnow').textContent = MAP_TYPES[w.arch].label + ' · ' + CFG.W + '×' + CFG.H + ' · seed ' + w.seed + '. ' + MAP_TYPES[w.arch].blurb } catch (e) { }
   if (tt) { tt = null; $('ttGo').disabled = false; $('ttCancel').disabled = true; $('ttSel').disabled = false }
   world = w; world.spd = speed; world.mind = mindApi; selected = null; follow = false; R.terrKey = ''; renderWorldLine(); puWorld(); if (typeof sndWorld === 'function') sndWorld(w);
+  world.listeners.push(followEvent);
   world.listeners.push(type => { if (type === 'season' && !tt && autosaveOn && $('autosave').checked) saveToStorage(false) });
   world.dbg.onFault = () => dbgPersist(world); world.profReset();
   for (const k of Object.keys(SETTING_DEFAULTS)) $('set_' + k).checked = !!world.settings[k]; $('set_hardship').value = String(world.settings.hardship == null ? 1 : world.settings.hardship); $('set_philosophy').value = world.settings.philosophy || 'balanced'; $('set_open').value = String(world.settings.openKnowledge || 0);
@@ -137,12 +138,27 @@ function sizeChoice() { const m = lsGet('villagesim.mapsize', 'standard'); retur
 /* island and archipelago worlds need sea around them for neighbours, so the compact size is not used for them */
 function sizeFor(type, size) { return (size === 'compact' && (type === 'island' || type === 'archipelago')) ? 'standard' : size }
 function newWorld(seed, opts) {
+  if (world && world.day > 8 && !(opts && opts.noBackup)) { try { const w0 = world; savesPut('backup', 'Backup', saveMeta(w0), JSON.stringify(serializeWorld(w0))).catch(() => { }) } catch (e) { } }       // v0.47 (#253): the village left behind is always kept as the Backup
   seed = seed >>> 0; const mc = (opts && opts.type) || mapChoice(), type = mc === 'auto' ? pickMapType(seed) : mc, size = sizeFor(type, (opts && opts.size) || sizeChoice());
   adoptWorld(new World(seed, { ...loadSettings(), hardship: (opts && opts.hardship != null) ? opts.hardship : +lsGet('villagesim.hardship', '1'), philosophy: (opts && opts.phil) || lsGet('villagesim.phil', 'balanced'), openKnowledge: (opts && opts.open != null) ? opts.open : +lsGet('villagesim.open', '0'), fade: true, map: type }, MAP_SIZES[size].dims));
 }
 /* ---- the new-world dialog ---- */
+/* v0.44 (#217): a first estimate of how hard a world will be, from its settings and map (a rule of thumb, not a fitted model; the pace figures are from tools/probe_pace.js and probe_finals.js) */
+function worldDifficulty(type, hard, open) {
+  const set = loadSettings(), why = []; let sc = 0;
+  if (hard === 0) { sc -= 2; why.push(i18n('gentle hardship')) } else if (hard === 2) { sc += 3; why.push(i18n('harsh hardship: thin harvests and cold winters')) }
+  for (const [k, txt] of [['survival', 'survival rules on'], ['disasters', 'disasters on'], ['crime', 'crime on'], ['raids', 'raids on']]) if (set[k]) { sc += 1; why.push(i18n(txt)) }
+  if (type === 'archipelago') { sc += 1; why.push(i18n('islands: boats are needed to reach anyone')) } else if (type === 'lakeland') { sc += 0.5; why.push(i18n('lakes: homes and farms need careful placing')) }
+  if (open >= 1) { sc -= open === 1 ? 1.5 : 3; why.push(i18n('open knowledge: research is easier')) }
+  const level = sc <= 0 ? 'Gentle' : sc <= 2 ? 'Moderate' : sc <= 4 ? 'Demanding' : 'Harsh';
+  return { level, score: sc, why };
+}
+function worldDifficultyHtml(type, hard, open) {
+  const d = worldDifficulty(type, hard, open);
+  return `<b>${i18n('Difficulty')}: ${i18n(d.level)}</b> <span class="hint">${d.why.length ? '· ' + d.why.join(', ') : ''}</span><div class="hint">${i18n('Research pace: the first ages by about year 60, the Information Age by about year 108 and the last technologies about a century later with trade (about 160 years alone) for a town of 4,000. A town of 1,500 is about a third slower in the late ages.')}</div>`;
+}
 let nwType = 'auto', nwSize = 'standard', nwHard = 1, nwPhil = 'balanced', nwOpen_ = 0;
-function nwRender() { if ($('nw_traits')) $('nw_traits').textContent = '';
+function nwRender() { if ($('nw_traits')) $('nw_traits').textContent = ''; if ($('nw_diff')) $('nw_diff').innerHTML = worldDifficultyHtml(nwType, nwHard, nwOpen_);
   $('nw_types').innerHTML = [['auto', 'Auto', 'Chosen by the seed'], ...Object.keys(MAP_TYPES).map(k => [k, MAP_TYPES[k].label, MAP_TYPES[k].blurb])].map(([k, l, b]) => `<button data-t="${k}" class="${nwType === k ? 'sel' : ''}"><b>${l}</b><span>${b}</span></button>`).join('');
   $('nw_sizes').innerHTML = Object.keys(MAP_SIZES).map(k => `<button data-s="${k}" class="${nwSize === k ? 'sel' : ''}"><b>${MAP_SIZES[k].label}</b><span>${MAP_SIZES[k].note}</span></button>`).join('');
   $('nw_hard').innerHTML = HARDSHIP.map((h, i) => `<button data-h="${i}" class="${nwHard === i ? 'sel' : ''}"><b>${h.name}</b><span>${h.note}</span></button>`).join('');
@@ -173,7 +189,7 @@ $('nw_seed').addEventListener('input', () => {
   if (p.map && MAP_TYPES[p.map]) nwType = p.map; if (p.size && MAP_SIZES[p.size]) nwSize = p.size; if (p.hardship != null && p.hardship >= 0) nwHard = p.hardship; if (p.phil && PHILOSOPHIES[p.phil]) nwPhil = p.phil; if (p.open != null && p.open >= 0) nwOpen_ = p.open;
   nwRender(); $('nw_traits').textContent = 'Taken from the pasted world line: seed, map, size and settings.';
 });
-$('nw_go').onclick = () => { const v = $('nw_seed').value.trim(); lsSet('villagesim.maptype', nwType); lsSet('villagesim.mapsize', nwSize); lsSet('villagesim.hardship', String(nwHard)); lsSet('villagesim.phil', nwPhil); lsSet('villagesim.open', String(nwOpen_)); if (nwSw) { try { localStorage.setItem('villagesim.settings', JSON.stringify({ ...loadSettings(), ...nwSw })) } catch (e) { } nwSw = null } nwClose(); newWorld(v === '' || isNaN(+v) ? (Math.random() * 1e9) | 0 : +v, { type: nwType, size: nwSize, hardship: nwHard, phil: nwPhil, open: nwOpen_ }) };
+$('nw_go').onclick = () => { const v = $('nw_seed').value.trim(); lsSet('villagesim.maptype', nwType); lsSet('villagesim.mapsize', nwSize); lsSet('villagesim.hardship', String(nwHard)); lsSet('villagesim.phil', nwPhil); lsSet('villagesim.open', String(nwOpen_)); if (nwSw) { try { localStorage.setItem('villagesim.settings', JSON.stringify({ ...loadSettings(), ...nwSw })) } catch (e) { } nwSw = null } nwClose(); replaceAsk(() => { newWorld(v === '' || isNaN(+v) ? (Math.random() * 1e9) | 0 : +v, { type: nwType, size: nwSize, hardship: nwHard, phil: nwPhil, open: nwOpen_ }) }) };
 $('nw_seed').addEventListener('keydown', e => { if (e.key === 'Enter') $('nw_go').click(); e.stopPropagation() });
 
 /* ---------- save & load ----------
@@ -290,7 +306,7 @@ function bar(label, val, col) { return `<div class="hint">${label} ${Math.round(
 /* a resource bar with a mark where the store should be, a trend arrow and, when short, why (v0.37) */
 function resRow2(w, id, cap) {
   const I = resourceInfo(w, id), pct = v => clamp(v / cap * 100, 0, 100), arrow = I.trend > 0.5 ? '▲' : I.trend < -0.5 ? '▼' : '▬', tc = I.state === 'short' ? '#e07a5f' : I.state === 'watch' ? '#e0a458' : '#8fd18b';
-  return `<div class="res" data-rid="${id}" style="cursor:pointer" data-spark="${id}" data-tip="${escapeHtml(I.name + ' ' + Math.floor(I.have) + ' of ' + cap + (I.state === 'ok' ? ', healthy' : I.state === 'watch' ? ', getting low' : ', short') + (I.days != null && I.days < 40 ? ', about ' + Math.max(1, Math.round(I.days)) + ' days left' : '') + '. Click for what it is for and how to get more.')}"><span class="hint">${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b>${Math.floor(I.have)} / ${cap} <span style="color:${tc}">${arrow}</span>${I.days != null && I.days < 40 ? `<small style="color:${tc}"> ${Math.max(1, Math.round(I.days))}d</small>` : ''}</b></div>`;
+  return `<div class="res" data-rid="${id}" style="cursor:pointer" data-spark="${id}" data-tip="${escapeHtml(I.name + ' ' + Math.floor(I.have) + ' of ' + cap + (I.state === 'ok' ? ', healthy' : I.state === 'watch' ? ', getting low' : ', short') + (I.days != null && I.days < 40 ? ', about ' + Math.max(1, Math.round(I.days)) + ' days left' : '') + '. Click for what it is for and how to get more.')}"><span class="hint">${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b title="${Math.floor(I.have)} / ${cap}">${short(Math.floor(I.have))} / ${short(cap)} <span style="color:${tc}">${arrow}</span>${I.days != null && I.days < 40 ? `<small style="color:${tc}"> ${Math.max(1, Math.round(I.days))}d</small>` : ''}</b></div>`;
 }
 /* v0.42 (#196): the reference sheet for a resource opens on a click, so the hover tip stays short and does not fight the trend graph */
 function resSheet(id) {
@@ -299,20 +315,33 @@ function resSheet(id) {
 }
 document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('.res[data-rid]'); if (r) resSheet(r.dataset.rid) });
 /* one fixed-height notice under the three bars (v0.38.1): the worst short or low store explains itself, held for a few seconds so it does not flicker, and a quiet line fills the slot when all is well, so the card below never moves */
+/* v0.47 (#241): the small counts under the bars flow as compact tiles instead of a fixed two-column grid; empty ones (no wolves, no docks) are left out, beds sit in the tooltip, and the camps are one short value with the split in the tooltip */
+function statGrid(w, an) {
+  const n = k => w.of(k).length, t = [], add = (label, val, tip) => { if (val) t.push(`<div class="stt"${tip ? ` title="${escapeHtml(tip)}"` : ''}><span>${label}</span> ${val}</div>`) };
+  add('Homes', n('house'), `${w.beds()} beds`);
+  add('Fields', n('farm')); add('Storehouses', n('store')); add('Roads', w.road.reduce((a, b) => a + b, 0));
+  add('Deer', an.deer || 0); add('Wolves', an.wolf || 0);
+  if (n('dock')) add('Docks', n('dock') + (w.boats.length ? ' · ' + w.boats.length + ' boats' : ''));
+  const lc = n('logcamp'), mc = n('minecamp'), lg = n('lodge');
+  if (lc + mc + lg) add('Camps', lc + mc + lg, `${lc} logging, ${mc} mining, ${lg} hunting lodge`);
+  return `<div class="stgrid">${t.join('')}</div>`;
+}
+/* v0.47 (#241): the red line under the bars is the first sentence only (short and stable, two lines at most); the whole text is its tooltip */
+function noteLead(t) { t = String(t || ''); const m = t.match(/^(.+?[.!?])(\s|$)/); return m ? m[1] : t }
 function resNotice(w) {
   const now = performance.now(); let best = null;
-  for (const id of ['food', 'wood', 'stone', 'metal', 'fuel'].filter(k => resShown(w, k))) { const I = resourceInfo(w, id); if (I.state !== 'ok' && I.note && (!best || (I.state === 'short' && best.state !== 'short'))) best = { id, state: I.state, text: I.name + (I.state === 'short' ? ' failing' : ' low') + ': ' + (id === 'fuel' ? fuelShort(w) || I.note : I.note) } }
-  const k = R.resNote; if (best) { if (!k || k.text !== best.text) R.resNote = { text: best.text, state: best.state, until: now + 12000 } } else if (k && now > k.until) R.resNote = null;
+  for (const id of ['food', 'wood', 'stone', 'metal', 'fuel'].filter(k => resShown(w, k))) { const I = resourceInfo(w, id); if (I.state !== 'ok' && I.note && (!best || (I.state === 'short' && best.state !== 'short'))) best = { id, state: I.state, text: I.name + (I.state === 'short' ? ' failing' : ' low') + ': ' + noteLead(id === 'fuel' ? fuelShort(w) || I.note : I.note), full: I.name + ': ' + (id === 'fuel' ? fuelShort(w) || I.note : I.note) } }
+  const k = R.resNote; if (best) { if (!k || k.text !== best.text) R.resNote = { text: best.text, full: best.full, state: best.state, until: now + 12000 } } else if (k && now > k.until) R.resNote = null;
   const n = R.resNote; if (!n) return ''; const t = n.text;       // v0.43 (#216): the red line shows only when something is short; otherwise the card is shorter
-  return `<div class="resnote${n ? '' : ' calm'}" title="${escapeHtml(t)}"${n && n.state === 'short' ? ' style="color:#e07a5f"' : ''}>${escapeHtml(t)}</div>`;
+  return `<div class="resnote${n ? '' : ' calm'}" title="${escapeHtml(n.full || t)}"${n && n.state === 'short' ? ' style="color:#e07a5f"' : ''}>${escapeHtml(t)}</div>`;
 }
-function resRow(name, val, cap, col) { return `<div class="res"><span class="hint">${name}</span><div class="bar"><i style="background:var(--acc);width:${clamp(val / cap * 100, 0, 100)}%;background:${col}"></i></div><b>${Math.floor(val)} / ${cap}</b></div>` }
+function resRow(name, val, cap, col) { return `<div class="res"><span class="hint">${name}</span><div class="bar"><i style="background:var(--acc);width:${clamp(val / cap * 100, 0, 100)}%;background:${col}"></i></div><b title="${Math.floor(val)} / ${cap}">${short(Math.floor(val))} / ${short(cap)}</b></div>` }
 function opBar(label, v) { const a = Math.abs(v) * 50; return `<div class="opr"><span>${label}</span><div class="opb"><i style="left:${v < 0 ? 50 - a : 50}%;width:${a}%;background:${v < 0 ? '#6a8fd0' : '#e0a458'}"></i></div></div>` }
 function skillWord(s) { return s > 0.7 ? 'expert' : s > 0.45 ? 'skilled' : s > 0.2 ? 'capable' : 'novice' }
 function moodWord(m) { return m > 80 ? 'joyful' : m > 62 ? 'content' : m > 42 ? 'uneasy' : m > 25 ? 'unhappy' : 'miserable' }
 function nameOf(id) { const v = world.vills.find(x => x.id === id); return v ? v.name : null }
 function updateUI() {
-  overCheck(); renderConcerns();
+  overCheck(); renderConcerns(); decisionsRender(); followRender();
   const w = world, hrs = (6 + w.tod * 24) % 24, hh = Math.floor(hrs), mm = Math.floor((hrs - hh) * 60), s = w.season;
   $('hudDate').textContent = `${i18n('Y{n}', { n: w.year })} · ${i18n(SEASONS[s])} ${w.seasonDay} · ${i18n('Day {n}', { n: w.day })}`; $('hudDate').title = `Day ${w.day} since the village began: day ${w.seasonDay} of ${SEASONS[s].toLowerCase()}, year ${w.year}`;
   { const pp = Math.max(1, w.pop), fd = Math.floor(w.stock.food), wd = Math.floor(w.stock.wood); $('hudRes').innerHTML = `<span>People <b>${w.pop}</b></span> <span class="${fd < pp * 0.5 ? 'low' : ''}">Food <b>${fd}</b></span> <span class="${wd < pp * 0.3 ? 'low' : ''}">Wood <b>${wd}</b></span>` }
@@ -323,16 +352,38 @@ function updateUI() {
   const stg = {}; for (const v of w.vills) stg[v.stage()] = (stg[v.stage()] || 0) + 1; if (w.crowd) { stg.child = (stg.child || 0) + w.crowd.kids; stg.adult = (stg.adult || 0) + w.crowd.adults; stg.elder = (stg.elder || 0) + w.crowd.elders }
   const roles = {}; for (const v of w.vills) if (v.age >= CFG.CHILD_DAYS && !v.isElder()) roles[v.role || 'forager'] = (roles[v.role || 'forager'] || 0) + 1;
   const ad = w.vills.filter(v => v.isAdult()), mood = ad.length ? ad.reduce((a, v) => a + v.mood, 0) / ad.length : 0;
-  $('statCard').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">Population ${w.pop}${w.crowd && w.crowd.n ? `<span class="hint" style="font-weight:400;font-size:12px"> (${w.vills.length} in play)</span>` : ''}</div><div class="hint" style="display:flex;align-items:center;gap:8px">${growthChip(w)}<span>mood ${moodWord(mood)}</span></div></div>
+  $('statCard').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">Population ${w.pop}</div><div class="hint" style="display:flex;align-items:center;gap:8px">${growthChip(w)}<span>mood ${moodWord(mood)}</span></div></div>
     ${flowLine(w)}
     <div class="hint" style="margin-bottom:4px">${stg.infant || 0} infants · ${stg.child || 0} children · ${stg.youth || 0} youths · ${stg.adult || 0} adults · ${stg.elder || 0} elders</div>
     ${resRow2(w, 'food', w.capOf('food'))}${resRow2(w, 'wood', w.capOf('wood'))}${resRow2(w, 'stone', w.capOf('stone'))}${resShown(w, 'fuel') ? resRow2(w, 'fuel', w.capOf('wood')) : ''}${resShown(w, 'metal') ? resRow2(w, 'metal', w.capOf('metal')) : ''}${resNotice(w)}
-    <div class="grid" style="margin-top:6px"><div><span>Homes</span> ${w.houses().length} (${w.beds()} beds)</div><div><span>Fields</span> ${w.of('farm').length}</div><div><span>Storehouses</span> ${w.of('store').length}</div><div><span>Roads</span> ${w.road.reduce((a, b) => a + b, 0)}</div>
-    <div><span>Deer</span> ${an.deer || 0}</div><div><span>Wolves</span> ${an.wolf || 0}</div>${w.of('dock').length ? `<div><span>Docks / boats</span> ${w.of('dock').length} / ${w.boats.length}</div>` : ''}${w.of('logcamp').length + w.of('minecamp').length + w.of('lodge').length ? `<div><span>Camps</span> ${w.of('logcamp').length} log · ${w.of('minecamp').length} mine · ${w.of('lodge').length} lodge</div>` : ''}</div>
+    ${statGrid(w, an)}
     <div class="chips">${Object.entries(roles).map(([r, n]) => `<span class="chip"><i style="background:${ROLE_COL[r] || '#888'}"></i>${r} ${n}</span>`).join('')}</div>`;
   if (curTab === 'progress') { renderRanks(); renderTech(); renderEcon(); renderTreasury(); renderLiv(); renderHarbour(); renderDisc(); renderProjects() } else if (curTab === 'world') { renderChron(); renderOutposts(); renderNeigh(); renderWar(); renderCity() } else if (curTab === 'society') { renderRegime(); renderCouncil(); renderLives(); renderGroups(); renderCulture(); renderDeaths() }       // only the visible tab is redrawn
   if (curTab === 'stats') renderStats(); if (curTab === 'events') renderEvents();
   updateInspector(); drawChart();
+}
+/* v0.44 (#204): why a technology is waiting beyond its points: the pilot site of a final technology, the write-up gap, and how fast trade and teaching make it go */
+function techWaitHtml(w, id) {
+  if (!FINALS[id] || w.tech.known[id]) return '';
+  const wt = techWaiting(w, id).filter(x => x.kind === 'gap' && w.tech.focus === id && w.tech.points >= techCost(w, id)), b = finalBoost(w, id), site = FINALS[id].site, nm = i18n(finalSiteName(id));
+  const rows = [projBuilt(w, site) ? `<span style="color:#7fd08a">✓ ${i18n('{site} stands', { site: nm })}</span>` : `<span style="color:#e8a87c">✗ ${i18n('needs {site} to be built (a great work)', { site: nm })}</span>`];
+  for (const x of wt) rows.push(i18n('writing up the last finding, {n} days', { n: x.days }));
+  rows.push(b > 1.01 ? i18n('trade and teaching: ×{n}', { n: b.toFixed(1) }) : i18n('no trade partners yet: the full solo pace'));
+  return `<div class="hint btg">${rows.join('<br>')}</div>`;
+}
+/* v0.44 (#153): the space race card: shown once spaceflight is learned or a colony exists */
+function spaceCardHtml(w) {
+  const S = w.space; if (!w.has('spaceflight') && !(S && S.colonies.length)) return '';
+  let h = `<div class="hint" style="margin:8px 0 3px">${i18n('Space')}</div>`;
+  if (S) for (const c of S.colonies) {
+    const st = { founding: i18n('just landed'), growing: i18n('growing'), 'self-sufficient': i18n('feeds itself'), lost: i18n('lost') }[c.state] || c.state, sup = c.sup > 0 ? i18n('supplied') : i18n('NOT supplied'), alive = c.state !== 'lost';
+    h += `<div class="spc ${c.state}"><b>${escapeHtml(c.name)}</b> <span class="hint">${st} · ${i18n('founded year {n}', { n: c.year })}</span><div class="hint">${i18n('{n} people', { n: Math.round(c.pop) })}${c.lost ? ' · ' + i18n('{n} lost', { n: c.lost }) : ''}${alive ? ' · ' + i18n('self-sufficiency {n}%', { n: Math.round(c.suff * 100) }) : ''}${alive && c.suff < 1 ? ' · ' + sup : ''}</div>${alive ? `<div class="tprog"><i style="width:${Math.round(c.suff * 100)}%"></i></div>` : ''}${alive ? `<div class="hint">${c.suff >= 1 && c.pop >= SPACE.win.pop ? i18n('Standing alone for {a} of {b} days.', { a: c.full || 0, b: SPACE.win.days }) : i18n('Victory: {a} people, fully self-sufficient for {b} days.', { a: SPACE.win.pop, b: SPACE.win.days })}</div>` : ''}</div>`;
+  }
+  const why = w.has('offworld') ? colonyBlockers(w) : [], F = FINAL_IDS.filter(id => w.tech.known[id]).length, list = why.map(escapeHtml).join('; ');
+  if (!S || !S.colonies.length) h += `<div class="hint">${i18n('{a} of {b} final technologies learned.', { a: F, b: FINAL_IDS.length })}${w.has('offworld') ? (why.length ? ' ' + i18n('A colony waits: {why}.', { why: list }) : ' ' + i18n('Ready to found a colony.')) : ''}</div>`;
+  else if (why.length && S.colonies.every(c => c.state === 'self-sufficient')) h += `<div class="hint">${i18n('Another colony waits: {why}.', { why: list })}</div>`;
+  if (S && S.rival) h += `<div class="hint">${i18n('{name} founded a colony on another world in year {n}.', { name: escapeHtml(S.rival.name), n: S.rival.year })}</div>`;
+  return h;
 }
 function techRowHtml(w, id, avail) {
   const t = w.tech, T = TECHS[id], U = unlocksOf(id), open = openLevel(w), gaps = techGaps(w, id), raw = techAvailableRaw(w).includes(id);
@@ -342,7 +393,7 @@ function techRowHtml(w, id, avail) {
   else if (st === 'l') { const m = T.req.filter(r => !t.known[r]).map(r => TECHS[r].name); tail += m.length ? ' · needs ' + m.join(', ') : ' · opens with the next age' }
   const gv = `<div class="hint btg">${st === 'k' || st === 'a' ? 'Gives: ' : 'Would give: '}${U.gives.map(escapeHtml).join(' · ')}${U.needs.length ? '<br>Needs: ' + U.needs.map(g => (GATES[g].ok(w) ? '✓ ' : '✗ ') + GATES[g].name).join(', ') : ''}</div>`;
   const grant = open && !t.known[id] ? ` <button class="grant" data-grant="${id}" title="Sandbox: learn this now">Grant</button>` : '';
-  return `<div class="bt ${st}" title="${escapeHtml(T.desc)}"><span>${T.name}${grant}</span><span class="hint">${tail}</span></div>${gv}`;
+  return `<div class="bt ${st}" title="${escapeHtml(T.desc)}"><span>${T.name}${grant}</span><span class="hint">${tail}</span></div>${gv}${techWaitHtml(w, id)}`;
 }
 let techOpen = null;                    // the branch whose list is open in the Ages panel
 function renderTech() {
@@ -352,7 +403,8 @@ function renderTech() {
   const ageBar = AGES.map((a, i) => `<i title="${a}" style="background:${i < era ? '#8fd18b' : i === era ? '#e0b070' : '#2b333b'}"></i>`).join('');
   let h = `<div class="era"><b>${AGES[era]}</b><span class="hint">${known.length} of ${total} discoveries</span></div><div class="agebar">${ageBar}</div>
     <div class="hint" style="margin:4px 0 6px">${nextAge !== null ? `${have} of the ${need} needed in the ${AGES[era]} to reach the ${AGES[nextAge]}.` : 'The last age. Everything else is still to be discovered.'}</div>`;
-  h += focus ? `<div class="hint">Studying <b style="color:var(--ink)">${focus.name}</b> <span style="color:${BRANCHES[focus.branch].col}">· ${BRANCHES[focus.branch].name.toLowerCase()}</span> · ${Math.round(t.points)} / ${techCost(w, t.focus)}</div><div class="tprog"><i style="width:${pct}%"></i></div><div class="hint">${focus.desc}</div>` : avail.length ? `<div class="hint">The council will choose what to study next.</div>` : `<div class="hint">Nothing to study until the next age begins.</div>`;
+  h += focus ? `<div class="hint">Studying <b style="color:var(--ink)">${focus.name}</b> <span style="color:${BRANCHES[focus.branch].col}">· ${BRANCHES[focus.branch].name.toLowerCase()}</span> · ${Math.round(t.points)} / ${techCost(w, t.focus)}</div><div class="tprog"><i style="width:${pct}%"></i></div><div class="hint">${focus.desc}</div>${techWaitHtml(w, t.focus)}` : avail.length ? `<div class="hint">The council will choose what to study next.</div>` : `<div class="hint">Nothing to study until the next age begins.</div>`;
+  h += spaceCardHtml(w);
   h += `<div class="hint" style="margin:8px 0 3px">Branches of knowledge</div>` + Object.keys(BRANCHES).map(b => {
     const ids = TECH_BY_BRANCH[b], k = ids.filter(id => t.known[id]).length, nowOpen = techOpen === b, open = ids.filter(id => avail.includes(id));
     return `<div class="brrow" data-br="${b}"><span class="brn" style="color:${BRANCHES[b].col}">${BRANCHES[b].name}</span><span class="brbar"><i style="width:${Math.round(100 * k / ids.length)}%;background:${BRANCHES[b].col}"></i></span><span class="hint brk">${k}/${ids.length}${open.length ? ' · ' + open.length + ' open' : ''}</span></div>${nowOpen ? `<div class="brlist">${ids.slice().sort((x, y) => TECHS[x].age - TECHS[y].age).map(id => techRowHtml(w, id, avail)).join('')}</div>` : ''}`;
@@ -368,10 +420,10 @@ function renderDisc() {
   const mats = MAT_LIST.map(m => { const src = matSource(w, m); return `<span class="chip" title="${src === 'found' ? 'found by an expedition' : src === 'trade' ? 'bought from a neighbour' : 'not yet found: look in the far places once we know the craft, or buy it from a friendly neighbour'}" style="margin-right:6px;color:${src ? '#8fd18b' : '#6c7782'}">${src ? '✓' : '·'} ${MATS[m].name}</span>` }).join('');
   let h = `<div class="hint" style="margin-bottom:3px">Materials the later technologies need</div><div>${mats}</div>`;
   const run = D.exped.filter(e => e.state === 'running' || e.state === 'pending');
-  if (run.length) h += `<div class="hint" style="margin:6px 0 2px">On the road</div>` + run.map(e => { const s = D.sites.find(x => x.id === e.site), K = s && SITE_KINDS[s.kind], l = e.leader ? w.vills.find(v => v.id === e.leader) : null; return `<div class="techrow"><b>${K ? K.name : 'An expedition'}</b> <span class="hint">${e.state === 'pending' ? 'waiting for someone to lead it' : (l ? escapeHtml(l.name) + ' leads, ' : '') + (e.mode === 'sea' ? 'by boat' : 'on foot')}</span></div>` }).join('');
-  const sites = D.sites.filter(s => s.known && !s.done); if (sites.length) h += `<div class="hint" style="margin:6px 0 2px">Heard of, not yet visited (${sites.length})</div>` + sites.slice(0, 5).map(s => `<div class="techrow"><b>${SITE_KINDS[s.kind].name}</b> <span class="hint">${Math.round(Math.hypot(s.x - w.cx, s.y - w.cy))} tiles ${compass(w, s.x, s.y)}${s.mat && w.has(SURVEY[s.mat]) ? ', may hold ' + MATS[s.mat].name : ''}</span></div>`).join('');
+  if (run.length) h += `<div class="hint" style="margin:6px 0 2px">On the road</div>` + run.map(e => { const s = D.sites.find(x => x.id === e.site), K = s && SITE_KINDS[s.kind], l = e.leader ? w.vills.find(v => v.id === e.leader) : null; return `<div class="techrow"><b${K ? ` class="sitelink" data-site="${s.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show on the map"` : ''}>${K ? K.name : 'An expedition'}</b> <span class="hint">${e.state === 'pending' ? 'waiting for someone to lead it' : (l ? escapeHtml(l.name) + ' leads, ' : '') + (e.mode === 'sea' ? 'by boat' : 'on foot')}</span></div>` }).join('');
+  const sites = D.sites.filter(s => s.known && !s.done); if (sites.length) h += `<div class="hint" style="margin:6px 0 2px">Heard of, not yet visited (${sites.length})</div>` + sites.slice(0, 5).map(s => `<div class="techrow"><b class="sitelink" data-site="${s.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show on the map">${SITE_KINDS[s.kind].name}</b> <span class="hint">${Math.round(Math.hypot(s.x - w.cx, s.y - w.cy))} tiles ${compass(w, s.x, s.y)}${s.mat && w.has(SURVEY[s.mat]) ? ', may hold ' + MATS[s.mat].name : ''}</span></div>`).join('');
   if (D.log.length) h += `<div class="hint" style="margin:6px 0 2px">Returned</div>` + compactList('disclog', D.log.map(l => `<div class="techrow"><span class="hint">${ydTag(l.day)}</span> ${escapeHtml(l.text)}</div>`), 4, 8);
-  h += `<div class="hint" style="margin-top:6px">${D.done} expeditions returned · ${D.lost} lost · ${D.lore} old writings found${D.deals ? ' · ' + D.deals + ' lessons bought' : ''}</div>`; el.innerHTML = h;
+  h += `<div class="hint" style="margin-top:6px">${D.done} expeditions returned · ${D.lost} lost · ${D.lore} old writings found${D.deals ? ' · ' + D.deals + ' lessons bought' : ''}</div>`; el.innerHTML = h; el.onclick = e => { const b = e.target.closest('[data-site]'); if (!b || !world.disc) return; const st = world.disc.sites.find(x => String(x.id) === b.dataset.site); if (st) evShowAt(st.x, st.y) };
 }
 function renderHarbour() {
   const w = world, el = $('harbourCard'), box = $('harbourBox'), t = w.trade2; const show = !!(t && w.neigh && w.has('trade') && (w.of('dock').length || w.neigh.some(n => n.reach === 'land' && n.found))); box.style.display = show ? '' : 'none'; if (!show) return;
@@ -386,7 +438,7 @@ function renderHarbour() {
   if (a && an) { const sk = a.skipper != null ? w.vills.find(v => v.id === a.skipper) : null; h += `<div style="margin:6px 0 2px">${a.state === 'pending' ? 'A trading trip to' : `${sk ? escapeHtml(sk.name) + ' is on the way to' : 'On the way to'}`} <b>${escapeHtml(an.name)}</b> by ${a.plan.label}${a.state === 'pending' ? ', waiting for someone to take the helm' : ''}.</div>` }
   else h += `<div class="hint" style="margin:6px 0 2px">${app > 1.4 ? 'The village is eager to trade abroad.' : app < 0.6 ? 'The village is wary of foreign trade.' : 'The village trades abroad when it pays.'}${t.lastPlan ? ` Best prospect: ${escapeHtml(t.lastPlan.n)}.` : ''}</div>`;
   const rs = Object.entries(t.routes).filter(([, r]) => r.standing).map(([id, r]) => { const n = w.neigh.find(x => x.id === +id); return n ? `<div class="hint">Standing route to <b style="color:var(--ink)">${escapeHtml(n.name)}</b>: ${r.trips} trip${r.trips === 1 ? '' : 's'}${coin ? ', ' + (r.profit >= 0 ? '+' : '') + r.profit + ' coins' : ''}</div>` : '' }).join(''); h += rs;
-  if (L.trips || L.lost) h += `<div class="stats" style="margin-top:6px"><div><span class="hint">Trips made</span><b>${L.trips}</b></div><div><span class="hint">${coin ? 'Profit' : 'Goods gained'}</span><b>${coin ? (L.profit >= 0 ? '+' : '') + L.profit + ' coins' : L.imports + ' loads'}</b></div>${coin ? `<div><span class="hint">Sold abroad</span><b>${L.exports}</b></div><div><span class="hint">Bought abroad</span><b>${L.imports}</b></div>` : ''}${L.lost ? `<div><span class="hint">Lost at sea or road</span><b>${L.lost}</b></div>` : ''}</div>`;
+  if (L.trips || L.lost) h += `<div class="stats" style="margin-top:6px"><div><span class="hint">Trips made</span><b>${L.trips}</b></div><div><span class="hint">${coin ? 'Profit' : 'Goods gained'}</span><b>${coin ? (L.profit >= 0 ? '+' : '') + short(L.profit) + ' coins' : L.imports + ' loads'}</b></div>${coin ? `<div><span class="hint">Sold abroad</span><b>${short(L.exports)}</b></div><div><span class="hint">Bought abroad</span><b>${short(L.imports)}</b></div>` : ''}${L.lost ? `<div><span class="hint">Lost at sea or road</span><b>${L.lost}</b></div>` : ''}</div>`;
   if (t.trips.length) h += `<div class="story" style="margin-top:6px"><div class="hint">Recent trips</div>${compactList('trips', t.trips.map(x => `<div>${ydTag(x.day)} ${escapeHtml(x.text)}</div>`), 3, 12)}</div>`;
   el.innerHTML = h || '<div class="hint">No trade abroad yet.</div>';
 }
@@ -418,7 +470,7 @@ function neighPanel(w, n) {
   const rows = [['People', 'about ' + n.pop + (n.pop > w.pop ? ' (more than us)' : n.pop < w.pop * 0.6 ? ' (fewer than us)' : ' (about as many as us)')], ['Kind', NEIGH_KINDS[n.kind].label], ['Temper', temper], ['Strength', n.strength != null ? Math.round(n.strength) + (w.war && w.settings.raids ? ' fighters, roughly' : '') : '—'], ['Found', 'day ' + (n.foundDay != null ? n.foundDay : '?')], ['Distance', compass(w, n.x, n.y) + ', ' + trav]];
   const dips = [['Treaty', PACT_NAMES[n.pact || 0]], ['Trades done', n.tradeCount || 0], ['Gifts and aid', n.gifts || 0], ['Favours owed to us', n.owes || 0], ['Raids on us', n.raids || 0]];
   if (n.grudge > 0.05) dips.push(['Grudge', n.grudge > 0.5 ? 'deep' : 'some']); if (n.tribute > w.day) dips.push(['Paid for peace until', 'day ' + n.tribute]);
-  const knowHtml = kn ? `<div class="hint">Knows ${kn.length} crafts${ageOf != null ? ', as far as the ' + AGES[ageOf] : ''}.</div>${theyOnly.length ? `<div class="hint"><b>They know, we do not:</b> ${names(theyOnly)}</div>` : ''}${weOnly.length ? `<div class="hint"><b>We know, they do not:</b> ${names(weOnly)}</div>` : ''}` : '<div class="hint">What they know is a mystery to us so far.</div>';
+  const knowHtml = kn ? `<div class="hint">Knows ${kn.length} crafts${ageOf != null ? ', as far as the ' + AGES[ageOf] : ''}.</div>${theyOnly.length ? `<div class="hint"><b>They know, we do not:</b> ${names(theyOnly)}</div>` : ''}${weOnly.length ? `<div class="hint"><b>We know, they do not:</b> ${names(weOnly)}</div>` : ''}${(n.space || 0) ? `<div class="hint">${i18n('Space programme: {a} of {b} final technologies', { a: n.space, b: FINAL_IDS.length })}${w.space && w.space.rival && w.space.rival.nid === n.id ? ' · ' + i18n('has a colony on another world') : ''}.</div>` : ''}` : '<div class="hint">What they know is a mystery to us so far.</div>';
   return `<h3>Settlement</h3><div class="big">${escapeHtml(n.name)}</div><div class="hint">${escapeHtml(NEIGH_KINDS[n.kind].blurb)} Offers ${escapeHtml(NEIGH_PROFILE[n.kind].goods)}.</div>
     <div class="polh" style="margin-top:6px"><span class="hint">${relLabel(r)} toward us (${r > 0 ? '+' : ''}${r})</span><span class="hint">${PACT_NAMES[n.pact || 0]}</span></div><div class="bar"><i style="background:${col};width:${Math.round((r + 100) / 2)}%"></i></div>
     ${sec('About', kvs(rows))}${sec('Dealings', kvs(dips))}${sec('Knowledge', knowHtml)}${n.colony ? sec('Origin', `<div class="hint">Founded on day ${n.colony.day} by ${escapeHtml(n.colony.circle)}, who left ${n.colony.mode === 'peace' ? 'in peace' : 'in bitterness'}.</div>`) : ''}${n.hist && n.hist.length ? sec('Recent history', n.hist.slice(0, 8).map(h => `<div class="hint">${escapeHtml(h)}</div>`).join('')) : ''}`;
@@ -431,6 +483,11 @@ function outpostPanel(w, o) {
     ${travelling ? '' : bar('Loyalty to the village: ' + LOY_WORDS(o.loyalty), o.loyalty * 100, loyCol(o.loyalty)) + bar('Stores of food', clamp(o.food / (30 + o.pop * 7) * 100, 0, 100), '#e0a458')}
     ${sec('Details', kvs(rows))}${o.founders && o.founders.length ? sec('Founders', `<div class="hint">${o.founders.map(escapeHtml).join(', ')}${o.fl > o.founders.length ? ' and others' : ''}</div>`) : ''}`;
 }
+/* v0.45: in Play, the village can make moves toward a neighbour it has met */
+function moveButtons(w, n) {
+  if (!(w.play && w.play.on) || !n.met) return '';
+  return '<div class="movebar">' + Object.keys(MOVES).map(a => { const why = canMove(w, n, a), odds = a === 'gift' ? '' : ' · ' + i18n('about {p}% to work', { p: Math.round(100 * moveOdds(w, n, a)) }); return `<button data-move="${a}" data-nid="${n.id}" ${why ? 'disabled' : ''} title="${escapeHtml(i18n(MOVES[a].blurb) + odds + (why ? ' (' + why + ')' : ''))}">${i18n(MOVES[a].label)}</button>` }).join('') + '</div>';
+}
 function renderNeigh() {
   const w = world, el = $('neighCard'), box = el.parentElement; box.style.display = w.neigh ? '' : 'none'; if (!w.neigh) return; box.style.order = w.neigh.some(n => n.found) ? '' : '9'; /* v0.38.1: sized to its content; with nobody met yet it drops to the bottom of the tab */
   const anyLand = w.neigh.some(n => n.reach === 'land');
@@ -442,18 +499,18 @@ function renderNeigh() {
   if (w.fortifyUntil > w.day) html += `<div class="hint" style="margin-bottom:6px">🛡 The village is on guard for ${w.fortifyUntil - w.day} more days.</div>`;
   html += found.map(n => {
     const r = Math.round(n.rel || 0), col = r >= 40 ? '#7ad07a' : r >= 12 ? '#b8d070' : r > -12 ? '#d9c26a' : '#e07a5a', pct = Math.round((r + 100) / 2);
-    return `<div class="grp"><b class="nblink" data-nb="${n.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show details">${escapeHtml(n.name)}</b> <span class="hint">${NEIGH_KINDS[n.kind].label} · about ${n.pop} people</span>
+    return `<div class="grp"><b class="nblink" data-nb="${n.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show details">${escapeHtml(n.name)}</b> <span class="hint">${NEIGH_KINDS[n.kind].label} · about ${short(n.pop)} people</span>
       <div class="polh" style="margin-top:3px"><span class="hint">${relLabel(r)} (${r > 0 ? '+' : ''}${r})</span><span class="hint">${PACT_NAMES[n.pact || 0]}</span></div><div class="bar"><i style="background:${col};width:${pct}%"></i></div>
       <div class="hint">${compass(w, n.x, n.y)} · ${n.reach === 'land' ? Math.max(1, Math.round(n.dist / 108 * 10) / 10) + ' day' + (n.dist > 140 ? 's' : '') + ' on foot' : Math.max(1, Math.round(n.dist / 84 * 10) / 10) + ' day' + (n.dist > 100 ? 's' : '') + ' by boat'} · offers ${escapeHtml(NEIGH_PROFILE[n.kind].goods)}</div>
-      ${n.colony ? `<div class="hint">Founded on day ${n.colony.day} by ${escapeHtml(n.colony.circle)}, who left ${n.colony.mode === 'peace' ? 'in peace' : 'in bitterness'}.</div>` : ''}${n.tribute > w.day ? `<div class="hint">Paid for peace until day ${n.tribute}</div>` : ''}${n.hist && n.hist[0] ? `<div class="hint">${escapeHtml(n.hist[0])}</div>` : ''}</div>`;
+      ${moveButtons(w, n)}${n.colony ? `<div class="hint">Founded on day ${n.colony.day} by ${escapeHtml(n.colony.circle)}, who left ${n.colony.mode === 'peace' ? 'in peace' : 'in bitterness'}.</div>` : ''}${n.tribute > w.day ? `<div class="hint">Paid for peace until day ${n.tribute}</div>` : ''}${n.hist && n.hist[0] ? `<div class="hint">${escapeHtml(n.hist[0])}</div>` : ''}</div>`;
   }).join('');
   html += left ? `<div class="hint" style="margin-top:6px">${left} more land${left > 1 ? 's' : ''} may lie in the mist.${w.neigh.some(n => !n.found && n.reach === 'navigation') && !w.has('navigation') ? ' The farthest need better navigation.' : ''}</div>` : '';
-  el.innerHTML = html; el.onclick = e => { const b = e.target.closest('[data-nb]'); if (!b) return; const nb = w.neigh.find(x => String(x.id) === b.dataset.nb); if (nb) { selected = nb; showTab('village'); updateUI() } };
+  el.innerHTML = html; el.onclick = e => { const mv = e.target.closest('[data-move]'); if (mv && !mv.disabled) { const nb = w.neigh.find(x => String(x.id) === mv.dataset.nid); if (nb) { doMove(w, nb, mv.dataset.move, 'player'); renderNeigh() } return } const b = e.target.closest('[data-nb]'); if (!b) return; const nb = w.neigh.find(x => String(x.id) === b.dataset.nb); if (nb) { selected = nb; showTab('village'); evShowAt(nb.x, nb.y) } };
 }
 const UNIT_ICON = { militia: '🪓', spearman: '🔱', archer: '🏹', swordsman: '⚔️', legionary: '🛡', musketeer: '🔫' };
 /* ---- the city card: layout character, density, rings, hamlets, redevelopment ---- */
 const STYLE_COL = ['#9a7b52', '#b98f55', '#9aa0a6', '#b5574a', '#7f8fb0', '#6c7a89', '#4f6d8a', '#3f6f9a', '#4a9a6a'];
-function tabsLine() { try { const t = tabProbe(); if (!t) return 'tabs: n/a'; return 'tabs: ' + t.buttons + ' buttons, ' + (t.covered.length ? 'COVERED: ' + t.covered.join(', ') : 'all clear') + (t.cursor ? ', cursor ' + t.cursor : '') } catch (e) { return 'tabs: probe failed' } }
+function tabsLine() { try { const t = tabProbe(); if (!t) return 'tabs: n/a'; return 'tabs: ' + t.buttons + ' buttons, ' + (t.covered.length ? 'COVERED: ' + t.covered.join(', ') : 'all clear') + (t.cursor ? ', cursor ' + t.cursor : '') + (t.bar ? ', bar ' + t.bar : '') + (t.side ? ', side ' + t.side : '') + (t.view ? ', window ' + t.view : '') } catch (e) { return 'tabs: probe failed' } }
 function diagExtras() { const errs = typeof dbgAllErrors === 'function' ? dbgAllErrors(world).slice(-3).map(r => r.where + ': ' + r.msg + ' x' + r.count) : []; return `browser: touch pointers held ${ptrs.size}${pinch ? ' (pinch on)' : ''} · speed ${speed} · loop: ${(DBG.tpf || 0).toFixed(1)} ticks/frame, ${(DBG.stepMs || 0).toFixed(1)} ms ticking, ${DBG.frameMs.toFixed(1)} ms/frame, ${DBG.fps.toFixed(0)} drawn fps (display calls ${(DBG.rafFps || 0).toFixed(0)}/s), longest gap ${Math.round(DBG.lastDtMax || 0)} ms · ${perfVerdict(speed)} · zoom ${R.cam.z.toFixed(2)} · window ${innerWidth}x${innerHeight} · ratio ${devicePixelRatio} · ${tabsLine()} · storage ${DBG.persist || 'not asked yet'}` + (errs.length ? '\nrecent errors: ' + errs.join(' | ') : '\nrecent errors: none') }
 function renderWorldLine() { const w = world; try { const a = $('worldLine'); if (a && !a._copied) { a.textContent = worldLineShort(w); a.title = 'Click to copy the full world line (paste it into the Seed box to rebuild this world)'; a.style.cursor = 'copy'; a.onclick = () => { try { navigator.clipboard.writeText(worldLine(world)); a._copied = true; a.textContent = 'Copied to the clipboard'; setTimeout(() => { a._copied = false; renderWorldLine() }, 1200) } catch (e) { } } } renderDiagText() } catch (e) { } }
 /* the Diagnostics text in the World card: filled the moment the section opens and every second while it is open; a failure is shown there instead of leaving it blank (v0.38.1) */
@@ -469,7 +526,7 @@ function districtCard(w) {
   if (!sel) return h;
   const ord = orders[sel.key], tiers = sel.tiers.map((n, i) => n ? `${n} ${HOUSE_STYLES[i].toLowerCase()}${n === 1 ? '' : 's'}` : '').filter(Boolean).join(', '), notes = [];
   if (sel.full) notes.push('no spare beds'); if (!sel.stores && w.of('store').length) notes.push('no store of its own'); if (!sel.farms && sel.pop > 40) notes.push('no fields here');
-  h += `<div style="border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:4px"><b>${escapeHtml(sel.name)}</b> <span class="hint">${sel.pop} people (${sel.focus} followed, ${sel.crowd} in the crowd)</span><div class="hint">${sel.homes} homes, ${sel.beds} beds: ${tiers || 'none'}. ${sel.farms} farms, ${sel.stores} stores, ${sel.shops} workshops and markets, ${sel.camps} camps.${notes.length ? ' <span style="color:#e0b86a">' + notes.join('; ') + '.</span>' : ''}</div>`;
+  h += `<div style="border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:4px"><b>${escapeHtml(sel.name)}</b> <span class="hint">${sel.pop} people</span><div class="hint">${sel.homes} homes, ${sel.beds} beds: ${tiers || 'none'}. ${sel.farms} farms, ${sel.stores} stores, ${sel.shops} workshops and markets, ${sel.camps} camps.${notes.length ? ' <span style="color:#e0b86a">' + notes.join('; ') + '.</span>' : ''}</div>`;
   h += playing ? `<div class="hint" style="margin-top:4px">Group order: its crowd works at</div><div style="display:flex;gap:3px;margin-top:2px">${[['', 'auto'], ['farm', 'farming'], ['wood', 'firewood'], ['stone', 'stone']].map(([k, l]) => `<button class="btn" data-dkey="${sel.key}" data-dord="${k}" style="padding:1px 7px;${(ord || '') === k ? 'outline:1px solid #8fd18b' : ''}">${l}</button>`).join('')}</div>` : '<div class="hint" style="margin-top:4px">Switch to Play to give this district a group order.</div>';
   return h + '</div>';
 }
@@ -498,6 +555,10 @@ function renderCity() {
   if (bits.length) html += `<div class="hint" style="margin-top:4px">So far: ${bits.join(', ')}.</div>`;
   if (typeof designText === 'function') html += designCard(w);
   const hd = w.hdiag; if (hd && hd.why.length && w.beds() < w.pop + 2) html += `<div class="hint" style="margin-top:4px;color:#e0b86a">Housing is held up: ${escapeHtml(hd.why.join('; '))}.</div>`;
+  if (typeof svcFx === 'function' && SVC_TYPES.some(t => w.of(t).length)) {            // v0.46: what the town services reach (share of people within range of each kind)
+    const fx = svcFx(w), rows = SVC_TYPES.filter(t => w.of(t).length).map(t => { const bs = w.of(t), pc = Math.round(100 * fx[t]), burning = bs.filter(b => b.fire).length; return `<div class="polh" title="${escapeHtml(i18n(SERVICES[t].gives))}"><span class="hint">${escapeHtml(i18n(svcName(bs[0])))}${bs.length > 1 ? ' ×' + bs.length : ''}${burning ? ' 🔥' : ''}</span><span class="hint">${i18n('{n}% of people covered', { n: pc })}</span></div><div class="bar"><i style="background:${pc >= 70 ? '#7ad07a' : pc >= 40 ? '#d9c26a' : '#e07a5a'};width:${pc}%"></i></div>` });
+    html += `<div class="hint" style="margin-top:6px"><b>${i18n('Town services')}</b></div>${rows.join('')}`;
+  }
   html += `<div style="margin-top:6px"><button id="lvBtn" class="btn">${i18n('{a} land value on the map', { a: i18n(R.lvShow ? 'Hide' : 'Show') })}</button> <button id="distBtn" class="btn">${i18n('{a} districts on the map', { a: i18n(R.distShow ? 'Hide' : 'Show') })}</button>${w.design && w.design.style ? ` <button id="beautyBtn" class="btn">${i18n('{a} beauty on the map', { a: i18n(R.beautyShow ? 'Hide' : 'Show') })}</button>` : ''}</div>`;
   if (R.distShow) html += districtCard(w);
   if (R.beautyShow) html += `<div class="hint" style="margin-top:4px">${i18n('Each district block is tinted by its looks: red is plain or spoilt, green is well kept. The number is the score out of 100.')}</div>`;
@@ -558,7 +619,7 @@ function renderCulture() {
     <div class="hint" style="margin-top:4px">${C.weddings} weddings · ${C.funerals} funerals · ${C.tales} story nights${C.floods ? ' · ' + C.floods + ' floods' : ''}${C.plagues ? ' · ' + C.plagues + ' plagues (' + C.plagueDead + ' dead)' : ''}</div>`;
   if (sick) html += `<div class="hint" style="margin-top:4px">🤒 ${sick} ill${C.plague.quarantine ? ', quarantined' : ''}.</div>`;
   if (C.guilds.length) html += C.guilds.map(g => `<div class="grp"><b>${escapeHtml(g.name)}</b> <span class="hint">${g.members} members · dues paid ${Math.round(g.dues)}</span></div>`).join(''); else html += '<div class="hint" style="margin-top:4px">No guilds yet (they need coinage and five in one trade).</div>';
-  if (C.sold || C.stolen || C.caught || C.stolenBy || C.lostSpies) html += `<div class="hint" style="margin-top:6px">Lessons sold ${C.sold} (${Math.round(C.earned)} coins) · crafts lost to spies ${C.stolen}, spies caught ${C.caught}${C.stolenBy ? ' · crafts taken ' + C.stolenBy : ''}${C.lostSpies ? ' · our spies caught ' + C.lostSpies : ''}</div>`;
+  if (C.sold || C.stolen || C.caught || C.stolenBy || C.lostSpies) html += `<div class="hint" style="margin-top:6px">Lessons sold ${C.sold} (${short(Math.round(C.earned))} coins) · crafts lost to spies ${C.stolen}, spies caught ${C.caught}${C.stolenBy ? ' · crafts taken ' + C.stolenBy : ''}${C.lostSpies ? ' · our spies caught ' + C.lostSpies : ''}</div>`;
   if (w.out && w.out.list.some(o => o.head)) html += `<div class="hint" style="margin-top:6px">Outpost leaders: ${w.out.list.filter(o => o.head && o.state === 'active').map(o => escapeHtml(o.head) + ' of ' + escapeHtml(o.name)).join(', ')}</div>`;
   el.innerHTML = html;
 }
@@ -590,11 +651,11 @@ function renderEcon() {
   const coin = w.has('coinage'), arrow = d => d > 0.15 ? '▲' : d < -0.15 ? '▼' : '•', ad = w.vills.filter(v => v.isAdult()), rich = ad.slice().sort((a, b) => (b.coins || 0) - (a.coins || 0)).slice(0, 3), cs = ad.map(v => v.coins || 0).sort((a, b) => a - b);
   const c = E.caravan;
   const tr = coin && w.stats && w.stats.s && w.stats.s.treasury ? w.stats.s.treasury.slice(-48) : [], line = (() => { if (tr.length < 4) return ''; const lo = Math.min(...tr), hi = Math.max(...tr), sp = Math.max(1, hi - lo), W = 200, H = 26; return `<svg class="tline" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="#8fd18b" stroke-width="1.5" points="${tr.map((v, i) => (i / (tr.length - 1) * W).toFixed(1) + ',' + (H - 2 - (v - lo) / sp * (H - 4)).toFixed(1)).join(' ')}"/></svg><div class="hint" style="margin-top:-2px">Treasury over the last ${tr.length} readings: ${Math.round(lo)} to ${Math.round(hi)} coins</div>` })();
-  card.innerHTML = `${coin ? `<div class="era"><b>${Math.round(E.treasury)} coins</b><span class="hint">treasury · tax ${Math.round(taxRate(w) * 100)}%</span></div>${line}` : '<div class="era"><b>Bartering</b><span class="hint">no coins yet</span></div>'}
-    <table class="prices">${['wood', 'stone', 'food'].map(k => `<tr><td>${k}</td><td>${coin ? E.prices[k].toFixed(1) + ' coins' : w.stock[k] + ' in store'}</td><td class="tr ${E.trend[k] > 0.15 ? 'up' : E.trend[k] < -0.15 ? 'down' : ''}">${arrow(E.trend[k])}</td></tr>`).join('')}</table>
+  card.innerHTML = `${coin ? `<div class="era"><b title="${Math.round(E.treasury)} coins">${short(Math.round(E.treasury))} coins</b><span class="hint">treasury · tax ${Math.round(taxRate(w) * 100)}%</span></div>${line}` : '<div class="era"><b>Bartering</b><span class="hint">no coins yet</span></div>'}
+    <table class="prices">${['wood', 'stone', 'food'].map(k => `<tr><td>${k}</td><td>${coin ? E.prices[k].toFixed(1) + ' coins' : short(w.stock[k]) + ' in store'}</td><td class="tr ${E.trend[k] > 0.15 ? 'up' : E.trend[k] < -0.15 ? 'down' : ''}">${arrow(E.trend[k])}</td></tr>`).join('')}</table>
     <div class="hint">${w.of('market').length ? (c ? `${escapeHtml(c.name)} ${c.sea ? '(by ship) ' : ''}stay until day ${c.leaves}.` : `Next merchants expected around day ${E.nextCaravan}.`) : 'Build a market and merchants will come.'}</div>
     <div class="ledger">${compactList('trades', E.trades.map(t => `<div class="techrow">${escapeHtml(t.text)}<span class="hint">${ydTag(t.day)}</span></div>`), 4, 12)}</div>
-    ${coin ? `<div class="hint" style="margin-top:6px">Wealth: median ${cs.length ? cs[cs.length >> 1] : 0} coins · richest ${rich.map(v => escapeHtml(v.name) + ' ' + (v.coins || 0)).join(', ') || '–'}</div>` : ''}`;
+    ${coin ? `<div class="hint" style="margin-top:6px">Wealth: median ${short(cs.length ? cs[cs.length >> 1] : 0)} coins · richest ${rich.map(v => escapeHtml(v.name) + ' ' + short(v.coins || 0)).join(', ') || '–'}</div>` : ''}`;
 }
 /* v0.41: the Treasury part of the card: the budget, what came in and went out by kind (this year and last), public works, and in Play the hands to change it */
 function treasuryCard(w) {
@@ -626,7 +687,7 @@ function renderRanks() {
 function renderTreasury() {
   const w = world, card = $('treasuryCard'), box = card.parentElement, on = w.has('coinage'); box.style.display = on ? '' : 'none'; if (!on) return;
   const a = document.activeElement; if (a && card.contains(a) && /^(SELECT|INPUT)$/.test(a.tagName)) return;       // do not rebuild a control while it is being used
-  const V = treasuryView(w); card.innerHTML = `<div class="era"><b>${i18n('{n} coins', { n: V.treasury })}</b><span class="hint">${i18n('about {n} in a day · tax {p}%', { n: V.perDay, p: Math.round(taxRate(w) * 100) })}</span></div>${treasuryCard(w)}`; wireTreasury(card);
+  const V = treasuryView(w); card.innerHTML = `<div class="era"><b>${i18n('{n} coins', { n: short(V.treasury) })}</b><span class="hint">${i18n('about {n} in a day · tax {p}%', { n: V.perDay, p: Math.round(taxRate(w) * 100) })}</span></div>${treasuryCard(w)}`; wireTreasury(card);
 }
 function wireTreasury(card) {
   card.querySelectorAll('[data-tset]').forEach(el => { const go = () => { treasurySet(world, el.dataset.tset, el.dataset.tset === 'works' ? el.value / 100 : el.value); renderTreasury() }; if (el.type === 'range') el.onchange = go; else el.onchange = go });
@@ -679,7 +740,7 @@ function growthChip(w) {
 }
 function flowLine(w) {
   if (!w.flow) return ''; const g = growthStatus(w), parts = growthParts(w);
-  if (g.state !== 'growing' && g.state !== 'new' && g.reasons.length) return `<div class="hint" style="margin:-2px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escapeHtml(g.reasons.join(', '))}">Why not growing: ${escapeHtml(g.reasons.join(' · '))}</div>`;
+  if (g.state !== 'growing' && g.state !== 'new' && g.reasons.length) return `<div class="hint" style="margin:-2px 0 4px" title="${escapeHtml(g.reasons.join(', '))}">Why not growing: ${escapeHtml(g.reasons.join(' · '))}</div>`;
   return parts.length ? `<div class="hint" style="margin:-2px 0 4px">This past year: ${parts.join(', ')}</div>` : '';
 }
 /* families, wealth and feuds */
@@ -690,6 +751,7 @@ function renderLives() {
   const top = [...fams.entries()].filter(([, f]) => f.ad).sort((a, b) => b[1].st - a[1].st || b[1].n - a[1].n).slice(0, 5), feuds = L.feuds.filter(f => !f.over);
   let h = top.length ? `<div class="hint" style="margin-bottom:3px">Leading families</div>` + top.map(([n, f]) => `<div class="polh"><span><b>${escapeHtml(n)}</b> <span class="hint">${f.n} ${f.n === 1 ? 'person' : 'people'}${f.own ? ' · owns ' + f.own : ''}</span></span><span class="hint">${STATUS_WORDS(f.st / f.ad)}</span></div>`).join('') : '';
   h += feuds.length ? `<div class="hint" style="margin:8px 0 3px">Feuds</div>` + feuds.map(f => `<div class="grp"><b>${escapeHtml(f.na)}</b> <span class="hint">against</span> <b>${escapeHtml(f.nb)}</b> <span class="hint">· ${escapeHtml(f.cause)} · since day ${f.since}</span><div class="bar"><i style="background:${f.heat > 0.6 ? '#e07a5a' : '#d9c26a'};width:${Math.round(f.heat * 100)}%"></i></div></div>`).join('') : `<div class="hint" style="margin-top:6px">No family quarrels at the moment.</div>`;
+  if (L.past && L.past.length) h += `<details class="evyr" style="margin-top:6px"><summary class="hint">Past feuds (${L.past.length})</summary>` + L.past.slice(0, 12).map(f => `<div class="grp"><b>${escapeHtml(f.na)}</b> <span class="hint">and</span> <b>${escapeHtml(f.nb)}</b> <span class="hint">· ${escapeHtml(f.cause)} · Y${Math.floor(f.since / (CFG.DPS * 4)) + 1}\u2013Y${Math.floor(f.end / (CFG.DPS * 4)) + 1} · ${escapeHtml(f.how)}${f.side ? ' · the council sided with ' + escapeHtml(f.side) : ''}</span></div>`).join('') + `</details>`;
   const S = L.stats; if (S.feuds || S.inherited || S.hobbies) h += `<div class="stats" style="margin-top:6px"><div><span class="hint">Estates passed on</span><b>${S.inherited}</b></div><div><span class="hint">Feuds so far</span><b>${S.feuds}</b></div><div><span class="hint">Mended</span><b>${S.reconciled}</b></div><div><span class="hint">Pastimes enjoyed</span><b>${S.hobbies}</b></div></div>`;
   if (L.log.length) h += `<div class="story" style="margin-top:6px">${L.log.slice(0, 3).map(x => `<div>${escapeHtml(x)}</div>`).join('')}</div>`;
   el.innerHTML = h;
@@ -733,16 +795,16 @@ function compactList(id, rows, recent = 5, max = 30) {       // rows: html strin
 const humanAge = days => `${ageYears(days)} (about ${humanYears(days)} in human years)`;
 const ageYears = days => { const y = days * CFG.LIFE_BASE / (CFG.DPS * 4); return y < 1 ? `${Math.round(days * CFG.LIFE_BASE)} days` : `${y.toFixed(1)} years` };
 const spark = h => { const mx = Math.max(1, ...h); return `<span class="spark">${h.map((n, i) => `<i style="height:${Math.max(2, Math.round(16 * n / mx))}px;opacity:${i === h.length - 1 ? 0.55 : 1}" title="${n} visit${n === 1 ? '' : 's'}"></i>`).join('')}</span>` };
-const BUILDING_NAMES = { plaza: 'Village square', tavern: 'Tavern', workshop: 'Workshop', power: 'Power station', hall: 'Great Hall', library: 'Library', bastion: 'Bastion', monument: 'Monument', amphitheatre: 'Amphitheatre', granaryhall: 'Great Granary', lighthouse: 'Lighthouse', temple: 'Temple', foundry: 'Foundry', airport: 'Airport', datacentre: 'Data centre', citadel: 'Citadel', barracks: 'Barracks', watchtower: 'Watchtower', market: 'Market square', house: 'Home', farm: 'Field', store: 'Storehouse', campfire: 'Village campfire', dock: 'Dock', logcamp: 'Logging camp', minecamp: 'Mining camp', lodge: 'Hunting lodge' };
-const bName = s => s.type === 'house' ? HOUSE_STYLES[s.style || 0] : s.type === 'store' ? ['Storehouse', 'Timber storehouse', 'Stone granary'][Math.min(2, s.style || 0)] : BUILDING_NAMES[s.type] || s.type;
-const OUTPUT = { logcamp: 'firewood', minecamp: 'stone', lodge: 'food', farm: 'food', dock: 'food' };
-const VENUES = { monument: 'sightseers', temple: 'visitors', library: 'readers', lighthouse: 'sightseers', bastion: 'sightseers', citadel: 'sightseers', barracks: 'visits', watchtower: 'sightseers', foundry: 'sightseers', granaryhall: 'sightseers', airport: 'visitors', datacentre: 'sightseers', plaza: 'visits', tavern: 'visits', hall: 'visits', amphitheatre: 'visits', market: 'visits', campfire: 'visits', dock: 'landings' };
+const BUILDING_NAMES = { plaza: 'Village square', tavern: 'Tavern', workshop: 'Workshop', power: 'Power station', hall: 'Great Hall', library: 'Library', bastion: 'Bastion', monument: 'Monument', amphitheatre: 'Amphitheatre', granaryhall: 'Great Granary', lighthouse: 'Lighthouse', temple: 'Temple', foundry: 'Foundry', airport: 'Airport', datacentre: 'Data centre', fusionplant: 'Fusion plant', aicentre: 'AI centre', launchsite: 'Launch site', citadel: 'Citadel', barracks: 'Barracks', watchtower: 'Watchtower', market: 'Market square', house: 'Home', farm: 'Field', store: 'Storehouse', campfire: 'Village campfire', dock: 'Dock', logcamp: 'Logging camp', minecamp: 'Mining camp', lodge: 'Hunting lodge', school: 'School', hospital: 'Hospital', theatre: 'Theatre', baths: 'Public baths', firestation: 'Fire station', police: 'Police station', quay: 'Quay' };
+const bName = s => SERVICES[s.type] ? svcName(s) : s.type === 'house' ? HOUSE_STYLES[s.style || 0] : s.type === 'store' ? ['Storehouse', 'Timber storehouse', 'Stone granary'][Math.min(2, s.style || 0)] : BUILDING_NAMES[s.type] || s.type;
+const OUTPUT = { logcamp: 'firewood', minecamp: 'stone', lodge: 'food', farm: 'food', dock: 'food', firestation: 'fires fought', quay: 'loads handled' };
+const VENUES = { monument: 'sightseers', temple: 'visitors', library: 'readers', lighthouse: 'sightseers', bastion: 'sightseers', citadel: 'sightseers', barracks: 'visits', watchtower: 'sightseers', foundry: 'sightseers', granaryhall: 'sightseers', airport: 'visitors', datacentre: 'sightseers', fusionplant: 'sightseers', aicentre: 'sightseers', launchsite: 'sightseers', plaza: 'visits', tavern: 'visits', hall: 'visits', amphitheatre: 'visits', market: 'visits', campfire: 'visits', dock: 'landings', school: 'pupils', hospital: 'patients', theatre: 'spectators', baths: 'bathers', police: 'patrols' };
 function buildingPanel(w, s, extra) {
   const pct = Math.max(0, Math.round(100 * s.hp / s.maxHp)), cx = s.x + s.w / 2, cy = s.y + s.h / 2;
   const near = w.vills.filter(v => !v.isChild() && Math.hypot(v.x - cx, v.y - cy) < Math.max(s.w, s.h) + 2.5);
-  const proj = PROJECTS[s.type] ? PROJECTS[s.type].gives : '', purpose = { plaza: 'The village meets here in the evenings and for councils when there is no hall. Cobbled once masonry is known.', tavern: 'Adults spend evenings here: talk, rumour, and a lift in spirits.', workshop: 'Smiths, carpenters, potters, weavers and other crafts work here side by side, away from the heart of the town.', power: 'Makes power for electric hearths and lamps, enough for a few score of people. It burns coal or oil, or nothing at all once wind and water are known. Short of fuel, it makes less and the village works a little slower.', campfire: 'The first gathering place. Evenings and talk start here.' }[s.type] || '';
+  const proj = PROJECTS[s.type] ? PROJECTS[s.type].gives : '', purpose = { plaza: 'The village meets here in the evenings and for councils when there is no hall. Cobbled once masonry is known.', tavern: 'Adults spend evenings here: talk, rumour, and a lift in spirits.', workshop: 'Smiths, carpenters, potters, weavers and other crafts work here side by side, away from the heart of the town.', power: 'Makes power for electric hearths and lamps, enough for a few score of people. It burns coal or oil, or nothing at all once wind and water are known. Short of fuel, it makes less and the village works a little slower.', campfire: 'The first gathering place. Evenings and talk start here.' }[s.type] || (SERVICES[s.type] ? SERVICES[s.type].gives : '');
   const mat = (BLD_MATERIAL[s.type] || (() => '-'))(BLD_MAT_WORLD.has(s.type) ? w : s.style), wr = (BLD_WEAR[s.type] || [0.003])[s.style || 0] || (BLD_WEAR[s.type] || [0.003])[0];
-  const facts = kvs([['Age', ageText(w, s)], ['Built', dateText(s.built ?? w.day)], ['Built in', AGES[s.builtEra !== undefined ? s.builtEra : (s.era || 0)]], s.upgraded !== undefined ? ['Rebuilt', dateText(s.upgraded) + ` (${ERAS[s.era || 0]})`] : null, ['Material', escapeHtml(mat)], ['Size', `${s.w} x ${s.h} tiles`], ['Repairs', s.repairs || 0], ['Wear', wr * 100 > 0 ? (wr * 3200).toFixed(1) + '% a year' : '-']]);
+  const facts = kvs([['Age', ageText(w, s)], ['Built', dateText(s.built ?? w.day)], ['Built in', AGES[s.builtEra !== undefined ? s.builtEra : (s.era || 0)]], s.upgraded !== undefined ? ['Rebuilt', dateText(s.upgraded) + ` (${ERAS[s.era || 0]})`] : null, ['Material', escapeHtml(mat)], ['Size', `${s.w} x ${s.h} tiles`], ['Repairs', s.repairs || 0], isAbandoned(s) ? ['Empty for', s.empty + ' days'] : null, ['Wear', wr * 100 > 0 ? (wr * 3200).toFixed(1) + '% a year' : '-']]);
   let people = '', use = '';
   if (s.type === 'house') {
     const res = s.occ.map(id => w.vills.find(v => v.id === id)).filter(Boolean), beds = bedsOf(s);
@@ -751,7 +813,7 @@ function buildingPanel(w, s, extra) {
     const fe = s.fert ?? 1;
     people = sec('Field', `<div class="hint">${['Bare soil, waiting to be sown.', 'Crops growing: ' + Math.round(s.g * 100) + '%.', 'Ripe and ready to harvest.'][s.state]}</div><div class="hint">Soil: <b>${fe >= 1.03 ? 'rich' : fe >= 0.9 ? 'good' : fe >= 0.75 ? 'tired' : 'worn out'}</b> (${Math.round(fe * 100)}% yield). ${fe < 0.85 ? 'Fields left bare in winter recover faster; crop rotation wears the soil half as fast.' : ''}</div>`);
   } else if (s.type === 'store') {
-    people = sec('Stores', `<div class="hint">The village holds ${Math.round(w.stock.food)} food, ${Math.round(w.stock.wood)} firewood and ${Math.round(w.stock.stone)} stone of ${w.capOf('food')} food, ${w.capOf('wood')} firewood and ${w.capOf('stone')} stone it can keep. Food keeps in storehouses and granaries; firewood and stone stack in yards that grow with stores, logging camps and quarries, and better stores and tools hold more.</div>`);
+    people = sec('Stores', `<div class="hint">The village holds ${short(Math.round(w.stock.food))} food, ${short(Math.round(w.stock.wood))} firewood and ${short(Math.round(w.stock.stone))} stone of ${short(w.capOf('food'))} food, ${short(w.capOf('wood'))} firewood and ${short(w.capOf('stone'))} stone it can keep. Food keeps in storehouses and granaries; firewood and stone stack in yards that grow with stores, logging camps and quarries, and better stores and tools hold more.</div>`);
   } else if (s.type === 'dock') {
     const bs = w.boats.filter(b => b.dock === s.id);
     const tr = dockTier(s), kinds = {}; for (const b of bs) { const k = b.kind || 'fishing'; kinds[k] = (kinds[k] || 0) + 1 }
@@ -808,6 +870,17 @@ function visitorPanel(w, s) {
   let h = `<h3>Visitors</h3><div class="big">${what}</div><div class="hint">${n ? 'From ' + escapeHtml(n.name) + '.' : 'A travelling merchant, not tied to any neighbour.'}${c && !s.raid ? ' Here since day ' + c.arrived + ', leaving about day ' + c.leaves + '.' : ''}${v ? ' ' + ({ raid: 'They came to fight.', trade: 'They came to trade.', aid: 'They bring help.', teach: 'They came to teach.', migrants: 'Settlers looking for a home.', tribute: 'They came for tribute.', contact: 'A first meeting.', leader: 'Their leader has come to speak.' }[v.type] || '') : ''}</div>`;
   if (n && n.found) h += neighPanel(w, n); return h;
 }
+/* v0.47 (#238): a discovered site (the yellow-flag places) reads as itself: what it is, how far, who is going, what it may hold */
+function sitePanel(w, s) {
+  const K = SITE_KINDS[s.kind], D = w.disc, name = K.name.charAt(0).toUpperCase() + K.name.slice(1), dist = Math.round(Math.hypot(s.x - w.cx, s.y - w.cy));
+  const ex = D.exped.find(e => e.site === s.id && (e.state === 'running' || e.state === 'pending')), lead = ex && ex.leader ? w.vills.find(v => v.id === ex.leader) : null;
+  const status = s.done ? 'Used up.' : ex ? (ex.state === 'pending' ? 'An expedition is planned, waiting for someone to lead it.' : (lead ? escapeHtml(lead.name) + ' leads an expedition ' : 'An expedition is on its way ') + (ex.mode === 'sea' ? 'by boat.' : 'on foot.')) : 'Heard of, not yet visited. The village sends an expedition when it has people and time to spare.';
+  const risk = s.risk > 0.07 ? 'a risky journey' : s.risk > 0.05 ? 'some risk' : 'a fairly safe journey';
+  return `<h3>Place of interest</h3><div class="big">${escapeHtml(name)}</div><div class="hint">${dist} tiles ${compass(w, s.x, s.y)} of the village${K.sea ? ', out on the water' : ''}${s.known && s.day != null ? ', heard of ' + ydTag(s.day) : ''}</div>
+    <div style="margin:6px 0">${status}</div>
+    ${sec('Details', kvs([['What people do there', K.how.toLowerCase()], ['Journey', risk], s.mat && w.has(SURVEY[s.mat]) ? ['May hold', MATS[s.mat].name] : null, s.uses > 1 ? ['Can be used', s.uses + ' times'] : null, ['Position', s.x + ', ' + s.y]]))}
+    <div class="cnr" style="margin-top:6px"><button data-siteloc="1">Centre the map here</button></div>`;
+}
 function updateInspector() {
   const w = world, s = selected, el = $('sel');
   if (s instanceof Villager && s.alive) {
@@ -822,7 +895,7 @@ function updateInspector() {
       ${thoughtBlock(w, s)}
       ${bar('Mood (' + moodWord(s.mood) + ')', s.mood, '#c678dd')}${bar('Hunger (full)', s.hunger, '#e0a458')}${bar('Energy', s.energy, '#6a8fd0')}${bar('Health', s.health, '#8fd18b')}
       ${s.desire ? `<div class="hint" style="margin:4px 0"><b>Dreams</b> ${escapeHtml(s.desireText())}</div>` : ''}
-      ${w.has('coinage') ? `<div class="hint">Coins: ${s.coins || 0} (earned ${s.earned || 0} in all)</div>` : ''}
+      ${w.has('coinage') ? `<div class="hint">Coins: ${short(s.coins || 0)} (earned ${short(s.earned || 0)} in all)</div>` : ''}
       ${familyBlock(w, s, home)}
       <div class="hint">Skills: ${sk.length ? sk.map(([k, v]) => k + ' (' + skillWord(v) + ')').join(', ') : 'still learning'}</div>
       <div class="hint">Bonds: ${friends.length ? friends.map(f => escapeHtml(f.o.name) + ' ' + (f.r > 0 ? '+' : '') + Math.round(f.r)).join(', ') : 'none yet'}</div>
@@ -847,6 +920,7 @@ function updateInspector() {
     ensureStats(w, s); el.innerHTML = buildingPanel(w, s, extra);
   } else if (s && s.constructor === Boat && w.boats.includes(s)) { el.innerHTML = boatPanel(w, s)
   } else if (s && s.visitor) { if ((w.econ && w.econ.caravan) || w.visit) el.innerHTML = visitorPanel(w, s); else { selected = null; el.innerHTML = '<h3>Inspector</h3><div class="hint">The visitors have gone.</div>' }
+  } else if (s && w.disc && s.kind && SITE_KINDS[s.kind] && w.disc.sites.includes(s)) { el.innerHTML = sitePanel(w, s); const lb = el.querySelector('[data-siteloc]'); if (lb) lb.onclick = () => evShowAt(s.x, s.y)
   } else if (s && s.tile) { el.innerHTML = puTilePanel(w, s)
   } else { el.innerHTML = '<h3>Inspector</h3><div class="hint">Click a villager, animal, boat, building, tree, rock or any patch of ground on the map.</div>'; if (s && ((s instanceof Villager) || (s instanceof Animal))) selected = null }
   puInspect(el, selected);
@@ -914,6 +988,7 @@ function pick(sx, sy) {
   if (!best) best = visitorAt(world, p);
   if (!best && world.out) for (const o of world.out.list) if (o.state === 'active') { const d = Math.hypot(o.x * T + 8 - p.x, o.y * T + 4 - p.y); if (d < Math.max(34, 30 / R.cam.z)) { best = o; break } }
   if (!best && world.neigh) for (const n of world.neigh) if (n.found) { const d = Math.hypot(n.x * T + 8 - p.x, n.y * T + 8 - p.y); if (d < Math.max(5 * T, 30 / R.cam.z)) { best = n; break } }
+  if (!best && world.disc) for (const st of world.disc.sites) if (st.known && !st.done) { const d = Math.hypot(st.x * T + T / 2 - p.x, st.y * T + T / 2 - 4 - p.y); if (d < Math.max(13, 20 / R.cam.z)) { best = st; break } }       // v0.47 (#238): the yellow-flag places can be selected
   if (!best && R.distShow) { const dd = districtAt(world, Math.floor(p.x / T), Math.floor(p.y / T)); if (dd) { R.distSel = dd.key; showTab('world'); renderCity(); return } }
   if (!best) { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx >= 0 && ty >= 0 && tx < CFG.W && ty < CFG.H) { const id = world.bmap[ty * CFG.W + tx], b = id ? world.buildings.get(id) : null; if (b) best = b; else { const t2 = Math.floor((p.y + 14) / T), id2 = world.bmap[t2 * CFG.W + tx]; if (id2) best = world.buildings.get(id2) } } }
   if (!best && !(typeof puOn === 'function' && puOn())) { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx >= 0 && ty >= 0 && tx < CFG.W && ty < CFG.H) { const i = ty * CFG.W + tx; best = { tile: true, x: tx, y: ty } } }       // v0.42 (#194): any tile can be read: a tree, rock, bush or building site, and bare ground, rock face and water too
@@ -973,6 +1048,8 @@ addEventListener('resize', () => { resizeRender(); clampCam() });
 /* ---------- diagnostics panel ---------- */
 const AUTORESUME_KEY = 'villagesim.autoresume';
 let diagTimer = 0, lastDiag = { frames: 0, t: performance.now(), tick: 0 };
+/* v0.44: short numbers for crowded places (12.3k, 1.2M); the exact figure stays in a tooltip. Below 10,000 nothing changes. */
+function short(n) { if (!Number.isFinite(n)) return '–'; const a = Math.abs(n); if (a < 10000) return String(Math.round(n)); const u = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : [1e3, 'k'], v = a / u[0]; return (n < 0 ? '-' : '') + (v >= 100 ? Math.round(v) : v >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100) + u[1] }
 function fmt(x, d = 2) { return Number.isFinite(x) ? x.toFixed(d) : '–' }
 function updateDiag() {
   $('diagVer').textContent = 'v' + APP_VERSION;

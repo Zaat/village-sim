@@ -20,7 +20,7 @@ else console.log('(no family with adult kids found; inheritance not checked)');
 const a=w.vills.filter(v=>v.isAdult()&&v.partner!=null);let x=null,y=null,f=null;
 for(let i=0;i<a.length&&!f;i++)for(let j=i+1;j<a.length&&!f;j++){if(a[j].partner===a[i].id)continue;f=ctx.startFeud(w,a[i],a[j],'test cause',0.8);if(f){x=a[i];y=a[j]}}
 ok(!!f,'feud started');if(f){const k=w.relKey(x,y);const r0=w.rel.get(k)||0;f.asked=w.day;ctx.feudDay(w);ok((w.rel.get(k)||0)<r0,'feud sours relations');f.asked=-99;
-  for(let i=0;i<40&&!f.over;i++){f.heat-=0.05;ctx.feudDay(w)}ok(f.over,'feud fades')}
+  for(let i=0;i<40&&!f.over;i++){f.heat-=0.05;ctx.feudDay(w)}ok(f.over,'feud fades');const P=ctx.LV(w).past;ok(P&&P.length===1&&P[0].cause===f.cause&&P[0].how&&P[0].end>=P[0].since,'ended feud is recorded with cause and outcome: '+(P&&P[0]&&P[0].how))}
 // save/load
 {const b2=w.vills.filter(v=>v.isAdult()&&v.partner!=null);for(let i=0;i<b2.length;i++)for(let j=i+1;j<b2.length;j++)if(b2[j].partner!==b2[i].id&&ctx.startFeud(w,b2[i],b2[j],'again',0.6)){i=1e9;break}}
 const d=ctx.serializeWorld(w);const w2=ctx.deserializeWorld(JSON.parse(JSON.stringify(d)));ok(ctx.LV(w2).feuds.length===ctx.LV(w).feuds.length,'feuds saved');ok(!ctx.LV(w2).feuds.some(f=>typeof f.ka.has!=='function'),'kin sets restored');

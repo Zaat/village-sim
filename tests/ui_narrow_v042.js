@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'
     let hb = await box('#hudConcern'); ok(hb && hb.disp !== 'none', tag + 'badge is shown even with no concerns'); ok(hb && hb.l >= 0 && hb.r <= vp.width, tag + 'badge inside the window: ' + JSON.stringify(hb));
     await p.evaluate(() => { world.stock.food = 3; concernsDay(world); renderConcerns(true) }); await p.click('#hudConcern'); await p.waitForTimeout(200);
     const pn = await box('#concernPanel'); ok(pn && pn.l >= -1 && pn.r <= vp.width + 1, tag + 'concerns panel fits the width: ' + JSON.stringify(pn));
-    ok(await p.evaluate(() => /Orders/.test(document.getElementById('cnBody').innerText)), tag + 'Orders section is in the panel');
+    ok(await p.evaluate(() => /Give an order/.test(document.getElementById('cnBody').innerText)), tag + 'Orders section is in the panel');
     ok(await p.evaluate(() => { const o = document.getElementById('cnBody'); return o.scrollWidth <= o.clientWidth + 2 }), tag + 'panel body has no sideways scroll');
     ok(await p.evaluate(() => !!document.querySelector('#cnBody button[data-loc]')), tag + 'Locate button is offered');
     await p.click('#cnClose'); await p.waitForTimeout(100);

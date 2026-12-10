@@ -29,7 +29,7 @@ function pickSpot(w, b, inside, v) {
   return null;
 }
 /* landmarks people walk over to look at, and why */
-const LANDMARKS = { monument: 'Monument', temple: 'Temple', library: 'Library', lighthouse: 'Lighthouse', bastion: 'Bastion', citadel: 'Citadel', barracks: 'Barracks', watchtower: 'Watchtower', foundry: 'Foundry', granaryhall: 'Great Granary', airport: 'Airport', datacentre: 'Data centre' };
+const LANDMARKS = { theatre: 'Theatre', baths: 'Public baths', monument: 'Monument', temple: 'Temple', library: 'Library', lighthouse: 'Lighthouse', bastion: 'Bastion', citadel: 'Citadel', barracks: 'Barracks', watchtower: 'Watchtower', foundry: 'Foundry', granaryhall: 'Great Granary', airport: 'Airport', datacentre: 'Data centre', fusionplant: 'Fusion plant', aicentre: 'AI centre', launchsite: 'Launch site' };
 function pickLandmark(w, v) {
   const list = []; for (const t in LANDMARKS) for (const b of w.of(t)) { const pull = t === 'temple' ? 1 + 2 * (v.char ? v.char.piety : 0.3) : t === 'monument' ? 1.5 : t === 'library' ? 0.5 + 2 * v.trait.cur : 1; list.push({ b, pull }) }
   if (!list.length) return null; let tot = 0; for (const x of list) tot += x.pull; let r = w.r() * tot; for (const x of list) { r -= x.pull; if (r <= 0) return x.b } return list[0].b;
@@ -45,7 +45,7 @@ function gatherPlan(w, v, meet, fest) {
     ticks = 200; stay = w.holiday; go = 'Off to the ' + w.holiday;
     if (amph) { b = amph; kind = 'amph' } else if (plaza) { b = plaza; inside = true; kind = 'plaza' }
   } else if (v.isAdult() && w.r() < 0.1 + 0.18 * v.trait.cur + 0.12 * (v.char ? v.char.piety : 0) && (b = pickLandmark(w, v))) {
-    kind = 'look'; go = `To look at the ${LANDMARKS[b.type]}`; stay = b.type === 'temple' ? 'Praying at the temple' : b.type === 'library' ? 'Browsing the library' : `Admiring the ${LANDMARKS[b.type]}`; ticks = 100;
+    kind = 'look'; go = b.type === 'theatre' ? 'To the theatre' : b.type === 'baths' ? 'To the baths' : `To look at the ${LANDMARKS[b.type]}`; stay = b.type === 'theatre' ? 'Watching a play at the theatre' : b.type === 'baths' ? 'Bathing at the public baths' : b.type === 'temple' ? 'Praying at the temple' : b.type === 'library' ? 'Browsing the library' : `Admiring the ${LANDMARKS[b.type]}`; ticks = 100;
   } else if (taverns.length && v.isAdult() && w.r() < 0.25 + 0.55 * v.trait.soc) {
     b = taverns[(w.r() * taverns.length) | 0]; kind = 'tavern'; go = 'To the tavern'; stay = 'Talking over a drink at the tavern'; ticks = 160;
   } else if (plaza && w.r() < 0.7) { b = plaza; inside = true; kind = 'plaza'; go = 'To the village square'; stay = 'Talking in the square' }

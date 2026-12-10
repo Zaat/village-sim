@@ -13,7 +13,7 @@ The game is released under the [MIT licence](../LICENSE), copyright 2026 Zaat.
 3. **Decision.** When something is decided, it is recorded: in [DESIGN.md](DESIGN.md) if it is a lasting design choice, in the [ROADMAP](ROADMAP.md) if it is planned work, and in the issue.
 4. **Build.** The assistant implements it. Simulation code stays deterministic (same seed, same village); display-only changes never touch it.
 5. **Test.** The affected test suites run, plus the browser page tests; a full run is required before every release. See [TESTING.md](TESTING.md).
-6. **Release.** Every release is complete: tests green, [changelog](../CHANGELOG.md) entry, [release page](releases/) with a screenshot, [FEATURES](FEATURES.md) section, GitHub release with the zip, milestone closed with its issues, and the playable page updated. The release script refuses to release if a required piece is missing.
+6. **Release.** Every release is complete: tests green, [changelog](../CHANGELOG.md) entry, [release page](releases/) with a screenshot (an absolute raw.githubusercontent.com link: relative links do not show on a GitHub release page; the script checks it), [FEATURES](FEATURES.md) section, GitHub release with the zip, milestone closed with its issues, and the playable page updated. The release script refuses to release if a required piece is missing.
 7. **Measure and adjust.** Balance changes are measured first (population curves, the pace lab, the settings study) and adopted only when the numbers support them.
 
 ## Where each kind of record lives

@@ -18,7 +18,7 @@ const STAT_COLORS = ['#8fd18b', '#e0b070', '#8fc4e8', '#e08fa8', '#b08fe8', '#d9
 let statUI = { sel: ['pop', 'food', 'mood'], win: 0, renderedDay: -1, hover: null }; try { const s = JSON.parse(localStorage.getItem('villagesim.statui') || 'null'); if (s && Array.isArray(s.sel)) { statUI.sel = s.sel.filter(id => SERIES_BY_ID[id]).slice(0, 5); statUI.win = s.win || 0 } } catch (e) { }
 if (!statUI.sel.length) statUI.sel = ['pop'];
 const saveStatUI = () => { try { localStorage.setItem('villagesim.statui', JSON.stringify({ sel: statUI.sel, win: statUI.win })) } catch (e) { } };
-const fmtStat = (id, v) => { if (v === undefined || !Number.isFinite(v)) return '–'; const a = Math.abs(v); return a >= 1000 ? Math.round(v).toLocaleString() : a >= 100 ? String(Math.round(v)) : a >= 10 ? v.toFixed(1) : v.toFixed(2) };
+const fmtStat = (id, v) => { if (v === undefined || !Number.isFinite(v)) return '–'; const a = Math.abs(v); return a >= 10000 && typeof short === "function" ? short(v) : a >= 1000 ? Math.round(v).toLocaleString() : a >= 100 ? String(Math.round(v)) : a >= 10 ? v.toFixed(1) : v.toFixed(2) };
 const yearOf = d => Math.floor((d - 1) / (CFG.DPS * 4)) + 1;
 
 function chartData(w) {

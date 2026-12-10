@@ -68,6 +68,8 @@ const VCATS = [
   { id: 'kids', label: 'the children', sc: (w, v, c) => c.kid ? 1.8 : 0, lines: (w, v, c) => [[`${c.kid.name} is growing so fast.`, c.kid.name, '♥'], [`I want a better village for ${c.kid.name} to inherit.`, 'Our child', '♥']] },
   { id: 'baby', label: 'a coming baby', sc: (w, v) => v.preg > 0 ? 8 : 0, lines: () => [['A little one is on the way. Let it be healthy.', 'Baby', '♥'], ['Soon there will be another voice in the house.', 'Baby', '♥']] },
   { id: 'grief', label: 'grief', sc: (w, v) => v.mournUntil > w.tick ? 14 : 0, lines: () => [['I miss them so much. The house is so quiet.', 'Grief', '…'], ['I keep expecting to hear their step.', 'Missing', '…']] },
+  { id: 'memory', label: 'memories', sc: (w, v, c) => { const t = c.adult ? memTop(w, v) : null; return t ? Math.min(5, t.s * 0.9) : 0 },
+    lines: (w, v) => { const t = memTop(w, v); if (!t) return []; const o = [memLine(w, v, t.m)]; for (const m of v.mem) if (m !== t.m && memRecall(w, m) > 1.2) o.push(memLine(w, v, m)); return o } },
   { id: 'single', label: 'finding someone', sc: (w, v, c) => c.adult && v.partner == null ? 1.2 : 0, lines: () => [['Perhaps one day I will find someone.', 'Someone', '♥'], ['Everyone around me seems to be paired.', 'Alone', '…']] },
   { id: 'season', label: 'the season', sc: () => 1.5, lines: (w) => [[({ 0: 'Seedtime already. The days grow longer.', 1: 'Long warm days. So much to do.', 2: 'The leaves turn. We must lay in stores before the snow.', 3: 'Snow on the roofs. Keep the fires going.' })[w.season], cap1(SEASON_LOW[w.season]), w.season === 3 ? '*' : '☼']] },
   { id: 'winter', label: 'the winter stores', sc: (w, v, c) => c.adult && (w.season === 2 || w.season === 3) && c.food < 3.5 ? 5 : 0, lines: (w, v, c) => [[c.food < 1.5 ? 'The stores are almost empty. How will we last the winter?' : 'The stores look thin for the winter. We must ration.', 'Winter', '!'], ['Every loaf counts now.', 'Stores', '!']] },
@@ -151,6 +153,9 @@ function chatTopicLines(w, a, b, h) {
   let issue = null, dd = 0; for (const k of ISSUES) { const d = Math.abs(a.op[k] - b.op[k]); if (d > dd) { dd = d; issue = k } }
   if (issue && dd > 0.5) { const same = a.op[issue] * b.op[issue] > 0; T.push([[`I keep wondering ${ISSUE_TXT[issue].q}.`, ISSUE_TXT[issue].name, '?'], same ? ['I think the same.', 'Agreed', '♪'] : ['I see it very differently.', 'Not so', '!']]) }
   if (rel > 40) T.push([['It is good to see you.', 'Friend!', '♥'], ['And you, my friend.', 'Friend!', '♥']]);
+  const shared = a.mem && a.mem.find(m => m.o === b.id && (m.k === 'friend' || m.k === 'wed')), grudge = a.mem && a.mem.find(m => m.o === b.id && m.k === 'foe');       // v0.47: they remember each other
+  if (shared) T.push([[i18n(shared.k === 'wed' ? 'Do you remember when we first met properly?' : 'I was thinking of the day we became friends.'), i18n('Remember?'), '♥'], [i18n('I think of it often.'), i18n('Often'), '♥']]);
+  if (grudge && rel < 0) T.push([[i18n('I have not forgotten what happened between us.'), i18n('Not forgotten'), '!'], [i18n('Nor have I.'), i18n('Nor I'), '!']]);
   return T[(h >>> 5) % T.length];
 }
 /* called when two villagers start talking: the first speaks now, the other answers a moment later */

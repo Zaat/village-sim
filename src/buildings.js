@@ -6,19 +6,24 @@
    age and weather, and can be damaged by fire, storms and raiders. Builders
    repair what is worn; neglect ends in collapse.
    ========================================================================== */
-const BLD_HP = { house: 100, farm: 45, store: 140, campfire: 30, dock: 80, logcamp: 90, minecamp: 90, lodge: 90, market: 110, plaza: 200, tavern: 130, workshop: 150, power: 200, hall: 320, library: 380, bastion: 520, monument: 450, amphitheatre: 400, granaryhall: 300, lighthouse: 350, temple: 360, foundry: 340, citadel: 560, barracks: 300, watchtower: 260, airport: 420, datacentre: 360 };
+const BLD_HP = { house: 100, farm: 45, store: 140, campfire: 30, dock: 80, logcamp: 90, minecamp: 90, lodge: 90, market: 110, plaza: 200, tavern: 130, workshop: 150, power: 200, hall: 320, library: 380, bastion: 520, monument: 450, amphitheatre: 400, granaryhall: 300, lighthouse: 350, temple: 360, foundry: 340, citadel: 560, barracks: 300, watchtower: 260, airport: 420, datacentre: 360, fusionplant: 420, aicentre: 380, launchsite: 400 };
 const STYLE_HP = [1, 1.3, 2, 2.4, 2.8, 3.4, 4.0, 4.6, 5.2];      // log, timber-frame, stone, brick, townhouse, apartment block
-const BLD_WEAR = { house: [0.0030, 0.0022, 0.0010, 0.0008, 0.0006, 0.0005, 0.0004], store: [0.0028, 0.0020, 0.0009, 0.0008, 0.0007, 0.0006], farm: [0.003], dock: [0.0035], campfire: [0.004], logcamp: [0.0028], minecamp: [0.0026], lodge: [0.0028], market: [0.0026], plaza: [0.0014], tavern: [0.0024], workshop: [0.0020], power: [0.0012], hall: [0.0012], library: [0.0006], bastion: [0.0005], monument: [0.0004], amphitheatre: [0.0006], granaryhall: [0.0012], lighthouse: [0.0008], temple: [0.0006], foundry: [0.0010], citadel: [0.0004], airport: [0.0008], datacentre: [0.0008] };
+const BLD_WEAR = { house: [0.0030, 0.0022, 0.0010, 0.0008, 0.0006, 0.0005, 0.0004], store: [0.0028, 0.0020, 0.0009, 0.0008, 0.0007, 0.0006], farm: [0.003], dock: [0.0035], campfire: [0.004], logcamp: [0.0028], minecamp: [0.0026], lodge: [0.0028], market: [0.0026], plaza: [0.0014], tavern: [0.0024], workshop: [0.0020], power: [0.0012], hall: [0.0012], library: [0.0006], bastion: [0.0005], monument: [0.0004], amphitheatre: [0.0006], granaryhall: [0.0012], lighthouse: [0.0008], temple: [0.0006], foundry: [0.0010], citadel: [0.0004], airport: [0.0008], datacentre: [0.0008], fusionplant: [0.0007], aicentre: [0.0007], launchsite: [0.0007] };
 const BLD_MATERIAL = { house: s => ['Log and thatch', 'Timber frame', 'Cut stone', 'Brick and tile', 'Plaster and slate', 'Concrete', 'Steel and glass'][s || 0], store: s => ['Log storehouse', 'Timber storehouse', 'Stone granary'][s || 0], farm: () => 'Tilled soil and wooden fences', campfire: () => 'Stone ring and logs', dock: () => 'Timber piers', logcamp: () => 'Timber', minecamp: () => 'Timber and stone', lodge: () => 'Timber and hide', market: () => 'Timber stalls', plaza: w => w.has('masonry') ? 'Cobbles and a stone well' : 'Packed earth and a timber well', tavern: w => w.has('masonry') ? 'Timber and stone' : 'Timber', power: w => w.has('renewables') ? 'Steel, glass and concrete' : 'Brick, iron and a tall stack', workshop: w => w.has('masonry') ? 'Timber, stone and a forge hearth' : 'Timber and a clay hearth', hall: () => 'Timber hall', library: () => 'Stone and slate', bastion: () => 'Stone', monument: () => 'Carved stone', amphitheatre: () => 'Stone tiers', granaryhall: () => 'Timber and stone', lighthouse: () => 'Stone tower', temple: () => 'Cut stone and gilded timber', foundry: () => 'Stone and iron', citadel: () => 'Dressed stone' };
 
+/* v0.44: stats per age. Houses and storehouses already have a table by style. Every other building is as sturdy and as slow to wear as the age it was built in: a hall raised in the age of steel
+   has more hit points than one of timber, and weathers more slowly. (ERA_HP multiplies hit points, ERA_WEAR the daily wear; both are 1 for the first ages.) */
+const ERA_HP = [1, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6], ERA_WEAR = [1, 1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55];
+const eraOf = b => Math.max(0, Math.min(ERA_HP.length - 1, b.era || 0));
 const baseHp = b => BLD_HP[b.type] || 100;
-const hpFactor = b => (b.type === 'house' || b.type === 'store') ? STYLE_HP[b.style || 0] : 1;
+const hpFactor = b => (b.type === 'house' || b.type === 'store') ? STYLE_HP[b.style || 0] : (ERA_HP[eraOf(b)] || 1);
+const wearFactor = b => (b.type === 'house' || b.type === 'store') ? 1 : (ERA_WEAR[eraOf(b)] || 1);
 function ensureStats(w, b) {
   if (b.maxHp !== undefined) return b;
-  b.maxHp = Math.round(baseHp(b) * hpFactor(b)); b.hp = b.maxHp; b.built = w.day; b.era = techEra(w); b.builtEra = b.era; b.repairs = 0; b.last = null; return b;
+  b.era = techEra(w); b.maxHp = Math.round(baseHp(b) * hpFactor(b)); b.hp = b.maxHp; b.built = w.day; b.builtEra = b.era; b.repairs = 0; b.last = null; return b;
 }
 /* a rebuilt (upgraded) building starts again at full strength */
-function restyle(w, b) { const keep = b.built; b.maxHp = Math.round(baseHp(b) * hpFactor(b)); b.hp = b.maxHp; b.built = keep === undefined ? w.day : keep; if (b.builtEra === undefined) b.builtEra = b.era; b.era = techEra(w); b.upgraded = w.day; b.last = `rebuilt day ${w.day}` }
+function restyle(w, b) { const keep = b.built; if (b.builtEra === undefined) b.builtEra = b.era; b.era = techEra(w); b.maxHp = Math.round(baseHp(b) * hpFactor(b)); b.hp = b.maxHp; b.built = keep === undefined ? w.day : keep; b.upgraded = w.day; b.last = `rebuilt day ${w.day}` }
 const condition = b => { const r = b.hp / b.maxHp; return r >= 0.9 ? 'Sound' : r >= 0.7 ? 'Good' : r >= 0.45 ? 'Worn' : r >= 0.2 ? 'Poor' : 'Failing' };
 const conditionColor = b => { const r = b.hp / b.maxHp; return r >= 0.7 ? '#7ad07a' : r >= 0.45 ? '#d9c26a' : r >= 0.2 ? '#e0985a' : '#e0604a' };
 
@@ -34,7 +39,7 @@ function buildingDay(w) {
   const mult = (w.season === 3 ? 1.4 : 1) * (w.harsh ? 1.3 : 1) * (w.drought ? 1 : 1);
   for (const b of [...w.buildings.values()]) {
     ensureStats(w, b); if (b.type === 'campfire') continue; const rate = (BLD_WEAR[b.type] || [0.003])[b.style || 0] || (BLD_WEAR[b.type] || [0.003])[0];
-    b.hp -= b.maxHp * rate * mult;
+    b.hp -= b.maxHp * rate * mult * wearFactor(b);
     if (b.hp <= 0) {
       const who = b.occ.map(id => (w.vills.find(v => v.id === id) || {}).name).filter(Boolean);
       w.removeBuilding(b, 'ruin'); w.emit('event', `A neglected ${b.type === 'house' ? 'home' : b.type} collapses${who.length ? ', leaving ' + who.slice(0, 3).join(', ') + ' homeless' : ''}.`, { kind: 'collapse' });
@@ -54,6 +59,7 @@ function noteFlow(w, kind, n = 1) {
   const F = w.flow || (w.flow = { born: [0, 0, 0, 0], arrived: [0, 0, 0, 0], died: [0, 0, 0, 0], left: [0, 0, 0, 0], ser: 0, tot: { arrived: 0, left: 0 } }), ser = Math.floor(w.day / CFG.DPS), gap = ser - F.ser;
   if (gap > 0) { for (const k of ['born', 'arrived', 'died', 'left']) { for (let i = 0; i < Math.min(gap, 4); i++) F[k].unshift(0); F[k].length = 4 } F.ser = ser }
   F[kind][0] += n; if (F.tot[kind] !== undefined) F.tot[kind] += n;
+  if (kind === 'left' && typeof statCount === 'function') statCount(w, 'left', n)       // v0.44 (#220): the Years card shows who left, not only who arrived
 }
 const flowYear = (w, kind) => { const F = w.flow; return F ? F[kind].reduce((a, b) => a + b, 0) : 0 };
 function rollVisits(w, b) { if (!b.reg) b.reg = {}; if (b.vtot === undefined) b.vtot = 0; return rollBins(w, b, 'vh', 'vser') }
