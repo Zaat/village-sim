@@ -317,12 +317,12 @@ function worldTraits(w) {
   let land = 0, homeSize = 0, shal = 0, rock = 0; const big = {};
   for (let i = 0; i < N; i++) { const t = w.terr[i]; if (t > TERR.SHALLOW) { land++; if (reg.label[i] === home) homeSize++; else if (reg.label[i] > 0) big[reg.label[i]] = (big[reg.label[i]] || 0) + 1 } }
   for (let y = Math.max(1, w.cy - 40); y < Math.min(H - 1, w.cy + 40); y++) for (let x = Math.max(1, w.cx - 40); x < Math.min(W - 1, w.cx + 40); x++) { const t = w.terr[y * W + x]; if (t === TERR.SHALLOW) shal++; else if (t === TERR.ROCK) rock++ }
-  const isl = Object.values(big).filter(n => n >= 150).length, ns = (w.neigh || []).filter(n => n.found !== false);
+  const isl = Object.values(big).filter(n => n >= 150).length, ns = (w.neigh || []);
   T.push(['Land', `${Math.round(100 * land / N)}% of the map; the home land is ${homeSize > 9000 ? 'large' : homeSize > 4000 ? 'medium' : 'small'}${isl ? `, with ${isl} other ${isl === 1 ? 'landmass' : 'landmasses'}` : ''}`]);
   T.push(['Fishing', shal > 1800 ? 'rich shallows near home' : shal > 600 ? 'some shallows near home' : 'little shallow water: fish are scarce']);
   T.push(['Stone', rock > 900 ? 'plenty of rock near home' : rock > 250 ? 'some rock near home' : 'little bare rock']);
   const by = { land: 0, sea: 0 }; for (const n of ns) by[n.reach === 'land' ? 'land' : 'sea']++;
-  T.push(['Neighbours', `${ns.length} peoples: ${by.land} by land, ${by.sea} across water`]);
+  T.push(['Neighbours', ns.length ? `${ns.length} ${ns.length === 1 ? 'people' : 'peoples'}: ${by.land} by land, ${by.sea} across water (found by exploring${by.sea ? '; the sea ones need boats or navigation' : ''})` : 'no other peoples on this map']);
   /* barges: a land neighbour with water within reach of it that connects to the water near home */
   const water = i => w.terr[i] <= TERR.SHALLOW, seen = new Uint8Array(N), q = []; let barge = 0;
   for (let y = Math.max(2, w.cy - 14); y < Math.min(H - 2, w.cy + 14); y++) for (let x = Math.max(2, w.cx - 14); x < Math.min(W - 2, w.cx + 14); x++) { const i = y * W + x; if (water(i)) { seen[i] = 1; q.push(i) } }

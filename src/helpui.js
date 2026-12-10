@@ -4,7 +4,7 @@
    The news list in ABOUT is rewritten at each release (tools/release.sh checks that its version matches APP_VERSION). */
 const ABOUT = {
   home: 'https://github.com/Zaat/village-sim', issues: 'https://github.com/Zaat/village-sim/issues/new/choose', changelog: 'https://github.com/Zaat/village-sim/blob/main/CHANGELOG.md', license: 'https://github.com/Zaat/village-sim/blob/main/LICENSE',
-  version: '0.43', name: 'Moments and beauty',
+  version: '0.46', name: 'A real city',
   news: ['The village keeps its big scenes as Moments: a short story, what two villagers said, and a button that jumps to the place. A new Run to… menu runs time to the next season, year, decade, milestone or discovery and tells you what happened.', 'Zoomed out the town looks better: press N for names, P for photo mode (with a Save picture button) and V to follow a vehicle. Speed-aware notices are in Settings, off by default.'],
 };
 const HELP = `

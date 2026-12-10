@@ -79,6 +79,7 @@ const UNLOCK_ROWS = {
   immunisation: [['folk300'], 'Old killers become rare'], modernmed: [['folk300'], 'Modern hospitals'], deepsea: [['harbour', 'folk300'], 'Deep-sea fisheries and finds'], rights: [['folk300'], 'A fairer society'], ecology: [['folk300'], 'Nature recovers faster'],
   internet: [['folk600'], 'Everything linked'], pcs: [['folk600'], 'A computer on every desk'], mobile: [['folk600'], 'A phone in every pocket'], satellites: [['ore', 'folk600'], 'Eyes and relays in orbit'], satnav: [['folk600'], 'Exact positions everywhere'],
   robotics: [['ore', 'folk600'], 'Machines do the dull work'], renewables: [['folk600'], 'Power from sun and wind'], fusion: [['folk600'], 'Almost limitless power'], automation: [['fields', 'folk600'], 'A few farmers feed a city'],
+  ai: [['folk600'], 'Thinking machines'], orbit: [['folk600'], 'Stations in orbit'], offworld: [['folk600'], 'Colony ships'],
   geneeng: [['fields', 'folk600'], 'Designed crops'], vertical: [['folk600'], 'Farms in towers'], biotech: [['folk600'], 'Designed medicines'], telemed: [['folk600'], 'Care on every screen'], smartcity: [['folk600'], 'Cities that run themselves'],
   arcology: [['rock', 'folk600'], 'Arcologies: cities in one structure'], ecommerce: [['folk600'], 'Shops without walls'], drones: [['folk600'], 'Defence without crowds'], spaceflight: [['ore', 'folk600'], 'Crews in orbit'], digigov: [['folk600'], 'Government online']
 };

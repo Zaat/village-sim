@@ -43,10 +43,39 @@ const techBlocked = w => openLevel(w) ? [] : techAvailableRaw(w).filter(id => te
    culture boosts, rank gifts, neighbour lessons) are valued on the cost BEFORE the age multiplier and weakened in the last ages, so the multiplier really moves the finish line
    and research follows the town's own study rather than luck. */
 const techBase = (w, id) => Math.round(TECHS[id].cost * (1 + (openLevel(w) ? 0.006 : 0.012) * Object.keys(w.tech.known).length));
-const isFlagship = id => RESEARCH.flagship.ids.includes(id);
+/* v0.44 (#204): the last-age tree. Five final technologies, in this order of difficulty. Each needs the points AND a pilot site built in the village (a fusion plant, an AI centre, a launch site): the
+   points wait in the bank until the site stands, and the tech card says why it waits. `mult` scales the cost; `prev` is what the neighbours must know first (their clock, see neighbourTechDay). */
+const FINALS = {
+  fusion: { site: 'fusionplant', mult: 8, rank: 0 }, ai: { site: 'aicentre', mult: 8, rank: 1 }, spaceflight: { site: 'launchsite', mult: 8, rank: 2 },
+  orbit: { site: 'launchsite', mult: 8.8, rank: 3 }, offworld: { site: 'launchsite', mult: 10, rank: 4 }
+};
+const FINAL_IDS = Object.keys(FINALS).sort((a, b) => FINALS[a].rank - FINALS[b].rank);
+const isFlagship = id => !!FINALS[id];
+const finalSiteName = id => FINALS[id] ? ({ fusionplant: 'a fusion plant', aicentre: 'an AI centre', launchsite: 'a launch site' })[FINALS[id].site] : '';
+/* why a technology whose points are in is still waiting: a list of plain reasons (the pilot site, the write-up gap) */
+function techWaiting(w, id) {
+  const out = [], F = FINALS[id], t = w.tech; if (openLevel(w) >= 2) return out;
+  if (F && !projBuilt(w, F.site)) out.push({ kind: 'site', text: `needs ${finalSiteName(id)} to be built first`, site: F.site });
+  const gap = F ? RESEARCH.flagship.gap : RESEARCH.gap[TECHS[id].age] || 0, since = w.day - (t.lastDay == null ? -1e9 : t.lastDay);
+  if (since < gap) out.push({ kind: 'gap', text: `writing up the last finding, ${Math.ceil(gap - since)} days`, days: Math.ceil(gap - since) });
+  return out;
+}
+/* followers learn faster: trading and talking with neighbours, and above all one that already knows the technology, speed the last ages (isolation is slow) */
+function finalBoost(w, id) {
+  if (!FINALS[id] || !w.neigh) return 1;
+  let b = 1, partners = 0; for (const n of w.neigh) { if (!n.met || n.colony) continue; const open = (n.pact > 0 ? 1 : 0) + ((n.tradeCount || 0) > 3 ? 1 : 0); if (!open) continue; partners++; b += 0.08 * open * (n.rel > 40 ? 1 : 0.4) + ((n.knows || []).includes(id) ? 0.4 : 0) }
+  return Math.min(RESEARCH.final.boostCap, b);
+}
+/* v0.44 (#152): a small town is slower up the last ages. Below RESEARCH.small.pop people the cost of a late technology grows by (4000/pop)^0.3 (a town of 1,500 pays about 34% more, on top of its smaller study income), judged on a
+   slow average of the population (an EMA over about a month, kept in w.tech.popAvg) so the price does not jump every time a birth or a death moves the count. */
+const popFactor = (w, age) => {
+  const S = RESEARCH.small; if (!S || age < S.fromAge || openLevel(w)) return 1;
+  const p = Math.max(S.floor, Math.min(S.pop, (w.tech && w.tech.popAvg) || w.pop));
+  return Math.min(S.cap, Math.pow(S.pop / p, S.exp));
+};
 const techCost = (w, id) => {
   const o = openLevel(w), T = TECHS[id]; if (o >= 2) return Math.round(T.cost * 0.12);
-  return Math.round(techBase(w, id) * (RESEARCH.mult[T.age] || 1) * RESEARCH.paceScale * (isFlagship(id) ? RESEARCH.flagship.mult : 1));
+  return Math.round(techBase(w, id) * (RESEARCH.mult[T.age] || 1) * RESEARCH.paceScale * popFactor(w, T.age) * (FINALS[id] ? FINALS[id].mult : 1));
 };
 /* a windfall's weight for a technology of this age (1 before the last ages) */
 const lumpFx = age => RESEARCH.lump[age] ?? 1, teachFx = age => RESEARCH.teach[age] ?? 1;
@@ -56,17 +85,21 @@ const RESEARCH = {
   crowdShare: 0.25, elderShare: 0.08, bank: 1.5, paceScale: 1.0,          // paceScale: the ONE dial for the whole pace (1.1 is about 10% longer to finish the tree)
   mult: { 8: 0.57, 9: 0.59, 10: 0.58 },                                     // cost multiplier by age (the table's own age scaling is already in the base cost)
   gap: { 8: 15, 9: 25, 10: 40 },                                          // days between discoveries: a floor at about half the expected pace, not the pacer
-  flagship: { ids: ['fusion', 'spaceflight'], mult: 5.2, gap: 225 },     // the two final techs: about 14 years each, no neighbour teaching, until the last-age tree (#204) replaces them
+  flagship: { gap: 225 },                                                 // v0.44: the write-up gap after a final technology (the cost is in FINALS)
   lump: { 8: 0.15, 9: 0.08, 10: 0.03 },                                   // old writings, culture boosts, rank gifts: share of the v0.41 value
   teach: { 8: 0.40, 9: 0.17, 10: 0.12 },                                  // neighbour lessons: same
+  final: { boostCap: 3.2, teach: 0.04, nStep: 3 },                                              // v0.44 (#204): the most trade and teaching can speed a final technology
+  small: { pop: 4000, exp: 0.3, floor: 300, cap: 2.6, fromAge: 8, ema: 32 },   // v0.44 (#152): small-town cost, from age 8 up; see popFactor
 };
 function studyAdults(w) { const C = w.crowd, ad = w.vills.filter(v => v.isAdult()).length; return ad + (C && C.n ? C.adults * RESEARCH.crowdShare + C.elders * RESEARCH.elderShare : 0) }
-const scholarCap = w => { const ad = studyAdults(w); return (3 + 0.13 * ad) * (1 + 0.5 * techFx(w, 'learn')) * (projBuilt(w, 'library') ? 1.3 : 1) * (openLevel(w) ? 2 : 1) };
+const scholarCap = w => { const ad = studyAdults(w); return (3 + 0.13 * ad) * (1 + 0.5 * techFx(w, 'learn')) * (projBuilt(w, 'library') ? 1.3 : 1) * (1 + 0.1 * Math.min(1, svcFx(w).school)) * (openLevel(w) ? 2 : 1) };
 
 function addKnowledge(w, pts, v) {
   if (v && v.isElder && v.isElder()) pts *= 1.3;                       // elders pass on what they know
-  if (projBuilt(w, 'library')) pts *= 1.5; if (w.rx) pts *= w.rx.know; pts *= 1 + techFx(w, 'learn');
-  const t = w.tech; if (openLevel(w) < 2) { const room = Math.max(0, scholarCap(w) - (t.today || 0)); const over = Math.max(0, pts - room); pts = Math.min(pts, room) + over * 0.15; t.capHit = (t.capHit || 0) + (over > 0 ? 1 : 0) }
+  if (projBuilt(w, 'library')) pts *= 1.5; if (w.rx) pts *= w.rx.know; pts *= 1 + techFx(w, 'learn'); pts *= svcResearch(w);
+  const t = w.tech;
+  if (openLevel(w) < 2) { const room = Math.max(0, scholarCap(w) - (t.today || 0)); const over = Math.max(0, pts - room); pts = Math.min(pts, room) + over * 0.15; t.capHit = (t.capHit || 0) + (over > 0 ? 1 : 0) }
+  if (t.focus && FINALS[t.focus]) pts *= finalBoost(w, t.focus);        // v0.44: trade and teaching speed the final technologies; the exchange is not limited by what scholars can take in a day
   t.today = (t.today || 0) + pts; t.points += pts; if (v) t.contrib[v.id] = (t.contrib[v.id] || 0) + pts;
 }
 /* how much does the village need this discovery right now? (rules-based default for the council) */
@@ -131,6 +164,7 @@ function discover(w) {
 }
 function techDay(w) {
   const t = w.tech, adults = studyAdults(w); t.today = 0; addKnowledge(w, adults * 0.06);
+  t.popAvg = t.popAvg ? t.popAvg + (w.pop - t.popAvg) / RESEARCH.small.ema : w.pop;
   t.peak = Math.max(t.peak || 0, w.pop); if (w.day % 10 === 0) { try { techLossDay(w) } catch (e) { w.fault('techloss', e) } try { neighbourTechDay(w) } catch (e) { w.fault('neightech', e) } }
   const avail = techAvailable(w); if (!avail.length) return;
   if (!t.focus && autoOn(w, 'research')) {
@@ -139,8 +173,8 @@ function techDay(w) {
   }
   if (t.focus && !avail.includes(t.focus) && !techAvailableRaw(w).includes(t.focus)) t.focus = null;        // no longer possible
   if (t.focus && avail.includes(t.focus) && t.points >= techCost(w, t.focus)) {
-    const gap = isFlagship(t.focus) ? RESEARCH.flagship.gap : RESEARCH.gap[TECHS[t.focus].age] || 0, since = w.day - (t.lastDay == null ? -1e9 : t.lastDay);
-    if (since >= gap || openLevel(w) >= 2) discover(w); else t.points = Math.min(t.points, techCost(w, t.focus) * RESEARCH.bank)       // v0.42: in the last ages a finding is checked and written up first; the study waits and does not hoard
+    const wait = techWaiting(w, t.focus);       // v0.44: the write-up gap and, for the final technologies, the pilot site
+    if (!wait.length || openLevel(w) >= 2) discover(w); else t.points = Math.min(t.points, techCost(w, t.focus) * RESEARCH.bank)       // in the last ages a finding is checked and written up first; the study waits and does not hoard
   }           // a missing input pauses the study
 }
 /* council agenda item: what should the village study next? */
@@ -188,6 +222,8 @@ function neighbourTechDay(w) {
   if (!w.neigh) return;
   for (const n of w.neigh) {
     if (!n.knows || n.colony) continue; const age = Math.min(AGES.length - 1, Math.floor(w.day * (NEIGH_PACE[n.kind] || 1) / 300)), aff = NEIGH_AFFINITY[n.kind] || {}; let added = 0;
-    for (const id of Object.keys(TECHS)) { const T = TECHS[id]; if (added >= 2) break; if (n.knows.includes(id) || T.age > age || !T.req.every(r => n.knows.includes(r))) continue; if (w.r() < 0.12 * (aff[T.branch] || 0.7)) { n.knows.push(id); added++ } }
+    for (const id of Object.keys(TECHS)) { const T = TECHS[id]; if (added >= 2) break; if (n.knows.includes(id) || T.age > age || !T.req.every(r => n.knows.includes(r))) continue; if (FINALS[id] && w.day * (NEIGH_PACE[n.kind] || 1) / 300 < 10 + RESEARCH.final.nStep * (FINALS[id].rank + 1)) continue; if (w.r() < 0.12 * (aff[T.branch] || 0.7)) { n.knows.push(id); added++ } }
+    n.space = FINAL_IDS.filter(id => n.knows.includes(id)).length;       // v0.44: the space-progress counter
+    // v0.44: the neighbours come to the final technologies late, one every few ages' worth of days
   }
 }

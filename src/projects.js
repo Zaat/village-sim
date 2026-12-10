@@ -85,6 +85,25 @@ const PROJECTS = {
     fit: v => 0.6 * v.trait.cur + 0.2 * v.trait.ind + 0.2 * (v.op.growth + 1) / 2,
     focus: 'knowledge', need: w => clamp(0.3 + 0.3 * (1 - Object.keys(w.tech.known).length / Math.max(1, Object.keys(TECHS).length)), 0, 1)
   },
+  /* v0.44 (#204): pilot sites. A final technology cannot be finished until its site stands; the council wants the site as soon as that technology is within reach. */
+  fusionplant: {
+    name: 'Fusion plant', tech: 'fission', size: [4, 3], cost: { wood: 80, stone: 200 }, time: 1800, minPop: 300, req: w => powerCount(w) > 0, pilot: true,
+    pitch: 'a pilot fusion plant, to show that a small sun can be held in a bottle', gives: 'The study of fusion can be finished once this stands.',
+    fit: v => 0.5 * v.trait.cur + 0.3 * v.trait.ind + 0.2 * (v.op.growth + 1) / 2,
+    focus: 'knowledge', need: w => pilotNeed(w, 'fusionplant')
+  },
+  aicentre: {
+    name: 'AI centre', tech: 'computers', size: [4, 3], cost: { wood: 60, stone: 180 }, time: 1600, minPop: 300, req: w => projBuilt(w, 'datacentre') && powerCount(w) > 0, pilot: true,
+    pitch: 'an AI centre, where the first thinking machines are trained', gives: 'The study of artificial intelligence can be finished once this stands. It needs a data centre and power.',
+    fit: v => 0.6 * v.trait.cur + 0.2 * v.trait.ind + 0.2 * (v.op.growth + 1) / 2,
+    focus: 'knowledge', need: w => pilotNeed(w, 'aicentre')
+  },
+  launchsite: {
+    name: 'Launch site', tech: 'rocketry', size: [5, 3], cost: { wood: 80, stone: 220 }, time: 2000, minPop: 300, req: w => powerCount(w) > 0, pilot: true,
+    pitch: 'a launch site, with pads, a gantry and a control room', gives: 'Spaceflight, orbital habitats and off-world settlement can be finished once this stands.',
+    fit: v => 0.4 * v.trait.brave + 0.3 * v.trait.cur + 0.3 * (v.op.growth + 1) / 2,
+    focus: 'knowledge', need: w => pilotNeed(w, 'launchsite')
+  },
   lighthouse: {
     name: 'Lighthouse', tech: 'navigation', size: [2, 3], cost: { wood: 40, stone: 60 }, time: 900, minPop: 30, req: w => w.of('dock').length > 0, place: placeLighthouse,
     pitch: 'a lighthouse above the docks to guide the boats home', gives: 'The deep fisheries recover faster, and trading ships come more often.',
@@ -92,22 +111,29 @@ const PROJECTS = {
     focus: 'enterprise', need: w => clamp(w.stock.food < w.pop * 4 ? 0.5 : 0.15 + (w.has('seatrade') ? 0.2 : 0), 0, 1)
   }
 };
-/* the lighthouse stands on free ground near a dock */
-function placeLighthouse(w) {
-  const [bw, bh] = CFG.SIZE.lighthouse, { W, H } = CFG, cands = [];
-  for (const d of w.of('dock')) for (let y = d.y - 7; y <= d.y + 7; y++) for (let x = d.x - 7; x <= d.x + 7; x++) {
+/* v0.46 (#235): the lighthouse stands where it is needed. Candidates are free ground on the coast within reach of a dock; the best are the most exposed (a headland or harbour mouth: much open water within a few tiles),
+   not too far from the dock, away from other lighthouses. `docks` limits the search to those docks (for a second light where a dock lies far from the first). */
+const exposure = (w, x, y, r) => { let n = 0; const { W, H } = CFG; for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) { const t = w.terr[yy * W + xx]; if (t === TERR.SHALLOW || t === TERR.DEEP) n++ } return n };
+function placeLighthouse(w, docks) {
+  const [bw, bh] = CFG.SIZE.lighthouse, { W, H } = CFG, cands = [], ds = docks || w.of('dock'), others = w.of('lighthouse').concat(w.bps.filter(b => b.type === 'lighthouse'));
+  for (const d of ds) for (let y = d.y - 18; y <= d.y + 18; y += 1) for (let x = d.x - 18; x <= d.x + 18; x += 1) {
     if (x < 2 || y < 2 || x + bw >= W - 2 || y + bh >= H - 2) continue;
     let ok = true;
     for (let dy = 0; dy < bh && ok; dy++) for (let dx = 0; dx < bw; dx++) { const i = (y + dy) * W + x + dx; if ((w.terr[i] !== TERR.GRASS && w.terr[i] !== TERR.SAND) || w.feat[i] || w.bmap[i] || w.road[i] || w.bpAt.has(i) || w.claim[i] >= 0) { ok = false; break } }
-    if (!ok) continue; const dd = Math.hypot(x - d.x, y - d.y); if (dd < 2 || dd > 8) continue; cands.push({ x, y, s: Math.abs(dd - 4) + w.r() });
+    if (!ok) continue; const dd = Math.hypot(x - d.x, y - d.y); if (dd < 3 || dd > 18) continue;
+    const ex = exposure(w, x + 1, y + 1, 5); if (ex < 14) continue;                                // inland ground is no place for a light
+    let near = 1e9; for (const o of others) near = Math.min(near, Math.hypot(o.x - x, o.y - y)); if (near < 30) continue;
+    cands.push({ x, y, s: -ex * 0.5 + dd * 0.6 + w.r() * 2 });
   }
   cands.sort((a, b) => a.s - b.s);
-  for (const c of cands.slice(0, 8)) if (w.search(w.cx - 1, w.cy, (x, y) => w.nearRect(x, y, { x: c.x, y: c.y, w: bw, h: bh }), 160)) return makeBp(w, 'lighthouse', c.x, c.y);
+  for (const c of cands.slice(0, 16)) if (w.search(w.cx - 1, w.cy, (x, y) => w.nearRect(x, y, { x: c.x, y: c.y, w: bw, h: bh }), 900)) return makeBp(w, 'lighthouse', c.x, c.y);
   return null;
 }
 for (const id in PROJECTS) {
   const p = PROJECTS[id]; CFG.COST[id] = p.cost; CFG.SIZE[id] = p.size; CFG.BUILD_TIME[id] = p.time; CFG.SOLID[id] = true;
 }
+/* how much the council wants a pilot site: a lot once the technology that needs it is the one being studied, some while it is within reach */
+const pilotNeed = (w, site) => { const t = w.tech; if (t.focus && FINALS[t.focus] && FINALS[t.focus].site === site) return 0.95; return FINAL_IDS.some(id => FINALS[id].site === site && techAvailableRaw(w).includes(id)) ? 0.6 : 0.2 };
 const projBuilt = (w, id) => !!(w.proj && w.proj.done[id]);
 const avgMood = w => { const a = adultsOf(w); return a.length ? a.reduce((s, v) => s + v.mood, 0) / a.length : 60 };
 function initProjects(w) { w.proj = { active: null, done: {}, cooldown: 10 } }

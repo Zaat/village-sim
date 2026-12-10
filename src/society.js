@@ -249,7 +249,7 @@ function deliberate(w, req) {
 }
 function recordDecision(w, text, speeches, source) {
   const g = w.gov; g.decisions.unshift({ day: w.day, text, speeches, source }); if (g.decisions.length > 12) g.decisions.pop();
-  w.emit('council', `Council: ${text}${source === 'claude' ? ' (deliberated with Claude)' : ''}`, { text, speeches });
+  w.emit('council', `${source === 'player' ? 'You decide' : 'Council'}: ${text}${source === 'claude' ? ' (deliberated with Claude)' : ''}`, { text, speeches });
   speeches.slice(0, 3).forEach(s => w.say(`   ${s.who}: “${s.line}”`));
 }
 function councilBase(w) {
@@ -329,7 +329,7 @@ function crimeDay(w) {
     const poor = v.hunger < 35 && w.stock.food < w.pop * 2.5;
     let p = 0.0025 * (1.4 - v.trait.kind) * (v.mood < 35 ? 3 : v.mood < 50 ? 1.5 : 1) * (poor ? 5 : 1) * (1 - 0.4 * Math.max(0, law)) * (1 + 0.3 * Math.max(0, -law)) * (1 - 0.25 * Math.max(0, def)) * (warden ? 0.8 : 1) * (1 + Math.min(2, v.record * 0.4)) * (w.settings.survival ? 1.4 : 1) * (g.welfare ? 0.6 : 1) * (w.has('coinage') ? ((v.coins || 0) < 4 ? 1.35 : (v.coins || 0) > 60 ? 0.7 : 1) : 1);
     if (v.trait.kind > 0.75) p *= 0.4;
-    if (w.r() < p * (projBuilt(w, 'bastion') ? 0.67 : 1) * (w.rx ? w.rx.crime : 1)) theft(w, v);
+    if (w.r() < p * (projBuilt(w, 'bastion') ? 0.67 : 1) * (w.rx ? w.rx.crime : 1) * svcCrime(w, v)) theft(w, v);
   }
   const wd = wardenOf(w);
   for (const c of w.crimes) {

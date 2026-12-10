@@ -174,7 +174,7 @@ class World {
     const tech = ['tools', 'carpentry', 'masonry', 'brickwork', 'canals', 'railways', 'steel'].filter(t => this.has(t)).length;
     return Math.round((n + camps * 110) * (1 + 0.08 * tech + techFx(this, 'store')))
   }
-  cap() { let n = 60 + (projBuilt(this, 'granaryhall') ? 120 : 0); const g = this.has('granary') ? 40 : 0; for (const b of this.of('store')) n += 100 + g + 50 * (b.style || 0); return Math.round(n * (1 + techFx(this, 'store'))) }       // v0.37: a better built storehouse (timber, then the stone granary) keeps more in the same ground
+  cap() { let n = 60 + (projBuilt(this, 'granaryhall') ? 120 : 0); const g = this.has('granary') ? 40 : 0; for (const b of this.of('store')) n += 100 + g + 50 * (b.style || 0); n += svcStore(this); return Math.round(n * (1 + techFx(this, 'store'))) }       // v0.37: a better built storehouse (timber, then the stone granary) keeps more in the same ground
   passable(i) { const t = this.terr[i], f = this.feat[i]; return (t === TERR.GRASS || t === TERR.SAND || t === TERR.ROCK) && this.blk[i] === 0 && (f === FEAT.OAK || f === FEAT.PINE || f === FEAT.BUSH) }
   clearTile(i) { const f = this.feat[i]; if (f === FEAT.OAK || f === FEAT.PINE) this.trees--; this.feat[i] = 0; this.res[i] = 0 }
   walkable(i) { const t = this.terr[i]; return (t === TERR.GRASS || t === TERR.SAND || t === TERR.ROCK || t === TERR.FORD || t === TERR.BRIDGE) && this.feat[i] === 0 && this.blk[i] === 0 }
@@ -210,6 +210,7 @@ class World {
     if (bp.type === 'power') this.sayAt(b, this.has('renewables') ? 'A power station is finished. Wind and water will light the village.' : 'A power station is finished. The first lamps and electric hearths come alive.');
     if (bp.type === 'workshop') this.sayAt(b, 'A workshop is finished. The crafts will work side by side now.');
     if (bp.type === 'tavern') this.sayAt(b, 'A tavern opens its doors. Evenings will be livelier.');
+    if (SERVICES[bp.type]) { this.sayAt(b, SERVICES[bp.type].done); statCount(this, 'service_' + bp.type) }
     if (bp.type === 'logcamp') this.sayAt(b, 'A logging camp is raised beside the forest.');
     if (bp.type === 'minecamp') this.sayAt(b, 'A mining camp opens at the rockface.');
     if (bp.type === 'lodge') this.sayAt(b, 'A hunting lodge is built near the game trails.');
@@ -387,7 +388,10 @@ class World {
     try { timberDay(this) } catch (e) { this.fault('timber', e) }
     try { voicesDay(this) } catch (e) { this.fault('voices', e) }
     neighbourDay(this);
+    try { neighMoveDay(this); questionsDay(this); decisionsDay(this) } catch (e) { this.fault('moves', e) }
     buildingDay(this);
+    try { servicesDay(this) } catch (e) { this.fault('services', e) }
+    try { spaceDay(this) } catch (e) { this.fault('space', e) }
     try { gameoverDay(this) } catch (e) { this.fault('over', e) }
     try { playDay(this) } catch (e) { this.fault('play', e) }
     characterDay(this);
@@ -481,6 +485,7 @@ class World {
     this.section('villagers', () => { for (const v of this.vills.slice()) if (v.alive) { try { v.update() } catch (e) { this.entityFault('villager', v, e) } } });
     if (this.tick % 60 === 0) this.section('planner', () => planTown(this));
     if (this.tick % 40 === 7) this.section('city', () => cityTick(this));
+    if (this.tick % FIRE_STEP === 37) this.section('fire', () => fireTick(this));
     if (this.tick % 400 === 0) this.section('groups', () => updateGroups(this));
     if (this.tick % 20 === 0) this.section('voices', () => voicesTick(this));
     if (!this.holidayDone && this.tod > 0.68) this.section('holiday', () => resolveHoliday(this));

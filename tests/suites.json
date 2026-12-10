@@ -13,6 +13,9 @@
   "outposts",
   "bridges",
   "lives_events",
+  "decisions",
+  "uranium",
+  "questions",
   "stats_events",
   "tech_events",
   "concerns_events",
@@ -60,7 +63,12 @@
   "wildlife_events",
   "culture_parts",
   "looks_events",
-  "moments_events"
+  "moments_events",
+  "events_leave",
+  "design_square",
+  "pace_lessons",
+  "lastage_space",
+  "services_events"
  ],
  "first": [
   "save",
@@ -109,7 +117,15 @@
   "ui_crowd_walk",
   "ui_build",
   "moments_ui",
-  "traffic_ui"
+  "traffic_ui",
+  "ui_space",
+  "ui_locate",
+  "ui_decisions",
+  "ui_events_years",
+  "ui_decisions_narrow",
+  "ui_follow",
+  "ui_services",
+  "ui_drawer"
  ],
  "ui_only": [
   "render",
@@ -117,6 +133,7 @@
   "debug",
   "statsui",
   "concernsui",
+  "decisionsui",
   "voicesui",
   "ui",
   "treeui",
@@ -128,6 +145,15 @@
   "crowdui"
  ],
  "touch": {
+  "services": [
+   "services_events",
+   "golden",
+   "save",
+   "living",
+   "crowd_events",
+   "city_events",
+   "play_events"
+  ],
   "lives": [
    "growth_events",
    "lives_events",
@@ -169,7 +195,9 @@
    "save",
    "living",
    "golden",
-   "outposts"
+   "outposts",
+   "pace_lessons",
+   "lastage_space"
   ],
   "concerns": [
    "concerns_events",
@@ -185,7 +213,8 @@
    "stats_events",
    "stats_legacy",
    "save",
-   "golden"
+   "golden",
+   "events_leave"
   ],
   "war": [
    "war_events",
@@ -231,7 +260,9 @@
   "gameover": [
    "gameover_events",
    "save",
-   "golden"
+   "golden",
+   "pace_lessons",
+   "lastage_space"
   ],
   "timber": [
    "timber_events",
@@ -274,7 +305,8 @@
    "living",
    "treasury_events",
    "ranks_events",
-   "renewal_events"
+   "renewal_events",
+   "events_leave"
   ],
   "design": [
    "city_design",
@@ -284,10 +316,13 @@
    "perf",
    "design_play",
    "ranks_events",
-   "renewal_events"
+   "renewal_events",
+   "design_square"
   ],
   "history": [
-   "death_totals"
+   "death_totals",
+   "pace_lessons",
+   "lastage_space"
   ],
   "treasury": [
    "treasury_events",
@@ -335,7 +370,18 @@
    "looks_events"
   ],
   "moments": [
-   "moments_events"
+   "moments_events",
+   "events_leave"
+  ],
+  "town": [
+   "events_leave"
+  ],
+  "strife": [
+   "events_leave"
+  ],
+  "buildings": [
+   "events_leave",
+   "pace_lessons"
   ]
  },
  "est": {
@@ -348,6 +394,9 @@
   "save": 91,
   "routes": 70,
   "lives_events": 68,
+  "decisions": 40,
+  "uranium": 6,
+  "questions": 45,
   "strife_events": 60,
   "regime_events": 47,
   "concerns_events": 47,
@@ -367,6 +416,14 @@
   "ui_crowd": 20,
   "ui_play": 35,
   "ui_over": 15,
+  "ui_space": 8,
+  "ui_locate": 6,
+  "ui_decisions": 8,
+  "ui_events_years": 5,
+  "ui_decisions_narrow": 12,
+  "ui_follow": 15,
+  "ui_services": 25,
+  "ui_drawer": 5,
   "ui_help": 15,
   "ui_v0391": 30,
   "ui_saves": 25,
@@ -407,7 +464,12 @@
   "looks_events": 30,
   "moments_events": 10,
   "moments_ui": 40,
-  "traffic_ui": 30
+  "traffic_ui": 30,
+  "events_leave": 10,
+  "design_square": 5,
+  "pace_lessons": 8,
+  "services_events": 40,
+  "lastage_space": 15
  },
  "pfirst": [
   "ui_play",

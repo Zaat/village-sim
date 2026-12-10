@@ -9,7 +9,7 @@
    it to 1× (a setting, off by default). Reads world.concerns only.
    ========================================================================== */
 const ALERT_KEY = 'villagesim.alerts';
-const alertPrefs = { mode: 'off', toasts: true, smart: false };
+const alertPrefs = { mode: 'off', toasts: true, smart: false, follow: 'auto' };
 try { Object.assign(alertPrefs, JSON.parse(localStorage.getItem(ALERT_KEY) || '{}')) } catch (e) { }
 const saveAlertPrefs = () => { try { localStorage.setItem(ALERT_KEY, JSON.stringify(alertPrefs)) } catch (e) { } };
 const cnUI = { open: false, sig: '', toasts: new Map(), dismissed: new Set(), note: '' };
@@ -22,6 +22,7 @@ function concernsInit() {
   $('alertMode').value = alertPrefs.mode; $('alertToasts').checked = alertPrefs.toasts;
   $('alertSmart').checked = !!alertPrefs.smart; $('alertSmart').onchange = e => { alertPrefs.smart = e.target.checked; saveAlertPrefs(); clearToasts() };
   $('alertMode').onchange = e => { alertPrefs.mode = e.target.value; saveAlertPrefs() };
+  $('followMode').value = alertPrefs.follow || 'auto'; $('followMode').onchange = e => { alertPrefs.follow = e.target.value; saveAlertPrefs() };
   $('alertToasts').onchange = e => { alertPrefs.toasts = e.target.checked; saveAlertPrefs(); if (!alertPrefs.toasts) clearToasts() };
   $('cnBody').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;

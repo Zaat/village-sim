@@ -10,7 +10,7 @@ const CFG = {
   DAY_SLOTS: { society: 40, crowd: 120, lives: 200, stats: 280, city: 360, routes: 440 },       // v0.40: ticks into the day at which the four heaviest daily jobs run (world.js dayJob); at 100x that puts each in its own frame
   DPS: 8,                           // days per season (year = 4 seasons)
   INFANT_DAYS: 5, CHILD_DAYS: 17, ADULT_DAYS: 29, ELDER_DAYS: 80, FERTILE_MAX: 70, OLD_DAYS: 120, CHILD_MORT: 0.0035, IMM_CHANCE: 0.03, IMM_MAX: 2, CROWD_DRAW: 0.005, ORDER_BASE: 350, ORDER_BITE: 0.4, SURV_RISK: 1.5, SURV_FOOD: 1.15, HARSH_P: 0.2, DROUGHT_P: 0.17,   // life stages (in days)
-  BIRTH_DAMP: 0, COUPLE_TRY: 0.1, COURT_TRY: 0.03, FARM_SLOPE: 5, BIRTH_MULT: 1, DEP_CAP: 2, LIFE_BASE: 2.8,                      // ageing slows by this factor (v0.35: all stage thresholds above stay in 'life days'); real days of life = life days x LIFE_BASE
+  BIRTH_DAMP: 0, ONE_BIRTH: 0, COUPLE_TRY: 0.1, COURT_TRY: 0.03, FARM_SLOPE: 5, BIRTH_MULT: 1, DEP_CAP: 2, LIFE_BASE: 2.8,                      // ageing slows by this factor (v0.35: all stage thresholds above stay in 'life days'); real days of life = life days x LIFE_BASE
   START_VILLAGERS: 8,
   START_STOCK: { wood: 24, stone: 6, food: 40, metal: 0 },
   COST: { house: { wood: 8, stone: 3 }, farm: { wood: 3, stone: 0 }, store: { wood: 10, stone: 4 }, road: { wood: 0, stone: 1 }, dock: { wood: 12, stone: 0 }, logcamp: { wood: 14, stone: 0 }, minecamp: { wood: 12, stone: 4 }, lodge: { wood: 16, stone: 2 }, market: { wood: 16, stone: 4 }, bridge: { wood: 3, stone: 0 } },
