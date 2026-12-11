@@ -10,7 +10,7 @@
    ========================================================================== */
 const RENEW = {
   life: [150, 200, 260, 320, 380, 440, 500, 560, 640],      // days a home of each style lasts before it is due for rebuilding (a year is 32 days)
-  every: 2, minPop: 60, quarterMin: 3, quarterMax: 8, quarterDays: 140, moveGap: 12, moveDear: 0.62, moveWait: 80, moveTypes: ['workshop', 'foundry'],
+  every: 2, minPop: 60, quarterMin: 3, quarterMax: 8, quarterDays: 140, moveGap: 12, moveDear: 0.62, moveWait: 80, moveTypes: ['workshop', 'foundry', 'farm'], farmMin: 4,
   emptyDays: 48, declinePeak: 0.8, declineBeds: 1.25, keepBeds: 1.15, sayGap: 8, logMax: 14
 };
 const renewState = w => w.renew || (w.renew = { next: 0, nextMove: 0, log: [], n: { rebuilt: 0, quarters: 0, moved: 0, reclaimed: 0 }, moves: [], q: {}, empty: {}, peak: 0, lastSay: -99, pend: 0 });
@@ -52,12 +52,13 @@ function renewFinished(w, b, bp) {
 function rezoneDay(w, R) {
   for (const m of R.moves.slice()) {
     const nb = [...w.buildings.values()].find(b => b.type === m.type && b.x === m.x && b.y === m.y);
-    if (nb) { const old = w.buildings.get(m.old); if (old) { w.removeBuilding(old, 'moved'); R.n.moved++; const text = `The ${m.type} at the heart of town has moved out to cheaper ground; the old site is free for homes.`; renewLog(w, R, text); w.emit('event', text, { kind: 'city' }) } R.moves.splice(R.moves.indexOf(m), 1) }
+    if (nb) { const old = w.buildings.get(m.old); if (old) { w.removeBuilding(old, 'moved'); R.n.moved++; const text = m.type === 'farm' ? 'A field in the middle of town is given up for a new one on the edge; the old ground is free for homes.' : `The ${m.type} at the heart of town has moved out to cheaper ground; the old site is free for homes.`; renewLog(w, R, text); w.emit('event', text, { kind: 'city' }) } R.moves.splice(R.moves.indexOf(m), 1) }
     else if (!w.bps.some(b => b.id === m.bp) || w.day - m.day > RENEW.moveWait) R.moves.splice(R.moves.indexOf(m), 1);       // the new one never came: the old one stays
   }
   if (R.moves.length || w.day < R.nextMove || w.stock.wood < 40 || !w.city || !w._lv) return; R.nextMove = w.day + RENEW.moveGap;
   for (const type of RENEW.moveTypes) {
     const list = w.of(type); if (!list.length || !CFG.SIZE[type] || w.bps.some(b => b.type === type)) continue;
+    if (type === 'farm' && (list.length < RENEW.farmMin || w.stock.food < w.pop * 3 || w.season === 1)) continue;       // v0.45 (#195): a field in the dear middle of a grown town is given up for one at the edge, but never in a lean year
     let old = null, ov = 0; for (const b of list) { const rel = lvAt(w, b.x, b.y) / w.city.vmax; if (rel >= RENEW.moveDear && rel > ov) { old = b; ov = rel } }
     if (!old) continue; const bp = placeBuilding(w, type); if (!bp) continue;
     const nv = lvAt(w, bp.x, bp.y) / w.city.vmax; if (!(nv >= 0 && nv < ov * 0.8)) { playCancelBp(w, bp.id); continue }       // not cheaper ground: do not bother

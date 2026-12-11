@@ -179,6 +179,7 @@ function drawCrowd(g, w, inView, T, now) {
       st.figures++;
     }
   }
+  if (live) cwServices(g, w, inView, T, now, hs);
 }
 /* v0.42: vehicles on the roads. Haulers (wood, stone) ride a cart from paved ways on, a truck from engines on; from highways a share of the other walkers drive a car. Display only, no random numbers. */
 function cwVehicleKind(w, role, s) {
@@ -192,7 +193,54 @@ function cwVehicle(g, ax, ay, kind, dir, now, s) {
   r('rgba(0,0,0,.25)', -6, 0, 13, 2);
   if (kind === 'cart') { r('#8a6a3a', -6, -6, 9, 4); r('#b98a4a', -5, -7, 7, 1); r('#3a2a18', -5, -2 + bob * 0, 3, 3); r('#3a2a18', 0, -2, 3, 3); r('#7a5a34', 4, -5, 5, 3); r('#4a3622', 8, -7, 2, 3); r('#c9b48a', 9, -9, 2, 2) }
   else if (kind === 'truck') { r('#6f7a86', -7, -8, 9, 6); r('#b98a4a', -6, -9, 7, 1); r('#c8553a', 2, -7, 5, 5); r('#9ad0e8', 5, -6, 2, 2); r('#2a2a30', -5, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3) }
+  else if (kind === 'fire') { r('#c8302a', -7, -8, 14, 5); r('#e8e8ec', -6, -4, 12, 1); r('#9ad0e8', 4, -7, 2, 2); r('#b8b8c0', -6, -10, 8, 1); r('#2a2a30', -5, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3); if (((now / 200) | 0) % 2) r('#ffd040', 0, -11, 2, 1) }
+  else if (kind === 'ambulance') { r('#f0f0f4', -6, -8, 12, 6); r('#d03a3a', -1, -7, 3, 1); r('#d03a3a', 0, -8, 1, 3); r('#9ad0e8', 4, -7, 2, 2); r('#2a2a30', -4, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3); if (((now / 250) | 0) % 2) r('#5090ff', -1, -10, 2, 1) }
+  else if (kind === 'police') { r('#2f3a50', -5, -5, 11, 3); r('#e8e8ec', -2, -7, 6, 2); r('#9ad0e8', -1, -7, 4, 1); r('#2a2a30', -4, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3); if (((now / 250) | 0) % 2) r('#d03a3a', 0, -9, 2, 1); else r('#5090ff', 2, -9, 2, 1) }
   else { r('#3d7fc8', -5, -5, 11, 3); r('#2f65a0', -2, -7, 6, 2); r('#9ad0e8', -1, -7, 4, 1); r('#2a2a30', -4, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3) }
+}
+
+/* v0.46: the services at work, display only (no random numbers, nothing saved). Fire engines race from the station to a blaze, an ambulance shuttles from the hospital to a home,
+   pupils walk to school in the morning, a patrol car circles its station, artists play at the theatre and bathers gather at the baths; a helicopter flies the far sick in the modern age.
+   Capped, and only what is on screen. */
+const CW_SVC = { maxVeh: 8, maxFig: 24 };
+function cwServices(g, w, inView, T, now, hs) {
+  if (!w.of) return; let veh = 0, fig = 0; const P = { x: 0, y: 0, dx: 0 }, tod = w.tod, near = (b, pad) => inView(b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2);
+  const L = transportLevel(w), drive = (b, c, kind, ph, s) => {         // a vehicle going along the road from a to b and back (ph 0..1), or standing when there is no road
+    const r = cwRoute(w, b, c); if (!r) return false; const f = ph < 0.5 ? ph * 2 : 2 - ph * 2; cwAt(r, f, P);
+    cwVehicle(g, Math.round(P.x * T), Math.round(P.y * T), kind, (ph < 0.5 ? P.dx : -P.dx) >= 0 ? 1 : -1, now, s); veh++; return true };
+  const fires = typeof burningOf === 'function' ? burningOf(w) : [];
+  if (fires.length) { const sts = w.of('firestation'); for (const f of fires.slice(0, 3)) { if (veh >= CW_SVC.maxVeh || !near(f, 20)) continue; const st = sts.slice().sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0]; if (st) drive(st, f, 'fire', ((now / 6000) + f.id * 0.37) % 1, f.id) } }
+  for (const h of w.of('hospital')) {
+    if (veh >= CW_SVC.maxVeh || !near(h, 14)) continue; const homes = hs; if (!homes.length) continue;
+    const far = L >= 5 && w.pop > 400 && (h.id % 3 === 0), to = cwHomesNear(h, hs, 6)[(((w.day * 7 + h.id) % 6) | 0)] || homes[(w.day + h.id) % homes.length];
+    if (far) { const ph = ((now / 9000) + h.id * 0.21) % 1, f = ph < 0.5 ? ph * 2 : 2 - ph * 2, ax = Math.round((h.x + 1.5 + f * 26) * T), ay = Math.round((h.y - 3 - Math.sin(f * 3.14) * 2) * T); cwHelicopter(g, ax, ay, now); veh++ }
+    else if (to) drive(h, to, 'ambulance', ((now / 8000) + h.id * 0.29) % 1, h.id + 5);
+  }
+  for (const b of w.of('police')) { if (veh >= CW_SVC.maxVeh || !near(b, 14)) continue; const to = cwHomesNear(b, hs, 4)[(b.id + w.day) % 4]; if (to) drive(b, to, 'police', ((now / 10000) + b.id * 0.17) % 1, b.id + 9) }
+  const pupil = tod >= CW_DAY.leave && tod < CW_DAY.arrive + 0.02;
+  for (const sc of w.of('school')) {
+    if (fig >= CW_SVC.maxFig || !near(sc, 14)) continue; const homes = cwHomesNear(sc, hs, 5);
+    for (let i = 0; i < 4 && i < homes.length; i++) {
+      const hm = homes[i], s = (sc.id * 31 + i * 17) % 97;
+      if (pupil) { const r = cwRoute(w, hm, sc); if (!r) continue; cwAt(r, Math.min(1, (tod - CW_DAY.leave) / (CW_DAY.arrive - CW_DAY.leave)), P); cwFigure(g, Math.round(P.x * T), Math.round(P.y * T), s, 2, ((now / 140 + s) | 0) % 2, ((now / 140 + s) | 0) % 2); fig++ }
+      else if (tod >= CW_DAY.arrive && tod < CW_DAY.finish && i < 2) { cwFigure(g, Math.round((sc.x + 0.7 + i * 1.1) * T), Math.round((sc.y + sc.h + 0.5) * T), s, 2, 0, 0); fig++ }       // at play by the door
+    }
+  }
+  const eve = tod >= CW_DAY.finish && tod < CW_DAY.in;
+  for (const th of w.of('theatre')) { if (fig >= CW_SVC.maxFig || !near(th, 8)) continue; for (let i = 0; i < 3; i++) { const s = (th.id * 13 + i * 29) % 97, x = th.x + 1 + i * 1.2, y = th.y + th.h + 0.6; cwFigure(g, Math.round(x * T), Math.round(y * T), s, 0, eve ? ((now / 300 + s) | 0) % 2 : 0, 0); if (eve) { g.fillStyle = '#e8c860'; g.fillRect(Math.round(x * T) + 3, Math.round(y * T) - 9 - (((now / 300 + s) | 0) % 2), 2, 2) } fig++ } }
+  for (const ba of w.of('baths')) { if (fig >= CW_SVC.maxFig || !near(ba, 8)) continue; for (let i = 0; i < 3; i++) { const s = (ba.id * 11 + i * 23) % 97; cwFigure(g, Math.round((ba.x + 0.8 + i * 1.3) * T), Math.round((ba.y + ba.h + 0.5) * T), s, 0, 0, 0); g.fillStyle = '#d8f0f8'; g.fillRect(Math.round((ba.x + 0.8 + i * 1.3) * T) - 2, Math.round((ba.y + ba.h + 0.5) * T) - 11, 5, 2); fig++ } }       // a towel on the head
+  const st = CW.stats; st.svcVeh = veh; st.svcFig = fig;
+}
+const CWH = { bv: -1, m: new Map() };
+function cwHomesNear(b, hs, n) {         // the nearest homes to a service building, cached until a building goes up or comes down
+  if (CWH.bv !== (CW.bv | 0)) { CWH.bv = CW.bv | 0; CWH.m.clear() }
+  const k = b.id + ':' + n; let a = CWH.m.get(k); if (a) return a;
+  a = hs.slice().sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y)).slice(0, n); CWH.m.set(k, a); return a;
+}
+function cwHelicopter(g, ax, ay, now) {
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(ax - 4, ay + 14, 9, 2);
+  g.fillStyle = '#e8e8ec'; g.fillRect(ax - 4, ay - 2, 9, 4); g.fillStyle = '#c8553a'; g.fillRect(ax - 4, ay, 9, 1); g.fillStyle = '#9ad0e8'; g.fillRect(ax + 2, ay - 1, 3, 2); g.fillStyle = '#e8e8ec'; g.fillRect(ax - 9, ay, 5, 1);
+  const sp = ((now / 60) | 0) % 2; g.fillStyle = '#2a2a30'; g.fillRect(ax - (sp ? 7 : 4), ay - 4, sp ? 14 : 8, 1);
 }
 /* a house just off the screen may still have a worker on screen: only the houses within a few tiles of the view are counted in */
 function cwNear(h, inView) { return inView(h.x - 14, h.y - 14, h.w + 28, h.h + 28) }

@@ -13,9 +13,13 @@
   "outposts",
   "bridges",
   "lives_events",
+  "decisions",
+  "uranium",
+  "questions",
   "stats_events",
   "tech_events",
   "concerns_events",
+  "orders_defence",
   "concerns_record",
   "farm_ladder",
   "energy_ladder",
@@ -31,6 +35,10 @@
   "research_limits",
   "discovery_events",
   "voices_events",
+  "minds_events",
+  "ending_cause",
+  "absorb_events",
+  "decline_events",
   "war_events",
   "culture_events",
   "perf",
@@ -60,7 +68,14 @@
   "wildlife_events",
   "culture_parts",
   "looks_events",
-  "moments_events"
+  "moments_events",
+  "events_leave",
+  "design_square",
+  "pace_lessons",
+  "lastage_space",
+  "space_missions",
+  "records",
+  "services_events"
  ],
  "first": [
   "save",
@@ -74,11 +89,17 @@
  ],
  "pages": [
   "ui_disc",
+  "ui_sites",
+  "ui_farmlook",
+  "ui_decline",
+  "ui_ending",
+  "ui_menu_saves",
   "ui_growth",
   "ui_liv",
   "ui_tree",
   "ui_voices",
   "concerns_ui",
+  "ui_orders",
   "ui_war",
   "ui_culture",
   "ui_settle",
@@ -109,7 +130,17 @@
   "ui_crowd_walk",
   "ui_build",
   "moments_ui",
-  "traffic_ui"
+  "traffic_ui",
+  "ui_space",
+  "ui_launch",
+  "ui_future",
+  "ui_locate",
+  "ui_decisions",
+  "ui_events_years",
+  "ui_decisions_narrow",
+  "ui_follow",
+  "ui_services",
+  "ui_drawer"
  ],
  "ui_only": [
   "render",
@@ -117,6 +148,7 @@
   "debug",
   "statsui",
   "concernsui",
+  "decisionsui",
   "voicesui",
   "ui",
   "treeui",
@@ -125,9 +157,20 @@
   "helpui",
   "sound",
   "eventsui",
-  "crowdui"
+  "crowdui",
+  "launchart",
+  "futureart"
  ],
  "touch": {
+  "services": [
+   "services_events",
+   "golden",
+   "save",
+   "living",
+   "crowd_events",
+   "city_events",
+   "play_events"
+  ],
   "lives": [
    "growth_events",
    "lives_events",
@@ -162,14 +205,17 @@
    "voices_events",
    "save",
    "living",
-   "golden"
+   "golden",
+   "minds_events"
   ],
   "discovery": [
    "discovery_events",
    "save",
    "living",
    "golden",
-   "outposts"
+   "outposts",
+   "pace_lessons",
+   "lastage_space"
   ],
   "concerns": [
    "concerns_events",
@@ -179,13 +225,15 @@
    "save",
    "save_dangling",
    "stats_legacy",
-   "timber_events"
+   "timber_events",
+   "orders_defence"
   ],
   "stats": [
    "stats_events",
    "stats_legacy",
    "save",
-   "golden"
+   "golden",
+   "events_leave"
   ],
   "war": [
    "war_events",
@@ -194,7 +242,9 @@
    "golden",
    "outposts",
    "strife_events",
-   "routes"
+   "routes",
+   "orders_defence",
+   "absorb_events"
   ],
   "culture": [
    "concerns_events",
@@ -229,9 +279,8 @@
    "treasury_events"
   ],
   "gameover": [
-   "gameover_events",
-   "save",
-   "golden"
+   "ending_cause",
+   "absorb_events"
   ],
   "timber": [
    "timber_events",
@@ -274,7 +323,8 @@
    "living",
    "treasury_events",
    "ranks_events",
-   "renewal_events"
+   "renewal_events",
+   "events_leave"
   ],
   "design": [
    "city_design",
@@ -284,10 +334,13 @@
    "perf",
    "design_play",
    "ranks_events",
-   "renewal_events"
+   "renewal_events",
+   "design_square"
   ],
   "history": [
-   "death_totals"
+   "death_totals",
+   "pace_lessons",
+   "lastage_space"
   ],
   "treasury": [
    "treasury_events",
@@ -335,7 +388,49 @@
    "looks_events"
   ],
   "moments": [
-   "moments_events"
+   "moments_events",
+   "events_leave"
+  ],
+  "town": [
+   "events_leave"
+  ],
+  "strife": [
+   "events_leave"
+  ],
+  "buildings": [
+   "events_leave",
+   "pace_lessons"
+  ],
+  "minds": [
+   "minds_events",
+   "voices_events",
+   "save",
+   "golden"
+  ],
+  "absorb": [
+   "absorb_events",
+   "war_events",
+   "concerns_events",
+   "orders_defence",
+   "save",
+   "golden"
+  ],
+  "decline": [
+   "decline_events",
+   "renewal_events",
+   "save",
+   "golden",
+   "concerns_events"
+  ],
+  "space": [
+   "lastage_space",
+   "space_missions",
+   "save",
+   "golden"
+  ],
+  "records": [
+   "records",
+   "save"
   ]
  },
  "est": {
@@ -348,6 +443,9 @@
   "save": 91,
   "routes": 70,
   "lives_events": 68,
+  "decisions": 40,
+  "uranium": 6,
+  "questions": 45,
   "strife_events": 60,
   "regime_events": 47,
   "concerns_events": 47,
@@ -367,6 +465,14 @@
   "ui_crowd": 20,
   "ui_play": 35,
   "ui_over": 15,
+  "ui_space": 8,
+  "ui_locate": 6,
+  "ui_decisions": 8,
+  "ui_events_years": 5,
+  "ui_decisions_narrow": 12,
+  "ui_follow": 15,
+  "ui_services": 25,
+  "ui_drawer": 5,
   "ui_help": 15,
   "ui_v0391": 30,
   "ui_saves": 25,
@@ -407,7 +513,26 @@
   "looks_events": 30,
   "moments_events": 10,
   "moments_ui": 40,
-  "traffic_ui": 30
+  "traffic_ui": 30,
+  "events_leave": 10,
+  "design_square": 5,
+  "pace_lessons": 8,
+  "services_events": 40,
+  "lastage_space": 15,
+  "minds_events": 15,
+  "orders_defence": 12,
+  "ui_sites": 10,
+  "ui_farmlook": 6,
+  "ending_cause": 20,
+  "absorb_events": 8,
+  "decline_events": 6,
+  "ui_decline": 6,
+  "ui_ending": 25,
+  "ui_menu_saves": 25,
+  "space_missions": 12,
+  "ui_launch": 40,
+  "records": 6,
+  "ui_future": 35
  },
  "pfirst": [
   "ui_play",
@@ -462,6 +587,52 @@
    "ui",
    "index.html",
    "style.css"
+  ],
+  "ui_sites": [
+   "ui",
+   "discovery",
+   "render",
+   "index.html",
+   "style.css"
+  ],
+  "ui_farmlook": [
+   "render",
+   "looks",
+   "index.html"
+  ],
+  "ui_decline": [
+   "render",
+   "decline",
+   "ui",
+   "index.html"
+  ],
+  "ui_ending": [
+   "overui",
+   "gameover",
+   "absorb",
+   "style.css",
+   "index.html",
+   "stats"
+  ],
+  "ui_menu_saves": [
+   "helpui",
+   "ui",
+   "saves",
+   "index.html",
+   "style.css"
+  ],
+  "ui_launch": [
+   "launchart",
+   "render",
+   "space",
+   "index.html"
+  ],
+  "ui_future": [
+   "futureart",
+   "render",
+   "records",
+   "ui",
+   "index.html"
   ]
  }
 }

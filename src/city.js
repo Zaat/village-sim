@@ -23,7 +23,7 @@
    value grid and the footfall counts are rebuilt after a load.
    ========================================================================== */
 const CITY_CELL = 4;
-const SERVICE_W = { plaza: 30, market: 26, tavern: 18, hall: 24, library: 16, temple: 18, amphitheatre: 14, monument: 10, store: 8, dock: 12, workshop: 6 };
+const SERVICE_W = { plaza: 30, market: 26, tavern: 18, hall: 24, library: 16, temple: 18, amphitheatre: 14, monument: 10, store: 8, dock: 12, workshop: 6, school: 14, hospital: 16, theatre: 14, baths: 10, firestation: 8, police: 8, quay: 8 };
 const NUISANCE = { farm: 9, logcamp: 14, minecamp: 14, lodge: 8, foundry: 16, workshop: 8, power: 12, barracks: 6 };
 Object.assign(CFG.COST, { workshop: { wood: 18, stone: 6 } }); Object.assign(CFG.BUILD_TIME, { workshop: 170 }); Object.assign(CFG.SIZE, { workshop: [3, 2] }); Object.assign(CFG.SOLID, { workshop: true });
 const COMPASS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];

@@ -17,8 +17,9 @@
    Talk of the village sits below, open at slow speeds and folded when fast.
    ========================================================================== */
 const EVUI = { chip: 'all', rows: 60, open: new Set(['y']), talkOpen: null };
-const EV_CHIPS = [['all', 'All'], ['mom', 'Moments'], ['big', 'Important'], ['full', 'Everything'], ['people', 'People'], ['hard', 'Hardships'], ['society', 'Society'], ['progress', 'Progress'], ['world', 'World']];       // shown through i18n()
+const EV_CHIPS = [['full', 'All'], ['all', 'Highlights'], ['big', 'Important'], ['mom', 'Moments'], ['people', 'People'], ['hard', 'Hardships'], ['society', 'Society'], ['progress', 'Progress'], ['world', 'World']];       // shown through i18n(); wide to narrow, then topics (as in most strategy games: All first)
 const EV_DOING_COL = { working: '#d9a441', sleeping: '#5b6c9d', socialising: '#c97b9a', 'free time': '#79b0c9' };
+const EV_TIPS = { all: 'What mattered: small everyday things are folded into a count per day', mom: 'The big memorable moments only', big: 'Only the important events', full: 'Every single event, including the small everyday ones' };
 try { const c = localStorage.getItem('villagesim.evchip'); if (c && EV_CHIPS.some(x => x[0] === c)) EVUI.chip = c } catch (e) { }
 
 /* ---- pins: short rings on the map where an event happened (real time, whatever the game speed) ---- */
@@ -70,7 +71,7 @@ function renderEvFeed() {
   const w = world, el = $('feedCard'); if (!el || !w) return; const sp = typeof speed === 'number' ? speed : 1, chip = EVUI.chip;
   if (chip === 'mom') {       // v0.43: the Moments album as a feed view: every scene, newest first, with the voices
     momentsUpdate(w); const all = momentsList(w), list = all.slice(0, EVUI.rows);
-    let h = `<h3>${i18n('Events')}</h3><div class="evchips">${EV_CHIPS.map(([k, l]) => `<button data-chip="${k}" class="${chip === k ? 'on' : ''}">${i18n(l)}</button>`).join('')}</div>`;
+    let h = `<h3>${i18n('Events')}</h3><div class="evchips">${EV_CHIPS.map(([k, l]) => `<button data-chip="${k}" title="${EV_TIPS[k] ? i18n(EV_TIPS[k]) : ''}" class="${chip === k ? 'on' : ''}">${i18n(l)}</button>`).join('')}</div>`;
     if (!list.length) h += `<div class="hint" style="margin-top:6px">${i18n('The big scenes of this village will be kept here.')}</div>`;
     h += list.map(m => `<div class="mom" style="padding:6px 0;border-bottom:1px solid #20282f"><div style="font-weight:600;font-size:13px">${ydTag(m.d)} ${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div><div style="font-size:12.5px;line-height:1.4;margin:2px 0">${escapeHtml(m.s)}</div>${m.lines.map(l => `<div class="hint" style="margin-left:8px;font-style:italic"><b style="font-style:normal">${escapeHtml(l.who)}:</b> “${escapeHtml(l.say)}”</div>`).join('')}</div>`).join('');
     if (all.length > list.length) h += `<button class="evmore" id="evMore">${i18n('Show older moments')}</button>`;
@@ -80,8 +81,8 @@ function renderEvFeed() {
   let list = evFeed(w, opt), foldedDay = {}; if (chip === 'all' && list.length) { const d0 = list[list.length - 1].d; for (const e of evFeed(w, { limit: 4000, fromDay: d0 })) if (e.t === 0) foldedDay[e.d] = (foldedDay[e.d] || 0) + 1 }       // v0.43 (#213): the main view keeps the significant lines (medium and big); the everyday small ones are counted per day, and the Everything chip lists them
   if (chip === 'all') { const seen = {}, keep = []; for (const e of list) { const top = (seen[e.d] = seen[e.d] || []); if (e.t === 2 || top.length < 6) { top.push(e); keep.push(e) } else foldedDay[e.d] = (foldedDay[e.d] || 0) + 1 } list = keep }       // v0.43: the day digest: about six lines a day, big ones always, the rest counted
   const more = list.length > EVUI.rows; if (more) list.length = EVUI.rows;
-  let h = `<h3>${i18n('Events')}</h3><div class="evchips">${EV_CHIPS.map(([k, l]) => `<button data-chip="${k}" class="${chip === k ? 'on' : ''}">${i18n(l)}</button>`).join('')}</div>`;
-  if (chip === 'all') h += `<div class="hint" style="margin:4px 0">${i18n('Showing what mattered; everyday small things are counted under each day. “Everything” lists them all.')}</div>`;
+  let h = `<h3>${i18n('Events')}</h3><div class="evchips">${EV_CHIPS.map(([k, l]) => `<button data-chip="${k}" title="${EV_TIPS[k] ? i18n(EV_TIPS[k]) : ''}" class="${chip === k ? 'on' : ''}">${i18n(l)}</button>`).join('')}</div>`;
+  if (chip === 'all') h += `<div class="hint" style="margin:4px 0">${i18n('Showing what mattered; everyday small things are counted under each day. “All” lists them every one.')}</div>`;
   if (!list.length) h += '<div class="hint" style="margin-top:6px">' + i18n('Nothing here yet.') + '</div>';
   let day = -1, prevDay = -1; const foldLine = d => foldedDay[d] ? `<div class="hint" style="margin-left:24px">${i18n('{n} smaller things', { n: foldedDay[d] })}</div>` : ''; for (const e of list) { if (e.d !== day) { if (day !== -1) h += foldLine(day); day = e.d; h += `<div class="evday">${ydTag(e.d)} <span class="hint">${i18n(SEASONS[Math.floor((e.d - 1) / CFG.DPS) % 4])}</span></div>` } h += evRowHtml(e) } if (day !== -1) h += foldLine(day);
   if (more) h += `<button class="evmore" id="evMore">${i18n(EVUI.rows > 60 ? 'Show more' : 'Show older events')}</button>`;
@@ -93,19 +94,22 @@ function evYearRowHtml(r) {
   const flow = r.start != null && r.end != null ? i18n('{a} → {b} people', { a: r.start, b: r.end }) : r.end != null ? i18n('{n} people', { n: r.end }) : '';
   const sp = r.spark.length > 1 ? sparkSvg(r.spark, r.current ? '#8fd18b' : '#8fc4e8') : '';
   const big = r.big.slice(-12).map(e => evRowHtml(e, true)).join(''), tale = r.tale ? `<div class="hint" style="margin-top:3px">${i18n('Tale:')} ${escapeHtml(r.tale.text)}</div>` : '';
-  const sum = `<b>${i18n('Year {n}', { n: r.year })}</b>${r.current ? ' <span class="hint">' + i18n('so far') + '</span>' : ''} <span class="hint">${flow}</span>${sp ? ' <span class="evsp">' + sp + '</span>' : ''}<div class="hint">${i18n('{n} born', { n: r.births })} · ${i18n('{n} died', { n: r.deaths })} · ${i18n('{n} arrived', { n: r.arrivals })}${r.big.length ? ' · ' + i18nPlural(r.big.length, 'big event', 'big events') : ''}</div>`;
+  const sum = `<b>${i18n('Year {n}', { n: r.year })}</b>${r.current ? ' <span class="hint">' + i18n('so far') + '</span>' : ''} <span class="hint">${flow}</span>${sp ? ' <span class="evsp">' + sp + '</span>' : ''}<div class="hint">${i18n('{n} born', { n: r.births })} · ${i18n('{n} died', { n: r.deaths })} · ${i18n('{n} arrived', { n: r.arrivals })}${r.left ? ' · <b class="evleft">' + i18n('{n} left', { n: r.left }) + '</b>' : ''}${r.big.length ? ' · ' + i18nPlural(r.big.length, 'big event', 'big events') : ''}</div>`;
   return `<details class="evyr" data-k="y${r.year}"${r.current ? ' data-cur="1"' : ''}${EVUI.open.has('y' + r.year) || (r.current && EVUI.open.has('y')) ? ' open' : ''}><summary>${sum}</summary>${big || '<div class="hint">' + i18n('No big events.') + '</div>'}${tale}</details>`;
 }
 function evDecadeHtml(d, rows) {
-  const a = rows[rows.length - 1], b = rows[0], births = rows.reduce((s, r) => s + r.births, 0), deaths = rows.reduce((s, r) => s + r.deaths, 0), arr = rows.reduce((s, r) => s + r.arrivals, 0);
+  const a = rows[rows.length - 1], b = rows[0], births = rows.reduce((s, r) => s + r.births, 0), deaths = rows.reduce((s, r) => s + r.deaths, 0), arr = rows.reduce((s, r) => s + r.arrivals, 0), lft = rows.reduce((s, r) => s + (r.left || 0), 0);
   const big = rows.flatMap(r => r.big).slice(-14).map(e => evRowHtml(e, true)).join('');
   const ends = rows.slice().reverse().map(r => r.end).filter(x => x != null), sp = ends.length > 1 ? sparkSvg(ends, '#8fc4e8') : '';
-  return `<details class="evyr" data-k="d${d}"${EVUI.open.has('d' + d) ? ' open' : ''}><summary><b>${i18n('Years {a}–{b}', { a: a.year, b: b.year })}</b> <span class="hint">${i18n('{a} → {b} people', { a: a.start != null ? a.start : '?', b: b.end != null ? b.end : '?' })}</span>${sp ? ' <span class="evsp">' + sp + '</span>' : ''}<div class="hint">${i18n('{n} born', { n: births })} · ${i18n('{n} died', { n: deaths })} · ${i18n('{n} arrived', { n: arr })}</div></summary>${big || '<div class="hint">' + i18n('No big events.') + '</div>'}</details>`;
+  return `<details class="evyr" data-k="d${d}"${EVUI.open.has('d' + d) ? ' open' : ''}><summary><b>${i18n('Years {a}–{b}', { a: a.year, b: b.year })}</b> <span class="hint">${i18n('{a} → {b} people', { a: a.start != null ? a.start : '?', b: b.end != null ? b.end : '?' })}</span>${sp ? ' <span class="evsp">' + sp + '</span>' : ''}<div class="hint">${i18n('{n} born', { n: births })} · ${i18n('{n} died', { n: deaths })} · ${i18n('{n} arrived', { n: arr })}${lft ? ' · <b class="evleft">' + i18n('{n} left', { n: lft }) + '</b>' : ''}</div></summary>${big || '<div class="hint">' + i18n('No big events.') + '</div>'}</details>`;
 }
 function renderEvYears() {
   const w = world, el = $('yearsCard'); if (!el || !w) return; const rows = evYears(w), cut = Math.max(0, Math.floor((rows.length ? rows[0].year - 10 : 0) / 10) * 10), single = rows.filter(r => r.year > cut), older = rows.filter(r => r.year <= cut);       // recent years one by one (10 to 19 of them); everything before is grouped in whole decades, 1-10, 11-20 and so on
   let h = '<h3>' + i18n('Years') + '</h3>' + single.map(evYearRowHtml).join('');
-  if (older.length) { const dec = {}; for (const r of older) (dec[Math.floor((r.year - 1) / 10)] = dec[Math.floor((r.year - 1) / 10)] || []).push(r); h += Object.keys(dec).sort((a, b) => b - a).map(d => evDecadeHtml(+d, dec[d])).join('') }
+  if (older.length) {       // older years are grouped in whole decades (1-10, 11-20 ...); a 250-year world is about 25 of them. Folding decades into centuries was tried in v0.45 and left out until the plain list has been seen in play
+    const dec = {}; for (const r of older) (dec[Math.floor((r.year - 1) / 10)] = dec[Math.floor((r.year - 1) / 10)] || []).push(r);
+    h += Object.keys(dec).map(Number).sort((a, b) => b - a).map(d => evDecadeHtml(d, dec[d])).join('');
+  }
   el.innerHTML = h || '<h3>' + i18n('Years') + '</h3><div class="hint">' + i18n('The first year is still being written.') + '</div>';
 }
 
@@ -126,7 +130,7 @@ function renderMoments() {
 function renderRunSummary(a, b, undo) {
   const w = world, el = $('sumCard'); if (!el || !w) return; momentsUpdate(w); const P = periodSummary(w, a, b), dg = evDigest(w, Math.max(a, b - 12), b, 6);
   let h = `<h3>${i18n('What happened')} <span class="hint">${ydTag(a)} → ${ydTag(b)}</span> <button class="evmore" id="sumClose" style="float:right">${i18n('Close')}</button>${undo ? `<button id="sumUndo" style="float:right;margin-right:6px;background:#4a4020;border-color:#c9b04a;color:#ffe9a0">${i18n('Undo')}</button>` : ''}</h3>`;
-  h += `<div class="hint">${P.start != null && P.end != null ? i18n('{a} → {b} people', { a: P.start, b: P.end }) + ' · ' : ''}${i18n('{n} born', { n: P.births })} · ${i18n('{n} died', { n: P.deaths })}${P.arrivals ? ' · ' + i18n('{n} arrived', { n: P.arrivals }) : ''}</div>`;
+  h += `<div class="hint">${P.start != null && P.end != null ? i18n('{a} → {b} people', { a: P.start, b: P.end }) + ' · ' : ''}${i18n('{n} born', { n: P.births })} · ${i18n('{n} died', { n: P.deaths })}${P.arrivals ? ' · ' + i18n('{n} arrived', { n: P.arrivals }) : ''}${P.left ? ' · ' + i18n('{n} left', { n: P.left }) : ''}</div>`;
   if (P.moments.length) h += P.moments.map(m => `<div class="mom"><div class="mc">${ydTag(m.d)} ${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div><div class="ms">${escapeHtml(m.s)}</div></div>`).join('');
   else h += `<div class="hint" style="margin-top:4px">${i18n('A quiet stretch.')}</div>`;
   if (dg.length) { h += `<div class="sumday">${i18n('The last days:')}</div>`; for (const d of dg.slice(-5)) { h += `<div class="evday">${ydTag(d.day)}</div>` + d.lines.map(e => evRowHtml(e)).join('') + (d.folded ? `<div class="hint">${i18n('{n} smaller things', { n: d.folded })}</div>` : '') } }

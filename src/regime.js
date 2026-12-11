@@ -215,6 +215,6 @@ function regimeNeed(w, id) {
 /* what a great work means to this kind of village */
 function regimeProjectBias(w, id) {
   const rx = w.rx; if (!rx) return 0;
-  const tbl = { bastion: 0.5 * rx.A + 0.3 * rx.I, monument: 0.6 * rx.A + 0.5 * rx.P, library: 0.5 * rx.O - 0.4 * rx.P - 0.3 * rx.A, hall: 0.4 * rx.C + 0.2 * rx.O, amphitheatre: 0.4 * rx.C + 0.3 * rx.P, granaryhall: 0.4 * rx.C + 0.2 * rx.P, lighthouse: 0.5 * rx.O + 0.2 * rx.I, temple: 0.6 * rx.P + 0.2 * rx.C, foundry: 0.7 * rx.I + 0.2 * rx.A, citadel: 0.6 * rx.A + 0.2 * rx.I, barracks: 0.5 * rx.A + 0.2 * rx.I, watchtower: 0.3 * rx.A + 0.2 * rx.O, airport: 0.5 * rx.O + 0.2 * rx.I, datacentre: 0.5 * rx.O + 0.3 * rx.I };
+  const tbl = { bastion: 0.5 * rx.A + 0.3 * rx.I, monument: 0.6 * rx.A + 0.5 * rx.P, library: 0.5 * rx.O - 0.4 * rx.P - 0.3 * rx.A, hall: 0.4 * rx.C + 0.2 * rx.O, amphitheatre: 0.4 * rx.C + 0.3 * rx.P, granaryhall: 0.4 * rx.C + 0.2 * rx.P, lighthouse: 0.5 * rx.O + 0.2 * rx.I, temple: 0.6 * rx.P + 0.2 * rx.C, foundry: 0.7 * rx.I + 0.2 * rx.A, citadel: 0.6 * rx.A + 0.2 * rx.I, barracks: 0.5 * rx.A + 0.2 * rx.I, watchtower: 0.3 * rx.A + 0.2 * rx.O, airport: 0.5 * rx.O + 0.2 * rx.I, datacentre: 0.5 * rx.O + 0.3 * rx.I, fusionplant: 0.5 * rx.O + 0.3 * rx.I, aicentre: 0.5 * rx.O + 0.3 * rx.I, launchsite: 0.5 * rx.O + 0.3 * rx.A };
   return 0.2 * (tbl[id] || 0);
 }

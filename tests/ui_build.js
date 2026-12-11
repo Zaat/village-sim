@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { document.querySelector('#modeSw [data-mode="play"]').click() }); await p.waitForTimeout(200);
   await p.evaluate(() => { world.stock.wood = 5; world.stock.stone = 1; puTool('build') }); await p.waitForTimeout(200);
   const t = await p.evaluate(() => ({ groups: [...document.querySelectorAll('#ppanel .pgroup')].map(x => x.textContent), stock: (document.querySelector('#ppanel .pstock') || {}).textContent, lack: document.querySelectorAll('#ppanel .pgrid small i.lack').length, locked: [...document.querySelectorAll('#ppanel .pgrid button.locked small')].map(x => x.textContent), btns: document.querySelectorAll('#ppanel .pgrid button').length }));
-  ok(t.groups.join('|') === 'Homes and food|Work|Civic', 'three groups: ' + t.groups.join('|'));
+  ok(t.groups.join('|') === 'Homes and food|Work|Civic|Services', 'four groups: ' + t.groups.join('|'));
   ok(/You have 5 wood · 1 stone/.test(t.stock), 'the stock line: ' + t.stock);
   ok(t.lack > 0, 'costs the village cannot afford are marked: ' + t.lack);
   ok(t.locked.length > 0 && t.locked.every(x => /^Needs /.test(x)), 'locked buildings say what they need: ' + t.locked.join(' / '));

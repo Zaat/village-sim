@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   ok(!(await shown()), 'no end screen for a living village');
   await p.evaluate(() => { world.lastGone = { name: 'Ada Reed', day: 20 }; world.vills.length = 0; for (let i = 0; i < 1300; i++) world.step(); __sim.setSpeed(10) }); await p.waitForTimeout(900);
   ok(await shown(), 'the end screen appears'); ok(await p.evaluate(() => /Ada Reed was the last/.test(document.getElementById('over_text').innerText)), 'it names the last villager');
-  ok(await p.evaluate(() => document.getElementById('over_facts').innerText.includes('Lasted')), 'it shows what the village was'); await p.screenshot({ path: 'tests/ui_over.png' });
+  ok(await p.evaluate(() => document.getElementById('over_facts').textContent.includes('Lived')), 'it shows what the village was'); await p.screenshot({ path: 'tests/ui_over.png' });
   ok(await p.evaluate(() => speed === 0), 'the game is paused');
   await p.click('#over_cont'); await p.waitForTimeout(200); ok(!(await shown()) && await p.evaluate(() => world.over.ack), 'Keep watching closes it and remembers');
   await p.waitForTimeout(700); ok(!(await shown()), 'it does not come back');

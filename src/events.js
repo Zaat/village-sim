@@ -28,10 +28,10 @@ const EV_TYPES = {
   regime: ['society', 2], council: ['society', 1], war: ['world', 2], trade: ['world', 1], outpost: ['world', 2], diplomacy: ['world', 1], livelihood: ['society', 1],
   timber: ['world', 1], rumour: ['world', 0], research: ['progress', 1], election: ['society', 2], culture: ['people', 1], project: ['progress', 2], holiday: ['people', 1],
   group: ['society', 1], feud: ['society', 2], faction: ['society', 2], expedition: ['progress', 1], discovery: ['progress', 2], wolfslain: ['hard', 1], voyage: ['world', 2],
-  terraform: ['progress', 1], techloss: ['progress', 2], season: ['world', 0], lesson: ['hard', 1], era: ['progress', 2], death: ['people', 1], crime: ['society', 1],
+  space: ['progress', 2], record: ['progress', 2], terraform: ['progress', 1], techloss: ['progress', 2], season: ['world', 0], lesson: ['hard', 1], era: ['progress', 2], death: ['people', 1], crime: ['society', 1],
   concern: ['society', 1], treasury: ['world', 1], design: ['progress', 1], rank: ['progress', 2], cold: ['hard', 1], chat: ['people', 0], bridge: ['progress', 2], birth: ['people', 1]
 };
-const EV_HARD = { fire: 2, storm: 1, fever: 1, wolves: 1, harsh: 1, drought: 2, flood: 2, plague: 2 };
+const EV_HARD = { ghost: 2, absorb: 2, absorb_final: 2, fire: 2, storm: 1, fever: 1, wolves: 1, harsh: 1, drought: 2, flood: 2, plague: 2 };
 const EV_WIDE = new Set(['storm', 'fever', 'harsh', 'drought', 'newcomers', 'flood', 'plague', 'plague_end', 'hardship', 'philosophy', 'open', 'gameover']);
 const EV_DIP_BIG = new Set(['contact', 'treaty', 'raid']);
 /* lines logged with say() have no type: sort them by their wording */
@@ -97,7 +97,7 @@ function evFeed(w, opt) {
 function evYears(w) {
   const S = w.stats, E = evEnsure(w), cur = evYearOf(w.day), rows = [];
   const yv = k => (S && S.ev && S.ev[k] && S.ev[k].y) || [];
-  const born = yv('born'), died = yv('died'), arr = yv('arrivals');
+  const born = yv('born'), died = yv('died'), arr = yv('arrivals'), left = yv('left');
   const popAt = day => { if (!S || !S.s || !S.s.pop || !S.days || !S.days.length) return null; let best = null; for (let i = 0; i < S.days.length; i++) { if (S.days[i] <= day) best = S.s.pop[i]; else break } return best == null ? S.s.pop[0] : best };       // before the first sample (the first year's start) the village had the people it began with
   const big = {}; for (const e of E.list) if (e.t === 2) (big[evYearOf(e.d)] = big[evYearOf(e.d)] || []).push(e);
   const tales = (w.chron && w.chron.tales) || [], bestTale = {}; for (const t of tales) { const y = t.year || evYearOf(t.day); if (!bestTale[y] || t.score > bestTale[y].score) bestTale[y] = t }
@@ -106,7 +106,7 @@ function evYears(w) {
     const d0 = (y - 1) * evDaysYear() + 1, d1 = y * evDaysYear();
     const start = popAt(d0), end = y === cur ? w.pop : popAt(d1);
     const spark = []; if (S && S.s && S.s.pop) for (let i = 0; i < S.days.length; i++) if (S.days[i] >= d0 && S.days[i] <= d1) spark.push(S.s.pop[i]);
-    rows.push({ year: y, current: y === cur, start, end, births: born[y - 1] || 0, deaths: died[y - 1] || 0, arrivals: arr[y - 1] || 0, big: big[y] || [], tale: bestTale[y] || null, spark });
+    rows.push({ year: y, current: y === cur, start, end, births: born[y - 1] || 0, deaths: died[y - 1] || 0, arrivals: arr[y - 1] || 0, left: left[y - 1] || 0, big: big[y] || [], tale: bestTale[y] || null, spark });
   }
   return rows;
 }

@@ -85,7 +85,7 @@ function cultureDay(w) {
 /* ----- science: culture and curiosity feed research ----- */
 function scienceDay(w) {
   const C = CUL(w), t = w.tech; if (!t || !t.focus || w.day % 4) return;
-  const cur = adultsOf(w).filter(v => v.trait.cur > 0.6).length, lib = projBuilt(w, 'library') ? 1 : 0, dc = projBuilt(w, 'datacentre') && (!w.energy || w.energy.sup > 0.3) ? 0.5 : 0, boost = (0.4 * lib + 0.01 * cur + 0.004 * C.score + dc) * 0.6;
+  const cur = adultsOf(w).filter(v => v.trait.cur > 0.6).length, lib = projBuilt(w, 'library') ? 1 : 0, dc = projBuilt(w, 'datacentre') && (!w.energy || w.energy.sup > 0.3) ? (w.energy && w.energy.chips && w.energy.chips.stock < ENERGY.chips.dc * 0.5 && w.has('transistors') ? 0.25 : 0.5) : 0, boost = (0.4 * lib + 0.01 * cur + 0.004 * C.score + dc) * 0.6;
   if (boost > 0.05) { const b = boost * lumpFx(TECHS[t.focus].age); t.points += b; C.sci += b }
 }
 
@@ -94,9 +94,9 @@ function disasterDay(w) {
   const C = CUL(w), R = culR(w, 2); if (!w.settings.disasters || w.day < 20) return;
   // spring flood
   if (w.season === 0 && w.pop >= 12 && R() < 0.01 * (1 - 0.5 * lesson(w, 'storm'))) {
-    const fs = w.of('farm'); let n = 0; for (const b of fs) if (R() < 0.5) { b.state = 0; b.g = 0; n++ }
-    const lost = Math.round(w.stock.food * (0.1 + 0.1 * R())); w.stock.food -= lost; C.floods++; learn(w, 'storm', 0.15);
-    w.emit('event', `The spring melt floods the low ground: ${n} field${n === 1 ? '' : 's'} washed out and ${lost} food spoiled.`, { kind: 'flood' })
+    const sh = typeof weatherShield === 'function' ? weatherShield(w) : 0, fs = w.of('farm'); let n = 0; for (const b of fs) if (R() < 0.5 * (1 - sh)) { b.state = 0; b.g = 0; n++ }
+    const lost = Math.round(w.stock.food * (0.1 + 0.1 * R()) * (1 - sh)); w.stock.food -= lost; C.floods++; learn(w, 'storm', 0.15);
+    w.emit('event', `The spring melt floods the low ground: ${n} field${n === 1 ? '' : 's'} washed out and ${lost} food spoiled.${sh ? ' The satellites gave warning, so the worst was avoided.' : ''}`, { kind: 'flood' })
   }
   // plague
   const P = C.plague;

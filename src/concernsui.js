@@ -9,12 +9,41 @@
    it to 1× (a setting, off by default). Reads world.concerns only.
    ========================================================================== */
 const ALERT_KEY = 'villagesim.alerts';
-const alertPrefs = { mode: 'off', toasts: true, smart: false };
+const alertPrefs = { mode: 'off', toasts: true, smart: false, follow: 'auto' };
 try { Object.assign(alertPrefs, JSON.parse(localStorage.getItem(ALERT_KEY) || '{}')) } catch (e) { }
 const saveAlertPrefs = () => { try { localStorage.setItem(ALERT_KEY, JSON.stringify(alertPrefs)) } catch (e) { } };
-const cnUI = { open: false, sig: '', toasts: new Map(), dismissed: new Set(), note: '' };
+const cnUI = { open: false, detOpen: new Set(), sig: '', toasts: new Map(), dismissed: new Set(), note: '' };
 const cnYear = d => 'Year ' + (Math.floor((d - 1) / (CFG.DPS * 4)) + 1);
 const costText = c => c ? Object.entries(c).filter(([, n]) => n > 0).map(([k, n]) => n + ' ' + k).join(', ') : '';
+
+
+/* v0.47 (#237): small drawn icons for orders and concerns (16 px, strokes in the text colour, no image files) */
+const IC = {
+  ration: '<path d="M2 7h12a6 6 0 0 1-12 0z"/><path d="M6 3c0 1 1 1 1 2M10 3c0 1 1 1 1 2"/>',
+  hands_food: '<path d="M8 15V5M8 7L5 5M8 7l3-2M8 10L5 8M8 10l3-2M8 5V1"/>',
+  hands_fuel: '<path d="M3 13l8-8M9 3l4 4-2 2-4-4z"/>',
+  hands_stone: '<path d="M2 14l7-7M3 5c3-3 8-3 11 0M10 6l3 3"/>',
+  hands_build: '<path d="M2 8l6-5 6 5M4 7v7h8V7M7 14v-4h2v4"/>',
+  allhands: '<circle cx="5" cy="5" r="2"/><circle cx="11" cy="5" r="2"/><path d="M1 14c0-3 2-4 4-4s4 1 4 4M7 14c0-3 2-4 4-4s4 1 4 4"/>',
+  prospect: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>',
+  feast: '<path d="M8 1c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 2 1 1 0-2 0-3 1-5z"/>',
+  muster: '<path d="M2 6v4h3l6 3V3L5 6z"/><path d="M13 6c1 1 1 3 0 4"/>',
+  fortify: '<path d="M4 14V5h8v9M3 5V2h2v2h2V2h2v2h2V2h2v3M7 14v-3h2v3"/>',
+  buy_peace: '<circle cx="8" cy="8" r="6"/><path d="M5.5 8h5M8 5.5v5"/>',
+  build_defences: '<path d="M1 4h14v9H1zM1 8.5h14M5 4v4.5M10 4v4.5M7.5 8.5V13"/>',
+  nudge_family: '<path d="M8 14C3 10 2 7 2 5a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 2-1 5-6 9z"/>',
+  nudge_work: '<path d="M3 13l6-6M7 3h4l2 2-2 2-1-1-3 1z"/>',
+  nudge_ease: '<path d="M8 2v12M3 14h10M3 5h10M3 5l-2 5a2 2 0 0 0 4 0zM13 5l-2 5a2 2 0 0 0 4 0z"/>',
+  nudge_reconcile: '<path d="M1 8l3-3 4 2 4-2 3 3-3 3-2-1-2 2-2-2-2 1z"/>',
+  shield: '<path d="M8 1l6 2v5c0 3-3 6-6 7-3-1-6-4-6-7V3z"/>', drop: '<path d="M8 1c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z"/>',
+  flag: '<path d="M3 15V2M3 3h9l-2 3 2 3H3"/>', bell: '<path d="M8 2a4 4 0 0 0-4 4v3l-1 2h10l-1-2V6a4 4 0 0 0-4-4zM6.5 13a1.5 1.5 0 0 0 3 0"/>',
+  gear: '<circle cx="8" cy="8" r="2.5"/><path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15M3 3l1.8 1.8M11.2 11.2L13 13M13 3l-1.8 1.8M4.8 11.2L3 13"/>', check: '<path d="M3 8.5l3.2 3.2L13 4.5"/>'
+};
+const icon = (k, px) => `<svg class="ic" viewBox="0 0 16 16" width="${px || 16}" height="${px || 16}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || IC.bell}</svg>`;
+function concernIconKey(c) {
+  const k = String(c.key || ''); return /^pop/.test(k) ? 'allhands' : /^food|farm|hunger/.test(k) ? 'hands_food' : /^fuel/.test(k) ? 'feast' : /^wood|timber/.test(k) ? 'hands_fuel' : /^(stone|metal|iron|coal)/.test(k) ? 'hands_stone' : /house|bed|home|shelter/.test(k) ? 'hands_build'
+    : /^(defence|army|absorb)/.test(k) ? 'shield' : /faction|unity|strife|civil/.test(k) ? 'nudge_ease' : /plague|fever|sick/.test(k) ? 'drop' : /^outpost/.test(k) ? 'flag' : 'bell';
+}
 
 function concernsInit() {
   $('hudConcern').onclick = () => toggleConcerns();
@@ -22,6 +51,7 @@ function concernsInit() {
   $('alertMode').value = alertPrefs.mode; $('alertToasts').checked = alertPrefs.toasts;
   $('alertSmart').checked = !!alertPrefs.smart; $('alertSmart').onchange = e => { alertPrefs.smart = e.target.checked; saveAlertPrefs(); clearToasts() };
   $('alertMode').onchange = e => { alertPrefs.mode = e.target.value; saveAlertPrefs() };
+  $('followMode').value = alertPrefs.follow || 'auto'; $('followMode').onchange = e => { alertPrefs.follow = e.target.value; saveAlertPrefs() };
   $('alertToasts').onchange = e => { alertPrefs.toasts = e.target.checked; saveAlertPrefs(); if (!alertPrefs.toasts) clearToasts() };
   $('cnBody').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -71,17 +101,20 @@ function concernsReset() {
   for (const c of C.list) if (c.sev >= 2 && !(C.muted[c.key] > world.day)) addToast(c);
 }
 function ordersLine(w) {
-  const O = w.concerns ? w.concerns.orders : {}, bits = [['ration', 'Rationing'], ['food', 'More hands on food'], ['fuel', 'More hands on firewood'], ['stone', 'More hands on stone'], ['allhands', 'All hands']].filter(([k]) => (O[k] || 0) > w.day).map(([k, n]) => `${n} until day ${O[k]}`);
-  return bits.length ? `<div class="cnorders">Orders in force: ${bits.join(' · ')}</div>` : '';
+  const bits = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'muster', 'fortify', 'prospect'].filter(id => orderLeft(w, id) > 0).map(id => `${escapeHtml(RESPONSES[id].label)} (${orderLeft(w, id)}d)`);
+  return bits.length ? `<div class="cnorders">${icon('check', 12)} In force: ${bits.join(' · ')}</div>` : '';
 }
-/* v0.42 Orders panel: every order the council can be given, always at hand; open by default only when little else is going on */
+/* v0.42 Orders panel (v0.47: closed by default, grouped, labelled as controls). Gentle also names the one order it suggests; harder levels do not. */
+const ORDER_GROUPS = [['Work and food', ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast']], ['Defence', ['muster', 'fortify', 'buy_peace', 'build_defences']], ['Ask the council', ['nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile']]];
 function ordersPanel(w, nOpen) {
-  const adv = orderAdvice(w), rows = ORDER_IDS.map(id => { const r = RESPONSES[id], st = responseState(w, id); return `<div class="cnord${adv && adv.id === id ? ' adv' : ''}">${respButton(w, id, '')}<small class="hint">${escapeHtml(r.blurb)}</small></div>` }).join('');
-  return `<details id="cnOrders" class="cnorders2" style="margin-top:8px"${cnUI.ordersOpen == null ? (nOpen < 3 ? ' open' : '') : (cnUI.ordersOpen ? ' open' : '')}><summary class="hint">Orders${adv ? ' · suggested: <b style="color:var(--ink)">' + escapeHtml(RESPONSES[adv.id].label) + '</b>' : ''}</summary>${adv ? `<div class="hint">${escapeHtml(adv.why)}</div>` : ''}${rows}</details>`;
+  const gentle = hardOf(w).name === 'Gentle', adv = gentle ? orderAdvice(w) : null;
+  const rows = ORDER_GROUPS.map(([g, ids]) => `<div class="cnogrp">${escapeHtml(g)}</div>` + ids.map(id => { const r = RESPONSES[id], left = orderLeft(w, id); return `<div class="cnord${adv && adv.id === id ? ' adv' : ''}">${respButton(w, id, '')}<small class="hint">${left ? '<b class="cnon">in force, ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b> · ' : ''}${escapeHtml(r.blurb)}</small></div>` }).join('')).join('');
+  return `<details id="cnOrders" class="cnorders2"${cnUI.ordersOpen ? ' open' : ''}><summary class="cnordsum">${icon('gear', 15)}<span>Give an order</span>${adv ? `<small>suggested: ${escapeHtml(RESPONSES[adv.id].label)}</small>` : ''}</summary>${adv ? `<div class="hint">${escapeHtml(adv.why)}</div>` : ''}${rows}</details>`;
 }
-function respButton(w, id, key) {
+function respButton(w, id, key, big) {
   const s = responseState(w, id), why = s.wait ? `ready in ${s.wait} day${s.wait === 1 ? '' : 's'}` : s.why, cost = costText(s.cost);
-  return `<button data-resp="${id}" data-key="${escapeHtml(key)}" ${s.ok ? '' : 'disabled'} title="${escapeHtml(s.blurb + (cost ? ' Costs ' + cost + '.' : ''))}">${escapeHtml(s.label)}${cost && s.ok ? `<small> · ${escapeHtml(cost)}</small>` : ''}${why ? `<small> · ${escapeHtml(why)}</small>` : ''}</button>`;
+  const tip = escapeHtml(s.blurb + (cost ? ' Costs ' + cost + '.' : '') + (why ? ' (' + why + ')' : ''));
+  return `<button class="oib${big ? ' big' : ''}" data-resp="${id}" data-key="${escapeHtml(key)}" ${s.ok ? '' : 'disabled'} title="${tip}">${icon(id, big ? 26 : 16)}<span class="oil">${escapeHtml(s.label)}${cost && s.ok ? `<small>${escapeHtml(cost)}</small>` : ''}${why ? `<small>${escapeHtml(why)}</small>` : ''}</span></button>`;
 }
 const STATE_NAME = { attention: 'Needs your attention', responding: 'Responding', easing: 'Easing', failed: "Didn't work" };
 const cnBar = (f, cls) => `<div class="cnbar ${cls || ''}"><i style="width:${Math.round(clamp(f, 0, 1) * 100)}%"></i></div>`;
@@ -96,13 +129,19 @@ function actHtml(w, a) {
 }
 function concernHtml(w, c) {
   const st = concernState(w, c), acts = (c.acts || []).slice(-4), arrow = st.trend > 0 ? '▲ worsening' : st.trend < 0 ? '▼ easing' : '● steady';
-  const free = (c.fix || []).filter(id => !st.live.some(a => a.id === id)), btns = free.map(id => respButton(w, id, c.key)).join('') + `${c.at ? `<button data-loc="${c.at.x},${c.at.y}" title="Centre the map on this">Locate</button>` : ''}<button data-mute="${escapeHtml(c.key)}" title="Hide this concern for a year">Mute</button>`;
+  const gentle = hardOf(w).name === 'Gentle', fits = (c.fix || []).filter(id => RESPONSES[id]), inForce = fits.filter(id => orderLeft(w, id) > 0);
+  const chips = inForce.map(id => `<span class="cnchip" title="${escapeHtml(RESPONSES[id].blurb)}">${icon('check', 12)} ${escapeHtml(RESPONSES[id].label)} · ${orderLeft(w, id)}d left</span>`).join('');
+  const free = fits.filter(id => !st.live.some(a => a.id === id) && !inForce.includes(id));
+  const pick = gentle ? (free.find(id => responseState(w, id).ok) || free[0]) : null, shown = gentle ? (pick ? [pick] : []) : free.slice(0, 3);
+  const side = `${c.at ? `<button data-loc="${c.at.x},${c.at.y}" title="Centre the map on this">Locate</button>` : ''}<button data-mute="${escapeHtml(c.key)}" title="Hide this concern for a year">Mute</button>`;
+  const btns = shown.map(id => respButton(w, id, c.key, gentle)).join('') + side;
   const last = acts[acts.length - 1], note = st.state === 'failed' ? `<div class="cnfail">${escapeHtml(last.label)} ${last.status === 'declined' ? 'was declined' : last.status === 'lapsed' ? 'got no answer' : 'has ended'}, and the trouble remains. Try something else.</div>` : '';
-  return `<div class="cn ${c.sev >= 2 ? 'crit' : 'watch'} st-${st.state}"><div class="cnh"><b>${escapeHtml(c.title)}</b>${c.urgent ? '<span class="pill urgent">Urgent</span>' : ''}<span class="pill">${c.sev >= 2 ? 'Critical' : 'Watch'}</span><span class="spill">${STATE_NAME[st.state]}</span></div>
+  return `<div class="cn ${c.sev >= 2 ? 'crit' : 'watch'} st-${st.state}"><div class="cnh"><span class="cnic">${icon(concernIconKey(c), 18)}</span><b>${escapeHtml(c.title)}</b>${c.urgent ? '<span class="pill urgent">Urgent</span>' : ''}<span class="pill">${c.sev >= 2 ? 'Critical' : 'Watch'}</span><span class="spill">${STATE_NAME[st.state]}</span></div>
     <div class="cnm">${cnBar(st.frac, st.trend < 0 ? 'ease' : st.trend > 0 ? 'worse' : '')}<small>${arrow}</small></div>
-    <div>${escapeHtml(c.text)}</div><div class="hint">${escapeHtml(c.why || '')} · since ${cnYear(c.since)}, day ${c.since}</div>${c.adv ? `<div class="hint">Research that could help: <b>${escapeHtml(c.adv.name)}</b> (about ${c.adv.cost} points).</div>` : ''}${note}
+    <div>${escapeHtml(c.text)}</div>${note}
+    <details class="cndet"${cnUI.detOpen && cnUI.detOpen.has(c.key) ? ' open' : ''} data-dk="${escapeHtml(c.key)}"><summary class="hint">Details · since ${cnYear(c.since)}, day ${c.since}</summary><div class="hint">${escapeHtml(c.why || '')}</div>${c.adv ? `<div class="hint">Research that could help: <b>${escapeHtml(c.adv.name)}</b> (about ${c.adv.cost} points).</div>` : ''}</details>
     ${acts.map(a => actHtml(w, a)).join('')}
-    ${st.state === 'responding' && free.length > 2 ? `<details class="cnmore" data-key="${escapeHtml(c.key)}"${cnUI.more && cnUI.more.has(c.key) ? ' open' : ''}><summary class="hint">More responses</summary><div class="cnr">${btns}</div></details>` : `<div class="cnr">${btns}</div>`}</div>`;
+    ${chips ? `<div class="cnchips">${chips}</div>` : ''}<div class="cnr">${btns}</div></div>`;
 }
 /* v0.40 council record: title, rating, counts and the stories behind them */
 const CN_OUT = { answered: 'answered', eased: 'eased on its own', bad: 'ended badly' };
@@ -110,13 +149,14 @@ function recordHtml(w) {
   const r = councilRecord(w); if (!r.total) return '';
   const pct = r.rating === null ? 0 : Math.round(100 * r.rating), col = r.rating === null ? '#5a6672' : r.rating >= 0.68 ? '#8fd18b' : r.rating >= 0.5 ? '#e0c25c' : '#e07a5a';
   const line = e => e ? `${escapeHtml(e.t.toLowerCase())} (${cnYear(e.d)})` : '';
-  return `<details class="cnrec" style="margin-top:8px"><summary class="hint">Council record: <b style="color:var(--ink)">${escapeHtml(r.title)}</b>${r.rating === null ? '' : ' · ' + pct + '%'}</summary>
+  return `<details class="cnrec cnsec"><summary class="cnsecsum">${icon('shield', 15)}<span>Council record</span><small>${escapeHtml(r.title)}${r.rating === null ? '' : ' · ' + pct + '%'}</small></summary>
     <div class="cnbar" style="margin:6px 0"><i style="width:${pct}%;background:${col}"></i></div>
     <div class="hint">${r.n.answered} answered · ${r.n.eased} eased on their own · ${r.n.bad} ended badly · ${r.open} open. ${r.got} of ${r.poss} points.</div>
     ${r.best ? `<div class="hint">Best: ${line(r.best)}.</div>` : ''}${r.worst ? `<div class="hint">Worst: ${line(r.worst)}.</div>` : ''}${r.longest && r.longest.days >= 24 ? `<div class="hint">Longest: ${line(r.longest)}, ${r.longest.days} days.</div>` : ''}</details>`;
 }
 function renderConcerns(force) {
   const w = world, C = w && w.concerns; if (!C) return;
+  { const A = w.absorb; if (A && A.slowReq && A.slowReq !== A.slowSeen) { A.slowSeen = A.slowReq; if (speed > 1 && !(typeof tt !== 'undefined' && tt)) setSpeed(1) } }       // v0.47 (#146): the last stage of an absorption countdown slows the game to 1x once; nothing is locked
   const list = openConcerns(w), crit = list.filter(c => c.sev >= 2).length, hb = $('hudConcern');
   hb.style.display = ''; hb.textContent = '⚑ ' + list.length; hb.classList.toggle('crit', crit > 0); hb.classList.toggle('urgent', list.some(c => c.urgent)); const need = list.filter(c => { const k = concernState(w, c).state; return k === 'attention' || k === 'failed' }).length; hb.classList.toggle('calm', list.length > 0 && !need); hb.title = list.length ? `${list.length} concern${list.length === 1 ? '' : 's'}${crit ? ', ' + crit + ' critical' : ''}${need ? ', ' + need + ' need attention' : ', all being handled'}` : 'No concerns. Click for orders';
   while (C.pending.length) {
@@ -132,12 +172,15 @@ function renderConcerns(force) {
   if (!held || cnUI.dk == null) cnUI.dk = Math.floor(w.day / 4);
   const sig = cnUI.dk + '|' + list.map(c => c.id + ':' + c.sev + ':' + (held ? '' : c.text.length) + ':' + (c.acts || []).map(a => a.status).join('')).join(',') + '|' + C.hist.length + '|' + cnUI.note;
   if (!force && sig === cnUI.sig) return; cnUI.sig = sig;
-  const fresh = C.hist.filter(h => w.day - h.end <= 16).map(h => `<div class="cn done"><b>${h.out === 'bad' ? '✗' : '✓'} ${escapeHtml(h.title)}</b> <span class="hint">${escapeHtml(settleWhy(h))} · day ${h.end}${h.days ? ' · lasted ' + h.days + 'd' : ''}${h.pts ? ' · ' + h.pts + ' pt' + (h.pts === 1 ? '' : 's') : ''}</span></div>`).join(''), hist = C.hist.slice(0, 8).map(h => `<div class="hint">${cnYear(h.end)}: ${escapeHtml(h.title.toLowerCase())} — ${escapeHtml(settleWhy(h))} (day ${h.since} to ${h.end})</div>`).join('');
+  /* v0.47: the settled concerns as one tidy list: a mark, the title, how it ended, and when, in aligned rows inside the same kind of section as the Council record */
+  const row = h => `<div class="cnrow ${h.out === 'bad' ? 'bad' : 'good'}">${icon(h.out === 'bad' ? 'flag' : 'check', 13)}<span class="cnrt"><b>${escapeHtml(h.title)}</b><small>${escapeHtml(settleWhy(h).replace(/^./, m => m.toUpperCase()))}</small></span><span class="cnrm">${cnYear(h.end)}, day ${h.end}${h.days ? '<br>' + h.days + ' day' + (h.days === 1 ? '' : 's') : ''}${h.pts ? ' · ' + h.pts + ' pt' + (h.pts === 1 ? '' : 's') : ''}</span></div>`;
+  const nFresh = C.hist.filter(h => w.day - h.end <= 16).length, fresh = '', hist = C.hist.slice(0, 8).map(row).join('');
   const keep = pnl ? pnl.scrollTop : 0;
   $('cnBody').innerHTML = (cnUI.note ? `<div class="cnnote">${escapeHtml(cnUI.note)}</div>` : '') + ordersLine(w)
     + (list.length ? list.sort((a, b) => b.sev - a.sev || a.since - b.since || a.id - b.id).map(c => concernHtml(w, c)).join('') : '<div class="hint" style="padding:6px 0">Nothing worries the village right now. It watches its population, food, firewood, stone and metal, and the unity of its people and outposts.</div>')
-    + ordersPanel(w, list.length) + fresh + recordHtml(w) + (hist ? `<details id="cnHist" style="margin-top:8px"${cnUI.histOpen ? ' open' : ''}><summary class="hint">Settled recently</summary>${hist}</details>` : '');
+    + ordersPanel(w, list.length) + (hist ? `<details id="cnHist" class="cnsec"${cnUI.histOpen == null ? (nFresh ? ' open' : '') : (cnUI.histOpen ? ' open' : '')}><summary class="cnsecsum">${icon('check', 15)}<span>Settled recently</span><small>${C.hist.length > 8 ? '8 of ' + C.hist.length : C.hist.length}${nFresh ? ' · ' + nFresh + ' new' : ''}</small></summary>${hist}</details>` : '') + recordHtml(w);
   const hd = $('cnHist'); if (hd) hd.ontoggle = () => { cnUI.histOpen = hd.open };
+  document.querySelectorAll('#cnBody details.cndet').forEach(d => { d.ontoggle = () => { if (d.open) cnUI.detOpen.add(d.dataset.dk); else cnUI.detOpen.delete(d.dataset.dk) } });
   for (const d of document.querySelectorAll('#cnBody .cnmore')) d.ontoggle = () => { cnUI.more = cnUI.more || new Set(); d.open ? cnUI.more.add(d.dataset.key) : cnUI.more.delete(d.dataset.key) };
   const od = $('cnOrders'); if (od) od.ontoggle = () => { cnUI.ordersOpen = od.open };
   if (pnl) pnl.scrollTop = keep;       // a refresh keeps the reader's place

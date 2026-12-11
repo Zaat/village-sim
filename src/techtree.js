@@ -172,7 +172,11 @@ const TECH_ROWS = [
   ['ecommerce', 'Online commerce', 'sea', 10, 2900, ['internet'], 'Shops without walls: trade across the world from a screen.', { trade: 0.3 }],
   ['drones', 'Drones and cyber defence', 'war', 10, 3200, ['robotics', 'satellites'], 'Unmanned craft and guarded networks: defence without crowds of soldiers.', { defence: 0.25 }, 'war'],
   ['spaceflight', 'Spaceflight', 'war', 10, 3700, ['rocketry', 'satellites', 'robotics'], 'Crews and cargo reach orbit: the start of the space race.', { defence: 0.05 }, 'explore'],
-  ['digigov', 'Digital governance', 'law', 10, 2900, ['internet', 'welfare'], 'Services and votes online: government closer to its people.', { learn: 0.1, mood: 0.03 }]
+  ['digigov', 'Digital governance', 'law', 10, 2900, ['internet', 'welfare'], 'Services and votes online: government closer to its people.', { learn: 0.1, mood: 0.03 }],
+  // ---- the last-age tree (v0.44, #204): final technologies, each needs a pilot site as well (see FINALS in tech.js)
+  ['ai', 'Artificial intelligence', 'mind', 10, 3900, ['pcs', 'robotics', 'internet'], 'Thinking machines: planning, research and the running of a city move far faster.', { learn: 0.12 }],
+  ['orbit', 'Orbital habitats', 'build', 10, 4200, ['spaceflight', 'satellites'], 'Stations that stay in orbit: the first homes beyond the air.', { defence: 0.05 }],
+  ['offworld', 'Off-world settlement', 'food', 10, 4800, ['orbit', 'fusion', 'ai'], 'Ships, habitats and sealed farms that can carry a colony to another world.', {}]
 ];
 const TECHS = {}, AGE_COUNT = new Array(AGES.length).fill(0), TECH_BY_BRANCH = {}, LADDERS = {};
 const COST_SCALE = [1, 1, 1.1, 1.4, 2, 2.8, 3.6, 4.6, 5.8, 7.0, 8.2], ORIGINAL = new Set(['nets', 'tools', 'granary', 'carpentry', 'forestry', 'mining', 'lodges', 'trade', 'coinage', 'seatrade', 'boats', 'rotation', 'masonry', 'medicine', 'watchtowers', 'ironwork', 'plow', 'navigation']);       // later ages cost more, tuned by tools/pace.js so ages last about a decade each

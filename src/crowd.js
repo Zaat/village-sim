@@ -48,6 +48,20 @@ function rebalanceFocus(w) {
   }
 }
 
+/* v0.46 (#152), dormant behind CFG.ONE_BIRTH (0 = off, the way births have always worked): one birth rule for everybody.
+   The villagers in play have children by the couple rules (a daily try, a chance scaled by room, food and prosperity, a cooldown, a limit on children still growing up).
+   The crowd used to copy the rate the villagers happened to show, with none of those limits, so the town grew faster the moment it crossed the focus size.
+   With the switch on, the crowd gets the expected value of the same rule: births per adult per day = the share who are in a couple (half of them women)
+   times 1 / (the days from one birth to the next), and no births while the couples' children still at home are at the cap. Newcomers follow the one daily rule in town.js at every size: the crowd's own draw (spare beds times a rate) is off, because it only existed above the focus size and was a second seam. Nothing here is saved. */
+function oneBirthRate(w, C) {
+  const gp = w.gov && w.gov.policy ? w.gov.policy.growth : 0, lim = CFG.FERTILE_MAX * (w.lifeScale || 1);
+  let fert = 0, paired = 0; for (const v of w.vills) if (v.isAdult() && v.age <= lim) { fert++; if (v.partner != null) paired++ }
+  const share = fert >= 8 ? clamp(paired / fert, 0.3, 0.9) : 0.6;                                   // how many adults live as a couple (as the villagers in play show)
+  const pc = CFG.BIRTH_CHANCE * CFG.BIRTH_MULT * birthDamp(w) * (1 + 0.3 * gp) * (w.rx ? w.rx.birth : 1) * hardOf(w).fert * fertilityMult(w), lam = Math.max(1e-6, CFG.COUPLE_TRY * Math.min(1, pc));
+  const cycle = 1 / lam + (CFG.BIRTH_COOLDOWN + CFG.PREGNANCY) / CFG.TPD;                          // days from one birth to the next, for one couple
+  const couples = Math.max(1, C.adults * share / 2), d = C.kids / couples, free = CFG.DEP_CAP ? clamp(CFG.DEP_CAP * (CFG.ONE_BIRTH_CAPX || 1) + 0.5 - d, 0, 1) : 1;
+  return (share / 2) * (1 / cycle) * free * (CFG.ONE_BIRTH_MULT || 1);                                                          // per adult: couples are share/2 of adults, each has 1/cycle births a day
+}
 /* births, growing up, old age and the rest, as daily flows with the remainders carried over */
 function flow(C, key, x) { const a = C.acc[key] = (C.acc[key] || 0) + x, n = Math.floor(a); C.acc[key] = a - n; return n }
 function crowdPeople(w, C) {
@@ -59,7 +73,7 @@ function crowdPeople(w, C) {
   const old = Math.min(C.adults, flow(C, 'old', C.adults / ((CFG.ELDER_DAYS - CFG.ADULT_DAYS) * ls)));
   C.kids -= up; C.adults += up - old; C.elders += old;
   // deaths: old age, ordinary sickness and accidents, and hunger when the stores are bare
-  const hungry = w.stock.food <= 0 ? 1 : 0, dE = Math.min(C.elders, flow(C, 'de', C.elders / (45 * ls))), dA = Math.min(C.adults, flow(C, 'da', C.adults * 0.0012 * wellsMul(w) + hungry * C.adults * 0.03)), dK = Math.min(C.kids, flow(C, 'dk', C.kids * (0.0015 + CFG.CHILD_MORT * Math.max(0.15, 1 - Math.min(0.7, techFx(w, 'health')) - (w.has('medicine') ? 0.2 : 0))) + hungry * C.kids * 0.04));
+  const hungry = w.stock.food <= 0 ? 1 : 0, dE = Math.min(C.elders, flow(C, 'de', C.elders / (45 * ls))), dA = Math.min(C.adults, flow(C, 'da', C.adults * 0.0012 * wellsMul(w) * (1 - 0.25 * Math.min(1, svcFx(w).hospital)) + hungry * C.adults * 0.03)), dK = Math.min(C.kids, flow(C, 'dk', C.kids * (0.0015 + CFG.CHILD_MORT * Math.max(0.15, 1 - Math.min(0.7, techFx(w, 'health')) - (w.has('medicine') ? 0.2 : 0))) * (1 - 0.4 * Math.min(1, svcFx(w).hospital)) + hungry * C.kids * 0.04));
   C.elders -= dE; C.adults -= dA; C.kids -= dK;
   const dead = dE + dA + dK; C.died += dead; w.deaths += dead; if (dead) { noteFlow(w, 'died', dead); statCount(w, 'died', dead); if (dE) statCount(w, 'died_age', dE); if (dA + dK) statCount(w, hungry ? 'died_hunger' : 'died_sickness', dA + dK) }
   const Y = (w.dyr[w.year] = w.dyr[w.year] || {});
@@ -68,12 +82,12 @@ function crowdPeople(w, C) {
   // births: the same gates as the village (bread on the table, a bed to put the cradle in), at the rate the village itself shows
   let born = 0;
   if (pop + 1 <= w.beds() && w.stock.food >= pop * 3.5 * (1 - 0.25 * gp) * (w.settings.survival ? 1.3 : 1)) {
-    born = Math.min(flow(C, 'born', (C.adults + 0.1 * C.elders) * (C.rate || 0.011) * (w.order || 1)), Math.max(0, w.beds() - pop));
+    born = Math.min(flow(C, 'born', (C.adults + 0.1 * C.elders) * (CFG.ONE_BIRTH ? oneBirthRate(w, C) : (C.rate || 0.011)) * (w.order || 1)), Math.max(0, w.beds() - pop));
   }
   // newcomers: a town with empty homes, full larders and good prospects draws people from the countryside, as real cities always grew (births alone only replace the dead)
   const spare = Math.max(0, w.beds() - pop), prosp = w.prosp == null ? 1 : w.prosp;
   const pull = clamp((prosp - 0.7) * 1.4, 0, 1.2) * (w.stock.food > pop * 4 ? 1 : w.stock.food > pop * 2 ? 0.4 : 0) * hardOf(w).imm * (gp > -0.75 ? 1 + 0.8 * gp : 0) * (w.settings.survival ? 0.5 : 1) * (projBuilt(w, 'monument') ? 1.35 : 1);
-  const arrive = Math.min(spare, flow(C, 'arr', spare * CFG.CROWD_DRAW * pull)), arrAd = Math.round(arrive * 0.8);
+  const arrive = Math.min(spare, flow(C, 'arr', spare * CFG.CROWD_DRAW * pull * (CFG.ONE_BIRTH ? (CFG.ONE_BIRTH_ARR || 0) : 1))), arrAd = Math.round(arrive * 0.8);       // ONE_BIRTH: newcomers come by the one daily rule in town.js at every size, with no extra draw once there is a crowd
   if (arrive) { C.adults += arrAd; C.kids += arrive - arrAd; C.arrived = (C.arrived || 0) + arrive; noteFlow(w, 'arrived', arrive); statCount(w, 'arrivals', arrive) }
   C.kids += born; C.born += born; w.births += born; if (born) { noteFlow(w, 'born', born); statCount(w, 'born', born) }
   C.n = C.kids + C.adults + C.elders;

@@ -29,7 +29,7 @@ class Villager {
     this.dir = 1; this.fighting = false; this.cause = 'hunger'; this.emote = null;
     // society: identity, opinions, desires, story
     this.family = parents && (parents[1] || parents[0]) ? (parents[1] || parents[0]).family : SURNAMES[(w.r() * SURNAMES.length) | 0];
-    this.partner = null; this.kids = []; this.parentIds = []; this.mood = 70; this.debates = 0; this.desire = null; this.nextDesire = w.day + 2; this.bio = []; this.reputation = 50; this.record = 0;
+    this.partner = null; this.kids = []; this.parentIds = []; this.mood = 70; this.debates = 0; this.desire = null; this.nextDesire = w.day + 2; this.bio = []; this.mem = []; this.reputation = 50; this.record = 0;
     this.coins = 0; this.output = 0; this.earned = 0; this.duty = 0; this.stocksUntil = 0; this.strikeUntil = 0; this.group = null; this.friends = 0; this.enemies = 0; this.won = 0; this.mournUntil = 0;
     const t = this.trait, o = b => clamp((b - 0.5) * 1.8 + (g() - 0.5) * 0.8, -1, 1);
     this.op = { growth: o(0.4 * t.kind + 0.3 * t.soc + 0.3 * t.cur), labor: o(0.6 * (1 - t.ind) + 0.4 * t.soc), law: o(0.5 * (1 - t.kind) + 0.3 * t.brave + 0.2 * (1 - t.cur)), defense: o(0.6 * (1 - t.brave) + 0.2 * (1 - t.kind) + 0.2), tax: o(0.55 * (1 - t.ind) + 0.45 * t.kind) };
@@ -46,13 +46,13 @@ class Villager {
     const w = this.w;
     if (st === 'child') this.story('Took first steps and began exploring the village.');
     else if (st === 'youth') this.story('Began learning a trade as an apprentice.');
-    else if (st === 'adult') { formAdult(w, this); this.story('Came of age and joined the grown folk of the village.'); w.sayAt(this, `${this.name} has come of age.`); this.nextDesire = w.day }
+    else if (st === 'adult') { formAdult(w, this); this.story('Came of age and joined the grown folk of the village.'); remember(w, this, 'age'); w.sayAt(this, `${this.name} has come of age.`); this.nextDesire = w.day }
     else if (st === 'elder') { this.story('Became an elder of the village.'); w.sayAt(this, `${this.name} is now counted among the village elders.`) }
   }
   updateMood() {
     const w = this.w; let t = 50 + (this.hunger - 50) * 0.25 + (this.energy - 50) * 0.08 + (this.social - 50) * 0.12 + (this.health - 70) * 0.1;
     if (w.cold) t -= 15; if (w.concerns) { const O = ordersOf(w); if (O.ration) t -= 4; if (O.allhands) t -= 6 } t += Math.min(10, this.friends * 2.5) - Math.min(15, this.enemies * 4);
-    let al = 0; for (const k of ISSUES) al += this.op[k] * w.gov.policy[k]; t += al * 4; t += regimeMood(this);
+    let al = 0; for (const k of ISSUES) al += this.op[k] * w.gov.policy[k]; t += al * 4; t += regimeMood(this); t += svcMood(w, this);
     if (w.has('coinage')) t += clamp(((this.coins || 0) - 25) / 40, -3, 4);
     if (this.partner != null) t += 6; if (this.home == null && this.isAdult()) t -= 6; if (this.mournUntil > w.tick) t -= 18; if (this.desire && w.day - this.desire.since > 40) t -= 4;
     t += lifeMood(this) + 20 * techFx(w, 'mood'); this.mood += (clamp(t, 0, 100) - this.mood) * 0.25;
@@ -74,7 +74,7 @@ class Villager {
     if (!d) { if (w.day >= this.nextDesire) this.chooseDesire(); return }
     let ok = false;
     switch (d.kind) { case 'family': ok = this.partner != null && this.kids.length >= 1; break; case 'master': ok = this.skill[d.key] >= 0.8; break; case 'belong': ok = this.group != null && this.friends >= 3; break; case 'know': ok = this.debates >= 6; break; case 'lead': ok = w.gov.council.some(c => c.id === this.id); break; case 'fame': ok = this.won > 0; break }
-    if (ok) { this.story(`Fulfilled a long-held dream: ${this.desireText()}.`); w.sayAt(this, `${this.name} has fulfilled a dream: ${this.desireText()}.`); this.mood = Math.min(100, this.mood + 18); this.desire = null; this.nextDesire = w.day + 5 }
+    if (ok) { remember(w, this, 'dream'); this.story(`Fulfilled a long-held dream: ${this.desireText()}.`); w.sayAt(this, `${this.name} has fulfilled a dream: ${this.desireText()}.`); this.mood = Math.min(100, this.mood + 18); this.desire = null; this.nextDesire = w.day + 5 }
   }
   get tx() { return Math.floor(this.x) } get ty() { return Math.floor(this.y) }
   isChild() { return this.age < CFG.CHILD_DAYS }
@@ -92,11 +92,11 @@ class Villager {
     this.social = Math.max(0, this.social - 0.012 - 0.025 * this.trait.soc);
     this.age += 1 / (CFG.TPD * CFG.LIFE_BASE);
     const stg = this.stage(); if (stg !== this._st) { this._st = stg; this.onStage(stg) }
-    if (this.hunger <= 0) { this.health -= 0.05; this.cause = 'hunger' }
-    else if (this.hunger > 40 && this.health < 100) this.health = Math.min(100, this.health + 0.02 + (w.has('medicine') ? 0.02 : 0) + 0.04 * techFx(w, 'health'));
+    if (this.hunger <= 0) { this.health -= 0.05; this.cause = 'hunger'; if ((w.tick & 255) === 0) remember(w, this, 'hunger') }
+    else if (this.hunger > 40 && this.health < 100) this.health = Math.min(100, this.health + 0.02 + (w.has('medicine') ? 0.02 : 0) + 0.04 * techFx(w, 'health') + 0.03 * Math.min(1, svcOf(w, this, 'hospital')) + 0.015 * Math.min(1, svcOf(w, this, 'baths')));
     if (w.cold) { this.health -= 0.012 * Math.max(0.15, 1 - Math.min(0.7, techFx(w, 'health')) - (w.liv ? w.liv.fx.warm : 0)); this.cause = 'cold' }
     if (this.health <= 0) { w.kill(this, this.cause === 'wolf' ? 'was killed by a wolf' : this.cause === 'bear' ? 'was mauled by a bear' : this.cause === 'cold' ? 'froze to death' : this.cause === 'fever' ? 'succumbed to the fever' : this.cause === 'sea' ? 'was lost at sea' : this.cause === 'raid' ? 'was killed in a raid' : this.cause === 'war' ? 'fell in battle' : this.cause === 'strife' ? 'was killed in the unrest' : 'starved'); return }
-    if (CFG.CHILD_MORT && this.age < CFG.ADULT_DAYS && w.r() < CFG.CHILD_MORT * Math.max(0.15, 1 - Math.min(0.7, techFx(w, 'health')) - (w.has('medicine') ? 0.2 : 0)) / CFG.TPD) { w.kill(this, 'succumbed to the fever'); return }
+    if (CFG.CHILD_MORT && this.age < CFG.ADULT_DAYS && w.r() < CFG.CHILD_MORT * Math.max(0.15, 1 - Math.min(0.7, techFx(w, 'health')) - (w.has('medicine') ? 0.2 : 0)) * svcChildMort(w, this) / CFG.TPD) { w.kill(this, 'succumbed to the fever'); return }
     const old = CFG.OLD_DAYS * (w.lifeScale || 1); if (this.age > old && w.r() < ((this.age - old) * 0.03) / CFG.TPD) { w.kill(this, 'passed away peacefully of old age'); return }
     if (this.preg > 0) { this.preg--; if (this.preg === 0) w.birth(this) }
     if ((w.tick + this.id) % 10 === 0 && !this.sleeping && this.checkDanger()) return;

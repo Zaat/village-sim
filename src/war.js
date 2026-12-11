@@ -53,7 +53,8 @@ function threatLevel(w) {
 function targetSize(w) {
   const ad = adultsOf(w).length, t = threatLevel(w), A = w.rx ? w.rx.A : 0.3, pol = Math.max(0, w.gov.policy.defense);
   if (t < 0.05) return 0;
-  return Math.round(ad * Math.min(0.2, (0.03 + 0.09 * Math.min(1, t) + 0.04 * pol + (barracksBuilt(w) ? 0.02 : 0)) * (0.8 + 0.6 * A)))
+  const base = Math.round(ad * Math.min(0.2, (0.03 + 0.09 * Math.min(1, t) + 0.04 * pol + (barracksBuilt(w) ? 0.02 : 0)) * (0.8 + 0.6 * A)));
+  return w.concerns && ordersOf(w).muster ? Math.min(Math.round(ad * 0.28), Math.round(base * 1.6) + 2) : base       // v0.47: the muster order calls out more of the village
 }
 
 /* ----- one battle, in rounds. Sides: {n men, str total strength, name} ----- */
@@ -81,8 +82,8 @@ function warDay(w) {
   for (const id of Object.keys(W.rolls)) if (!w.vills.some(v => v.id === +id)) { delete W.rolls[id]; W.away = W.away.filter(x => x !== +id) }
   const home = soldiersOf(w), tgt = targetSize(w), barr = barracksBuilt(w);
   // muster up to the target, a few at a time; stand down slowly when it falls
-  if (home.length < tgt && w.day % 2 === 0) {
-    const pool = eligible(w), n = Math.min(pool.length, Math.max(1, Math.ceil((tgt - home.length) / 3)), 3);
+  if (home.length < tgt && (w.day % 2 === 0 || (w.concerns && ordersOf(w).muster))) {
+    const mus = w.concerns && ordersOf(w).muster, pool = eligible(w), n = Math.min(pool.length, Math.max(1, Math.ceil((tgt - home.length) / (mus ? 2 : 3))), mus ? 6 : 3);
     for (let i = 0; i < n; i++) { const v = pool[i]; W.rolls[v.id] = { t: 'militia', xp: 0, d: w.day }; v.story && v.story(`Took up arms for the village.`) }
     if (n && home.length === 0) w.say(`The council musters a watch of villagers: ${n} take up arms.`);
   } else if (home.length > tgt && w.day % 6 === 0 && !W.campaign) {
@@ -137,7 +138,8 @@ function afterRaid(w, n, st, victims) {
   logBattle(w, { kind: 'raid', foe: n.name, outcome: st.outcome, ours: st.side.n, lostOurs: st.res.dLost, lostTheirs: st.res.aLost, allies: st.side.ally.map(a => a.n.name) });
   if (st.side.ally.length) { for (const a of st.side.ally) a.n.rel = Math.min(100, a.n.rel + 2); w.say(`${st.side.ally.map(a => a.n.name).join(' and ')} stand${st.side.ally.length > 1 ? '' : 's'} with the village against the raiders.`) }
   if (st.res.dLost || st.res.aLost) w.say(st.outcome === 'repelled' ? `The defence holds: ${st.res.aLost} raiders and ${st.res.dLost} defenders fall.` : `The fight at the village costs ${st.res.dLost} defenders and ${st.res.aLost} raiders.`);
-  W.slain += st.res.aLost; n.strength = Math.max(6, n.strength - st.res.aLost)
+  W.slain += st.res.aLost; n.strength = Math.max(6, n.strength - st.res.aLost);
+  if (typeof absorbRaid === 'function') absorbRaid(w, n, st.outcome)                    // v0.47 (#146): heavy raids build the pressure that can end in being absorbed
 }
 
 /* ----- hostile neighbours attack the outposts ----- */

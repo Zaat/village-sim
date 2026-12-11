@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => localStorage.setItem('villagesim.layout', 'overlay')); await p.reload(); await p.waitForTimeout(500); ok(await lay() === 'docked', 'a stored removed mode falls back to Docked');
   ok(await p.evaluate(() => [...document.getElementById('set_layout').options].map(o => o.value).join() === 'docked,clean'), 'Settings offers Docked and Clean');
   // menu: 8 items, closes with Esc, version footer
-  await p.click('#menuBtn'); ok(await p.evaluate(() => document.querySelectorAll('#menu button[data-mn]').length === 8), 'the menu has eight items'); ok(await p.evaluate(() => document.getElementById('menuVer').textContent.includes(APP_VERSION)), 'the menu shows the version');
+  await p.click('#menuBtn'); ok(await p.evaluate(() => document.querySelectorAll('#menu button[data-mn]').length === 11), 'the menu has its eleven entries (one, the ending report, only shows for an ended village)'); ok(await p.evaluate(() => document.getElementById('menuVer').textContent.includes(APP_VERSION)), 'the menu shows the version');
   await p.keyboard.press('Escape'); ok(await p.evaluate(() => document.getElementById('menu').style.display !== 'block'), 'Esc closes the menu');
   // run a little, then Stats presets and hover history
   await p.evaluate(() => setSpeed(100)); await p.waitForTimeout(8000); await p.evaluate(() => setSpeed(0));

@@ -4,7 +4,7 @@
    debug.js — diagnostics shared by the UI: error history (kept across page
    loads), a full report you can copy or download, and live performance numbers.
    ========================================================================== */
-const APP_VERSION = '0.43';
+const APP_VERSION = '0.48';
 const ERR_KEY = 'villagesim.errors';
 const DBG = { fps: 0, tps: 0, frameMs: 0, renderMs: 0, restarts: 0, lastRestart: null, session: new Map(), previous: [], watchdog: [], persistAt: 0 };
 
@@ -39,6 +39,8 @@ function tabProbe() {
   if (typeof document === 'undefined') return null;
   const bar = document.getElementById('tabbar'); if (!bar) return null;
   const out = { buttons: 0, covered: [], cursor: null, bar: null };
+  { const vv = window.visualViewport; out.view = innerWidth + 'x' + innerHeight + ' dpr ' + (window.devicePixelRatio || 1) + (vv ? ' visual ' + Math.round(vv.width) + 'x' + Math.round(vv.height) + ' at ' + Math.round(vv.offsetLeft) + ',' + Math.round(vv.offsetTop) + ' scale ' + vv.scale : '') + (document.fullscreenElement ? ' fullscreen' : '') }       // v0.47: the window the page sees, for the full-screen tab bug in the Claude app (#265)
+  { const el = document.getElementById('side'), sr = el && el.getBoundingClientRect(); out.side = sr ? Math.round(sr.left) + ',' + Math.round(sr.top) + ' ' + Math.round(sr.width) + 'x' + Math.round(sr.height) : 'none' }
   const br = bar.getBoundingClientRect(); out.bar = br.width ? Math.round(br.left) + ',' + Math.round(br.top) + ' ' + Math.round(br.width) + 'x' + Math.round(br.height) : 'hidden';
   for (const b of bar.querySelectorAll('button')) {
     const r = b.getBoundingClientRect(); if (!r.width || !r.height) continue; out.buttons++;
