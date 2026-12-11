@@ -25,7 +25,8 @@ function seaStaysOpen(w, tiles) {
 function findCrossings(w) {
   const { W, H } = CFG, reg = landRegions(w), h = { x: w.cx, y: w.cy + 2 }, home = reg.label[h.y * W + h.x], B = BR(w), out = [], seen = new Set();
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-  for (let y = Math.max(3, w.cy - 40); y < Math.min(H - 3, w.cy + 40); y += 2) for (let x = Math.max(3, w.cx - 50); x < Math.min(W - 3, w.cx + 50); x += 2) {
+  const em = landLimited(w) ? edgeMask(w) : null, bx0 = em ? Math.min(w.cx - 50, em.x0 - 8) : w.cx - 50, bx1 = em ? Math.max(w.cx + 50, em.x1 + 8) : w.cx + 50, by0 = em ? Math.min(w.cy - 40, em.y0 - 8) : w.cy - 40, by1 = em ? Math.max(w.cy + 40, em.y1 + 8) : w.cy + 40;       // v0.49: a town that has run out of land looks for crossings all around its own edge
+  for (let y = Math.max(3, by0 | 0); y < Math.min(H - 3, by1); y += 2) for (let x = Math.max(3, bx0 | 0); x < Math.min(W - 3, bx1); x += 2) {
     const i = y * W + x; if (!landOK(w, i) || !w.walkable(i) || w.terr[i] === TERR.FORD || reg.label[i] !== home) continue;       // always start from our own, reachable bank
     for (const [dx, dy] of DIRS) {
       let L = 0, xx = x + dx, yy = y + dy; while (L <= 5 && xx > 1 && yy > 1 && xx < W - 2 && yy < H - 2 && isWaterT(w.terr[yy * W + xx])) { L++; xx += dx; yy += dy } if (L < 1 || L > 5) continue;
@@ -33,15 +34,15 @@ function findCrossings(w) {
       const key = Math.min(i, j) + ':' + Math.max(i, j); if (seen.has(key) || (B.skip[key] || 0) > w.day) continue; seen.add(key);
       if (B.list.some(b => Math.hypot(b.ax - x, b.ay - y) < 6)) continue;
       const tiles = []; for (let k = 1; k <= L; k++) tiles.push((y + dy * k) * W + x + dx * k);
-      out.push({ ax: x, ay: y, bx: xx, by: yy, dx, dy, L, tiles, key, same: reg.label[i] === reg.label[j], newLand: reg.label[j] !== home && reg.label[i] === home ? reg.sizes[reg.label[j]] : 0, near: Math.hypot(x - w.cx, y - w.cy) });
+      out.push({ ax: x, ay: y, bx: xx, by: yy, dx, dy, L, tiles, key, same: reg.label[i] === reg.label[j], newLand: reg.label[j] !== home && reg.label[i] === home ? reg.sizes[reg.label[j]] : 0, near: Math.hypot(x - w.cx, y - w.cy), edge: em ? nearTown(em, x, y) : false });
     }
   }
   return out;
 }
-const bankReachable = (w, c) => !!w.search(w.cx, w.cy + 2, (x, y) => Math.abs(x - c.ax) + Math.abs(y - c.ay) <= 1, 110);       // builders carry timber with a limited reach
+const bankReachable = (w, c) => !!w.search(w.cx, w.cy + 2, (x, y) => Math.abs(x - c.ax) + Math.abs(y - c.ay) <= 1, landLimited(w) ? Math.max(110, Math.round(edgeMask(w).far * 1.6 + 60)) : 110);       // builders carry timber with a limited reach
 function bridgeValue(w, c) {            // coins' worth of walking saved or land opened, against timber and builders' time
   let saved = 0, gain = 0;
-  if (c.newLand >= 150) { gain += Math.min(220, c.newLand / 5) }
+  if (c.newLand >= 150) { gain += Math.min(220, c.newLand / 5) * (landLimited(w) ? 1.6 : 1) }       // v0.49: land is worth more to a town that has none left
   if (c.same || !c.newLand) { const goal = (x, y) => x === c.bx && y === c.by, p = w.search(c.ax, c.ay, goal, 260); saved = p ? Math.max(0, p.length - c.L - 2) : 260; if (p === null) gain += 60; gain += Math.min(260, saved) * 1.1 }
   const mat = w.has('masonry') ? { wood: 1, stone: 3 } : { wood: 3, stone: 0 }, perTile = mat.wood * 3 + mat.stone * 4 + 4, cost = c.L * perTile;
   const cb = costBenefit(w, { gain, cost, risk: 0.02, stake: cost, days: c.L * 0.5, crew: 1, min: 1.8 });
@@ -56,7 +57,7 @@ function bridgeDay(w) {
   if (w.day < B.nextPlan || !autoOn(w, 'build')) return; B.nextPlan = w.day + 14;
   if (!w.has('carpentry') || w.day < 40 || w.pop < 18 || B.list.some(b => b.state === 'building') || B.list.length >= 6) return;
   if (w.stock.wood < 30) return;
-  const cands = findCrossings(w).filter(c => c.near < 48); if (!cands.length) return;
+  const cands = findCrossings(w).filter(c => c.near < 48 || c.edge); if (!cands.length) return;
   cands.sort((a, b) => (b.newLand - a.newLand) || a.L - b.L || a.near - b.near);
   let best = null;
   for (const c of cands.slice(0, 5)) { if (!bankReachable(w, c)) { B.skip[c.key] = w.day + 120; continue } const v = bridgeValue(w, c); if (v.go && (!best || v.ratio > best.v.ratio) && seaStaysOpen(w, c.tiles)) best = { c, v }; else if (!v.go) B.skip[c.key] = w.day + 90 }

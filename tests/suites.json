@@ -75,7 +75,9 @@
   "lastage_space",
   "space_missions",
   "records",
-  "services_events"
+  "services_events",
+  "stuck_concerns",
+  "settle_isle"
  ],
  "first": [
   "save",
@@ -226,7 +228,8 @@
    "save_dangling",
    "stats_legacy",
    "timber_events",
-   "orders_defence"
+   "orders_defence",
+   "stuck_concerns"
   ],
   "stats": [
    "stats_events",
@@ -306,7 +309,8 @@
    "ui_districts"
   ],
   "world": [
-   "renewal_events"
+   "renewal_events",
+   "settle_isle"
   ],
   "economy": [
    "economy_events",
@@ -392,7 +396,8 @@
    "events_leave"
   ],
   "town": [
-   "events_leave"
+   "events_leave",
+   "settle_isle"
   ],
   "strife": [
    "events_leave"
@@ -431,6 +436,15 @@
   "records": [
    "records",
    "save"
+  ],
+  "city": [
+   "settle_isle"
+  ],
+  "outposts": [
+   "settle_isle"
+  ],
+  "bridges": [
+   "settle_isle"
   ]
  },
  "est": {

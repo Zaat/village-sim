@@ -67,3 +67,8 @@ node tests/golden.js --update  # accept a changed trajectory (after review)
 - **Cross-browser page tests** (Firefox and WebKit) once the game is public.
 - **A "good player" script** that plays Harsh with Play orders, as the reference for the difficulty levels.
 - **Soak tests** that run overnight on a spread of seeds and report faults and growth limits.
+
+## The test player and the patch gate (v0.49)
+- **Test player**: `node tools/run.js crawler` opens the game, plays six years, then clicks through every control it can see at a desktop and a phone size, and prints what it found (page errors, console errors, controls that changed nothing, anything wider than the screen). It only reports: it never fails a release and is not part of the default full run. Run it once per x.y release, near the end of the build.
+- **Patch gate**: a patch release (x.y.z) runs only the suites its changed files can affect (`node tools/run.js`, from the touch map in `tests/suites.json`) plus the save and golden smoke; an x.y release still runs everything.
+- **Release notes**: `node tools/relnotes.js vX.Y --write` writes the changelog, README and features entries from `docs/releases/vX.Y.md`, only where they are missing.

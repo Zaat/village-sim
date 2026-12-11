@@ -25,6 +25,7 @@ function overInit() {
 }
 function overHide() { overUp = false; cancelAnimationFrame(overAnim); $('over').style.display = 'none' }
 function overCheck() {
+  { const mb = $('menuBtn'); if (mb) mb.classList.toggle('ended', !!(world && world.over && world.over.ack)) }       // v0.49 (#251): after 'Keep watching' the menu stays marked, so a new world is one click away
   if (!world || !world.over || world.over.ack || overUp) return;
   overUp = true; setSpeed(0); const w = world, o = w.over, s = statsSummary(w), ex = o.kind === 'extinct', win = o.kind === 'victory';
   if (!win) { $('over').classList.remove('win'); try { overLossShow(w, o, s); $('over_line').textContent = worldLine(w); $('over_copy').textContent = i18n('Copy world line'); $('over').style.display = 'flex'; return } catch (e) { console.error(e); $('over').classList.remove('lost') } }       // v0.47: the ending report; the older plain text below is the fallback if it ever fails
@@ -100,7 +101,7 @@ function overLossShow(w, o, s) {
   const ex = o.kind === 'extinct', ab = o.kind === 'absorbed', ec = endingCause(w), tx = endingText(ec), el = $('over'); el.classList.remove('win'); el.classList.add('lost');
   $('over_kicker').textContent = i18n('Game over');
   $('over_title').textContent = ab ? i18n('Absorbed by a rival') : ex ? i18n('The village is empty') : i18n('The village could not go on');
-  $('over_text').textContent = (ex && o.last ? i18n('{name} was the last.', { name: o.last }) + ' ' : '') + (ab ? i18n('{name} took the village.', { name: o.by }) + ' ' : '') + i18n('It lasted {y} years, with at most {p} people.', { y: s.years, p: OV_BIG(s.peakPop) });
+  $('over_text').textContent = (ex && o.last ? lastVillagerLine(o) + ' ' : '') + (ab ? i18n('{name} took the village.', { name: o.by }) + ' ' : '') + i18n('It lasted {y} years, with at most {p} people.', { y: s.years, p: OV_BIG(s.peakPop) });
   $('over_cont').title = i18n('Keep watching what is left');
   const turning = ec.turning ? i18n('The village peaked at {p} people in year {y}; from then on it shrank.', { p: OV_BIG(ec.turning.pop), y: ec.turning.year }) : '';
   $('over_cause').innerHTML = `<div class="ovwhy"><div class="sech2">${i18n('Why it ended')}</div><div class="ovcause">${escapeHtml(tx.title)}</div><div>${escapeHtml(tx.what)}</div>${tx.also.length ? `<div class="hint" style="margin-top:4px">${i18n('Also')}: ${tx.also.map(escapeHtml).join(', ')}.</div>` : ''}${turning ? `<div class="hint" style="margin-top:4px">${escapeHtml(turning)}</div>` : ''}</div><div class="ovcould"><div class="sech2">${i18n('What could have been done')}</div><div>${escapeHtml(tx.could)}</div></div>`;

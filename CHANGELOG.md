@@ -2,6 +2,40 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.49 — A wider world
+
+![A village that has spread over two shores, joined by a bridge to new farmland](docs/screenshots/v0.49-expansion.png)
+
+**Towns grow outward (#245, #6).** New homes are placed from the edge of the built-up area, along valleys and passes, instead of only around the first camp. A town that used to stall at about 50 homes now keeps growing while there is land to build on.
+
+**Satellite towns (#245).** When the home ground is full and a good, reachable site exists, the council founds a real settlement there, with its own homes, fields and store. It shares the village's one stock, and families move between settlements.
+
+**Island colonies (#245, #274).** An outpost on another island can grow into a real settlement with its own people, homes and store, built by the villagers who live there. Islands that are cut off no longer leave a village stuck at its shore.
+
+**Bridges toward new land (#245).** When the town is out of room, the council looks further along the shore for crossings that open new ground.
+
+**A "Look for new ground" order (#272).** For 12 days the council weighs a new settlement, an island or a bridge sooner. It is offered where the village has run out of room.
+
+**Four new concerns (#272).** No room left to build, research held up, the next age held back, and a colony ship that cannot launch. Each says what is in the way and what could open it, and works like every other concern. When nothing can be done about it, it is one plain notice in the feed instead.
+
+**Settings tidied (#279).** Grouped sections (Game, Challenge, Research, Alerts, Saving and display), short titles, and one small "i" per row instead of long grey text: a hover tip on a computer, a bottom sheet on a phone.
+
+**A clearer New world dialog (#286).** "Start new village" and "Cancel", one plain line saying the current village is saved to Backup first, and Philosophy and Open knowledge tucked under Advanced.
+
+**How the last villager went (#261).** The ending report names the last villager, their age, what took them and the season.
+
+**After a village ends (#251).** After "Keep watching" the menu button stays lit, so a new world is one click away.
+
+**Resource bars show need (#288).** A bar is full at twice what the village needs, so stone, fuel and metal no longer look empty beside food.
+
+**Smaller fixes.** The Population card has no wasted gap (#282); near-flat lines in the growth graph look flat, with the change and percentage in the legend (#269); launches now play at every speed, and only the two smallest are skipped at 100x and faster (#289). A village that once held 60 wood or 40 stone no longer loses the "timber" and "rock" gates when it burns its stock to nothing, which had locked forestry and boats for ever on small islands.
+
+**For development (#281, #285).** Patch releases run only the suites their changes can affect plus a save and golden smoke; `tools/relnotes.js` writes the changelog, README and feature entries from this one page; and a test player (`node tools/run.js crawler`) clicks through every visible control at desktop and phone sizes and reports errors, once per release.
+
+Spanish for all new text.
+
+Issues: #6, #245, #251, #261, #269, #272, #274, #279, #281, #282, #285, #286, #288, #289
+
 ### v0.48.1 — Small fixes
 A patch with five small improvements to messages and buttons.
 

@@ -19,7 +19,7 @@ function launchStep(w, now) {
   if (!S || !S.l || !S.l.length) return T.run;
   for (const L of S.l) {
     const key = L.k + ':' + L.tick; if (T.seen.has(key)) continue; T.seen.add(key);
-    if (w.tick - L.tick <= CFG.TPD * 1.5 && !(R.speed >= 100)) T.run.push({ L, t0: now, dur: launchDur(R.speed) });
+    if (w.tick - L.tick <= CFG.TPD * (R.speed >= 100 ? 8 : 1.5) && !(R.speed >= 100 && (L.k === 'rocket' || L.k === 'satellite'))) T.run.push({ L, t0: now, dur: launchDur(R.speed) });       // v0.49 (#289): the big launches (crew, station, probe, colony ship) play at any speed, in real time; the two small ones are skipped only at 100x and above
   }
   T.run = T.run.filter(r => now - r.t0 < r.dur * 1.45); return T.run;
 }

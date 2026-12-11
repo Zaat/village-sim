@@ -13,9 +13,26 @@ function makeBp(w, type, x, y, extra) {
   w.bps.push(bp); for (let dy = 0; dy < bh; dy++) for (let dx = 0; dx < bw; dx++) w.bpAt.set((y + dy) * CFG.W + x + dx, bp);
   return bp;
 }
+/* v0.49 (#245): the built-up area as a coarse mask (4x4-tile cells, marked within EDGE.r tiles of any town building or settlement), so a town that has filled the ground around
+   its first camp keeps growing from its own edge along the land (valleys, passes, coasts) instead of stopping at a fixed distance from the camp. Rebuilt at most once a day. */
+const EDGE = { cell: 4, r: 12, far: 9999 };
+const EDGE_SKIP = new Set(['logcamp', 'minecamp', 'lodge', 'road']);
+function edgeMask(w) {
+  const n = w.buildings.size; if (w._em && w._em.day === w.day && w._em.n === n) return w._em;
+  const C = EDGE.cell, gw = Math.ceil(CFG.W / C), gh = Math.ceil(CFG.H / C), m = new Uint8Array(gw * gh), R = Math.ceil(EDGE.r / C); let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, far = 0;
+  const mark = (x, y) => { const cx = Math.floor(x / C), cy = Math.floor(y / C); for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const gx = cx + dx, gy = cy + dy; if (gx < 0 || gy < 0 || gx >= gw || gy >= gh || dx * dx + dy * dy > R * R + 1) continue; m[gy * gw + gx] = 1; if (gx < x0) x0 = gx; if (gx > x1) x1 = gx; if (gy < y0) y0 = gy; if (gy > y1) y1 = gy } far = Math.max(far, Math.hypot(x - w.cx, y - w.cy)) };
+  for (const b of w.buildings.values()) if (!EDGE_SKIP.has(b.type)) mark(b.x + (b.w >> 1), b.y + (b.h >> 1));
+  const C2 = w.city; if (C2 && C2.hamlets) for (const h of C2.hamlets) mark(h.x, h.y);
+  return (w._em = { day: w.day, n, m, gw, gh, x0: x0 * C, y0: y0 * C, x1: x1 * C + C, y1: y1 * C + C, far });
+}
+const nearTown = (em, x, y) => { const gx = Math.floor(x / EDGE.cell), gy = Math.floor(y / EDGE.cell); return gx >= 0 && gy >= 0 && gx < em.gw && gy < em.gh && em.m[gy * em.gw + gx] === 1 };
+const edgeReach = em => Math.max(320, Math.round(em.far * 2.2 + 80));       // the walking flood must cover the whole town once it has spread
 function placeBuilding(w, type, wide, at) {       // `at` (a hamlet) restricts the search to the ground around it
   const [bw, bh] = CFG.SIZE[type], L = CFG.LATTICE, cands = [], { W, H } = CFG, pop = w.pop, sc = wide ? clamp(Math.sqrt(pop / 1200), 1, 2) : 1, k = wide ? 1.9 * sc : 1, dmax = at ? 200 : wide ? 74 * sc : 40;       // a bigger town reaches further for ground (a city of thousands covers more land than a village)
-  const ax0 = at ? at.x - 10 : w.cx - Math.round(45 * k), ax1 = at ? at.x + 10 : w.cx + Math.round(45 * k), ay0 = at ? at.y - 8 : w.cy - Math.round(36 * k), ay1 = at ? at.y + 8 : w.cy + Math.round(36 * k);
+  const isle = at && typeof isleHam === 'function' && isleHam(w, at), ir = isle ? clamp(12 + 0.9 * homesNear(w, at.x, at.y, 30).n, 12, 42) : 0;       // v0.49: an island settlement searches a window that grows with its homes
+  let ax0 = at ? at.x - (isle ? ir : 10) : w.cx - Math.round(45 * k), ax1 = at ? at.x + (isle ? ir : 10) : w.cx + Math.round(45 * k), ay0 = at ? at.y - (isle ? ir * 0.8 : 8) : w.cy - Math.round(36 * k), ay1 = at ? at.y + (isle ? ir * 0.8 : 8) : w.cy + Math.round(36 * k);
+  if (isle) { ax0 = Math.round(ax0); ay0 = Math.round(ay0); ax1 = Math.round(ax1); ay1 = Math.round(ay1) }
+  const em = wide && !at ? edgeMask(w) : null; if (em) { if (em.x0 < ax0) ax0 -= Math.ceil((ax0 - em.x0) / L) * L; if (em.y0 < ay0) ay0 -= Math.ceil((ay0 - em.y0) / L) * L; ax1 = Math.max(ax1, em.x1); ay1 = Math.max(ay1, em.y1) }       // v0.49: the wide search also covers the town's own edge
   for (let y = ay0; y <= ay1; y += L) for (let x = ax0; x <= ax1; x += L) {
     if (x < 2 || y < 2 || x + bw >= W - 2 || y + bh >= H - 2) continue;
     let ok = true, trees = 0;
@@ -26,14 +43,14 @@ function placeBuilding(w, type, wide, at) {       // `at` (a hamlet) restricts t
       if (wood) trees++;
     }
     if (!ok) continue;
-    const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5 || d > dmax) continue;
+    const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5 || (d > dmax && !isle && !(em && nearTown(em, x, y)))) continue;
     const score = at ? Math.hypot(x - at.x, y - at.y) + w.r() * 2 : SERVICES[type] ? svcScore(w, type, x, y, d) : type === 'house' ? houseScore(w, x, y, d, pop) : type === 'farm' ? farmScore(w, x, y, d, pop) : type === 'workshop' ? workshopScore(w, x, y, d) : type === 'power' ? powerScore(w, x, y, d) : type === 'store' ? Math.abs(d - 5) + w.r() * 2 : type === 'market' ? Math.abs(d - 5.5) + w.r() * 2 : type === 'plaza' ? Math.abs(d - 4.5) + w.r() * 1.5 : type === 'tavern' ? Math.abs(d - 7) + w.r() * 2 : Math.abs(d - 9) + w.r() * 3;
     cands.push({ x, y, score: score + trees * 1.2 });
   }
   if (w.play && w.play.nz && PLACE[type]) { const zs = [], uz = []; for (const c of cands) { const f = zoneFit(w, type, c.x, c.y, bw, bh); if (f > 0) zs.push(c); else if (f === 0) uz.push(c) } cands.splice(0, cands.length, ...(zs.length ? zs : uz)) }       // painted zones (Play): inside the right zone first, never inside another
   cands.sort((a, b) => a.score - b.score);
   if (cands.length) {
-    const s0 = w._st; w.search(w.cx - 1, w.cy, () => false, wide ? 320 : 120); if (w._st === s0) return null;       // one flood from camp tells which sites can be walked to (many floods for the best few used to fail together when they were all cut off)
+    const s0 = w._st; w.search(isle ? at.x : w.cx - 1, isle ? at.y + 2 : w.cy, () => false, isle ? 260 : em ? edgeReach(em) : wide ? 320 : 120); if (w._st === s0) return null;       // one flood from camp tells which sites can be walked to (many floods for the best few used to fail together when they were all cut off)
     const seen = w._seen, st = w._st;
     for (const c of cands.slice(0, 700)) {       // the best sites first; a pocket the people cannot walk to (across water, behind woods) must not hide the ones they can
       let ok = false; for (let dy = -1; dy <= bh && !ok; dy++) for (let dx = -1; dx <= bw; dx++) { if ((dx < 0 || dx >= bw) && (dy < 0 || dy >= bh)) continue; const xx = c.x + dx, yy = c.y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && seen[yy * W + xx] === st) { ok = true; break } }
@@ -45,8 +62,10 @@ function placeBuilding(w, type, wide, at) {       // `at` (a hamlet) restricts t
 }
 /* why can no home be placed? Counts every lattice site by the first thing that rules it out, then how many of the free ones can be walked to from camp. Read only; used by concerns, the diagnostics and the probes. */
 function placeFunnel(w, type, wide) {
-  type = type || 'house'; const [bw, bh] = CFG.SIZE[type], L = CFG.LATTICE, { W, H } = CFG, k = wide ? 1.9 : 1, dmax = wide ? 74 : 40, f = { cells: 0, edge: 0, water: 0, tree: 0, built: 0, road: 0, plan: 0, claimed: 0, near: 0, far: 0, free: 0, reach: 0, unreach: 0 }, free = [];
-  for (let y = w.cy - Math.round(36 * k); y <= w.cy + Math.round(36 * k); y += L) for (let x = w.cx - Math.round(45 * k); x <= w.cx + Math.round(45 * k); x += L) {
+  type = type || 'house'; const [bw, bh] = CFG.SIZE[type], L = CFG.LATTICE, { W, H } = CFG, sc = wide ? clamp(Math.sqrt(w.pop / 1200), 1, 2) : 1, k = wide ? 1.9 * sc : 1, dmax = wide ? 74 * sc : 40, f = { cells: 0, edge: 0, water: 0, tree: 0, built: 0, road: 0, plan: 0, claimed: 0, near: 0, far: 0, free: 0, reach: 0, unreach: 0 }, free = [];
+  const em = wide ? edgeMask(w) : null; let ax0 = w.cx - Math.round(45 * k), ax1 = w.cx + Math.round(45 * k), ay0 = w.cy - Math.round(36 * k), ay1 = w.cy + Math.round(36 * k);       // v0.49: the same search area as placeBuilding (the town's own edge included)
+  if (em) { if (em.x0 < ax0) ax0 -= Math.ceil((ax0 - em.x0) / L) * L; if (em.y0 < ay0) ay0 -= Math.ceil((ay0 - em.y0) / L) * L; ax1 = Math.max(ax1, em.x1); ay1 = Math.max(ay1, em.y1) }
+  for (let y = ay0; y <= ay1; y += L) for (let x = ax0; x <= ax1; x += L) {
     f.cells++; if (x < 2 || y < 2 || x + bw >= W - 2 || y + bh >= H - 2) { f.edge++; continue }
     let why = null;
     for (let dy = 0; dy < bh && !why; dy++) for (let dx = 0; dx < bw; dx++) {
@@ -55,11 +74,11 @@ function placeFunnel(w, type, wide) {
       if (why) break;
     }
     if (why) { f[why]++; continue }
-    const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5) { f.near++; continue } if (d > dmax) { f.far++; continue }
+    const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5) { f.near++; continue } if (d > dmax && !(em && nearTown(em, x, y))) { f.far++; continue }
     f.free++; free.push([x, y]);
   }
   if (free.length) {
-    w.search(w.cx - 1, w.cy, () => false, wide ? 320 : 120); const seen = w._seen, st = w._st;       // one flood from camp: every tile it touched can be walked to
+    w.search(w.cx - 1, w.cy, () => false, em ? edgeReach(em) : wide ? 320 : 120); const seen = w._seen, st = w._st;       // one flood from camp: every tile it touched can be walked to
     for (const [x, y] of free) { let ok = false; for (let dy = -1; dy <= bh && !ok; dy++) for (let dx = -1; dx <= bw; dx++) { if ((dx < 0 || dx >= bw) && (dy < 0 || dy >= bh)) continue; const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && seen[yy * W + xx] === st) { ok = true; break } } if (ok) f.reach++; else f.unreach++ }
   }
   return f;

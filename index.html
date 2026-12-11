@@ -38,38 +38,35 @@
     <div id="pstack"><div id="ppanel" style="display:none"></div><div id="pcmd" style="display:none"></div></div><div id="pmenu" style="display:none"></div><div id="pnote"></div><div id="tip" style="display:none"></div><div id="pconf" style="display:none"><button id="pcok" title="Build here">✓</button><button id="pcno" title="Cancel">✕</button></div><div id="pundo" style="display:none"></div><div id="pghost" style="display:none"></div>
     <div id="zoomCtl"><button id="zin" title="Zoom in (+)">＋</button><button id="zout" title="Zoom out (−)">－</button></div>
     <div id="drawer"><div class="drawerhead"><b>Settings &amp; tools</b><button id="drawerClose" title="Close (Esc)">✕</button></div>
-    <div class="card"><h3>Settings</h3>
-      <div class="hint" style="margin-bottom:4px">Language <span class="hint">the game text; your browser language is used the first time</span></div>
-      <select id="set_lang" style="width:100%;margin-bottom:8px"></select>
-      <div class="hint" style="margin-bottom:4px">Layout <span class="hint">Docked: map and side panel. Overlay: the map fills the screen and the panels float. Clean: just the essentials. Key L cycles.</span></div>
-      <select id="set_layout" style="width:100%;margin-bottom:8px"><option value="docked">Docked</option><option value="clean">Clean</option></select>
-      <div class="btnrow" style="margin-bottom:8px"><button id="set_tips">Show tips again</button></div>
-      <div class="hint" style="margin-bottom:4px">Hardship <span class="hint">how forgiving the world is: births, newcomers, wolves, fevers, winters</span></div>
-      <select id="set_hardship" style="width:100%;margin-bottom:8px"><option value="0">Gentle</option><option value="1">Normal</option><option value="2">Harsh</option></select>
-      <div class="hint" style="margin-bottom:4px">Philosophy <span class="hint">what the village tends to study first</span></div>
-      <select id="set_philosophy" style="width:100%;margin-bottom:8px"></select>
-      <div class="hint" style="margin-bottom:4px">Open knowledge <span class="hint">sandbox: lifts the limits on research (the world is marked as a sandbox)</span></div>
-      <select id="set_open" style="width:100%;margin-bottom:8px"><option value="0">Off</option><option value="1">Relaxed</option><option value="2">Unlimited</option></select>
-      <label class="tog"><input type="checkbox" id="set_survival"><span class="sw"></span><span>Survival mode <span class="risk hard">much harder</span> <span class="hint">harsher food, cold, wolves, fever; a small village can die out</span></span></label>
-      <label class="tog" style="margin-top:6px"><input type="checkbox" id="set_disasters"><span class="sw"></span><span>Disasters <span class="risk mid">harder</span> <span class="hint">fire, storms, drought, fever, harsh winter</span></span></label>
-      <label class="tog" style="margin-top:6px"><input type="checkbox" id="set_raids"><span class="sw"></span><span>Raids and war <span class="risk mid">harder later</span> <span class="hint">hostile clans may attack the dock and outposts, and the council may march against them; off by default</span></span></label>
-      <label class="tog" style="margin-top:6px"><input type="checkbox" id="set_crime"><span class="sw"></span><span>Crime and conflict <span class="risk low">a little harder</span> <span class="hint">theft, brawls, trials</span></span></label>
+    <div class="card"><h3>Game</h3>
+      <div class="setrow"><span class="setlbl">Language<i class="info" data-info="The game text. Your browser language is used the first time."></i></span><select id="set_lang"></select></div>
+      <div class="setrow"><span class="setlbl">Layout<i class="info" data-info="Docked: map and side panel. Clean: just the essentials. Key L switches."></i></span><select id="set_layout"><option value="docked">Docked</option><option value="clean">Clean</option></select></div>
+      <div class="btnrow" style="margin-bottom:4px"><button id="set_tips">Show tips again</button></div>
+    </div>
+    <div class="card"><h3>Challenge</h3>
+      <div class="setrow"><span class="setlbl">Hardship<i class="info" data-info="How forgiving the world is: births, newcomers, wolves, fevers, winters."></i></span><select id="set_hardship"><option value="0">Gentle</option><option value="1">Normal</option><option value="2">Harsh</option></select></div>
+      <label class="tog"><input type="checkbox" id="set_survival"><span class="sw"></span><span>Survival mode <span class="risk hard">much harder</span><i class="info" data-info="Harsher food, cold, wolves and fever. A small village can die out."></i></span></label>
+      <label class="tog" style="margin-top:6px"><input type="checkbox" id="set_disasters"><span class="sw"></span><span>Disasters <span class="risk mid">harder</span><i class="info" data-info="Fire, storms, drought, fever and harsh winters."></i></span></label>
+      <label class="tog" style="margin-top:6px"><input type="checkbox" id="set_raids"><span class="sw"></span><span>Raids and war <span class="risk mid">harder later</span><i class="info" data-info="Hostile clans may attack the dock and outposts, and the council may march against them. Off by default."></i></span></label>
+      <label class="tog" style="margin-top:6px"><input type="checkbox" id="set_crime"><span class="sw"></span><span>Crime and conflict <span class="risk low">a little harder</span><i class="info" data-info="Theft, brawls and trials."></i></span></label>
       <div id="riskNote" class="riskNote" style="display:none"></div>
     </div>
-    <div class="card"><h3>Alerts and decisions</h3>
-      <div class="hint" style="margin-bottom:6px">What should happen when something becomes critical (falling population, famine, a faction about to leave)? In Play, neighbours' questions wait for you too, one at a time; the council answers if you do not within a year. The first choice is the uninterrupted mode: nothing asks and nothing pauses.</div>
-      <select id="alertMode" style="width:100%"><option value="off">Just notify (the council answers everything)</option><option value="pause">Pause the game and ask me</option><option value="slow">Slow the game to 1× and ask me</option></select>
-      <label class="hint" style="display:block;margin-top:6px" for="followMode">Follow big events (a fire): move the camera there and…</label>
-      <select id="followMode" style="width:100%"><option value="auto">Automatic: pause in Play, stay put in Watch</option><option value="pause">Pause the game</option><option value="slow">Slow the game to 1×</option><option value="off">Do nothing</option></select>
-      <label class="tog" style="margin-top:8px"><input type="checkbox" id="alertToasts" checked><span class="sw"></span><span>Toasts for critical concerns <span class="hint">stay until dismissed</span></span></label>
-      <label class="tog" style="margin-top:8px"><input type="checkbox" id="alertSmart"><span class="sw"></span><span>Speed-aware notices <span class="hint">at 30× and faster, or in a town of a thousand or more, critical concerns arrive as one grouped notice (count and the worst first) instead of one each</span></span></label>
-      <label class="tog" style="margin-top:8px"><input type="checkbox" id="set_councilSelf"><span class="sw"></span><span>Council answers persistent concerns by itself <span class="hint">in Watch mode, after a concern has stood a few days and is not easing; a weak council picks poorly or acts late. Off by default</span></span></label>
+    <div class="card"><h3>Research</h3>
+      <div class="setrow"><span class="setlbl">Philosophy<i class="info" data-info="What the village tends to study first."></i></span><select id="set_philosophy"></select></div>
+      <div class="setrow"><span class="setlbl">Open knowledge<i class="info" data-info="Sandbox: lifts the limits on research. The world is marked as a sandbox."></i></span><select id="set_open"><option value="0">Off</option><option value="1">Relaxed</option><option value="2">Unlimited</option></select></div>
     </div>
-    <div class="card"><h3>Autosave &amp; display</h3>
-      <label class="tog" style="margin-top:8px"><input type="checkbox" id="autoresume" checked><span class="sw"></span><span>Resume automatically <span class="hint">when the page opens</span></span></label>
-      <label class="tog" style="margin-top:6px"><input type="checkbox" id="bubbleToggle" checked><span class="sw"></span><span>Thought bubbles <span class="hint">speech, thoughts and dreams above villagers</span></span></label>
-      <label class="tog" style="margin-top:6px"><input type="checkbox" id="autosave" checked><span class="sw"></span><span>Autosave <span class="hint">every minute, in this browser</span></span></label>
-      <div class="hint" style="margin-top:6px">Browser saves stay on this device and can be cleared by the browser. Export a file to keep a village safe or move it to another device.</div>
+    <div class="card"><h3>Alerts and decisions</h3>
+      <div class="setrow"><span class="setlbl">When something turns critical<i class="info" data-info="Falling population, famine, a faction about to leave. In Play, neighbours' questions wait for you too, one at a time; the council answers if you do not within a year. The first choice never asks and never pauses."></i></span><select id="alertMode"><option value="off">Just notify</option><option value="pause">Pause and ask me</option><option value="slow">Slow to 1× and ask me</option></select></div>
+      <div class="setrow"><span class="setlbl"><label for="followMode">Big events</label><i class="info" data-info="A fire or other big event: move the camera there and do this."></i></span><select id="followMode"><option value="auto">Automatic</option><option value="pause">Pause the game</option><option value="slow">Slow to 1×</option><option value="off">Do nothing</option></select></div>
+      <label class="tog" style="margin-top:8px"><input type="checkbox" id="alertToasts" checked><span class="sw"></span><span>Toasts for critical concerns<i class="info" data-info="They stay until dismissed."></i></span></label>
+      <label class="tog" style="margin-top:8px"><input type="checkbox" id="alertSmart"><span class="sw"></span><span>Grouped notices at speed<i class="info" data-info="At 30× and faster, or in a town of a thousand or more, critical concerns arrive as one grouped notice (count and the worst first)."></i></span></label>
+      <label class="tog" style="margin-top:8px"><input type="checkbox" id="set_councilSelf"><span class="sw"></span><span>Council acts on its own<i class="info" data-info="In Watch mode, after a concern has stood a few days and is not easing. A weak council picks poorly or acts late. Off by default."></i></span></label>
+    </div>
+    <div class="card"><h3>Saving and display</h3>
+      <label class="tog" style="margin-top:8px"><input type="checkbox" id="autoresume" checked><span class="sw"></span><span>Resume automatically<i class="info" data-info="When the page opens."></i></span></label>
+      <label class="tog" style="margin-top:6px"><input type="checkbox" id="bubbleToggle" checked><span class="sw"></span><span>Thought bubbles<i class="info" data-info="Speech, thoughts and dreams above villagers."></i></span></label>
+      <label class="tog" style="margin-top:6px"><input type="checkbox" id="autosave" checked><span class="sw"></span><span>Autosave<i class="info" data-info="Every minute, in this browser."></i></span></label>
+      <div class="setrow"><span class="setlbl">Keeping villages safe<i class="info" data-info="Browser saves stay on this device and can be cleared by the browser. Export a file to keep a village safe or move it to another device."></i></span></div>
     </div>
     <div class="card" id="mindCard">
       <h3>Claude counsel <span class="beta">optional</span></h3>
@@ -108,18 +105,20 @@
       <div class="btnrow"><button id="over_again" class="on" title="The same seed and settings, from the start">Same world again</button><button id="over_new">New world…</button><button id="over_cont" title="Keep watching what is left">Keep watching</button><button id="over_copy">Copy world line</button></div>
     </div></div>
     <div id="nw" style="display:none"><div class="nwbox">
-      <h3>New world</h3>
+      <h3>Start a new village</h3>
+      <div class="hint" id="nw_backup" style="margin-bottom:8px"></div>
       <div class="nwrow"><span class="hint">Seed</span><input id="nw_seed" inputmode="numeric"><button id="nw_dice" title="Pick a random seed" aria-label="Random seed">🎲</button></div>
       <div class="hint" style="margin-top:10px">Map type</div><div id="nw_types" class="nwchoices"></div>
       <div class="hint" style="margin-top:10px">Map size</div><div id="nw_sizes" class="nwchoices"></div>
-      <div class="hint" style="margin-top:10px">Hardship <span class="hint">· you can change it later in Settings</span></div><div id="nw_hard" class="nwchoices"></div>
-      <div class="hint" style="margin-top:10px">Philosophy <span class="hint">· what the village tends to study first</span></div><div id="nw_phil" class="nwchoices"></div>
-      <div class="hint" style="margin-top:10px">Open knowledge <span class="hint">· a sandbox option; marks the world as a sandbox</span></div><div id="nw_open" class="nwchoices"></div>
+      <div class="hint" style="margin-top:10px">Hardship</div><div id="nw_hard" class="nwchoices"></div>
+      <details class="nwadv"><summary class="hint">Advanced</summary>
+      <div class="hint" style="margin-top:8px">Philosophy <span class="hint">· what the village studies first</span></div><div id="nw_phil" class="nwchoices"></div>
+      <div class="hint" style="margin-top:10px">Open knowledge <span class="hint">· sandbox; marks the world as a sandbox</span></div><div id="nw_open" class="nwchoices"></div></details>
       <div id="nw_diff" style="margin-top:10px"></div>
       <div class="btnrow" style="margin-top:8px"><button id="nw_check" title="Generate this world and list what it is good for">Check this world</button></div><div id="nw_traits" class="hint" style="margin-top:6px"></div>
       <div class="hint" id="nw_note" style="margin-top:8px"></div>
       <div class="hint" style="margin-top:10px">Current world</div><div class="hint" id="mapnow"></div><div class="hint wline" id="worldLine"></div>
-      <div class="btnrow" style="margin-top:12px"><button id="nw_go" class="on">Start</button><button id="nw_cancel">Cancel</button></div>
+      <div class="btnrow" style="margin-top:12px"><button id="nw_go" class="on">Start new village</button><button id="nw_cancel">Cancel</button></div>
     </div></div>
     <canvas id="mini" title="Click to move the camera"></canvas>
     <div id="resume" style="display:none"><div><b>Saved village found</b><div class="hint" id="resumeInfo"></div><div class="hint">The game is paused until you choose.</div></div><div class="btnrow"><button id="resumeBtn" class="on">Resume</button><button id="resumeDl" style="display:none">Download save</button><button id="resumeNo">Start fresh</button></div></div>

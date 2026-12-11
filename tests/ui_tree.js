@@ -10,6 +10,7 @@ const { chromium } = require('playwright');const path = require('path');
   // new world dialog has the new pickers
   await p.evaluate(() => nwOpen()); await p.waitForTimeout(200);
   ok(await p.evaluate(() => document.querySelectorAll('#nw_phil button').length === 5 && document.querySelectorAll('#nw_open button').length === 3), 'new-world dialog: 5 philosophies, 3 open-knowledge levels');
+  await p.evaluate(() => { const d = document.querySelector('.nwadv'); if (d) d.open = true });
   await p.click('#nw_phil button[data-p="martial"]'); await p.click('#nw_open button[data-o="1"]'); await p.screenshot({ path: __dirname + '/ui_tree_newworld.png' });
   await p.fill('#nw_seed', '77'); await p.click('#nw_go'); await p.waitForTimeout(1200);
   ok(await p.evaluate(() => world.settings.philosophy === 'martial' && world.settings.openKnowledge === 1 && world.sandbox === true), 'chosen philosophy and open knowledge reach the world');

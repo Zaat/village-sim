@@ -13,8 +13,8 @@ const popOf = w => w.pop;
 const GATES = {
   coast: { name: 'a coast to fish and sail from', ok: w => !!(w.fishOK || w.of('dock').length) },
   harbour: { name: 'two landings or more', ok: w => w.of('dock').length >= 2 },
-  rock: { name: 'rock to quarry', ok: w => w.of('minecamp').length > 0 || w.stock.stone >= 40 },
-  timber: { name: 'timber to cut', ok: w => w.of('logcamp').length > 0 || w.stock.wood >= 60 },
+  rock: { name: 'rock to quarry', ok: w => w.of('minecamp').length > 0 || w.stock.stone >= 40 || !!(w.tech && w.tech.stoneSeen) },
+  timber: { name: 'timber to cut', ok: w => w.of('logcamp').length > 0 || w.stock.wood >= 60 || !!(w.tech && w.tech.timberSeen) },       // v0.49: once the village has held 60 wood it knows there is timber (a village that burned its stock to nothing was stuck for ever: forestry and boats both need this gate)
   ore: { name: 'a working mine', ok: w => w.of('minecamp').length > 0 },
   fields: { name: 'six or more farms', ok: w => w.of('farm').length >= 6 },
   contact: { name: 'neighbours to learn from or deal with', ok: w => !!(w.neigh && w.neigh.length) },

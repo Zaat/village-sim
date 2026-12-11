@@ -39,7 +39,7 @@ function drawStatChart() {
   } else for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) { const d = (y - 1) * CFG.DPS * 4 + 1; if (d < x0 || d > x1) continue; g.beginPath(); g.moveTo(X(d), T); g.lineTo(X(d), T + ph); g.stroke(); g.fillText('Y' + y, X(d), ch - 14) }
   // lines, each scaled to its own range
   for (const s of series) {
-    if (s.pts.length < 2) continue; let lo = Infinity, hi = -Infinity; for (const [, v] of s.pts) { if (v < lo) lo = v; if (v > hi) hi = v } if (hi - lo < 1e-9) { hi = lo + 1 }
+    if (s.pts.length < 2) continue; let lo = Infinity, hi = -Infinity; for (const [, v] of s.pts) { if (v < lo) lo = v; if (v > hi) hi = v } { const mid = (lo + hi) / 2, minSpan = Math.max(3, Math.abs(mid) * 0.12); if (hi - lo < minSpan) { lo = mid - minSpan / 2; hi = mid + minSpan / 2 } }       // v0.49 (#269): a line that hardly moves looks flat instead of filling the whole height
     s.lo = lo; s.hi = hi; g.strokeStyle = s.color; g.lineWidth = 1.6; g.beginPath(); s.pts.forEach(([d, v], i) => { const x = X(d), y = T + ph - (v - lo) / (hi - lo) * ph * 0.92 - ph * 0.04; i ? g.lineTo(x, y) : g.moveTo(x, y) }); g.stroke();
   }
   // value scales: the first line's range on the left, the second line's on the right, in their own colours (every line is scaled to its own range)
@@ -58,7 +58,12 @@ function drawStatChart() {
     const near = marks.filter(m => Math.abs(m.day - d) <= (x1 - x0) / 40).slice(0, 3); for (const m of near) tip += `<div class="hint">D${m.day}: ${escapeHtml(m.text || m.key)}</div>`;
     const tt = $('statTip'); tt.innerHTML = tip; tt.style.display = 'block'; tt.style.left = Math.min(cw - 170, Math.max(0, h.x + 10)) + 'px'; tt.style.top = '4px';
   } else $('statTip').style.display = 'none';
-  $('statLegend').innerHTML = series.map(s => `<span class="statchip" data-rm="${s.id}" title="Click to remove"><i style="background:${s.color}"></i>${escapeHtml(s.def.label)} <b>${fmtStat(s.id, s.pts.length ? s.pts[s.pts.length - 1][1] : NaN)}</b><span class="hint"> ${s.lo !== undefined ? fmtStat(s.id, s.lo) + '–' + fmtStat(s.id, s.hi) : ''}</span> ✕</span>`).join('');
+  $('statLegend').innerHTML = series.map(s => `<span class="statchip" data-rm="${s.id}" title="Click to remove"><i style="background:${s.color}"></i>${escapeHtml(s.def.label)} <b>${fmtStat(s.id, s.pts.length ? s.pts[s.pts.length - 1][1] : NaN)}</b><span class="hint"> ${s.pts.length > 1 ? chgText(s) : ''}</span> ✕</span>`).join('');
+}
+/* v0.49 (#269): what a line did over the window, whatever its scale: the change and the percentage */
+function chgText(s) {
+  const a = s.pts[0][1], b = s.pts[s.pts.length - 1][1], d = b - a; if (!isFinite(d)) return ''; const pct = a ? Math.round(d / Math.abs(a) * 100) : null, sg = d > 0 ? '+' : d < 0 ? '−' : '';
+  return (d === 0 ? 'no change' : sg + fmtStat(s.id, Math.abs(d)) + (pct !== null && Math.abs(pct) >= 1 && Math.abs(pct) < 1000 ? ' (' + sg + Math.abs(pct) + '%)' : '')) + (s.lo !== undefined ? ' · ' + fmtStat(s.id, s.lo) + '–' + fmtStat(s.id, s.hi) : '');
 }
 function sparkSvg(arr, color) {
   if (!arr.length) return ''; const n = Math.min(arr.length, 24), a = arr.slice(-n), mx = Math.max(1, ...a), bw = 3, gap = 1, W = n * (bw + gap); return `<svg width="${W}" height="14" viewBox="0 0 ${W} 14">${a.map((v, i) => `<rect x="${i * (bw + gap)}" y="${14 - Math.round(v / mx * 13) - (v > 0 ? 1 : 0)}" width="${bw}" height="${Math.round(v / mx * 13) + (v > 0 ? 1 : 0)}" fill="${color}" opacity=".85"/>`).join('')}</svg>`;

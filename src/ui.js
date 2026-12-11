@@ -166,7 +166,7 @@ function nwRender() { if ($('nw_traits')) $('nw_traits').textContent = ''; if ($
   $('nw_open').innerHTML = OPEN_LEVELS.map((h, i) => `<button data-o="${i}" class="${nwOpen_ === i ? 'sel' : ''}"><b>${h.name}</b><span>${h.note}</span></button>`).join('');
   const eff = sizeFor(nwType === 'auto' ? 'x' : nwType, nwSize); $('nw_note').textContent = eff !== nwSize ? 'Island and archipelago worlds need sea around them, so they use the Standard size.' : nwSize === 'large' ? 'Large maps take more memory and a little more time per step; they suit settlements and long games.' : '';
 }
-function nwOpen() { if (drawerOpen()) toggleDrawer(false); nwType = mapChoice(); nwSize = sizeChoice(); nwHard = +lsGet('villagesim.hardship', '1'); nwPhil = lsGet('villagesim.phil', 'balanced'); nwOpen_ = +lsGet('villagesim.open', '0'); $('nw_seed').value = (Math.random() * 1e9) | 0; nwRender(); $('nw').style.display = 'flex'; $('nw_seed').focus(); $('nw_seed').select() }
+function nwOpen() { if (drawerOpen()) toggleDrawer(false); { const bk = $('nw_backup'), w0 = typeof world !== 'undefined' ? world : null; bk.textContent = w0 && w0.day > 8 && !w0.over ? i18n('Your current village is saved to Backup first (Saves…), replacing the older backup.') : ''; bk.style.display = bk.textContent ? '' : 'none' } /* v0.49 (#286) */ nwType = mapChoice(); nwSize = sizeChoice(); nwHard = +lsGet('villagesim.hardship', '1'); nwPhil = lsGet('villagesim.phil', 'balanced'); nwOpen_ = +lsGet('villagesim.open', '0'); $('nw_seed').value = (Math.random() * 1e9) | 0; nwRender(); $('nw').style.display = 'flex'; $('nw_seed').focus(); $('nw_seed').select() }
 function nwClose() { $('nw').style.display = 'none' }
 $('restart').onclick = nwOpen; $('treeBtn').onclick = () => treeOpen(); $('nw_cancel').onclick = nwClose; $('nw').addEventListener('pointerdown', e => { if (e.target === $('nw')) nwClose() });
 $('nw_dice').onclick = () => { $('nw_seed').value = (Math.random() * 1e9) | 0; $('nw_seed').focus(); $('nw_seed').select() };
@@ -305,7 +305,8 @@ addEventListener('pagehide', () => { if (autosaveOn && $('autosave').checked) sa
 function bar(label, val, col) { return `<div class="hint">${label} ${Math.round(val)}</div><div class="bar"><i style="background:var(--acc);width:${clamp(val, 0, 100)}%;background:${col}"></i></div>` }
 /* a resource bar with a mark where the store should be, a trend arrow and, when short, why (v0.37) */
 function resRow2(w, id, cap) {
-  const I = resourceInfo(w, id), pct = v => clamp(v / cap * 100, 0, 100), arrow = I.trend > 0.5 ? '▲' : I.trend < -0.5 ? '▼' : '▬', tc = I.state === 'short' ? '#e07a5f' : I.state === 'watch' ? '#e0a458' : '#8fd18b';
+  const I = resourceInfo(w, id), sc = I.want > 0 ? Math.min(cap, Math.max(I.want * 2, I.have * 1.05, 1)) : cap, pct = v => clamp(v / sc * 100, 0, 100),       // v0.49 (#288): a bar is full at twice what the village needs (never past the storage), so a small need no longer looks empty beside a big store
+     arrow = I.trend > 0.5 ? '▲' : I.trend < -0.5 ? '▼' : '▬', tc = I.state === 'short' ? '#e07a5f' : I.state === 'watch' ? '#e0a458' : '#8fd18b';
   return `<div class="res" data-rid="${id}" style="cursor:pointer" data-spark="${id}" data-tip="${escapeHtml(I.name + ' ' + Math.floor(I.have) + ' of ' + cap + (I.state === 'ok' ? ', healthy' : I.state === 'watch' ? ', getting low' : ', short') + (I.days != null && I.days < 40 ? ', about ' + Math.max(1, Math.round(I.days)) + ' days left' : '') + '. Click for what it is for and how to get more.')}"><span class="hint">${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b title="${Math.floor(I.have)} / ${cap}">${short(Math.floor(I.have))} / ${short(cap)} <span style="color:${tc}">${arrow}</span>${I.days != null && I.days < 40 ? `<small style="color:${tc}"> ${Math.max(1, Math.round(I.days))}d</small>` : ''}</b></div>`;
 }
 /* v0.42 (#196): the reference sheet for a resource opens on a click, so the hover tip stays short and does not fight the trend graph */
@@ -321,7 +322,7 @@ function statGrid(w, an) {
   add('Homes', n('house'), `${w.beds()} beds`);
   add('Fields', n('farm')); add('Storehouses', n('store')); add('Roads', w.road.reduce((a, b) => a + b, 0));
   add('Deer', an.deer || 0); add('Wolves', an.wolf || 0);
-  if (n('dock')) add('Docks', n('dock') + (w.boats.length ? ' · ' + w.boats.length + ' boats' : ''));
+  if (n('dock')) { add('Docks', n('dock')); add('Boats', w.boats.length) }
   const lc = n('logcamp'), mc = n('minecamp'), lg = n('lodge');
   if (lc + mc + lg) add('Camps', lc + mc + lg, `${lc} logging, ${mc} mining, ${lg} hunting lodge`);
   return `<div class="stgrid">${t.join('')}</div>`;
@@ -1226,7 +1227,7 @@ document.addEventListener('fullscreenchange', () => { try { resizeRender(); clam
    The language is the saved choice, else the browser's language list (src/i18n.js langDetect). Text that appears on the page is looked up by its exact English line;
    lines without a Spanish entry stay English. A MutationObserver translates text the game writes later (only while a non-English language is on). */
 const I18NDOM = { text: new WeakMap(), attr: new WeakMap(), obs: null };
-const I18N_ATTRS = ['title', 'placeholder', 'aria-label'];
+const I18N_ATTRS = ['title', 'placeholder', 'aria-label', 'data-info'];
 function i18nNode(n) {
   if (n.nodeType === 3) {
     const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) || p.id === 'diagText' || (p.closest && p.closest('[data-i18n="off"]'))) return;

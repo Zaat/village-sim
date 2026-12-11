@@ -30,6 +30,10 @@ const CONCERN_KINDS = {
   plague: 'A plague is spreading',
   defence: 'The village is poorly defended',
   army: 'The army is going hungry',
+  land: 'No room left to build',
+  research: 'Research is held up',
+  age: 'The next age is held back',
+  launch: 'The colony ship cannot launch yet',
 };
 
 function initConcerns(w) {
@@ -162,6 +166,38 @@ function housingRules(w, C, found) {
   found.push({ key: 'housing', sev, text: out >= 3 ? `${out} people have no bed of their own${winter ? ' and are sleeping in the cold' : ''}.` : `${crowd} people are sharing a roof against their nature.`,
     why: `${w.beds()} beds for ${w.pop} people${crowd ? '; ' + crowd + ' are crowded in with people they would rather not live with' : ''}${w.bps.some(b => b.type === 'house') ? '; new homes are being built' : ''}${(() => { try { const h = housingDiag(w); return h.why.length ? '; ' + h.why.join('; ') : w.sprawl ? '; homes are now going up further out' : '' } catch (e) { return '' } })()}.`, m: { v: ad - out, ok: ad, bad: ad * 0.8 }, fix: ['hands_build', 'allhands'] });
 }
+/* v0.49 (#272): four things that can leave a village stuck without a word: no room to build, research with nothing to study, an age waiting on a missing input, a colony ship that cannot go.
+   When the village can do something about it (build, mine, prospect, settle, wait for stocks) it is a concern like any other (watch, then critical when it stands long; graded in the council record), and says what is in the way and what could open it.
+   When nothing can be done (a technology that needs neighbours who do not exist), it is one plain notice in the feed, not a concern: there is nothing to answer. */
+const GATE_CAN = g => g !== 'contact';           // a neighbour cannot be ordered; everything else (build it, mine it, grow to it, prospect for it) can be worked on
+function stuckNotice(w, T, k, text) { if (w.day - (T[k + 'N'] || -999) < 120) return; T[k + 'N'] = w.day; w.emit('event', text, { kind: 'stuck' }) }
+function stuckRules(w, C, found) {
+  const T = C.stuck || (C.stuck = { land: 0, research: 0, age: 0, launch: 0 });
+  const up = (k, on) => { T[k] = on ? T[k] + 1 : Math.max(0, T[k] - 2); return T[k] };
+  const sev = d => d >= 60 ? 2 : 1;
+  // no room: the home ground is full and no settlement, bridge or island has opened more
+  { const out = w.noRoom != null && w.day - w.noRoom < 16, f = out ? placeFunnel(w, 'house', true) : null, on = !!(out && f && f.reach < 8 && w.pop >= 30), d = up('land', on);
+    if (d >= 8) { const ways = [w.has('carpentry') ? 'a bridge across narrow water' : 'carpentry for bridges', w.has('boats') ? 'a settlement on another island' : 'boats to reach other islands', 'a new settlement at the edge of town'];
+      found.push({ key: 'land', sev: sev(d), text: `There is no free ground left that people can build on (${f ? f.free : 0} places are free, but ${f && f.reach ? 'few can be reached' : 'none can be reached'}).`, why: `The village has been out of room for ${d} days. What could open more: ${ways.join('; ')}.`, m: { v: f ? f.reach : 0, ok: 12, bad: 2 }, fix: ['settle', 'hands_build'] }) } }
+  // research: nothing at all can be studied now
+  { let none = false, held = [];
+    try { none = !techAvailable(w).length && Object.keys(w.tech.known).length < Object.keys(TECHS).length; held = techBlocked(w) } catch (e) { }
+    const doable = held.filter(id => techGaps(w, id).every(GATE_CAN)), d = up('research', none && held.length > 0);
+    if (d >= 12 && !doable.length) stuckNotice(w, T, 'research', `The scholars have run out of things to study: what is left needs ${techGaps(w, held[0]).map(g => GATES[g].name).join(' and ')}, and nothing the village does can bring that.`);
+    else if (d >= 12) { const id = doable[0], T0 = TECHS[id], gaps = techGaps(w, id).map(g => GATES[g].name);
+      held = doable; found.push({ key: 'research', sev: sev(d), text: `The scholars have nothing they can study: ${held.length} ${held.length === 1 ? 'technology waits' : 'technologies wait'} on something the village lacks.`, why: `${T0.name} needs ${gaps.join(' and ')}${held.length > 1 ? `; ${held.length - 1} more are held up the same way` : ''}.`, m: { v: 0, ok: 1, bad: 0 }, fix: ['prospect', 'nudge_work'] }) } }
+  // the age: the rest of this age's technologies are all held up
+  { let held = [], all = [], need = 0, got = 0, a = 0;
+    try { a = techEra(w); if (a < AGES.length - 1) { held = techBlocked(w).filter(id => TECHS[id].age === a); all = held; held = held.filter(id => techGaps(w, id).every(GATE_CAN)); got = AGE_IDS[a].filter(id => w.tech.known[id]).length; need = AGE_NEED[a] } } catch (e) { }
+    const open = (() => { try { return techAvailable(w).filter(id => TECHS[id].age === a).length } catch (e) { return 1 } })(), d = up('age', all.length > 0 && got < need && open === 0);
+    if (d >= 16 && !held.length) stuckNotice(w, T, 'age', `The ${AGES[a + 1]} cannot begin yet: the technologies left in the ${AGES[a]} need something the village cannot get by itself (${techGaps(w, all[0]).map(g => GATES[g].name).join(' and ')}).`);
+    else if (d >= 16) { const id = held[0], gaps = techGaps(w, id).map(g => GATES[g].name);
+      found.push({ key: 'age', sev: sev(d), text: `The ${AGES[a + 1]} cannot begin yet: ${need - got} more ${AGES[a]} technologies must be learned, and the ones left are held up.`, why: `${TECHS[id].name} needs ${gaps.join(' and ')}.`, m: { v: got, ok: need, bad: need * 0.5 }, fix: ['prospect', 'nudge_work'] }) } }
+  // the colony ship
+  { let bl = []; try { bl = w.has('offworld') && !coloniesAlive(w).length ? colonyBlockers(w) : [] } catch (e) { }
+    const d = up('launch', bl.length > 0);
+    if (d >= 24) found.push({ key: 'launch', sev: sev(d), text: 'The village knows how to settle another world, but the colony ship cannot launch.', why: `Missing: ${bl.slice(0, 3).join('; ')}${bl.length > 3 ? `; and ${bl.length - 3} more` : ''}.`, m: { v: 0, ok: 1, bad: 0 }, fix: ['nudge_work'] }) }
+}
 function unityRules(w, C, found) {
   const R = w.regime, S = w.strife; if (!R || w.pop < 14) return;
   const u = R.ax.cohes; C.lowUnity = u < 0.25 ? C.lowUnity + 1 : 0;
@@ -215,7 +251,7 @@ function concernsDay(w) {
   C.pop.push(pop); if (C.pop.length > 192) C.pop.shift();
   if (w.day % 4 === 0) { C.snap.push({ d: w.day, c: { ...w.causes } }); if (C.snap.length > 12) C.snap.shift() }
   if (w.day < 12) return;
-  const found = []; popRules(w, C, found); foodRules(w, C, found); fuelRules(w, C, found); shortageRules(w, C, found); energyRules(w, C, found); housingRules(w, C, found); unityRules(w, C, found); outpostRules(w, C, found); warRules(w, C, found); plagueRules(w, C, found);
+  const found = []; popRules(w, C, found); foodRules(w, C, found); fuelRules(w, C, found); shortageRules(w, C, found); energyRules(w, C, found); housingRules(w, C, found); unityRules(w, C, found); outpostRules(w, C, found); warRules(w, C, found); plagueRules(w, C, found); stuckRules(w, C, found);
   const seen = new Set();
   for (const f of found) {
     seen.add(f.key); let c = C.list.find(x => x.key === f.key);
@@ -344,6 +380,10 @@ const RESPONSES = {
     dur: 16, label: 'More hands on stone', cd: 48, blurb: 'For 16 days many more people quarry and mine stone.',
     can: w => ordersOf(w).stone ? 'Already in force' : '',
     run: w => { CN(w).orders.stone = w.day + 16; w.emit('council', 'Picks are handed out; every spare pair of hands goes to the quarry.', {}) } },
+  settle: {
+    dur: 12, label: 'Look for new ground', cd: 40, blurb: 'For 12 days the council looks harder for somewhere to expand: a new settlement, an island, or a bridge across the water, decided sooner.',
+    can: w => (w.concerns && w.concerns.orders.settle || 0) > w.day ? 'Already looking' : w.stock.wood < 20 ? 'Not enough wood' : '',
+    run: w => { const C = CN(w); C.orders.settle = w.day + 12; if (w.city) { w.city.nextHam = Math.min(w.city.nextHam || 0, w.day); w.city.nextIsle = Math.min(w.city.nextIsle || 0, w.day) } if (w.bridges) w.bridges.nextPlan = Math.min(w.bridges.nextPlan, w.day); if (w.out) w.out.nextPlan = Math.min(w.out.nextPlan, w.day); w.emit('council', 'The council sends scouts to look for new ground to settle.', {}) } },
   hands_build: {
     dur: 20, label: 'Building drive', cd: 48, blurb: 'For 20 days more builders are put on housing and the town builds well ahead of its needs.',
     can: w => ordersOf(w).build ? 'Already in force' : w.stock.wood < 20 ? 'Not enough wood' : '',
@@ -429,7 +469,7 @@ function concernState(w, c) {
   return { state, live, ...g };
 }
 /* v0.42 Orders panel advisor: the order that best fits the worst open concern (rules; the Claude switch may replace this in v0.45) */
-const ORDER_IDS = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast', 'muster', 'fortify', 'buy_peace', 'build_defences', 'nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile'];
+const ORDER_IDS = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast', 'muster', 'fortify', 'buy_peace', 'build_defences', 'nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile', 'settle'];
 function orderAdvice(w) {
   const list = openConcerns(w).slice().sort((a, b) => b.sev - a.sev || a.since - b.since);
   for (const c of list) for (const id of c.fix || []) { const st = responseState(w, id); if (st.ok && !(c.acts || []).some(a => a.id === id && actLive(w, a))) return { id, concern: c.title, why: `${c.title}: ${RESPONSES[id].blurb}` } }

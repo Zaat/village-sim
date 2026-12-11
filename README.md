@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon-512.png" width="112" alt="Village Sim icon"></p>
 <h1 align="center">Village Sim</h1>
-<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.48.1 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
+<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.49 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
 
 <h2 align="center"><a href="https://zaat.github.io/village-sim/">▶&nbsp; Play it now in your browser</a></h2>
 <p align="center"><b>One click. No install, no account.</b> Works on a computer, a tablet or a phone.<br><sub>Start a world, then watch it live, or switch to Play and take the lead. <a href="https://zaat.github.io/village-sim/">zaat.github.io/village-sim</a></sub></p>
@@ -44,6 +44,18 @@
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+<a href="docs/releases/v0.49.md"><img src="docs/screenshots/v0.49-expansion.png" width="560" alt="A village that has spread over two shores, joined by a bridge to new farmland"></a>
+
+**[v0.49 A wider world](docs/releases/v0.49.md)**
+
+- **Towns grow outward**: new homes are placed from the edge of the built-up area, along valleys and passes, instead of only around the first camp. A town that used to stall at about 50 homes now keeps growing while there is land to build on.
+- **Satellite towns**: when the home ground is full and a good, reachable site exists, the council founds a real settlement there, with its own homes, fields and store. It shares the village's one stock, and families move between settlements.
+- **Island colonies**: an outpost on another island can grow into a real settlement with its own people, homes and store, built by the villagers who live there. Islands that are cut off no longer leave a village stuck at its shore.
+- **Bridges toward new land**: when the town is out of room, the council looks further along the shore for crossings that open new ground.
+- **A "Look for new ground" order**: for 12 days the council weighs a new settlement, an island or a bridge sooner. It is offered where the village has run out of room.
+- **Four new concerns**: no room left to build, research held up, the next age held back, and a colony ship that cannot launch. Each says what is in the way and what could open it, and works like every other concern. When nothing can be done about it, it is one plain notice in the feed instead.
+- And more: see the [release page](docs/releases/v0.49.md).
+
 **[v0.48.1 Small fixes](docs/releases/v0.48.1.md)**
 
 - A shorter **growth message** with at most two causes, a **click-to-copy world line**, and a **Locate** button only where a concern has a place.
@@ -105,6 +117,7 @@ Off by default, and only available on the published page. When on, the council a
 ## Documentation
 | To find out | Read |
 |---|---|
+| [v0.49](docs/releases/v0.49.md) | A wider world |
 | What the game does, release by release | [FEATURES](docs/FEATURES.md) and the [changelog](CHANGELOG.md) |
 | Why it works the way it does | [DESIGN notes](docs/DESIGN.md) |
 | What is planned next | [ROADMAP](docs/ROADMAP.md), with each item linked to an [issue](https://github.com/Zaat/village-sim/issues) and a [milestone](https://github.com/Zaat/village-sim/milestones) |

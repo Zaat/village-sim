@@ -3,3 +3,4 @@ node_modules/
 !docs/*.png
 !docs/screenshots/*.png
 .DS_Store
+tests/.clock.json

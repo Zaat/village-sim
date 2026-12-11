@@ -4,8 +4,8 @@
    The news list in ABOUT is rewritten at each release (tools/release.sh checks that its version matches APP_VERSION). */
 const ABOUT = {
   home: 'https://github.com/Zaat/village-sim', issues: 'https://github.com/Zaat/village-sim/issues/new/choose', changelog: 'https://github.com/Zaat/village-sim/blob/main/CHANGELOG.md', license: 'https://github.com/Zaat/village-sim/blob/main/LICENSE',
-  version: '0.48.1', name: 'The space age',
-  news: ['A real space programme: five missions follow the space technologies (sounding rocket, first satellite, first crewed flight, orbital station, survey probe). Each is a visible launch on the map with a flame and a smoke trail, flown from the launch site if you have one. Weather satellites warn the village of storms and floods, the station adds a little to research, and the probe must survey a world before a colony can sail. The late-age city looks new: street lamps that glow at night, solar roofs, glass towers with turbines, delivery drones and a maglev train. A new World records list sits in the Stats tab.']
+  version: '0.49', name: 'A wider world',
+  news: ['The village now spreads over its land and beyond: new homes grow outward from the edge of town, satellite towns are founded when the home ground is full, and an outpost on another island can grow into a real settlement. A new order, Look for new ground, hurries the search, and four new concerns say what is holding the village back (no room, research held up, the next age held back, a colony ship that cannot launch). Settings are grouped with one small info mark per row, the New world dialog says plainly that your current village is saved to Backup first, the ending report names the last villager, and resource bars now show need instead of the size of the store.']
 };
 const HELP = `
 <h4>The idea</h4><p>A small village on its own island or shore. Watch it grow from a handful of people into a town: farms, houses, trade, ideas, quarrels. Every world is made from a seed, so the same seed always starts the same land.</p>
@@ -36,7 +36,7 @@ function scenariosOpen() {
 /* v0.47 (#253): starting another village replaces this one. A village that has played is named first, and a backup copy is always kept (newWorld does that). An ended village needs no question. */
 function replaceAsk(go) {
   const w = typeof world !== 'undefined' ? world : null; if (!w || w.day <= 8 || w.over) { go(); return }
-  modal(i18n('Start a new village?'), `<p>${i18n('This replaces the village you are playing: year {y}, {p} people ({s}).', { y: w.year, p: w.pop, s: i18n('seed') + ' ' + w.seed })}</p><div class="hint">${i18n('A backup copy is kept first. You can bring it back from Saves…, under Backup.')}</div><div class="btnrow" style="margin-top:12px"><button id="rep_go" class="on">${i18n('Start a new village')}</button><button id="rep_no">${i18n('Keep this village')}</button></div>`);
+  modal(i18n('Start a new village?'), `<p>${i18n('This replaces the village you are playing: year {y}, {p} people ({s}).', { y: w.year, p: w.pop, s: i18n('seed') + ' ' + w.seed })}</p><div class="hint">${i18n('Your current village is saved to Backup first (Saves…), replacing the older backup.')}</div><div class="btnrow" style="margin-top:12px"><button id="rep_go" class="on">${i18n('Start new village')}</button><button id="rep_no">${i18n('Cancel')}</button></div>`);
   $('rep_go').onclick = () => { modalClose(); go() }; $('rep_no').onclick = modalClose;
 }
 function modal(title, html, extra) { const m = $('modal'); $('modal_t').textContent = title; $('modal_b').innerHTML = html; m.style.display = 'flex'; m._extra = extra || null }
@@ -80,7 +80,20 @@ function welcomeOpen() {
   $('wl_play').onclick = () => { modalClose(); setSpeed(10) }; $('wl_help').onclick = helpOpen; $('wl_about').onclick = aboutOpen;
   try { localStorage.setItem(WELCOME_KEY, '1') } catch (e) { }
 }
+/* v0.49 (#279): the info mark on a setting. A hover tip on desktop (CSS); on touch screens a tap opens a short bottom sheet. */
+function infoInit() {
+  const sheet = document.createElement('div'); sheet.id = 'infoSheet'; sheet.setAttribute('role', 'dialog'); sheet.innerHTML = '<div id="infoText"></div><button id="infoOk">OK</button>'; document.body.appendChild(sheet);
+  const hide = () => { sheet.style.display = 'none' };
+  $('infoOk').onclick = hide;
+  document.addEventListener('click', e => {
+    const i = e.target.closest && e.target.closest('i.info'); if (!i) { if (!e.target.closest('#infoSheet')) hide(); return }
+    e.preventDefault(); e.stopPropagation();
+    if (typeof matchMedia === 'function' && matchMedia('(hover:none)').matches) { $('infoText').textContent = i.getAttribute('data-info') || ''; sheet.style.display = 'block' }
+  }, true);
+  document.querySelectorAll('i.info').forEach(i => { i.tabIndex = 0; i.setAttribute('role', 'note') });
+}
 function menuInit() {
+  infoInit();
   const mb = $('menuBtn'), menu = $('menu'), close = () => { menu.style.display = 'none'; mb.classList.remove('on') };
   mb.onclick = e => { e.stopPropagation(); const open = menu.style.display === 'block'; if (open) close(); else { if (drawerOpen()) toggleDrawer(false); menu.style.display = 'block'; mb.classList.add('on'); $('menuVer').textContent = 'Village Sim v' + APP_VERSION; $('mn_end').style.display = world && world.over ? '' : 'none';  } };
   document.addEventListener('click', e => { if (!e.target.closest('#menu') && e.target !== mb) close() });

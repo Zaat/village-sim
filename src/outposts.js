@@ -29,6 +29,7 @@ const OP = w => w.out || (initOutposts(w), w.out);
 const outLog = (w, text) => { const S = OP(w); S.log.unshift(`D${w.day}: ${text}`); if (S.log.length > 8) S.log.pop() };
 const outpostsAlive = w => OP(w).list.filter(o => o.state !== 'gone');
 const outCap = w => Math.min(5, 1 + Math.floor(w.pop / 22));
+const landLimited = w => w.noRoom != null && w.day - w.noRoom < 40;       // v0.49: the home ground is full: sites with good land count for more
 
 /* ----- where could we settle? ----- */
 function homeTile(w) { return { x: w.cx, y: w.cy + 2 } }
@@ -56,7 +57,7 @@ function outWants(w) {          // how much the village needs each product right
 function expandPressure(w) {
   const pop = w.pop, free = w.beds() - pop, g = w.gov.policy.growth;
   const forest = w.trees0 ? w.trees / w.trees0 : 1;
-  return clamp((pop >= 30 ? 0.15 : 0) + (pop >= 50 ? 0.15 : 0) + (pop >= 70 ? 0.25 : 0) + (pop >= 110 ? 0.2 : 0) + (free <= 1 && pop >= 20 ? 0.35 : 0) + (w.stock.wood < 25 || forest < 0.55 ? 0.35 : 0) + (w.stock.stone < 12 ? 0.2 : 0) + (w.stock.food < pop * 2.5 ? 0.25 : 0) + 0.3 * g, 0, 1.4);
+  return clamp((pop >= 30 ? 0.15 : 0) + (pop >= 50 ? 0.15 : 0) + (pop >= 70 ? 0.25 : 0) + (pop >= 110 ? 0.2 : 0) + (free <= 1 && pop >= 20 ? 0.35 : 0) + (w.stock.wood < 25 || forest < 0.55 ? 0.35 : 0) + (w.stock.stone < 12 ? 0.2 : 0) + (w.stock.food < pop * 2.5 ? 0.25 : 0) + 0.3 * g + (landLimited(w) ? 0.4 : 0), 0, 1.4);
 }
 function expandAppetite(w) {      // regime and policy: bold, industrial and open towns expand; wary, communal ones less
   const rx = w.rx; if (!rx) return 1; if (w.gov.policy.growth < -0.75) return 0.2;
@@ -84,9 +85,9 @@ function findOutpostSites(w, want) {
   for (let y = 6; y < H - 6; y += 3) for (let x = 6; x < W - 6; x += 3) {
     const i = y * W + x; if (w.terr[i] !== TERR.GRASS || w.feat[i] || w.bmap[i]) continue; if (w.seen && !w.seen[i]) continue;
     const d = outFar(w, x, y); if (d < Math.max(28, reach + 12) || d > 150) continue; if (bl.some(([bx, by]) => Math.hypot(bx - x, by - y) < 16)) continue; if (taken.some(t => Math.hypot(t.x - x, t.y - y) < t.r)) continue;
-    const s = siteRead(w, x, y); if (s.land < 40) continue; const rich = richness(s), same = regs.label[i] === home;
+    const s = siteRead(w, x, y); if (s.land < 40) continue; const rich = richness(s), same = regs.label[i] === home, livable = landLimited(w) ? 1 + Math.min(1, s.grass / 80) : 1;
     if (!same && !canSea) continue; if (same && d > 95) continue;
-    for (const role in rich) { const sc = rich[role] * wants[role] / (1 + d / 90); if (rich[role] >= 0.55) out.push({ x, y, role, rich: rich[role], score: sc, d, same, read: s }) }
+    for (const role in rich) { const sc = rich[role] * wants[role] * livable / (1 + d / 90); if (rich[role] >= 0.55) out.push({ x, y, role, rich: rich[role], score: sc, d, same, read: s }) }
   }
   out.sort((a, b) => b.score - a.score); const picked = [];
   for (const c of out) { if (picked.length >= 4) break; if (picked.some(p => Math.hypot(p.x - c.x, p.y - c.y) < 14)) continue; picked.push(c) }

@@ -2,6 +2,23 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## A wider world (new in 0.49)
+
+- Towns grow outward: new homes are placed from the edge of the built-up area, along valleys and passes, instead of only around the first camp. A town that used to stall at about 50 homes now keeps growing while there is land to build on.
+- Satellite towns: when the home ground is full and a good, reachable site exists, the council founds a real settlement there, with its own homes, fields and store. It shares the village's one stock, and families move between settlements.
+- Island colonies: an outpost on another island can grow into a real settlement with its own people, homes and store, built by the villagers who live there. Islands that are cut off no longer leave a village stuck at its shore.
+- Bridges toward new land: when the town is out of room, the council looks further along the shore for crossings that open new ground.
+- A "Look for new ground" order: for 12 days the council weighs a new settlement, an island or a bridge sooner. It is offered where the village has run out of room.
+- Four new concerns: no room left to build, research held up, the next age held back, and a colony ship that cannot launch. Each says what is in the way and what could open it, and works like every other concern. When nothing can be done about it, it is one plain notice in the feed instead.
+- Settings tidied: grouped sections (Game, Challenge, Research, Alerts, Saving and display), short titles, and one small "i" per row instead of long grey text: a hover tip on a computer, a bottom sheet on a phone.
+- A clearer New world dialog: "Start new village" and "Cancel", one plain line saying the current village is saved to Backup first, and Philosophy and Open knowledge tucked under Advanced.
+- How the last villager went: the ending report names the last villager, their age, what took them and the season.
+- After a village ends: after "Keep watching" the menu button stays lit, so a new world is one click away.
+- Resource bars show need: a bar is full at twice what the village needs, so stone, fuel and metal no longer look empty beside food.
+- Smaller fixes: the Population card has no wasted gap; near-flat lines in the growth graph look flat, with the change and percentage in the legend; launches now play at every speed, and only the two smallest are skipped at 100x and faster. A village that once held 60 wood or 40 stone no longer loses the "timber" and "rock" gates when it burns its stock to nothing, which had locked forestry and boats for ever on small islands.
+- For development: patch releases run only the suites their changes can affect plus a save and golden smoke; `tools/relnotes.js` writes the changelog, README and feature entries from this one page; and a test player (`node tools/run.js crawler`) clicks through every visible control at desktop and phone sizes and reports errors, once per release.
+- Spanish for all new text.
+
 ## Small fixes (new in 0.48.1)
 
 - The growth line names at most two causes in one short sentence. The world line is click-to-copy: short in Settings, full in About.

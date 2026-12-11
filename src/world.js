@@ -184,9 +184,9 @@ class World {
   nearRect(x, y, b) { const dx = x < b.x ? b.x - x : x >= b.x + b.w ? x - (b.x + b.w - 1) : 0, dy = y < b.y ? b.y - y : y >= b.y + b.h ? y - (b.y + b.h - 1) : 0; return dx + dy <= 1 }
   assignHome(v) {
     if (v.home != null) return;
-    let best = null, bd = 1e9; const pv = privOf(v);
+    let best = null, bd = 1e9; const pv = privOf(v), R = landRegions(this), vr = R.label[(v.y | 0) * CFG.W + (v.x | 0)];       // v0.49: a bed across the water is no bed (an island settler only takes an island home, and the mainland only the mainland's)
     for (const h of this.houses()) {
-      if (h.occ.length >= bedsOf(h)) continue;
+      if (h.occ.length >= bedsOf(h)) continue; if (vr > 0 && R.label[h.y * CFG.W + h.x] !== vr) continue;
       if (h.cabin && h.owner != null && h.owner !== v.id && !(v.partner != null && h.owner === v.partner)) continue;      // a cabin belongs to the one who built it (and their partner)
       const n = h.occ.length, d = Math.abs(h.x - this.cx) + Math.abs(h.y - this.cy) - (n === 0 ? 14 * pv : 5 * pv * n) - (n > 0 ? (1 - pv) * 2.5 * Math.min(n, 2) : 0);      // private people look for empty houses, sociable ones for company
       if (d < bd) { bd = d; best = h }
@@ -337,7 +337,7 @@ class World {
     for (const id of v.kids) grieve(id, 15, 4, `Lost their parent ${v.name}.`);
     for (const id of v.parentIds) if (id != null) grieve(id, 20, 5, `Lost their child ${v.name}.`);
     try { inheritFrom(this, v) } catch (e) { this.fault('inherit', e) }
-    this.lastGone = { name: `${v.name} ${v.family}`, day: this.day };
+    this.lastGone = { name: `${v.name} ${v.family}`, day: this.day, key: deathKey(why), age: Math.floor(v.age / (CFG.DPS * 4)), season: this.season, here: this.vills.length };
     this.emit('death', `${v.name} ${v.family} ${why}.`, { v, why, lead });
   }
   removeBuilding(b, how) {
@@ -402,6 +402,7 @@ class World {
     regimeDay(this);
     strifeDay(this);
     projectDay(this);
+    if (this.tech) { if (this.stock.wood >= 60) this.tech.timberSeen = 1; if (this.stock.stone >= 40) this.tech.stoneSeen = 1 }       // v0.49: see the timber and rock gates in unlocks.js
     historyDay(this);
     livelihoodsDay(this);
     concernsDay(this);

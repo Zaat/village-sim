@@ -12,7 +12,7 @@ const OVER = { low: 5, days: 32, grace: 48, graceDays: 1 };       // v0.44: when
 function gameoverDay(w) {
   if (w.over) return;
   const pop = w.pop;
-  if (pop <= 0) { w.over = { kind: 'extinct', day: w.day, year: w.year, last: w.lastGone ? w.lastGone.name : null, ack: false }; w.emit('event', w.lastGone ? `${w.lastGone.name} was the last. The village is empty.` : 'The village is empty.', { kind: 'gameover' }); return }
+  if (pop <= 0) { w.over = { kind: 'extinct', day: w.day, year: w.year, last: w.lastGone ? w.lastGone.name : null, lastKey: w.lastGone ? w.lastGone.key : null, lastAge: w.lastGone ? w.lastGone.age : null, lastSeason: w.lastGone ? w.lastGone.season : null, ack: false }; w.emit('event', w.lastGone ? `${w.lastGone.name} was the last. The village is empty.` : 'The village is empty.', { kind: 'gameover' }); return }
   if (w.day < OVER.grace) { w.lowDays = 0; return }
   if (pop < OVER.low) w.lowDays = (w.lowDays || 0) + 1; else { w.lowDays = 0; if (w.graceFrom != null) { w.graceFrom = null; w.emit('event', `The village is saved: ${pop} people now.`, { kind: 'saved' }) } }
   if (w.lowDays >= OVER.days) {
@@ -29,6 +29,17 @@ function gameoverDay(w) {
    Reads only: the deaths of the last two years by kind (w.dyr), the stock series (4-day samples), the hardship and society event tallies, people who left, the council record.
    No random numbers, nothing is changed. endingCause(w) gives the data (ids and numbers); endingText(cause) turns it into the short lines the ending report shows.
    ========================================================================== */
+/* v0.49 (#261): how the last villager went, in one plain sentence: who, how old, and what took them (nothing is invented: it reads the death record) */
+function lastVillagerLine(o) {
+  if (!o || !o.last) return '';
+  const a = { name: o.last, n: o.lastAge == null ? '?' : o.lastAge, s: o.lastSeason != null ? i18n(SEASONS[o.lastSeason]).toLowerCase() : '' };
+  const T = {
+    age: '{name} was the last, aged {n}, and died of old age in {s}.', starved: '{name} was the last, aged {n}, and died of hunger in {s}.', cold: '{name} was the last, aged {n}, and froze in the {s} cold.',
+    wolf: '{name} was the last, aged {n}, and was lost to the wolves in {s}.', fever: '{name} was the last, aged {n}, and died of a fever in {s}.', plague: '{name} was the last, aged {n}, and died of the plague in {s}.',
+    sickness: '{name} was the last, aged {n}, and died of illness in {s}.', sea: '{name} was the last, aged {n}, and was lost to the sea in {s}.', fight: '{name} was the last, aged {n}, and died in a fight in {s}.'
+  };
+  return o.lastKey && T[o.lastKey] && a.s ? i18n(T[o.lastKey], a) : i18n('{name} was the last.', { name: o.last });
+}
 const CAUSE_IDS = ['famine', 'cold', 'disease', 'war', 'wild', 'exodus', 'strife', 'fire', 'fading', 'absorbed'];
 function endingCause(w) {
   const S = typeof ST === 'function' ? ST(w) : null, yr = Math.max(1, w.year), ys = yr > 1 ? [yr - 1, yr] : [yr];

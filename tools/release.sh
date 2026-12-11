@@ -56,16 +56,19 @@ BIG=$(git status --porcelain | awk '{print $2}' | while read -r f; do [ -f "$f" 
 # the tests: which stamps are current for this exact code
 NOW=$(node tools/run.js hash); GREEN=$(node -e "try{console.log(require('./tests/.stamp.json').hash)}catch(e){console.log('none')}")
 PG=$(node -e "try{console.log(require('./tests/.stamp.json').pagesHash)}catch(e){console.log('none')}"); SH=$(node tools/run.js simhash)
-NEEDNODE=""; NEEDPAGES=""; [ "$NOW" = "$GREEN" ] || NEEDNODE=1; case "$V" in v*.*.*) ;; *) [ "$PG" = "$SH" ] || NEEDPAGES=1;; esac
+NEEDNODE=""; NEEDPAGES=""; PATCHQ=""; [ "$NOW" = "$GREEN" ] || NEEDNODE=1
+case "$V" in v*.*.*) [ -z "$NEEDNODE" ] || { NEEDNODE=""; PATCHQ=1; };; *) [ "$PG" = "$SH" ] || NEEDPAGES=1;; esac       # v0.49 (#285): a patch (x.y.z) runs only the suites its changed files can affect plus the save/golden smoke; an x.y release runs everything
 if [ ${#PROBS[@]} -gt 0 ]; then say "NOT READY: ${#PROBS[@]} problem(s):"; for p in "${PROBS[@]}"; do say "  - $p"; done; exit 1; fi
 say "checklist ok for $V (milestone $MSN: $MTITLE)"
-[ -n "$NEEDNODE" ] && say "tests: the node suites have not run green on this exact code (about 15 minutes)" || say "tests: node suites already green for this exact code"
+[ -n "$PATCHQ" ] && say "tests: patch gate: only the suites the changed files can affect, plus the save and golden smoke (a few minutes)"
+[ -n "$NEEDNODE" ] && say "tests: the node suites have not run green on this exact code (about 15 minutes)" || say "tests: node suites already green for this exact code (or a patch gate applies)"
 [ -n "$NEEDPAGES" ] && say "tests: the page suites have not run green on this exact code (about 13 minutes)" || say "tests: page suites already green (or not needed for $V)"
 [ "$MODE" = check ] && exit 0
 
 # ---- 3. the gate: both test sets, before anything is changed ----
 if [ -n "$DRY" ]; then say "dry run: tests skipped"; else
   [ -z "$NEEDNODE" ] || node tools/run.js full || die "a node suite failed. Fix it and ship again; nothing was committed."
+  [ -z "$PATCHQ" ] || { node tools/run.js || die "a patch-gate suite failed. Fix it and ship again; nothing was committed."; node tools/run.js save golden || die "the save/golden smoke failed. Nothing was committed."; }
   [ -z "$NEEDPAGES" ] || node tools/run.js pages || die "a page test failed. Fix it and ship again; nothing was committed."
 fi
 

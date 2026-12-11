@@ -2,7 +2,7 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.48.1** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.49** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
@@ -16,11 +16,8 @@ The transport ladder and the sea, on the project engine that v0.40 and v0.41 bui
 
 Issues: [#143](https://github.com/Zaat/village-sim/issues/143), [#144](https://github.com/Zaat/village-sim/issues/144)
 
-## v0.49: A wider world — planned
-Satellite towns and island colonies (#245), cities on every terrain (#230), narrow water gaps (#239) and optional unpredictable worlds (#240).
-
-## v0.50: Terrain, rewind, extras — planned
-Terrain generation v2 (#248), then rewind (#250), then generative minds part 2 (Claude-written lines, #154) and leftovers.
+## v0.50: The second world — planned
+The biggest release yet: a partial Second World (see and switch between the colony and the home village, #222), with the space race, victory tiers and achievements around it (#283, #284, #287). Needs its own design talk and research first. Terrain generation v2 (#248), rewind (#250) and generative minds part 2 (#154) follow.
 
 ## v1.0
 After the content releases above, and one last task before it ships: a **full interface sweep** (every screen, in both languages, on a computer and a phone; the Play layout), together with the browser and web API review and the rest of the Spanish translation (the inspector panels, event texts, thoughts and technology names).
