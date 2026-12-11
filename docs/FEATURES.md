@@ -2,6 +2,11 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## Small fixes (new in 0.48.1)
+
+- The growth line names at most two causes in one short sentence. The world line is click-to-copy: short in Settings, full in About.
+- A concern shows Locate only when it has a real place on the map. The empty-homes concern is called "Many homes stand empty".
+
 ## The space age (new in 0.48)
 
 - Five space missions after their technologies (sounding rocket, first satellite, first crewed flight, orbital station, survey probe): paid from the treasury, each a visible launch with a flame and a smoke trail from the launch site or a test range; none is replayed after a load.

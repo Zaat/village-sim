@@ -520,8 +520,11 @@ const UNIT_ICON = { militia: '🪓', spearman: '🔱', archer: '🏹', swordsman
 const STYLE_COL = ['#9a7b52', '#b98f55', '#9aa0a6', '#b5574a', '#7f8fb0', '#6c7a89', '#4f6d8a', '#3f6f9a', '#4a9a6a'];
 function tabsLine() { try { const t = tabProbe(); if (!t) return 'tabs: n/a'; return 'tabs: ' + t.buttons + ' buttons, ' + (t.covered.length ? 'COVERED: ' + t.covered.join(', ') : 'all clear') + (t.cursor ? ', cursor ' + t.cursor : '') + (t.bar ? ', bar ' + t.bar : '') + (t.side ? ', side ' + t.side : '') + (t.view ? ', window ' + t.view : '') } catch (e) { return 'tabs: probe failed' } }
 function diagExtras() { const errs = typeof dbgAllErrors === 'function' ? dbgAllErrors(world).slice(-3).map(r => r.where + ': ' + r.msg + ' x' + r.count) : []; return `browser: touch pointers held ${ptrs.size}${pinch ? ' (pinch on)' : ''} · speed ${speed} · loop: ${(DBG.tpf || 0).toFixed(1)} ticks/frame, ${(DBG.stepMs || 0).toFixed(1)} ms ticking, ${DBG.frameMs.toFixed(1)} ms/frame, ${DBG.fps.toFixed(0)} drawn fps (display calls ${(DBG.rafFps || 0).toFixed(0)}/s), longest gap ${Math.round(DBG.lastDtMax || 0)} ms · ${perfVerdict(speed)} · zoom ${R.cam.z.toFixed(2)} · window ${innerWidth}x${innerHeight} · ratio ${devicePixelRatio} · ${tabsLine()} · storage ${DBG.persist || 'not asked yet'}` + (errs.length ? '\nrecent errors: ' + errs.join(' | ') : '\nrecent errors: none') }
-function renderWorldLine() { const w = world; try { const a = $('worldLine'); if (a && !a._copied) { a.textContent = worldLineShort(w); a.title = 'Click to copy the full world line (paste it into the Seed box to rebuild this world)'; a.style.cursor = 'copy'; a.onclick = () => { try { navigator.clipboard.writeText(worldLine(world)); a._copied = true; a.textContent = 'Copied to the clipboard'; setTimeout(() => { a._copied = false; renderWorldLine() }, 1200) } catch (e) { } } } renderDiagText() } catch (e) { } }
-/* the Diagnostics text in the World card: filled the moment the section opens and every second while it is open; a failure is shown there instead of leaving it blank (v0.38.1) */
+function wireLineCopy(a, shown, full) {       // short text shown, the full line copied on a click (copy cursor); still selectable
+  if (!a || a._copied) return; a.textContent = shown; a.title = 'Click to copy the full world line (paste it into the Seed box to rebuild this world)'; a.style.cursor = 'copy';
+  a.onclick = () => { if (window.getSelection && String(window.getSelection())) return; try { navigator.clipboard.writeText(full); a._copied = true; a.textContent = 'Copied to the clipboard'; setTimeout(() => { a._copied = false; a.textContent = shown }, 1200) } catch (e) { } };
+}
+function renderWorldLine() { const w = world; try { for (const id of ['worldLine', 'worldLine2']) wireLineCopy($(id), worldLineShort(w), worldLine(w)); renderDiagText() } catch (e) { } }
 function renderDiagText() { const d = $('diagText'); if (!d || !d.parentElement.open) return; let t = ''; try { t = diagText(world) } catch (e) { t = 'world line: ' + worldLineShort(world) + '\n(the full snapshot could not be built: ' + (e && e.message || e) + ')' } try { t += '\n' + diagExtras() } catch (e) { t += '\n(browser details unavailable: ' + (e && e.message || e) + ')' }
   /* v0.38.2: rewrite only when the text changed and never while part of it is selected, so it can be selected and copied (the paused game rebuilt it every second and cleared the selection) */
   if (d.textContent === t) return; try { const sel = getSelection(); if (sel && !sel.isCollapsed && d.contains(sel.anchorNode)) return } catch (e) { } d._text = t; d.textContent = t }
@@ -748,7 +751,7 @@ function growthChip(w) {
 }
 function flowLine(w) {
   if (!w.flow) return ''; const g = growthStatus(w), parts = growthParts(w);
-  if (g.state !== 'growing' && g.state !== 'new' && g.reasons.length) return `<div class="hint" style="margin:-2px 0 4px" title="${escapeHtml(g.reasons.join(', '))}">Why not growing: ${escapeHtml(g.reasons.join(' · '))}</div>`;
+  if (g.state !== 'growing' && g.state !== 'new' && g.reasons.length) { const lead = { falling: 'Shrinking', flat: 'Holding steady', slowing: 'Growth is slowing' }[g.state] || 'Not growing'; return `<div class="hint" style="margin:-2px 0 4px">${escapeHtml(lead)}: ${escapeHtml(g.reasons.join(', and '))}.</div>`; }
   return parts.length ? `<div class="hint" style="margin:-2px 0 4px">This past year: ${parts.join(', ')}</div>` : '';
 }
 /* families, wealth and feuds */

@@ -181,3 +181,6 @@
 {"t":"2026-12-10T23:38:20.505Z","mode":"full","kind":"node","n":76,"failed":0,"wall":872,"work":1744,"jobs":2,"bad":[]}
 {"t":"2026-12-11T11:11:27.668Z","mode":"pages","kind":"pages","n":53,"failed":2,"wall":772,"work":772,"jobs":1,"bad":["ui_space","ui_war"]}
 {"t":"2026-12-11T11:27:08.687Z","mode":"pages","kind":"pages","n":53,"failed":0,"wall":799,"work":799,"jobs":1,"bad":[]}
+{"t":"2026-12-11T11:52:09.001Z","mode":"list","kind":"node","n":10,"failed":0,"wall":95,"work":189,"jobs":2,"bad":[]}
+{"t":"2026-12-11T11:58:55.576Z","mode":"list","kind":"node","n":4,"failed":0,"wall":77,"work":144,"jobs":2,"bad":[]}
+{"t":"2026-12-11T12:23:39.772Z","mode":"full","kind":"node","n":76,"failed":0,"wall":1095,"work":2191,"jobs":2,"bad":[]}

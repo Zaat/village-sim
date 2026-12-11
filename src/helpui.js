@@ -4,7 +4,7 @@
    The news list in ABOUT is rewritten at each release (tools/release.sh checks that its version matches APP_VERSION). */
 const ABOUT = {
   home: 'https://github.com/Zaat/village-sim', issues: 'https://github.com/Zaat/village-sim/issues/new/choose', changelog: 'https://github.com/Zaat/village-sim/blob/main/CHANGELOG.md', license: 'https://github.com/Zaat/village-sim/blob/main/LICENSE',
-  version: '0.48', name: 'The space age',
+  version: '0.48.1', name: 'The space age',
   news: ['A real space programme: five missions follow the space technologies (sounding rocket, first satellite, first crewed flight, orbital station, survey probe). Each is a visible launch on the map with a flame and a smoke trail, flown from the launch site if you have one. Weather satellites warn the village of storms and floods, the station adds a little to research, and the probe must survey a world before a colony can sail. The late-age city looks new: street lamps that glow at night, solar roofs, glass towers with turbines, delivery drones and a maglev train. A new World records list sits in the Stats tab.']
 };
 const HELP = `
@@ -56,8 +56,9 @@ function aboutOpen() {
   const a = ABOUT, ver = typeof APP_VERSION !== 'undefined' ? APP_VERSION : a.version;
   modal('About Village Sim', `<p class="big">Village Sim <span class="hint">v${escapeHtml(ver)} “${escapeHtml(a.name)}”</span></p><p>A deterministic village simulation that runs in your browser. Free and open source (MIT).</p><p class="hint">© 2026 Zaat. Released under the MIT license. No third-party code, fonts, pictures or audio files: the art and the music are drawn and generated in code.</p><div class="hint">What is new</div><ul>${a.news.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
     <div class="btnrow" style="flex-wrap:wrap"><a class="btn" href="${a.home}" target="_blank" rel="noopener">Homepage</a><a class="btn" href="${a.changelog}" target="_blank" rel="noopener">Changelog</a><button id="ab_help">Manual</button><a class="btn" href="${a.license}" target="_blank" rel="noopener">License</a></div>
-    <div class="hint wline" style="margin-top:10px">${world ? escapeHtml(worldLine(world)) : ''}</div><div class="hint" style="margin-top:10px">Something wrong? This copies a report (the world line and diagnostics, no personal details) and opens the issue page.</div><div class="btnrow"><button id="ab_report" class="on">Report a problem</button></div><div class="hint" id="ab_note"></div>`);
+    <div class="hint wline" id="ab_line" style="margin-top:10px">${world ? escapeHtml(worldLine(world)) : ''}</div><div class="hint" style="margin-top:10px">Something wrong? This copies a report (the world line and diagnostics, no personal details) and opens the issue page.</div><div class="btnrow"><button id="ab_report" class="on">Report a problem</button></div><div class="hint" id="ab_note"></div>`);
   $('ab_help').onclick = helpOpen;
+  if (world && typeof wireLineCopy === 'function') { const l = worldLine(world); wireLineCopy($('ab_line'), l, l) }
   $('ab_report').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(JSON.stringify(dbgReport(world, speed), null, 2)); ok = true } catch (e) { } $('ab_note').textContent = ok ? 'Report copied. Paste it into the issue.' : 'Your browser blocked copying: use Settings, Diagnostics, Download report.'; window.open(a.issues, '_blank', 'noopener') };
 }
 /* tips: a small bar that never covers the play area for long. "Got it" closes it for now (it may come back), "Don't show again" silences that tip for good; Menu > Show tips again brings them all back. */

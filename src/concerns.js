@@ -88,7 +88,7 @@ function popWhy(w, C, days) {
 /* ----- the rules ----- */
 function popRules(w, C, found) {
   const pop = w.pop;
-  { const D = w.decline; if (D && D.quiet && pop >= 8) found.push({ key: 'ghost', sev: 1, text: `${D.ghosts} homes stand empty (${Math.round(D.share * 100)}% of all homes) since the village shrank.`, why: `The village has fallen to ${pop} from a peak of ${D.peak}. Empty homes wear out unseen and then collapse; the town pulls down the worst of them and gives the ground back. Families and newcomers fill them again.`, m: { v: Math.round(D.share * 100), ok: 10, bad: 30 }, at: D.at || undefined, fix: ['nudge_family', 'feast'] }) }
+  { const D = w.decline; if (D && D.quiet && pop >= 8) found.push({ key: 'ghost', sev: 1, title: 'Many homes stand empty', text: `${D.ghosts} homes stand empty (${Math.round(D.share * 100)}% of all homes) since the village shrank.`, why: `The village has fallen to ${pop} from a peak of ${D.peak}. Empty homes wear out unseen and then collapse; the town pulls down the worst of them and gives the ground back. Families and newcomers fill them again.`, m: { v: Math.round(D.share * 100), ok: 10, bad: 30 }, at: D.at || undefined, fix: ['nudge_family', 'feast'] }) }
   if (pop < 8 && pop > 0 && w.day >= 24) {            // v0.39: a tiny village gets a warning long before the end (it ends below 5 people for a month); homes and food are the way out
     const homes = w.beds() - pop;
     found.push({ key: 'pop_tiny', sev: pop <= OVER.low + 1 ? 2 : 1, text: `Only ${pop} ${pop === 1 ? 'person is' : 'people are'} left. Below ${OVER.low} for a month and the village ends.`,
@@ -196,7 +196,7 @@ function techAdvice(w, topic) {
   for (const id of techAvailable(w)) { const T = TECHS[id]; if (!re.test(T.name + ' ' + T.desc)) continue; const c = techCost(w, id); if (c < bestCost) { best = id; bestCost = c } }
   if (!best) return null; const T = TECHS[best]; return { id: best, name: T.name, cost: bestCost };
 }
-/* where to look on the map for a concern (the Locate button): the thing it is about, else the middle of town */
+/* where to look on the map for a concern (the Locate button): the thing it is about, else nothing (v0.48.1: no button rather than a jump to the middle of town) */
 function concernSpot(w, key) {
   const k = key.split(':')[0]; try {
     if (k === 'outpost' && w.out) { const o = w.out.list.find(x => x.id === key.split(':')[1] || String(x.id) === key.split(':')[1]); if (o) return { x: o.x, y: o.y } }
@@ -204,7 +204,7 @@ function concernSpot(w, key) {
     if (k === 'food') return of('farm'); if (k === 'fuel') return of('logcamp') || of('store'); if (k === 'power') return of('power'); if (k === 'stone') return of('minecamp');
     if (k === 'housing') { const b = w.bps.find(x => x.alive && x.type === 'house'); if (b) return { x: b.x, y: b.y } }
   } catch (e) { }
-  return { x: w.cx, y: w.cy };
+  return null;
 }
 /* ----- keeping the list: raise, update, resolve ----- */
 function concernTitle(k, c) { return c && c.title ? c.title : CONCERN_KINDS[k.split(':')[0]] || k }
@@ -273,16 +273,18 @@ function growthStatus(w) {
   const state = g <= -0.03 ? 'falling' : g < 0.03 ? 'flat' : gPrev - g > 0.06 ? 'slowing' : 'growing';
   const reasons = [], pop = Math.max(1, now), beds = typeof w.beds === 'function' ? w.beds() : 0, ad = w.vills.filter(v => v.isAdult()), mood = ad.length ? ad.reduce((s, v) => s + v.mood, 0) / ad.length : 60;
   if (state !== 'growing') {
-    if (beds - now <= 0) reasons.push('no free beds');
-    if (w.stock.food < pop * 1.5) reasons.push('food is short');
-    if (died > born && born + arrived >= 0) reasons.push(`${died} died against ${born} born`);
-    if (left > arrived) reasons.push(`${left} left`);
+    const room = w.noRoom != null && w.day - w.noRoom < 20;       // no home could be placed lately (the same window the city uses for housing pressure)
+    if (room) reasons.push('there is no room left to build homes');
+    else if (beds - now <= 0) reasons.push('homes are full');
+    if (w.stock.food < pop * 1.5) reasons.push('food is running short');
+    if (died > born && born + arrived >= 0) reasons.push(`more people died than were born (${died} against ${born})`);
+    if (left > arrived) reasons.push(`${left} people left`);
     if (mood < 42) reasons.push('people are unhappy');
     if (w.stock.wood < pop * 0.3 && (w.season === 3 || w.cold)) reasons.push('firewood is short');
     if (!reasons.length) reasons.push(state === 'flat' ? 'births only match deaths' : 'no single cause stands out');
   }
   const word = { growing: 'Growing', slowing: 'Slowing', flat: 'Holding', falling: 'Falling' }[state], col = { growing: '#8fd18b', slowing: '#e0c25c', flat: '#8ab4d8', falling: '#e07a5a' }[state];
-  return { state, word, rate: g, reasons: reasons.slice(0, 3), col, born, died, left, arrived };
+  return { state, word, rate: g, reasons: reasons.slice(0, 2), col, born, died, left, arrived };
 }
 function announce(w, C, c, fresh) {
   if (c.sev >= 2) {

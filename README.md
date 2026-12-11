@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon-512.png" width="112" alt="Village Sim icon"></p>
 <h1 align="center">Village Sim</h1>
-<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.48 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
+<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.48.1 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
 
 <h2 align="center"><a href="https://zaat.github.io/village-sim/">▶&nbsp; Play it now in your browser</a></h2>
 <p align="center"><b>One click. No install, no account.</b> Works on a computer, a tablet or a phone.<br><sub>Start a world, then watch it live, or switch to Play and take the lead. <a href="https://zaat.github.io/village-sim/">zaat.github.io/village-sim</a></sub></p>
@@ -44,6 +44,10 @@
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+**[v0.48.1 Small fixes](docs/releases/v0.48.1.md)**
+
+- A shorter **growth message** with at most two causes, a **click-to-copy world line**, and a **Locate** button only where a concern has a place.
+
 <a href="docs/releases/v0.48.md"><img src="docs/screenshots/v0.48-space.png" width="560" alt="A crewed launch at dusk with the sky strip in the Space card"></a>
 
 **[v0.48 The space age](docs/releases/v0.48.md)**
@@ -122,6 +126,7 @@ Open the **Diagnostics** panel and use **Copy report**. It holds timings, state 
 
 | Version | Title |
 |---|---|
+| [v0.48.1](docs/releases/v0.48.1.md) | Small fixes |
 | [v0.48](docs/releases/v0.48.md) | The space age |
 | [v0.47](docs/releases/v0.47.md) | A living city, and the end of a village |
 | [v0.46](docs/releases/v0.46.md) | A real city |

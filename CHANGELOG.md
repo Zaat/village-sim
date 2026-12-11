@@ -2,6 +2,17 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.48.1 — Small fixes
+A patch with five small improvements to messages and buttons.
+
+**A clearer growth message (#271).** The growth line names at most two causes in one short sentence ("Shrinking: no room left to build homes.") and no longer says "Why not growing" while the village is growing slowly.
+
+**Click to copy the world line (#273).** Settings shows the short line and About the full one; clicking copies it.
+
+**Smaller fixes.** The empty-homes concern is called "Many homes stand empty" (#276). The Locate button appears only when a concern has a real place on the map (#280). The stats card fills a wide space (#268).
+
+Issues: #268, #271, #273, #276, #280
+
 ### v0.48 — The space age
 The space chain becomes a programme you can watch: five missions with visible launches, weather satellites that warn the village, a late-age city that looks new, and a list of world records.
 

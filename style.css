@@ -351,3 +351,4 @@ body.photo #side,body.photo #ctl,body.photo #ptool,body.photo #hud,body.photo #h
 #over.lost #over_line{margin-top:6px;margin-bottom:0}
 
 #menu .msave{padding:2px 12px 4px;font-size:11px;max-width:230px;white-space:normal}
+#statSummary .stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}       /* v0.49: as many columns as fit, so a wide card is not half empty */

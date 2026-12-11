@@ -18,6 +18,8 @@ const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'
   });
   ok(st.grow === 'growing' && st.flat === 'flat' && st.fall === 'falling' && st.newv === 'new', 'states: ' + JSON.stringify(st));
   ok(st.why >= 1, 'a falling village names at least one reason');
+  const tx = await p.evaluate(() => { const C = CN(world), now = world.pop; C.pop.length = 0; for (let i = 0; i < 80; i++) C.pop.push(Math.round(now * (1.5 - 0.5 * i / 79))); world.noRoom = world.day; return flowLine(world) });
+  ok(/Shrinking: /.test(tx) && !/Why not growing/.test(tx) && /no room left to build homes/.test(tx), 'one clean sentence names the main cause: ' + tx);
   ok(errs.length === 0, 'no page errors: ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fail ? 'FAILED ' + fail : 'ui_growth_line passed'); process.exit(fail ? 1 : 0);
 })();

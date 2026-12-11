@@ -21,5 +21,6 @@ const miners0=w.vills.filter(v=>v.role==='miner').length;ctx.assignRoles(w);ok(w
 // enough stock ends it
 w.stock.stone=500;for(let i=0;i<6;i++)ctx.concernsDay(w);ok(!C.list.some(c=>c.key==='stone'),'stone concern ends when the stores cover the need');
 ok(ctx.concernTitle('power',null)==='The power stations are short of fuel','power concern has a real title');
-ok(ctx.concernSpot(w,'food').x>=0,'locate spot always exists');
+ok(ctx.concernSpot(w,'pop_fall')===null,'a concern about people has no spot, so no Locate button');
+ok(ctx.concernSpot(w,'food')===null||ctx.concernSpot(w,'food').x>=0,'a food spot is a real place or nothing');
 console.log(`concerns_shortage: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);
