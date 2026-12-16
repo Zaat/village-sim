@@ -25,7 +25,7 @@ function resizeRender() {
   R.cv.width = Math.round(R.vw * R.dpr); R.cv.height = Math.round(R.vh * R.dpr);
 }
 function clampCam() {
-  const c = R.cam, mw = CFG.W * CFG.T, mh = CFG.H * CFG.T, hw = R.vw / (2 * c.z), hh = R.vh / (2 * c.z);
+  const c = R.cam, mw = (R.col ? COL.W : CFG.W) * CFG.T, mh = (R.col ? COL.H : CFG.H) * CFG.T, hw = R.vw / (2 * c.z), hh = R.vh / (2 * c.z);
   c.x = hw * 2 > mw ? mw / 2 : clamp(c.x, hw, mw - hw); c.y = hh * 2 > mh ? mh / 2 : clamp(c.y, hh, mh - hh);
 }
 function screenToWorld(sx, sy) { const c = R.cam; return { x: (sx - R.vw / 2) / c.z + c.x, y: (sy - R.vh / 2) / c.z + c.y } }

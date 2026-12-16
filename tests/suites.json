@@ -77,7 +77,13 @@
   "records",
   "services_events",
   "stuck_concerns",
-  "settle_isle"
+  "settle_isle",
+  "colony_map",
+  "limit_card",
+  "space_race",
+  "achieve",
+  "isle_choice",
+  "trade_default"
  ],
  "first": [
   "save",
@@ -142,7 +148,12 @@
   "ui_decisions_narrow",
   "ui_follow",
   "ui_services",
-  "ui_drawer"
+  "ui_drawer",
+  "ui_ctlbar",
+  "ui_colony",
+  "ui_limit_card",
+  "ui_achieve",
+  "ui_saves_icons"
  ],
  "ui_only": [
   "render",
@@ -229,14 +240,16 @@
    "stats_legacy",
    "timber_events",
    "orders_defence",
-   "stuck_concerns"
+   "stuck_concerns",
+   "limit_card"
   ],
   "stats": [
    "stats_events",
    "stats_legacy",
    "save",
    "golden",
-   "events_leave"
+   "events_leave",
+   "achieve"
   ],
   "war": [
    "war_events",
@@ -431,20 +444,45 @@
    "lastage_space",
    "space_missions",
    "save",
-   "golden"
+   "golden",
+   "colony_map",
+   "space_race",
+   "achieve"
   ],
   "records": [
    "records",
-   "save"
+   "save",
+   "achieve"
   ],
   "city": [
-   "settle_isle"
+   "settle_isle",
+   "isle_choice"
   ],
   "outposts": [
-   "settle_isle"
+   "settle_isle",
+   "isle_choice"
   ],
   "bridges": [
    "settle_isle"
+  ],
+  "colony": [
+   "colony_map",
+   "lastage_space",
+   "space_missions",
+   "space_race"
+  ],
+  "tech": [
+   "space_race"
+  ],
+  "achieve": [
+   "achieve",
+   "save",
+   "golden",
+   "stats_events"
+  ],
+  "routes": [
+   "routes",
+   "trade_default"
   ]
  },
  "est": {
@@ -546,7 +584,18 @@
   "space_missions": 12,
   "ui_launch": 40,
   "records": 6,
-  "ui_future": 35
+  "ui_future": 35,
+  "ui_ctlbar": 25,
+  "colony_map": 25,
+  "ui_colony": 30,
+  "limit_card": 20,
+  "ui_limit_card": 15,
+  "space_race": 25,
+  "achieve": 6,
+  "isle_choice": 8,
+  "trade_default": 5,
+  "ui_achieve": 12,
+  "ui_saves_icons": 12
  },
  "pfirst": [
   "ui_play",
@@ -647,6 +696,47 @@
    "records",
    "ui",
    "index.html"
+  ],
+  "ui_ctlbar": [
+   "ui",
+   "helpui",
+   "i18n",
+   "index.html",
+   "style.css"
+  ],
+  "ui_colony": [
+   "ui",
+   "colony",
+   "space",
+   "render",
+   "i18n",
+   "helpui",
+   "index.html",
+   "style.css"
+  ],
+  "ui_limit_card": [
+   "concernsui",
+   "concerns",
+   "i18n",
+   "index.html",
+   "style.css"
+  ],
+  "ui_achieve": [
+   "achieve",
+   "concernsui",
+   "statsui",
+   "ui",
+   "i18n",
+   "index.html",
+   "style.css"
+  ],
+  "ui_saves_icons": [
+   "ui",
+   "concernsui",
+   "saves",
+   "i18n",
+   "index.html",
+   "style.css"
   ]
  }
 }

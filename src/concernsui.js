@@ -9,7 +9,7 @@
    it to 1× (a setting, off by default). Reads world.concerns only.
    ========================================================================== */
 const ALERT_KEY = 'villagesim.alerts';
-const alertPrefs = { mode: 'off', toasts: true, smart: false, follow: 'auto' };
+const alertPrefs = { mode: 'off', toasts: true, smart: false, follow: 'auto', ach: true };
 try { Object.assign(alertPrefs, JSON.parse(localStorage.getItem(ALERT_KEY) || '{}')) } catch (e) { }
 const saveAlertPrefs = () => { try { localStorage.setItem(ALERT_KEY, JSON.stringify(alertPrefs)) } catch (e) { } };
 const cnUI = { open: false, detOpen: new Set(), sig: '', toasts: new Map(), dismissed: new Set(), note: '' };
@@ -37,6 +37,8 @@ const IC = {
   nudge_reconcile: '<path d="M1 8l3-3 4 2 4-2 3 3-3 3-2-1-2 2-2-2-2 1z"/>',
   shield: '<path d="M8 1l6 2v5c0 3-3 6-6 7-3-1-6-4-6-7V3z"/>', drop: '<path d="M8 1c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z"/>',
   flag: '<path d="M3 15V2M3 3h9l-2 3 2 3H3"/>', bell: '<path d="M8 2a4 4 0 0 0-4 4v3l-1 2h10l-1-2V6a4 4 0 0 0-4-4zM6.5 13a1.5 1.5 0 0 0 3 0"/>',
+  limit: '<circle cx="8" cy="8" r="6"/><path d="M4.8 8h6.4"/>',
+  download: '<path d="M8 2v8M4.5 7L8 10.5 11.5 7M2.5 13.5h11"/>', overwrite: '<path d="M2.5 2.5h9l2 2v9h-11zM5 2.5v3.5h5V2.5M5 13.5v-4h6v4"/>', rename: '<path d="M3 13l.6-3L10.5 3.1a1.4 1.4 0 0 1 2 2L5.6 12.4z"/>', trash: '<path d="M3 4.5h10M6.5 4.5V2.8h3v1.7M4.3 4.5l.6 9h6.2l.6-9M6.8 7v4M9.2 7v4"/>',
   gear: '<circle cx="8" cy="8" r="2.5"/><path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15M3 3l1.8 1.8M11.2 11.2L13 13M13 3l-1.8 1.8M4.8 11.2L3 13"/>', check: '<path d="M3 8.5l3.2 3.2L13 4.5"/>'
 };
 const icon = (k, px) => `<svg class="ic" viewBox="0 0 16 16" width="${px || 16}" height="${px || 16}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || IC.bell}</svg>`;
@@ -52,11 +54,13 @@ function concernsInit() {
   $('alertSmart').checked = !!alertPrefs.smart; $('alertSmart').onchange = e => { alertPrefs.smart = e.target.checked; saveAlertPrefs(); clearToasts() };
   $('alertMode').onchange = e => { alertPrefs.mode = e.target.value; saveAlertPrefs() };
   $('followMode').value = alertPrefs.follow || 'auto'; $('followMode').onchange = e => { alertPrefs.follow = e.target.value; saveAlertPrefs() };
+  $('alertAch').checked = alertPrefs.ach !== false; $('alertAch').onchange = e => { alertPrefs.ach = e.target.checked; saveAlertPrefs() };
   $('alertToasts').onchange = e => { alertPrefs.toasts = e.target.checked; saveAlertPrefs(); if (!alertPrefs.toasts) clearToasts() };
   $('cnBody').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.resp) { cnUI.note = respondText(world, b.dataset.resp, b.dataset.key); cnUI.sig = ''; renderConcerns(true) }
     else if (b.dataset.loc) { const [x, y] = b.dataset.loc.split(',').map(Number); R.cam.x = (x + 0.5) * CFG.T; R.cam.y = (y + 0.5) * CFG.T; clampCam(); if (typeof toggleConcerns === 'function' && window.innerWidth < 700) toggleConcerns(false) }
+    else if (b.dataset.limgot) { if (world.concerns.limit) world.concerns.limit.got = true; cnUI.sig = ''; renderConcerns(true) }
     else if (b.dataset.mute) { muteConcern(world, b.dataset.mute, CFG.DPS * 4); cnUI.sig = ''; renderConcerns(true) }
   });
   $('toasts').addEventListener('click', e => {
@@ -66,7 +70,7 @@ function concernsInit() {
 }
 function toggleConcerns(on) {
   cnUI.open = on === undefined ? !cnUI.open : on; $('concernPanel').style.display = cnUI.open ? '' : 'none'; cnUI.sig = ''; cnUI.note = '';
-  if (cnUI.open) { for (const id of [...cnUI.toasts.keys()]) { cnUI.dismissed.add(id); removeToast(id) } renderConcerns(true) }
+  if (cnUI.open) { for (const id of [...cnUI.toasts.keys()]) { cnUI.dismissed.add(id); removeToast(id) } document.querySelectorAll('#toasts .toast.ach').forEach(e => e.remove()); renderConcerns(true) }       // v0.50: achievement notices give way too
 }
 function removeToast(id) { const el = cnUI.toasts.get(id); if (el) { el.remove(); cnUI.toasts.delete(id) } }
 function clearSingles() { for (const id of [...cnUI.toasts.keys()]) if (id !== -1) removeToast(id) }
@@ -103,6 +107,14 @@ function concernsReset() {
 function ordersLine(w) {
   const bits = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'muster', 'fortify', 'prospect'].filter(id => orderLeft(w, id) > 0).map(id => `${escapeHtml(RESPONSES[id].label)} (${orderLeft(w, id)}d)`);
   return bits.length ? `<div class="cnorders">${icon('check', 12)} In force: ${bits.join(' · ')}</div>` : '';
+}
+/* v0.50 (#291): the limit card, muted and without fix buttons: what is holding the village back, then what could change it. "Got it" folds it to one line. */
+const LIMIT_SHORT = { land: 'no room', wood: 'no timber', order: 'order', research: 'research', age: 'research' };
+function limitHtml(w) {
+  const L = w.concerns && w.concerns.limit; if (!L) return '';
+  const title = i18n(`${L.size} is not expanding`);
+  if (L.got) return `<details class="cnlim folded"><summary>${icon('limit', 15)}<b>${escapeHtml(title)}</b><small>${escapeHtml(LIMIT_SHORT[L.id] || '')}</small></summary><div>${escapeHtml(L.text)}</div><div class="hint">${escapeHtml(L.todo)}</div></details>`;
+  return `<div class="cnlim"><div class="cnh">${icon('limit', 16)}<b>${escapeHtml(title)}</b></div><div>${escapeHtml(L.text)}</div><div class="hint">${escapeHtml(L.todo)}</div><div class="cnr"><button data-limgot="1">${i18n('Got it')}</button></div></div>`;
 }
 /* v0.42 Orders panel (v0.47: closed by default, grouped, labelled as controls). Gentle also names the one order it suggests; harder levels do not. */
 const ORDER_GROUPS = [['Work and food', ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast']], ['Defence', ['muster', 'fortify', 'buy_peace', 'build_defences']], ['Ask the council', ['nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile']]];
@@ -170,13 +182,13 @@ function renderConcerns(force) {
   if (!cnUI.open) return;
   const pnl = $('concernPanel'), held = !!(pnl && pnl.matches && pnl.matches(':hover'));       // while the pointer is over the list, only a real change redraws it (the day count would otherwise rebuild it every moment at fast speeds and swallow clicks)
   if (!held || cnUI.dk == null) cnUI.dk = Math.floor(w.day / 4);
-  const sig = cnUI.dk + '|' + list.map(c => c.id + ':' + c.sev + ':' + (held ? '' : c.text.length) + ':' + (c.acts || []).map(a => a.status).join('')).join(',') + '|' + C.hist.length + '|' + cnUI.note;
+  const sig = cnUI.dk + '|' + ((w.concerns.limit && w.concerns.limit.id + (w.concerns.limit.got ? 'g' : '')) || '') + '|' + list.map(c => c.id + ':' + c.sev + ':' + (held ? '' : c.text.length) + ':' + (c.acts || []).map(a => a.status).join('')).join(',') + '|' + C.hist.length + '|' + cnUI.note;
   if (!force && sig === cnUI.sig) return; cnUI.sig = sig;
   /* v0.47: the settled concerns as one tidy list: a mark, the title, how it ended, and when, in aligned rows inside the same kind of section as the Council record */
   const row = h => `<div class="cnrow ${h.out === 'bad' ? 'bad' : 'good'}">${icon(h.out === 'bad' ? 'flag' : 'check', 13)}<span class="cnrt"><b>${escapeHtml(h.title)}</b><small>${escapeHtml(settleWhy(h).replace(/^./, m => m.toUpperCase()))}</small></span><span class="cnrm">${cnYear(h.end)}, day ${h.end}${h.days ? '<br>' + h.days + ' day' + (h.days === 1 ? '' : 's') : ''}${h.pts ? ' · ' + h.pts + ' pt' + (h.pts === 1 ? '' : 's') : ''}</span></div>`;
   const nFresh = C.hist.filter(h => w.day - h.end <= 16).length, fresh = '', hist = C.hist.slice(0, 8).map(row).join('');
   const keep = pnl ? pnl.scrollTop : 0;
-  $('cnBody').innerHTML = (cnUI.note ? `<div class="cnnote">${escapeHtml(cnUI.note)}</div>` : '') + ordersLine(w)
+  $('cnBody').innerHTML = (cnUI.note ? `<div class="cnnote">${escapeHtml(cnUI.note)}</div>` : '') + ordersLine(w) + limitHtml(w)
     + (list.length ? list.sort((a, b) => b.sev - a.sev || a.since - b.since || a.id - b.id).map(c => concernHtml(w, c)).join('') : '<div class="hint" style="padding:6px 0">Nothing worries the village right now. It watches its population, food, firewood, stone and metal, and the unity of its people and outposts.</div>')
     + ordersPanel(w, list.length) + (hist ? `<details id="cnHist" class="cnsec"${cnUI.histOpen == null ? (nFresh ? ' open' : '') : (cnUI.histOpen ? ' open' : '')}><summary class="cnsecsum">${icon('check', 15)}<span>Settled recently</span><small>${C.hist.length > 8 ? '8 of ' + C.hist.length : C.hist.length}${nFresh ? ' · ' + nFresh + ' new' : ''}</small></summary>${hist}</details>` : '') + recordHtml(w);
   const hd = $('cnHist'); if (hd) hd.ontoggle = () => { cnUI.histOpen = hd.open };

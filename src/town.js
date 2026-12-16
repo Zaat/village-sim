@@ -164,6 +164,12 @@ const HARDSHIP = [
   { name: 'Harsh', fert: 0.75, imm: 0.55, wolf: 1.4, sick: 1.3, cold: 1.3, get crop() { return CFG.HARSH_CROP || 0.8 }, note: 'fewer births and newcomers, more wolves, fevers and hard winters' },
 ];
 const hardOf = w => HARDSHIP[w.settings.hardship == null ? 1 : w.settings.hardship] || HARDSHIP[1];
+/* how many people the town can keep the peace among, and the parts of that number (the limit card names the weakest part) */
+function orderCapacity(w) {
+  const def = 1 + Math.min(2, techFx(w, 'defence')), auth = 0.7 + 0.6 * (w.regime ? w.regime.ax.auth : 0.35), cov = typeof svcFx === 'function' ? Math.min(1.5, svcFx(w).police || 0) : 0,
+    police = 1 + CFG.ORDER_POLICE * cov;       // the age counts through defence knowledge (def), which grows with it
+  return { keep: CFG.ORDER_BASE * def * auth * police, def, auth, police, cov };
+}
 /* prosperity 0.3..1.8, refreshed daily: food in store, spare beds, mood and health. It nudges births, newcomers and how far ahead builders plan. */
 function prosperityDay(w) {
   const pop = Math.max(1, w.pop), food = clamp(w.stock.food / pop / 6, 0, 1.5), room = clamp((w.beds() - pop) / (pop * 0.15 + 2), 0, 1);
@@ -172,8 +178,10 @@ function prosperityDay(w) {
   w.lifeScale = 1 + 0.5 * Math.min(0.75, techFx(w, 'health'));       // medicine, nutrition and sanitation stretch a life by up to about 37%
   w.prosp = clamp(0.4 + 0.35 * food + 0.35 * room + 0.5 * (mood - 0.5) + 0.3 * (hp - 0.7), 0.3, 1.8);
   // order: a town can keep the peace for only so many people; beyond that crime, feuds and distrust slow births and newcomers until laws, guards and wiser rule catch up
-  const keep = CFG.ORDER_BASE * (1 + Math.min(2, techFx(w, 'defence'))) * (0.7 + 0.6 * (w.regime ? w.regime.ax.auth : 0.35)), strain = clamp((w.pop - keep) / keep, 0, 3);
-  w.order = 1 / (1 + CFG.ORDER_BITE * strain); w.prosp = clamp(w.prosp * w.order, 0.3, 1.8);
+  // v0.50 (#293): the limit is soft and moves with what the town has built: guards that reach the homes (police coverage, which grows with the city), the government and defence knowledge (which grows with the age).
+  // No floor and no fixed pace: the further past the limit, the slower the growth; raise the limit and growth comes back.
+  const cap = orderCapacity(w), keep = cap.keep, strain = clamp((w.pop - keep) / keep, 0, 50);
+  w.order = 1 / (1 + CFG.ORDER_BITE * strain); w.orderKeep = Math.round(keep); w.prosp = clamp(w.prosp * w.order, 0.3, 1.8);
 }
 const fertilityMult = w => clamp(w.prosp == null ? 1 : w.prosp, 0.5, 1.6);
 function crowdWant(w, pending, pop) {

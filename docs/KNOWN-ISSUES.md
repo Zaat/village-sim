@@ -18,6 +18,10 @@ What is known to be wrong, missing or deliberately limited, with the GitHub issu
 | Date display has no panel behind it | Backlog; needs a discussion first | [#3](https://github.com/Zaat/village-sim/issues/3) |
 | Farms, docks and civic buildings look the same in every age; workshops, taverns, stores and power stations keep the look of the age they were built in | Partly done in v0.41; the rest follows with the transport ladder | [#141](https://github.com/Zaat/village-sim/issues/141) |
 | Iron, clay and gas are seams that run down by use, not stocks the villagers dig; a spent seam raises stone costs by half | By design (entry 16) | [#184](https://github.com/Zaat/village-sim/issues/184) |
+| The colony can be watched but not played: no orders or building there, and no colony factions | Planned after v0.51 | [#243](https://github.com/Zaat/village-sim/issues/243) |
+| The colony panel, the manual and the keys overlay are in English only | Ongoing, with the interface sweep before 1.0 | [#150](https://github.com/Zaat/village-sim/issues/150) |
+| Visiting merchant ships appear at the dock and leave instead of sailing in and out; cargo boats rarely make visible voyages | Planned for v0.51 | [#300](https://github.com/Zaat/village-sim/issues/300) |
+| "Look for new ground" makes the council check sooner but does not send scouts, so an unexplored island is not found by it | Planned for v0.51 | [#302](https://github.com/Zaat/village-sim/issues/302) |
 | Villagers cannot be absorbed by a stronger neighbour (game-over ending) | Backlog | [#146](https://github.com/Zaat/village-sim/issues/146) |
 
 ## By design

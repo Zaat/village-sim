@@ -23,7 +23,7 @@ const PLAY_GATHER = { wood: 'wood', stone: 'stone', food: 'berries' };
 
 const playOf = w => w.play || (w.play = { on: false, auto: { build: true, research: true, jobs: true }, orders: {}, zones: {}, nz: 0, share: null, did: 0 });
 /* Watch mode is always fully automatic; the switches only apply while playing, and keep their state across mode changes (v0.35.1) */
-const autoOn = (w, k) => !w.play || !w.play.on || w.play.auto[k] !== false;
+const autoOn = (w, k) => !w.play || !w.play.on || w.awayView || w.play.auto[k] !== false;       // v0.50: while the player is looking at the colony the village runs itself, as in Watch mode (w.awayView is a screen flag, never saved)
 const playVill = (w, id) => w.vills.find(v => v.id === id && v.alive);
 
 /* ---------- switches and shares ---------- */

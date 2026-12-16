@@ -15,6 +15,9 @@ There is **no compile step**. The game is plain script tags in `index.html`; the
 
 A release cannot be built unless the exact code has a green full run (`tools/release.sh` checks a hash of the files). A failing build is never released.
 
+## Running the tests (moved here from the README)
+`tools/check.sh full` runs every node suite and writes the green stamp; `tools/check.sh` alone runs only what your edit can affect; `tools/check.sh pages` runs the browser page tests; `node tools/run.js` does the same job with more options. Slow suites load saved worlds from `tests/checkpoints/` (made by `tools/checkpoint.js`) instead of simulating the early game. `tools/release.sh` refuses to release code that has no green full run. The suite counts and timings change every release: the list is `tests/suites.json` and the numbers are in [dev-stats.md](dev-stats.md). Code layout is in [ARCHITECTURE](ARCHITECTURE.md).
+
 ## What we test
 
 - **Rules of the village:** growth, housing, food, work, council decisions, research, trade, war, culture, strife, game over.

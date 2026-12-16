@@ -15,6 +15,12 @@ const STAT_VIEWS = {
   deaths: { label: 'Deaths', ids: ['d_age', 'd_hunger', 'd_cold', 'd_illness', 'd_other'] }
 };
 const STAT_COLORS = ['#8fd18b', '#e0b070', '#8fc4e8', '#e08fa8', '#b08fe8', '#d9c26a'];
+/* v0.50 (#287): the one list of achievements, earned ones starred with their year, the rest with what they ask for */
+function achCardHtml(w) {
+  if (typeof ACH === 'undefined' || !w.stats) return ''; const got = new Map(achGot(w).map(g => [g.id, g]));
+  const rows = ACH.map(a => { const g = got.get(a.id); return `<div class="evrow ach${g ? ' got' : ''}"><span>${g ? '★' : '☆'} ${escapeHtml(i18n(a.name))}</span><span class="hint evr" style="flex:1;text-align:right">${g ? escapeHtml(i18n('year {n}', { n: g.year })) : escapeHtml(i18n(a.text))}</span></div>` }).join('');
+  return `<details class="wrec" id="achCard"${statUI.achOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">${i18n('Achievements')} · ${i18n('{a} of {b}', { a: got.size, b: ACH.length })}</summary>${rows}</details>`;
+}
 let statUI = { sel: ['pop', 'food', 'mood'], win: 0, renderedDay: -1, hover: null }; try { const s = JSON.parse(localStorage.getItem('villagesim.statui') || 'null'); if (s && Array.isArray(s.sel)) { statUI.sel = s.sel.filter(id => SERIES_BY_ID[id]).slice(0, 5); statUI.win = s.win || 0 } } catch (e) { }
 if (!statUI.sel.length) statUI.sel = ['pop'];
 const saveStatUI = () => { try { localStorage.setItem('villagesim.statui', JSON.stringify({ sel: statUI.sel, win: statUI.win })) } catch (e) { } };
@@ -96,9 +102,10 @@ function renderStats(force) {
   // records and firsts
   const recs = statsRecords(w), firsts = Object.entries(S.firsts).filter(([k]) => !/^died_|^born$|^couples$|^decision$|^deal$|^trial$/.test(k)).sort((a, b) => a[1].day - b[1].day).slice(0, 14);
   const wr = typeof worldRecords === 'function' ? worldRecords(w) : [];
-  $('statRecords').innerHTML = (wr.length ? `<details class="wrec"${statUI.recOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">World records · ${wr.length}</summary>` + wr.map(r => `<div class="evrow"><span>${escapeHtml(r.label)}</span><span class="evn">${escapeHtml(String(r.text))}</span></div>`).join('') + `</details>` : '') + (recs.length ? `<div class="hint" style="margin-bottom:2px">Records</div>` + recs.map(r => `<div class="evrow"><span>${escapeHtml(r.label)}</span><span class="evn">${r.text}</span><span class="hint evr">${r.year ? 'year ' + r.year : r.day ? 'day ' + r.day : ''}</span></div>`).join('') : '') +
+  $('statRecords').innerHTML = achCardHtml(w) + (wr.length ? `<details class="wrec"${statUI.recOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">World records · ${wr.length}</summary>` + wr.map(r => `<div class="evrow"><span>${escapeHtml(r.label)}</span><span class="evn">${escapeHtml(String(r.text))}</span></div>`).join('') + `</details>` : '') + (recs.length ? `<div class="hint" style="margin-bottom:2px">Records</div>` + recs.map(r => `<div class="evrow"><span>${escapeHtml(r.label)}</span><span class="evn">${r.text}</span><span class="hint evr">${r.year ? 'year ' + r.year : r.day ? 'day ' + r.day : ''}</span></div>`).join('') : '') +
     (firsts.length ? `<div class="hint" style="margin:8px 0 2px">Firsts</div>` + firsts.map(([k, f]) => `<div class="evrow"><span>${escapeHtml(STAT_LABEL[k] || k)}</span><span class="hint evr" style="flex:1;text-align:right">day ${f.day}, year ${yearOf(f.day)}</span></div>`).join('') : '');
-  const dt = $('statRecords').querySelector('details.wrec'); if (dt) dt.addEventListener('toggle', () => { statUI.recOpen = dt.open })
+  const dt = $('statRecords').querySelector('details.wrec:not(#achCard)'); if (dt) dt.addEventListener('toggle', () => { statUI.recOpen = dt.open });
+  const da = $('achCard'); if (da) da.addEventListener('toggle', () => { statUI.achOpen = da.open })
 }
 function initStatsUI() {
   const cv = $('statChart'); if (!cv) return;

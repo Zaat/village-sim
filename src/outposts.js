@@ -77,6 +77,8 @@ function outSeaRoute(w, x, y) {
 }
 function routeDays(len, mode) { return Math.max(1, Math.ceil(len / OUT_SPEED[mode])) }
 
+/* v0.50 (#299): a far island counts for what it can hold. An islet of under ~300 tiles is no place for a settlement (0 = skip it); a big island is worth up to half as much again. Home's own landmass is 1. */
+const islandWeight = size => size < 300 ? 0 : Math.min(1.5, Math.max(0.6, Math.sqrt(size / 700)));
 function findOutpostSites(w, want) {
   const { W, H } = CFG, taken = [...outpostsAlive(w).map(o => ({ x: o.x, y: o.y, r: 14 })), ...(w.neigh || []).map(n => ({ x: n.x, y: n.y, r: (n.r || 10) + 8 }))];
   const canSea = w.has('boats') && w.of('dock').length > 0, wants = outWants(w), out = [];
@@ -87,7 +89,8 @@ function findOutpostSites(w, want) {
     const d = outFar(w, x, y); if (d < Math.max(28, reach + 12) || d > 150) continue; if (bl.some(([bx, by]) => Math.hypot(bx - x, by - y) < 16)) continue; if (taken.some(t => Math.hypot(t.x - x, t.y - y) < t.r)) continue;
     const s = siteRead(w, x, y); if (s.land < 40) continue; const rich = richness(s), same = regs.label[i] === home, livable = landLimited(w) ? 1 + Math.min(1, s.grass / 80) : 1;
     if (!same && !canSea) continue; if (same && d > 95) continue;
-    for (const role in rich) { const sc = rich[role] * wants[role] * livable / (1 + d / 90); if (rich[role] >= 0.55) out.push({ x, y, role, rich: rich[role], score: sc, d, same, read: s }) }
+    const isle = same ? 1 : Math.max(0.6, islandWeight(regs.sizes[regs.label[i]]));       /* v0.50 (#299): an islet can still hold an outpost, but a big island ranks higher */
+    for (const role in rich) { const sc = rich[role] * wants[role] * livable * isle / (1 + d / 90); if (rich[role] >= 0.55) out.push({ x, y, role, rich: rich[role], score: sc, d, same, read: s }) }
   }
   out.sort((a, b) => b.score - a.score); const picked = [];
   for (const c of out) { if (picked.length >= 4) break; if (picked.some(p => Math.hypot(p.x - c.x, p.y - c.y) < 14)) continue; picked.push(c) }

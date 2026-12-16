@@ -29,7 +29,7 @@ const SERVICES = {
                  done: 'Public baths open, fed by the new waters. People will come to wash and talk.', gives: 'Cleaner, calmer people: a little better health and mood nearby.', unit: 'bathers' },
   firestation: { name: 'Fire watch', tech: 'guilds', rad: 19, cost: { wood: 20, stone: 14 }, time: 240, size: [3, 3], hp: 280, wear: 0.0010, minPop: 45, per: 110, max: 5, d0: 5,
                  done: 'A fire station is ready. A fire in its district will be fought at once.', gives: 'Fires nearby are fought at once, and start less often.', unit: 'callouts' },
-  police:      { name: 'Watch house', tech: 'lawcodes', rad: 17, cost: { wood: 22, stone: 12 }, time: 240, size: [3, 3], hp: 280, wear: 0.0010, minPop: 40, per: 130, max: 5, d0: 7,
+  police:      { name: 'Watch house', tech: 'lawcodes', rad: 17, cost: { wood: 22, stone: 12 }, time: 240, size: [3, 3], hp: 280, wear: 0.0010, minPop: 40, per: 130, max: 24, d0: 7,
                  done: 'A police station is opened. Its patrols will keep the peace.', gives: 'With Crime and conflict on: thefts and brawls fall nearby.', unit: 'patrols' },
   quay:        { name: 'Warehouse', tech: 'seatrade', rad: 14, cost: { wood: 26, stone: 10 }, time: 260, size: [3, 2], hp: 300, wear: 0.0008, minPop: 40, per: 100, max: 4, d0: 12, dock: true,
                  done: 'A warehouse is built at the quay. The port can hold more.', gives: 'The village keeps more in store; cranes later still.', unit: 'loads' },

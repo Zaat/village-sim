@@ -102,7 +102,7 @@ function proposeTrip(w, p) {
   const options = [{ id: 'send', text: `Send the ${p.label} to ${n.name} once: ${text}` }];
   if (p.ratio >= 2) options.push({ id: 'standing', text: `Make it a standing route to ${n.name}: the same trip again and again while it keeps paying, without asking the council each time` });
   options.push({ id: 'wait', text: 'Not now: keep the goods at home' });
-  const def = app < 0.6 ? 'wait' : p.ratio >= 2.2 && app > 1.2 && p.ratio >= 2 ? 'standing' : 'send';
+  const def = app < 0.6 && !(p.ratio >= 3 && app >= 0.4) ? 'wait' : p.ratio >= 2.2 && app > 1.2 && p.ratio >= 2 ? 'standing' : 'send';
   ask(w, { kind: 'trade', topic: `The village could trade with ${n.name} (${NEIGH_KINDS[n.kind].label}, ${relLabel(n.rel)} toward us). Expected: ${text}. Gain ${p.gain} coins' worth against about ${Math.round(p.cb.total * 10) / 10} in crew time, upkeep and risk (ratio ${Math.round(p.ratio * 10) / 10}). ${app > 1.2 ? 'The village is eager to trade.' : app < 0.6 ? 'The village is wary of foreign dealings.' : ''}`, options, default: def,
     apply: (id, sp, reason, src) => {
       if (id === 'wait') { t.nextPlan = w.day + 8; recordDecision(w, `not to send a trading voyage to ${n.name} for now.`, sp, src); return }

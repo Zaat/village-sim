@@ -2,6 +2,22 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## The second world (new in 0.50)
+
+- See the new world: once a colony ship lands, the colony has its own map: the Moon, Mars or an ice moon, made from the seed, with craters, mountains, canyons, ice and cracks. Its base grows with it (landing pad, hubs, domes, tubes, greenhouses, solar fields), its colours change as it matures, and its nights are lit only by its own lights. Four hidden finds (ice, a lava tube or ice cavern, metal-rich ground, a relic) turn up over time, each with a small effect on the colony.
+- Switch worlds: a world button appears in the control bar after the first landing (key C), and the landing notice takes you there. The colony view has its own panel (people, stats, events, concerns); the village runs itself while you are away, and both keep going whichever one you watch. Saves hold both.
+- A real space race: a rival people's colony grows by the same rule as yours (120 people, feeding itself for 64 days) at a pace set by that people's strength, can lose people or fail and try once more, and shows as a base on your colony's map. The first colony to stand alone is first to the stars; the other is second. Rivals reach their last technologies sooner when they are big or trade a lot with you.
+- Victory tiers: the off-world colony is still the one real victory, now worded first or second to the stars. Knowing every technology (All knowledge) and being first to the stars are lighter wins: a Moment, an achievement and a line in the ending report, and play goes on.
+- Achievements: 24 of them, from the village's own record (growth, ages, hardship lived through, the wider world, space, knowledge), listed in Stats and saved with each world. A new one shows a small notice that never pauses the game; a switch in Settings turns these off. An older save starts with what it has already earned, without a flurry of notices.
+- How big a city can grow: a large town grows at a pace set by how well it keeps order. The limit rises with watch houses and police stations that reach the homes, a firmer government and defence knowledge, so a well-kept city keeps growing (about doubling in 20 years) and a neglected one slows. There is no fixed pace and no floor.
+- What is holding the village back: one quiet card at the top of Concerns, "Village / Town / City is not expanding", names one cause (no room, no timber, too little order, research that nothing can open) and what could change it. "Got it" folds it.
+- A tidier control bar: pause and resume always in place (resume pulses gently while paused), the speed opens a menu of the six speeds, then step and Run to; Follow moved to the Inspector (F still works). On a phone the bar wraps to two rows.
+- Island colonies pick the best island: an outpost on an islet of under about 300 tiles stays an outpost; a bigger, nearer island is preferred, and the council sends a clearly good trading voyage by default.
+- Saves list: Download, Overwrite, Rename and Delete are icon buttons with tooltips on one row, and Overwrite keeps the save's own name. Research pace notes moved under Advanced in the New world dialog.
+- Help test it: the README has a "Help test it" section, there is a new CONTRIBUTING guide, and the test instructions moved into the development docs.
+- For development: the scenario, terrain scan and pace suite tools are back.
+- Spanish for all new text, except the colony panel, the manual and the keys overlay, which are English for now.
+
 ## A wider world (new in 0.49)
 
 - Towns grow outward: new homes are placed from the edge of the built-up area, along valleys and passes, instead of only around the first camp. A town that used to stall at about 50 homes now keeps growing while there is land to build on.

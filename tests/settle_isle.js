@@ -1,4 +1,4 @@
-// v0.49 (#245): an outpost on another island grows into a real settlement (villagers, homes, a store) when the home island is full
+// v0.49 (#245), v0.50 (#299: only an island of 300 tiles or more): an outpost on another island grows into a real settlement (villagers, homes, a store) when the home island is full
 const L=require('./lib');const S=L.loadSim('World,CFG,deserializeWorld,siteRead,isleDay,isleHam,regionAt,homeRegion,cityState,placeFunnel,landRegions');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const w=L.loadCheckpoint(S,'a12h0_y24');
@@ -6,7 +6,7 @@ const C=S.cityState(w), home=S.homeRegion(w);
 ok(w.out&&w.out.list.length>0,'the checkpoint has outposts');
 // no sea outpost in the checkpoint: make one the way the council would (an active, settled outpost on a grassy tile of another landmass)
 const R=S.landRegions(w);let o=null,best=0;
-for(let y=4;y<S.CFG.H-4&&!o;y+=3)for(let x=4;x<S.CFG.W-4;x+=3){const r=R.label[y*S.CFG.W+x];if(!r||r===home)continue;const sr=S.siteRead(w,x,y);if(sr.grass>=60&&sr.grass>best){best=sr.grass;o={id:w.out.next++,name:'Test Isle',x,y,role:'farm',mode:'sea',state:'active',day:w.day-30,pop:12,fl:8,founders:[],leader:'Test',loyalty:0.7,temper:0,stage:0,cap:12,cargo:[],log:[],food:0,wood:0,stone:0,rich:1}}}
+for(let y=4;y<S.CFG.H-4&&!o;y+=3)for(let x=4;x<S.CFG.W-4;x+=3){const r=R.label[y*S.CFG.W+x];if(!r||r===home||R.sizes[r]<300)continue;const sr=S.siteRead(w,x,y);if(sr.grass>=60&&sr.grass>best){best=sr.grass;o={id:w.out.next++,name:'Test Isle',x,y,role:'farm',mode:'sea',state:'active',day:w.day-30,pop:12,fl:8,founders:[],leader:'Test',loyalty:0.7,temper:0,stage:0,cap:12,cargo:[],log:[],food:0,wood:0,stone:0,rich:1}}}
 ok(!!o,'there is grass on another landmass');
 if(o)w.out.list.push(o);
 if(o){

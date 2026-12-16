@@ -164,12 +164,14 @@ function isleDay(w) {
   const outOfLand = w.noRoom != null && w.day - w.noRoom < 40, fc = placeFunnel(w, 'house', true); if (!outOfLand && fc.reach >= 12) return;
   const isles = C.hamlets.filter(h => isleHam(w, h)).length; if (isles >= 1 + Math.floor(w.pop / 220)) return;
   if (isles && C.hamlets.some(h => isleHam(w, h) && w.day - h.day < 60)) return;       // let the last colony find its feet first
-  const home = homeRegion(w);
+  const home = homeRegion(w), regs = landRegions(w), cand = [];
   for (const o of w.out.list) {
     if (o.state !== 'active' || o.pop < 8 || o.loyalty < 0.35) continue; const r = regionAt(w, o.x, o.y); if (!r || r === home) continue;
     const s = siteRead(w, o.x, o.y); if (s.grass < 45) continue;
-    if (settleOutpost(w, o)) return;
+    const wt = islandWeight(regs.sizes[r] || 0); if (!wt) continue;       /* v0.50 (#299): not an islet */
+    cand.push({ o, sc: wt * (0.5 + s.grass / 120) / (1 + Math.hypot(o.x - w.cx, o.y - w.cy) / 90) });
   }
+  cand.sort((a, b) => b.sc - a.sc); for (const c of cand) if (settleOutpost(w, c.o)) return;       /* the best island first, the next if it cannot be settled */
 }
 /* the homes, fields and store an island settlement needs as it grows, built by the people who live there */
 function isleGrowth(w) {

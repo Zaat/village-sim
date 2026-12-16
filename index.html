@@ -18,14 +18,13 @@
     <div id="toasts"></div>
     <div id="concernPanel" style="display:none"><div class="cnhead"><b>Concerns</b><button id="cnClose" title="Close">✕</button></div><div id="cnBody"></div></div>
     <div id="ctl">
-      <button id="playBtn" title="Pause / play (Space)">⏸</button>
-      <span class="stepper"><button id="spDown" title="Slower ( [ )">◂</button><span id="spLabel" title="Simulation speed">10×</span><button id="spUp" title="Faster ( ] )">▸</button></span>
-      <span class="presets wide"><button data-sp="1">1×</button><button data-sp="3">3×</button><button data-sp="10" class="on">10×</button><button data-sp="30">30×</button><button data-sp="100">100×</button><button data-sp="999" title="As fast as your machine can go">Max</button></span>
+      <button id="playBtn" title="Pause or resume (Space)">⏸</button>
+      <span class="stepper"><button id="spDown" title="Slower ( [ )">◂</button><button id="spLabel" title="Simulation speed: click to choose">10×</button><button id="spUp" title="Faster ( ] )">▸</button><span id="spMenu" class="presets"><button data-sp="1">1×</button><button data-sp="3">3×</button><button data-sp="10" class="on">10×</button><button data-sp="30">30×</button><button data-sp="100">100×</button><button data-sp="999" title="As fast as your machine can go">Max</button></span></span>
       <button id="stepBtn" title="Advance one day ( . ) · hold Shift for one season">⏭</button>
       <select id="runTo" title="Run to… then show what happened (it never stops on its own otherwise)" aria-label="Run to"><option value="">Run to…</option><option value="season">Next season</option><option value="year">Next year</option><option value="decade">Next decade</option><option value="milestone">Next milestone</option><option value="finding">Next discovery</option></select>
       <span id="rate" class="rate wide"></span>
       <span class="sep"></span>
-      <button id="sndBtn" title="Music is off (M)">♪</button><button id="menuBtn" title="Menu: new world, save, settings, how to play, about">☰</button><button id="fol" title="Follow selected (F)">◎<span class="wide"> Follow</span></button><button id="gear" title="Settings, saving, Claude counsel and diagnostics (G)">⚙<span class="wide"> Settings</span></button>
+      <button id="worldChip" style="display:none" title="Switch between the village and the colony (C)"></button><button id="sndBtn" title="Music is off (M)">♪</button><button id="gear" title="Settings, saving, Claude counsel and diagnostics (G)">⚙<span class="wide"> Settings</span></button><button id="menuBtn" title="Menu: new world, save, settings, how to play, about">☰</button>
     </div>
     <div id="sndPanel" style="display:none"><b id="sndName">No track yet</b><div class="hint" id="sndSub"></div><div class="sndrow"><button id="sndOnOff">Turn on</button><button id="sndSkip" title="Next track">Skip</button><button id="sndUp" title="I like this one">Like</button><button id="sndDown" title="Not for me">Dislike</button></div><label class="sndrow"><span class="hint">Volume</span><input type="range" id="sndVol" min="0" max="100" value="60"></label><div id="sndShareRow" style="display:none" class="sndrow"><label class="hint"><input type="checkbox" id="sndShare"> Share my ratings (just the track number and a thumb)</label></div><div class="hint">Made in your browser as you play. Press M to turn it on or off.</div></div>
     <div id="ptool">
@@ -59,6 +58,7 @@
       <div class="setrow"><span class="setlbl">When something turns critical<i class="info" data-info="Falling population, famine, a faction about to leave. In Play, neighbours' questions wait for you too, one at a time; the council answers if you do not within a year. The first choice never asks and never pauses."></i></span><select id="alertMode"><option value="off">Just notify</option><option value="pause">Pause and ask me</option><option value="slow">Slow to 1× and ask me</option></select></div>
       <div class="setrow"><span class="setlbl"><label for="followMode">Big events</label><i class="info" data-info="A fire or other big event: move the camera there and do this."></i></span><select id="followMode"><option value="auto">Automatic</option><option value="pause">Pause the game</option><option value="slow">Slow to 1×</option><option value="off">Do nothing</option></select></div>
       <label class="tog" style="margin-top:8px"><input type="checkbox" id="alertToasts" checked><span class="sw"></span><span>Toasts for critical concerns<i class="info" data-info="They stay until dismissed."></i></span></label>
+      <label class="tog" style="margin-top:8px"><input type="checkbox" id="alertAch" checked><span class="sw"></span><span>Toasts for achievements<i class="info" data-info="A small notice that fades by itself and never pauses anything."></i></span></label>
       <label class="tog" style="margin-top:8px"><input type="checkbox" id="alertSmart"><span class="sw"></span><span>Grouped notices at speed<i class="info" data-info="At 30× and faster, or in a town of a thousand or more, critical concerns arrive as one grouped notice (count and the worst first)."></i></span></label>
       <label class="tog" style="margin-top:8px"><input type="checkbox" id="set_councilSelf"><span class="sw"></span><span>Council acts on its own<i class="info" data-info="In Watch mode, after a concern has stood a few days and is not easing. A weak council picks poorly or acts late. Off by default."></i></span></label>
     </div>
@@ -113,7 +113,7 @@
       <div class="hint" style="margin-top:10px">Hardship</div><div id="nw_hard" class="nwchoices"></div>
       <details class="nwadv"><summary class="hint">Advanced</summary>
       <div class="hint" style="margin-top:8px">Philosophy <span class="hint">· what the village studies first</span></div><div id="nw_phil" class="nwchoices"></div>
-      <div class="hint" style="margin-top:10px">Open knowledge <span class="hint">· sandbox; marks the world as a sandbox</span></div><div id="nw_open" class="nwchoices"></div></details>
+      <div class="hint" style="margin-top:10px">Open knowledge <span class="hint">· sandbox; marks the world as a sandbox</span></div><div id="nw_open" class="nwchoices"></div><div id="nw_pace"></div></details>
       <div id="nw_diff" style="margin-top:10px"></div>
       <div class="btnrow" style="margin-top:8px"><button id="nw_check" title="Generate this world and list what it is good for">Check this world</button></div><div id="nw_traits" class="hint" style="margin-top:6px"></div>
       <div class="hint" id="nw_note" style="margin-top:8px"></div>
@@ -180,6 +180,10 @@
     <div class="card" id="yearsCard"></div>
     <div class="card" id="talkCard"></div>
     </section>
+    <section id="colPanel">
+      <div class="tabbar" id="colTabs"><button data-ct="people" class="on">People</button><button data-ct="stats">Stats</button><button data-ct="events">Events</button><button data-ct="concerns">Concerns</button></div>
+      <div id="colBody"></div>
+    </section>
   </aside>
 </div>
 <script src="src/i18n.js"></script>
@@ -207,9 +211,11 @@
 <script src="src/livelihoods.js"></script>
 <script src="src/stats.js"></script>
 <script src="src/records.js"></script>
+<script src="src/achieve.js"></script>
 <script src="src/concerns.js"></script>
 <script src="src/outposts.js"></script>
 <script src="src/space.js"></script>
+<script src="src/colony.js"></script>
 <script src="src/bridges.js"></script>
 <script src="src/terraform.js"></script>
 <script src="src/discovery.js"></script>

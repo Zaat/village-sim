@@ -218,11 +218,13 @@ function techLossDay(w) {
 }
 /* ----- neighbours learn too, slowly; the more learned (and friendlier) ones become a source of knowledge ----- */
 const NEIGH_PACE = { scholars: 1.2, traders: 1.0, farmers: 0.85, raiders: 0.8 }, NEIGH_AFFINITY = { scholars: { mind: 1.5, health: 1.2 }, traders: { sea: 1.6, law: 1.2 }, farmers: { food: 1.8, health: 1.1 }, raiders: { war: 1.8, craft: 1.3 } };
+/* v0.50 (#283): a bigger neighbour, and one that trades more with the village, comes to the final technologies sooner (the space race is not on a fixed clock) */
+const neighFinalPace = n => clamp(0.8 + (n.strength || 20) / 100, 0.85, 1.3) * (1 + Math.min(0.15, (n.tradeCount || 0) / 1000));
 function neighbourTechDay(w) {
   if (!w.neigh) return;
   for (const n of w.neigh) {
     if (!n.knows || n.colony) continue; const age = Math.min(AGES.length - 1, Math.floor(w.day * (NEIGH_PACE[n.kind] || 1) / 300)), aff = NEIGH_AFFINITY[n.kind] || {}; let added = 0;
-    for (const id of Object.keys(TECHS)) { const T = TECHS[id]; if (added >= 2) break; if (n.knows.includes(id) || T.age > age || !T.req.every(r => n.knows.includes(r))) continue; if (FINALS[id] && w.day * (NEIGH_PACE[n.kind] || 1) / 300 < 10 + RESEARCH.final.nStep * (FINALS[id].rank + 1)) continue; if (w.r() < 0.12 * (aff[T.branch] || 0.7)) { n.knows.push(id); added++ } }
+    for (const id of Object.keys(TECHS)) { const T = TECHS[id]; if (added >= 2) break; if (n.knows.includes(id) || T.age > age || !T.req.every(r => n.knows.includes(r))) continue; if (FINALS[id] && w.day * (NEIGH_PACE[n.kind] || 1) * neighFinalPace(n) / 300 < 10 + RESEARCH.final.nStep * (FINALS[id].rank + 1)) continue; if (w.r() < 0.12 * (aff[T.branch] || 0.7)) { n.knows.push(id); added++ } }
     n.space = FINAL_IDS.filter(id => n.knows.includes(id)).length;       // v0.44: the space-progress counter
     // v0.44: the neighbours come to the final technologies late, one every few ages' worth of days
   }

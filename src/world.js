@@ -394,6 +394,7 @@ class World {
     try { servicesDay(this) } catch (e) { this.fault('services', e) }
     try { spaceDay(this) } catch (e) { this.fault('space', e) }
     try { recordsDay(this) } catch (e) { this.fault('records', e) }
+    try { achieveDay(this) } catch (e) { this.fault('achieve', e) }
     try { absorbDay(this) } catch (e) { this.fault('absorb', e) }
     try { shrinkDay(this) } catch (e) { this.fault("shrink", e) }
     try { gameoverDay(this) } catch (e) { this.fault('over', e) }

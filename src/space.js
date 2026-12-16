@@ -6,7 +6,8 @@
    record in w.space.colonies (the same shape as an outpost where it helps: name, pop, stage, loyalty), not a second simulation. It lives on supplies from home until it can feed itself:
    its self-sufficiency (0 to 1) grows with time, with its own people and with the village's technology, and it can lose people to accidents until then. A colony that reaches enough
    people with full self-sufficiency, and holds it for a while, is a self-sustaining off-world civilization: the village has won (w.over.kind 'victory'; the player may carry on).
-   Neighbours have a space-progress counter (n.space, in tech.js) and may found a colony of their own, which is only news (w.space.rival).
+   Neighbours have a space-progress counter (n.space, in tech.js) and may found a colony of their own. v0.50 (#283): that rival colony is a real one, with the same win rule, driven by the neighbour's own strength (no supply
+   from home to run short of, accidents like anyone's, one more try after a failure); whoever stands alone first holds the title (w.space.title); the other is second to the stars. It never touches the village: news and a base on the colony map.
    No random numbers outside w.r(); everything is plain data, saved with the world.
    ========================================================================== */
 const SPACE = {
@@ -69,7 +70,7 @@ function missionDay(w) {
   if (w.day - w.tech.known[next.tech] < next.delay || !w.econ || w.econ.treasury < next.cost) return;
   w.econ.treasury -= next.cost;
   const spot = launchSpot(w); S.m[next.id] = { day: w.day, year: w.year, tick: w.tick };
-  if (next.id === 'probe') { const r = w.r(); S.body = r < 0.55 ? BODIES[0] : r < 0.9 ? BODIES[1] : BODIES[2] }
+  if (next.id === 'probe') { const r = w.r(); S.body = r < 0.55 ? BODIES[0] : r < 0.9 ? BODIES[1] : BODIES[2]; if (S.rival && S.rival.body) S.body = S.rival.body }       // v0.50: the race is on one world: if a rival landed first, the probe finds that one
   pushLaunch(w, next.id, spot);
   w.emit('space', MISSION_TEXT[next.id]({ b: spot.b, w }), { at: { x: spot.x, y: spot.y }, mission: next.id, launch: true }); spaceLog(w, `${next.name} launched.`);
   if (typeof statCount === 'function') statCount(w, 'mission_' + next.id, 1, next.name + ' launched');
@@ -92,7 +93,7 @@ function foundColony(w) {
   w.econ.treasury -= K.coins; for (const k of ['food', 'wood', 'stone']) w.stock[k] -= K[k];
   C.adults -= SPACE.crew; C.n -= SPACE.crew;
   const name = SPACE_NAMES[(S.next - 1) % SPACE_NAMES.length] + (S.next > SPACE_NAMES.length ? ' ' + Math.ceil(S.next / SPACE_NAMES.length) : '');
-  const c = { id: S.next++, name, day: w.day, year: w.year, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, state: 'founding', sup: 1, lastSupply: w.day, loyalty: 1, lost: 0, sent: 0, log: [] };
+  const c = { id: S.next++, name, day: w.day, year: w.year, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, state: 'founding', sup: 1, lastSupply: w.day, loyalty: 1, lost: 0, sent: 0, log: [], body: S.body || null, disc: [], hist: [] };
   S.colonies.push(c); S.launched++; { const spot = launchSpot(w); pushLaunch(w, 'colony', spot); c.at = { x: spot.x, y: spot.y } }
   w.emit('space', `A crew of ${SPACE.crew} lifts off from the launch site to found ${name} on ${S.body || 'another world'}.`, { cid: c.id, at: c.at, launch: true }); spaceLog(w, `${name} founded with ${SPACE.crew} people.`);
   if (typeof statCount === 'function') statCount(w, 'colony', 1, 'First off-world colony');
@@ -100,20 +101,23 @@ function foundColony(w) {
 }
 /* one day of a colony */
 function colonyDay(w, c) {
-  const S = SP(w);
+  const S = SP(w), metal = typeof colFx === 'function' && colFx(c, 'metal'), icy = typeof colFx === 'function' && colFx(c, 'ice'), tube = typeof colFx === 'function' && colFx(c, 'cave');
+  // v0.50: the colony's own finds (colony.js): metal-rich ground means fewer supply ships, ice a quicker road to feeding itself, a lava tube fewer accidents
+  if (typeof colonyDiscoverDay === 'function') colonyDiscoverDay(w, c);
+  if (w.day % 8 === 0) { c.hist = c.hist || []; c.hist.push({ d: w.day, p: Math.round(c.pop), s: Math.round(c.suff * 100) }); if (c.hist.length > 80) c.hist.splice(0, c.hist.length - 80) }
   // resupply from home: food, and a little of everything, until the colony feeds itself
-  if (c.suff < 1 && w.day - c.lastSupply >= SPACE.resupplyEvery) {
-    const need = Math.round(SPACE.supplyFood + SPACE.supplyFoodPer * c.pop);
+  if (c.suff < 1 && w.day - c.lastSupply >= SPACE.resupplyEvery * (metal ? 1.5 : 1)) {
+    const need = Math.round((SPACE.supplyFood + SPACE.supplyFoodPer * c.pop) * (metal ? 0.8 : 1));
     if (w.stock.food >= need) { w.stock.food -= need; c.lastSupply = w.day; c.sent += need; c.sup = 1 } else c.sup = Math.max(0, c.sup - 0.34);
   }
   const fed = c.suff >= 1 ? 1 : c.sup > 0 ? 1 : 0.15, tf = 1 + 0.25 * techFx(w, 'health') + (w.has('ai') ? 0.25 : 0) + (w.has('fusion') ? 0.15 : 0);
-  c.suff = Math.min(1, c.suff + SPACE.suff * fed * tf * (0.6 + 0.4 * Math.min(1, c.pop / 60)));
+  c.suff = Math.min(1, c.suff + SPACE.suff * fed * tf * (icy ? 1.25 : 1) * (0.6 + 0.4 * Math.min(1, c.pop / 60)));
   const g = fed < 1 ? -SPACE.starve : SPACE.grow * (0.4 + 0.6 * c.suff); c.pop += c.pop * g; c.peak = Math.max(c.peak, c.pop);       // no supply ships and not yet self-sufficient: the colony starves
   if (c.suff >= 1 && c.state !== 'self-sufficient') { c.state = 'self-sufficient'; w.emit('space', `${c.name} can feed itself now: no more supply ships are needed.`, { cid: c.id }); spaceLog(w, `${c.name} is self-sufficient.`) }
   else if (c.state === 'founding' && c.pop >= SPACE.crew + 10) c.state = 'growing';
   // accidents: until it stands alone a colony is fragile; losing people is part of the story
   if (w.day % SPACE.hazardEvery === 0 && c.suff < 1) {
-    if (w.r() < SPACE.hazard * (1 - 0.6 * c.suff) * (c.sup > 0 ? 1 : 2.5)) {
+    if (w.r() < SPACE.hazard * (1 - 0.6 * c.suff) * (c.sup > 0 ? 1 : 2.5) * (tube ? 0.55 : 1)) {
       const loss = Math.max(1, Math.round(c.pop * (SPACE.hazardLoss[0] + w.r() * (SPACE.hazardLoss[1] - SPACE.hazardLoss[0])))); c.pop = Math.max(0, c.pop - loss); c.lost += loss;
       w.emit('space', `An accident at ${c.name} costs ${loss} lives.`, { cid: c.id, loss }); spaceLog(w, `${loss} lost at ${c.name}.`);
     }
@@ -125,9 +129,12 @@ function colonyDay(w, c) {
   if (c.suff >= 1 && c.pop >= SPACE.win.pop) { c.full = (c.full || 0) + 1; if (c.full >= SPACE.win.days && !w.over) victory(w, c) } else if (c.suff < 1) c.full = 0;
 }
 function victory(w, c) {
-  w.over = { kind: 'victory', day: w.day, year: w.year, colony: c.name, pop: Math.round(c.pop), founded: c.year, ack: false };
-  w.emit('space', `${c.name} is a self-sustaining civilization on another world, ${Math.round(c.pop)} people strong. The village has made it.`, { kind: 'victory', cid: c.id });
-  if (typeof statCount === 'function') statCount(w, 'victory', 1, 'Off-world victory');
+  const S = SP(w), first = !S.title; if (first) S.title = { by: 'you', day: w.day, year: w.year };
+  const second = S.title.by === 'rival', rv = second ? S.title.name : null;
+  S.mine = { day: w.day, year: w.year, second };
+  w.over = { kind: 'victory', day: w.day, year: w.year, colony: c.name, pop: Math.round(c.pop), founded: c.year, ack: false, second, rival: rv };
+  w.emit('space', `${c.name} is a self-sustaining civilization on another world, ${Math.round(c.pop)} people strong. ${second ? `The village is second to the stars, after ${rv}.` : 'The village is first to the stars.'}`, { kind: 'victory', cid: c.id, second });
+  if (typeof statCount === 'function') { statCount(w, 'victory', 1, 'Off-world victory'); statCount(w, second ? 'second_stars' : 'first_stars', 1, second ? 'Second to the stars' : 'First to the stars') }
 }
 /* the neighbours' space race: the most advanced one may found a colony of its own once it knows every final technology */
 function rivalDay(w) {
@@ -135,15 +142,54 @@ function rivalDay(w) {
   for (const n of w.neigh) {
     if (n.colony || !n.knows || (n.space || 0) < FINAL_IDS.length) continue;
     if (n.spaceDay === undefined) { n.spaceDay = w.day; continue }
-    if (w.day - n.spaceDay >= SPACE.rivalDelay) { S.rival = { name: n.name, day: w.day, year: w.year, nid: n.id }; w.emit('space', `${n.name} has founded a colony on another world. The space race has a rival.`, { nid: n.id, rival: true }); spaceLog(w, `${n.name} founded a colony.`); break }
+    if (w.day - n.spaceDay >= SPACE.rivalDelay) {
+      const body = S.body || rivalBody(w, n);
+      S.rival = { name: n.name, day: w.day, year: w.year, nid: n.id, body, landed: true, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, lost: 0, tries: 1, state: 'founding' };
+      w.emit('space', `${n.name} has founded a colony on ${body}. The space race has a rival.`, { nid: n.id, rival: true }); spaceLog(w, `${n.name} founded a colony.`); break
+    }
   }
+}
+/* the world a rival goes to when the village has not chosen one yet: from the world's own numbers, no random draw */
+function rivalBody(w, n) { const h = hash2(n.id * 131 + 7, (w.seed | 0) % 9973) % 100; return h < 55 ? BODIES[0] : h < 90 ? BODIES[1] : BODIES[2] }
+/* v0.50 (#283): one day of the rival colony. Same growth and win rule as the village's own, fed by the neighbour (so it never runs short of supplies); the neighbour's strength is what sets its pace.
+   Accidents are drawn like anyone's. If it fails it tries once more after a while. When it stands alone first, the title is theirs and the village is second to the stars. */
+function rivalColonyDay(w) {
+  const S = SP(w), R = S.rival; if (!R || R.state === 'won' || R.state === 'failed') return;
+  if (R.pop === undefined) Object.assign(R, { body: R.body || S.body || BODIES[0], landed: true, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, lost: 0, tries: 1, state: 'founding' });       // a rival from an older save
+  if (R.state === 'retry') {
+    if (w.day < R.retryDay) return;
+    R.state = 'founding'; R.pop = R.peak = SPACE.crew; R.suff = 0; R.full = 0; R.tries = 2;
+    w.emit('space', `${R.name} has sent a second crew to found a colony on ${R.body}.`, { nid: R.nid, rival: true }); spaceLog(w, `${R.name} tried again.`); return;
+  }
+  const n = (w.neigh || []).find(x => x.id === R.nid), power = clamp((n && n.strength != null ? n.strength : 20) / 40, 0.3, 1.5), tf = 1 + 0.45 * power;
+  R.suff = Math.min(1, R.suff + SPACE.suff * tf * (0.6 + 0.4 * Math.min(1, R.pop / 60)));
+  R.pop += R.pop * SPACE.grow * (0.4 + 0.6 * R.suff); R.peak = Math.max(R.peak, R.pop);
+  if (R.suff >= 1 && R.state !== 'self-sufficient') R.state = 'self-sufficient'; else if (R.state === 'founding' && R.pop >= SPACE.crew + 10) R.state = 'growing';
+  if (w.day % SPACE.hazardEvery === 0 && R.suff < 1 && w.r() < SPACE.hazard * (1 - 0.6 * R.suff)) {
+    const loss = Math.max(1, Math.round(R.pop * (SPACE.hazardLoss[0] + w.r() * (SPACE.hazardLoss[1] - SPACE.hazardLoss[0])))); R.pop = Math.max(0, R.pop - loss); R.lost += loss;
+  }
+  if (R.pop < SPACE.failBelow) {
+    if (R.tries < 2) { R.state = 'retry'; R.retryDay = w.day + 160; w.emit('space', `The colony of ${R.name} has failed. They are said to be preparing another.`, { nid: R.nid, rival: true }) }
+    else { R.state = 'failed'; w.emit('space', `The colony of ${R.name} has failed for good.`, { nid: R.nid, rival: true }) }
+    spaceLog(w, `${R.name}'s colony failed.`); return;
+  }
+  if (R.suff >= 1 && R.pop >= SPACE.win.pop) { R.full = (R.full || 0) + 1; if (R.full >= SPACE.win.days) rivalWins(w, R) } else if (R.suff < 1) R.full = 0;
+}
+function rivalWins(w, R) {
+  const S = SP(w); R.state = 'won'; R.wonDay = w.day; R.wonYear = w.year;
+  if (!S.title) {
+    S.title = { by: 'rival', name: R.name, day: w.day, year: w.year };
+    w.emit('space', `${R.name}'s colony is a self-sustaining civilization on ${R.body}, ${Math.round(R.pop)} people strong. ${R.name} is first to the stars.${S.colonies.some(c => c.state !== 'lost') ? ' The village\'s own colony can still stand alone, second.' : ''}`, { kind: 'rivalwin', nid: R.nid }); spaceLog(w, `${R.name} is first to the stars.`);
+    if (typeof statCount === 'function') statCount(w, 'rival_first', 1, 'Rival first to the stars');
+  } else w.emit('space', `The colony of ${R.name} now stands alone too, ${Math.round(R.pop)} people strong.`, { nid: R.nid, rival: true });
 }
 function spaceDay(w) {
   if (!w.tech) return; if (w.has('rocketry')) missionDay(w);
-  if (!w.has('spaceflight')) return;          // nothing to do before the space age
+  if (w.day % 10 === 0) rivalDay(w);          // v0.50: the race goes on whether or not the village has reached the stars
+  rivalColonyDay(w);
+  if (!w.has('spaceflight')) return;          // nothing else to do before the space age
   const S = SP(w);
   for (const c of S.colonies) if (c.state !== 'lost') colonyDay(w, c);
-  if (w.day % 10 === 0) rivalDay(w);
   // the decision: the council weighs founding a colony whenever it can, and asks again after a while if it declined
   if (S.pending && w.day - (S.pendingDay || 0) > 60) S.pending = false;      // an unanswered question lapses
   if (w.day >= S.nextTry && w.day % 4 === 0 && !S.pending && !colonyBlockers(w).length) {

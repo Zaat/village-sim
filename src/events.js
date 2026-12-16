@@ -28,7 +28,7 @@ const EV_TYPES = {
   regime: ['society', 2], council: ['society', 1], war: ['world', 2], trade: ['world', 1], outpost: ['world', 2], diplomacy: ['world', 1], livelihood: ['society', 1],
   timber: ['world', 1], rumour: ['world', 0], research: ['progress', 1], election: ['society', 2], culture: ['people', 1], project: ['progress', 2], holiday: ['people', 1],
   group: ['society', 1], feud: ['society', 2], faction: ['society', 2], expedition: ['progress', 1], discovery: ['progress', 2], wolfslain: ['hard', 1], voyage: ['world', 2],
-  space: ['progress', 2], record: ['progress', 2], terraform: ['progress', 1], techloss: ['progress', 2], season: ['world', 0], lesson: ['hard', 1], era: ['progress', 2], death: ['people', 1], crime: ['society', 1],
+  space: ['progress', 2], record: ['progress', 2], achieve: ['progress', 0], terraform: ['progress', 1], techloss: ['progress', 2], season: ['world', 0], lesson: ['hard', 1], era: ['progress', 2], death: ['people', 1], crime: ['society', 1],
   concern: ['society', 1], treasury: ['world', 1], design: ['progress', 1], rank: ['progress', 2], cold: ['hard', 1], chat: ['people', 0], bridge: ['progress', 2], birth: ['people', 1]
 };
 const EV_HARD = { ghost: 2, absorb: 2, absorb_final: 2, fire: 2, storm: 1, fever: 1, wolves: 1, harsh: 1, drought: 2, flood: 2, plague: 2 };

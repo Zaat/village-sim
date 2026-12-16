@@ -124,7 +124,7 @@ $('set_open').addEventListener('change', e => {            // a sandbox switch: 
 function adoptWorld(w) {
   try { $('mapnow').textContent = MAP_TYPES[w.arch].label + ' · ' + CFG.W + '×' + CFG.H + ' · seed ' + w.seed + '. ' + MAP_TYPES[w.arch].blurb } catch (e) { }
   if (tt) { tt = null; $('ttGo').disabled = false; $('ttCancel').disabled = true; $('ttSel').disabled = false }
-  world = w; world.spd = speed; world.mind = mindApi; selected = null; follow = false; R.terrKey = ''; renderWorldLine(); puWorld(); if (typeof sndWorld === 'function') sndWorld(w);
+  colGoHome(); world = w; world.spd = speed; world.mind = mindApi; selected = null; follow = false; R.terrKey = ''; renderWorldLine(); puWorld(); if (typeof sndWorld === 'function') sndWorld(w);
   world.listeners.push(followEvent);
   world.listeners.push(type => { if (type === 'season' && !tt && autosaveOn && $('autosave').checked) saveToStorage(false) });
   world.dbg.onFault = () => dbgPersist(world); world.profReset();
@@ -155,10 +155,14 @@ function worldDifficulty(type, hard, open) {
 }
 function worldDifficultyHtml(type, hard, open) {
   const d = worldDifficulty(type, hard, open);
-  return `<b>${i18n('Difficulty')}: ${i18n(d.level)}</b> <span class="hint">${d.why.length ? '· ' + d.why.join(', ') : ''}</span><div class="hint">${i18n('Research pace: the first ages by about year 60, the Information Age by about year 108 and the last technologies about a century later with trade (about 160 years alone) for a town of 4,000. A town of 1,500 is about a third slower in the late ages.')}</div>`;
+  return `<b>${i18n('Difficulty')}: ${i18n(d.level)}</b> <span class="hint">${d.why.length ? '· ' + d.why.join(', ') : ''}</span>`;
+}
+/* v0.50 (#296): how fast research goes is for people who ask, so it sits under Advanced */
+function researchPaceHtml() {
+  return `<div class="hint" style="margin-top:10px">${i18n('Research pace: the first ages by about year 60, the Information Age by about year 108 and the last technologies about a century later with trade (about 160 years alone) for a town of 4,000. A town of 1,500 is about a third slower in the late ages.')}</div>`;
 }
 let nwType = 'auto', nwSize = 'standard', nwHard = 1, nwPhil = 'balanced', nwOpen_ = 0;
-function nwRender() { if ($('nw_traits')) $('nw_traits').textContent = ''; if ($('nw_diff')) $('nw_diff').innerHTML = worldDifficultyHtml(nwType, nwHard, nwOpen_);
+function nwRender() { if ($('nw_traits')) $('nw_traits').textContent = ''; if ($('nw_diff')) $('nw_diff').innerHTML = worldDifficultyHtml(nwType, nwHard, nwOpen_); if ($('nw_pace')) $('nw_pace').innerHTML = researchPaceHtml();
   $('nw_types').innerHTML = [['auto', 'Auto', 'Chosen by the seed'], ...Object.keys(MAP_TYPES).map(k => [k, MAP_TYPES[k].label, MAP_TYPES[k].blurb])].map(([k, l, b]) => `<button data-t="${k}" class="${nwType === k ? 'sel' : ''}"><b>${l}</b><span>${b}</span></button>`).join('');
   $('nw_sizes').innerHTML = Object.keys(MAP_SIZES).map(k => `<button data-s="${k}" class="${nwSize === k ? 'sel' : ''}"><b>${MAP_SIZES[k].label}</b><span>${MAP_SIZES[k].note}</span></button>`).join('');
   $('nw_hard').innerHTML = HARDSHIP.map((h, i) => `<button data-h="${i}" class="${nwHard === i ? 'sel' : ''}"><b>${h.name}</b><span>${h.note}</span></button>`).join('');
@@ -264,16 +268,17 @@ async function savesOpen() {
   const named = list.filter(r => r.id[0] === 'n'), auto = list.find(r => r.id === 'auto'), back = list.find(r => r.id === 'backup'), full = named.length >= SAVES.MAX;
   const when = t => t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   const kb = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  const ib = (k, id, kind) => `<button class="ib" data-${k}="${id}" title="${i18n(kind)}" aria-label="${i18n(kind)}">${icon({ dw: 'download', ov: 'overwrite', rn: 'rename', dl: 'trash' }[k], 15)}</button>`;       // v0.50 (#294): icon buttons with tooltips, one row
   const row = (r, label, btns) => `<div class="saverow" data-id="${r.id}"><div><b class="sv_label">${label}</b> <span class="hint">${r.meta ? metaText(r.meta) : ''}</span><div class="hint">saved ${when(r.at)} · ${kb(r.bytes)}</div></div><div class="btnrow">${btns}</div></div>`;
   const dflt = world ? `Year ${world.year} ${SEASONS[world.season]}` : 'My village';
   modal('Saves', `<div class="hint" style="margin-bottom:6px">Kept in this browser only, and clearing the browser's site data removes them. Use Export file for a copy you keep.</div>
     <div class="saverow"><input id="sv_name" maxlength="40" value="${escHtml(dflt)}" aria-label="Name for the new save"><button id="sv_new" ${full ? 'disabled title="Delete a save first"' : ''}>Save</button></div>
-    <div class="hint" id="sv_err" style="color:#e07a5f;min-height:2.4em"></div>
+    <div class="hint" id="sv_err" style="color:#e07a5f"></div>
     <div class="hint">${named.length} of ${SAVES.MAX} named saves${full ? ': delete one to make room' : ''}. Loading keeps your current village in the autosave.</div>
-    ${auto ? row(auto, 'Autosave', '<button data-ld="auto">Load</button><button data-dw="auto">Download</button>') : ''}${back ? row(back, 'Backup <span class="hint">(the village you left when starting a new one)</span>', '<button data-ld="backup">Load</button><button data-dw="backup">Download</button>') : ''}
-    ${named.map(r => row(r, escHtml(r.name || 'Save'), `<button data-ld="${r.id}">Load</button><button data-dw="${r.id}">Download</button><button data-ov="${r.id}">Overwrite</button><button data-rn="${r.id}">Rename</button><button data-dl="${r.id}">Delete</button>`)).join('')}`);
+    ${auto ? row(auto, 'Autosave', `<button data-ld="auto">${i18n('Load')}</button>${ib('dw', 'auto', 'Download')}`) : ''}${back ? row(back, 'Backup <span class="hint">(the village you left when starting a new one)</span>', `<button data-ld="backup">${i18n('Load')}</button>${ib('dw', 'backup', 'Download')}`) : ''}
+    ${named.map(r => row(r, escHtml(r.name || 'Save'), `<button data-ld="${r.id}">${i18n('Load')}</button>${ib('dw', r.id, 'Download')}${ib('ov', r.id, 'Overwrite')}${ib('rn', r.id, 'Rename')}${ib('dl', r.id, 'Delete')}`)).join('')}`);
   const body = $('modal_b'), snap = () => JSON.stringify(serializeWorld(world)), meta = () => ({ ...saveMeta(world), speed });
-  const sure = (b, f) => { if (b.dataset.sure !== '1') { const t = b.textContent; b.dataset.sure = '1'; b.textContent = 'Sure?'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = t } }, 3000); return } f() };
+  const sure = (b, f) => { if (b.dataset.sure !== '1') { const t = b.innerHTML; b.dataset.sure = '1'; b.classList.add('ask'); b.textContent = 'Sure?'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.classList.remove('ask'); b.innerHTML = t } }, 3000); return } f() };
   const fail = e => { saveInfo('That did not work: ' + ((e && e.message) || e)); const x = $('sv_err'); if (x) x.textContent = $('saveInfo').textContent };
   $('sv_new').onclick = async () => { try { await savesPut('n' + Date.now(), $('sv_name').value.trim() || dflt, meta(), snap()); saveInfo('Saved ' + ($('sv_name').value.trim() || dflt) + '.'); savesOpen() } catch (e) { fail(e) } };
   body.querySelectorAll('[data-ld]').forEach(b => b.onclick = async () => { const id = b.dataset.ld; if (id !== 'auto' && world && world.tick > 0) await saveToStorage(false); if (await loadFromStorage(id)) { autosaveOn = true; hideResume(); modalClose() } else { const e = $('sv_err'); if (e) e.textContent = 'That save could not be loaded: ' + (loadErr || 'unknown error') + '. Download it and send it in a report.' } });
@@ -343,6 +348,7 @@ function moodWord(m) { return m > 80 ? 'joyful' : m > 62 ? 'content' : m > 42 ? 
 function nameOf(id) { const v = world.vills.find(x => x.id === id); return v ? v.name : null }
 function updateUI() {
   overCheck(); renderConcerns(); decisionsRender(); followRender();
+  try { achUpdate(); colUpdate(); if (viewCol) colPanelRender() } catch (e) { dbgNote('colony', e) }
   const w = world, hrs = (6 + w.tod * 24) % 24, hh = Math.floor(hrs), mm = Math.floor((hrs - hh) * 60), s = w.season;
   $('hudDate').textContent = `${i18n('Y{n}', { n: w.year })} · ${i18n(SEASONS[s])} ${w.seasonDay} · ${i18n('Day {n}', { n: w.day })}`; $('hudDate').title = `Day ${w.day} since the village began: day ${w.seasonDay} of ${SEASONS[s].toLowerCase()}, year ${w.year}`;
   { const pp = Math.max(1, w.pop), fd = Math.floor(w.stock.food), wd = Math.floor(w.stock.wood); $('hudRes').innerHTML = `<span>People <b>${w.pop}</b></span> <span class="${fd < pp * 0.5 ? 'low' : ''}">Food <b>${fd}</b></span> <span class="${wd < pp * 0.3 ? 'low' : ''}">Wood <b>${wd}</b></span>` }
@@ -391,7 +397,11 @@ function spaceCardHtml(w) {
   const why = w.has('offworld') ? colonyBlockers(w) : [], F = FINAL_IDS.filter(id => w.tech.known[id]).length, list = why.map(escapeHtml).join('; ');
   if (!S || !S.colonies.length) h += `<div class="hint">${i18n('{a} of {b} final technologies learned.', { a: F, b: FINAL_IDS.length })}${w.has('offworld') ? (why.length ? ' ' + i18n('A colony waits: {why}.', { why: list }) : ' ' + i18n('Ready to found a colony.')) : ''}</div>`;
   else if (why.length && S.colonies.every(c => c.state === 'self-sufficient')) h += `<div class="hint">${i18n('Another colony waits: {why}.', { why: list })}</div>`;
-  if (S && S.rival) h += `<div class="hint">${i18n('{name} founded a colony on another world in year {n}.', { name: escapeHtml(S.rival.name), n: S.rival.year })}</div>`;
+  if (S && S.rival) {
+    const R = S.rival, rst = { founding: i18n('just landed'), growing: i18n('growing'), 'self-sufficient': i18n('feeds itself'), retry: i18n('trying again'), failed: i18n('failed'), won: i18n('stands alone') }[R.state];
+    h += `<div class="hint">${i18n('{name} founded a colony on another world in year {n}.', { name: escapeHtml(R.name), n: R.year })}${R.pop > 0 && rst ? ' ' + i18n('{n} people, {st}.', { n: Math.round(R.state === 'retry' || R.state === 'failed' ? 0 : R.pop), st: rst }) : ''}</div>`;       /* v0.50 (#283): the rival is a real colony */
+  }
+  if (S && S.title) h += `<div class="hint"><b>${S.title.by === 'you' ? i18n('The village was first to the stars, in year {n}.', { n: S.title.year }) : i18n('{name} was first to the stars, in year {n}.', { name: escapeHtml(S.title.name), n: S.title.year })}</b></div>`;
   return h;
 }
 function techRowHtml(w, id, avail) {
@@ -899,7 +909,7 @@ function updateInspector() {
     const friends = w.vills.filter(o => o !== s).map(o => ({ o, r: w.getRel(s, o) })).filter(x => Math.abs(x.r) > 15).sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).slice(0, 4);
     const home = s.home != null ? w.buildings.get(s.home) : null, sk = Object.entries(s.skill).filter(([, v]) => v > 0.2).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const gr = w.groups.find(x => x.id === s.group), tt = titleOf(w, s), ptn = s.partner != null ? nameOf(s.partner) : null;
-    el.innerHTML = `<h3>Villager</h3><div class="big">${escapeHtml(s.name)} <span class="hint">of House ${escapeHtml(s.family)}</span></div>
+    el.innerHTML = `<h3>Villager<button class="folbtn${follow ? ' on' : ''}" data-follow title="Follow this villager with the camera (F)">◎ Follow</button></h3><div class="big">${escapeHtml(s.name)} <span class="hint">of House ${escapeHtml(s.family)}</span></div>
       <div class="hint">${s.sex === 'f' ? 'Woman' : 'Man'} · ${s.stage()} · age ${humanAge(s.age)}${tt ? ' · council ' + tt : ''}${s.role && !s.isChild() ? ' · ' + s.role : ''}${w.war && w.war.rolls[s.id] ? ' · ' + UNITS[w.war.rolls[s.id].t].one + (w.war.away.includes(s.id) ? ' (away on campaign)' : '') : ''}${s.preg > 0 ? ' · expecting' : ''}</div>
       <div class="tags">${s.traitWords().map(t => `<span class="tag">${t}</span>`).join('') || '<span class="tag">Even-tempered</span>'}${gr ? `<span class="tag" style="border-color:${gr.color}">${escapeHtml(gr.name)}</span>` : ''}</div>
       ${s.char ? `<div class="hint" style="margin:4px 0">Character: <b style="color:var(--ink)">${ruthWord(s.char)}</b>, ${faithWord(s.char)}, ${ambWord(s.char)}. ${escapeHtml(upbringingText(s))}</div>` : ''}
@@ -981,10 +991,10 @@ let drag = null;
 const ptrs = new Map(); let pinch = null;
 const pinchNow = () => { const [a, b] = [...ptrs.values()]; return { d: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
 function pinchEnd(e) { if (e.pointerType !== 'touch') return false; ptrs.delete(e.pointerId); if (pinch) { if (ptrs.size < 2) pinch = null; drag = null; cv.classList.remove('drag'); return true } return false }
-cv.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { if (e.isPrimary) { ptrs.clear(); pinch = null } ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size >= 2) { PU.paint = null; PU.box = null; clearTimeout(PU.hold); PU.hold = null; drag = null; try { cv.setPointerCapture(e.pointerId) } catch (_) { } if (ptrs.size === 2) pinch = pinchNow(); return } } if (puDown(e)) return; try { cv.setPointerCapture(e.pointerId) } catch (_) { } drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.classList.add('drag') });
-cv.addEventListener('pointermove', e => { if (e.pointerType === 'touch' && ptrs.has(e.pointerId)) { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch && ptrs.size === 2) { const n = pinchNow(), r = cv.getBoundingClientRect(); zoomAt(n.d / pinch.d, pinch.x - r.left, pinch.y - r.top); R.cam.x -= (n.x - pinch.x) / R.cam.z; R.cam.y -= (n.y - pinch.y) / R.cam.z; follow = false; clampCam(); pinch = n; return } } if (pinch) return; if (puMove(e)) return; if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; if (drag.moved > 5) { R.cam.x -= dx / R.cam.z; R.cam.y -= dy / R.cam.z; follow = false; clampCam() } });
+cv.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { if (e.isPrimary) { ptrs.clear(); pinch = null } ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size >= 2) { PU.paint = null; PU.box = null; clearTimeout(PU.hold); PU.hold = null; drag = null; try { cv.setPointerCapture(e.pointerId) } catch (_) { } if (ptrs.size === 2) pinch = pinchNow(); return } } if (!viewCol && puDown(e)) return; try { cv.setPointerCapture(e.pointerId) } catch (_) { } drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.classList.add('drag') });
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'touch' && ptrs.has(e.pointerId)) { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch && ptrs.size === 2) { const n = pinchNow(), r = cv.getBoundingClientRect(); zoomAt(n.d / pinch.d, pinch.x - r.left, pinch.y - r.top); R.cam.x -= (n.x - pinch.x) / R.cam.z; R.cam.y -= (n.y - pinch.y) / R.cam.z; follow = false; clampCam(); pinch = n; return } } if (pinch) return; if (!viewCol && puMove(e)) return; if (viewCol && !drag) colHoverTip(e); if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; if (drag.moved > 5) { R.cam.x -= dx / R.cam.z; R.cam.y -= dy / R.cam.z; follow = false; clampCam() } });
 cv.addEventListener('pointercancel', e => { pinchEnd(e); drag = null; cv.classList.remove('drag') });
-cv.addEventListener('pointerup', e => { if (pinchEnd(e)) return; cv.classList.remove('drag'); cv._moved = drag ? drag.moved : 0; if (puUp(e)) { drag = null; return } if (drag && drag.moved <= 5) { const r = cv.getBoundingClientRect(); try { pick(e.clientX - r.left, e.clientY - r.top); puPicked(e, selected) } finally { drag = null } } drag = null });       // v0.40: an error while drawing the inspector used to leave the drag on, so the map kept panning with no button down
+cv.addEventListener('pointerup', e => { if (pinchEnd(e)) return; cv.classList.remove('drag'); cv._moved = drag ? drag.moved : 0; if (!viewCol && puUp(e)) { drag = null; return } if (viewCol) { drag = null; return } if (drag && drag.moved <= 5) { const r = cv.getBoundingClientRect(); try { pick(e.clientX - r.left, e.clientY - r.top); puPicked(e, selected) } finally { drag = null } } drag = null });       // v0.40: an error while drawing the inspector used to leave the drag on, so the map kept panning with no button down
 /* a finger lifted over a button or outside the canvas never reaches the canvas: clean up at window level, and when the page loses focus (#188) */
 const ptrsDrop = e => { if (e.pointerType === 'touch') { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null } };
 window.addEventListener('pointerup', ptrsDrop, true); window.addEventListener('pointercancel', ptrsDrop, true);
@@ -1007,8 +1017,93 @@ function pick(sx, sy) {
   if (best !== selected) voiceUnpin(); selected = best; if (!best) { follow = false } else showTab('village'); updateUI();
 }
 const mini = $('mini');
-function miniGo(e) { const r = mini.getBoundingClientRect(); R.cam.x = (e.clientX - r.left) / r.width * CFG.W * CFG.T; R.cam.y = (e.clientY - r.top) / r.height * CFG.H * CFG.T; follow = false; clampCam() }
+function miniGo(e) { const r = mini.getBoundingClientRect(); R.cam.x = (e.clientX - r.left) / r.width * (viewCol ? COL.W : CFG.W) * CFG.T; R.cam.y = (e.clientY - r.top) / r.height * (viewCol ? COL.H : CFG.H) * CFG.T; follow = false; clampCam() }
 mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); miniGo(e); mini._d = true }); mini.addEventListener('pointermove', e => { if (mini._d) miniGo(e) }); mini.addEventListener('pointerup', () => mini._d = false);
+
+/* ---------- v0.50 (#222): the second world ---------- */
+let viewCol = false, colUnseen = false, colCount = -1, colSigSeen = '', colTab = 'people', colHtml = '';
+/* v0.50: keep notices clear of the control bar when it wraps (phones): --ctlb is the bar's bottom edge, measured in the map area */
+function ctlBottom() { const c = $('ctl'), t = $('toasts'), host = t && t.offsetParent; if (!c || !host) return; const v = Math.round(c.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 6); host.style.setProperty('--ctlb', v + 'px') }
+try { if ($('ctl') && typeof ResizeObserver === 'function') new ResizeObserver(ctlBottom).observe($('ctl')); addEventListener('resize', ctlBottom) } catch (e) { }
+/* v0.50 (#287): a small toast for each new achievement; it fades by itself, never pauses or steals focus, and can be turned off in Settings. Nothing shows for what a loaded game already had. */
+let achShown = -1, achWorld = null;
+function achUpdate() {
+  const w = world; if (!w || !w.stats || typeof achGot !== 'function') return; const got = achGot(w);
+  if (achWorld !== w) { achWorld = w; achShown = got.length; return }
+  if (got.length <= achShown) { achShown = got.length; return }
+  const fresh = got.slice(achShown); achShown = got.length; if (typeof alertPrefs !== 'undefined' && alertPrefs.ach === false) return;
+  for (const g of fresh.slice(-2)) achToast(ACH_BY[g.id]);
+}
+function achToast(a) {
+  if (!a || !$('toasts')) return; const el = document.createElement('div'); el.className = 'toast ach'; el.innerHTML = `<b>★ ${escapeHtml(i18n(a.name))}</b><span>${escapeHtml(i18n(a.text))}</span>`;       /* clicks pass through to the map: it only informs, and fades */
+  while ($('toasts').querySelectorAll('.toast.ach').length >= 2) $('toasts').querySelector('.toast.ach').remove(); $('toasts').appendChild(el); setTimeout(() => el.remove(), 7000);
+}
+const colSig = c => c ? c.state + ':' + (c.disc || []).length + ':' + Math.round(c.lost || 0) + ':' + (world.space && world.space.rival ? 1 : 0) : '';
+function shownColony() { const S = world && world.space; if (!S || !S.colonies || !S.colonies.length) return null; const al = S.colonies.filter(c => c.state !== 'lost'); return al.length ? al[al.length - 1] : S.colonies[S.colonies.length - 1] }
+function showWorld(toCol) {
+  if (!world) return; const c = shownColony(); toCol = !!toCol && !!c; if (toCol === viewCol) return;
+  if (toCol) { R.camHome = R.cam; if (!R.camCol) { const M = colonyMap(world, c); R.camCol = { x: (M.spot.x + 0.5) * CFG.T, y: (M.spot.y + 0.5) * CFG.T, z: Math.max(1.2, Math.min(2.4, R.vw / 560)) } } R.cam = R.camCol; R.col = c }
+  else { cv.title = ''; R.camCol = R.cam; R.cam = R.camHome || R.cam; R.col = null; R.terrKey = ''; R.colKey = ''; R.colMiniKey = '' }
+  viewCol = toCol; world.awayView = toCol; selected = null; follow = false; document.body.classList.toggle('col', toCol); $('worldChip').classList.remove('pulse');
+  if (toCol) { colUnseen = false; colSigSeen = colSig(c); colHtml = '' } clampCam(); updateUI();
+}
+/* v0.50 (#304): the names of finds and the rival's base show on hover (the little icons are always there once found) */
+function colHoverTip(e) { const c = shownColony(); if (!c) return; const r = cv.getBoundingClientRect(), p = screenToWorld(e.clientX - r.left, e.clientY - r.top), t = colonyHit(world, c, p.x, p.y); if (cv.title !== t) cv.title = t }
+const colGoHome = () => { if (viewCol) showWorld(false); R.camCol = null; colCount = -1; colUnseen = false; colSigSeen = ''; $('worldChip').classList.remove('pulse') };
+function colToast(title, text) {
+  if (typeof alertPrefs !== 'undefined' && alertPrefs.toasts === false) return; const el = document.createElement('div'); el.className = 'toast colony';
+  el.innerHTML = `<button class="tx" title="Dismiss">✕</button><b>${escapeHtml(title)}</b><div>${escapeHtml(text)}</div><div class="hint">Click to go there</div>`;
+  el.onclick = e => { if (e.target.closest('.tx')) { el.remove(); return } showWorld(true); $('worldChip').focus(); el.remove() };
+  while ($('toasts').querySelectorAll('.toast.colony').length >= 2) $('toasts').querySelector('.toast.colony').remove(); $('toasts').appendChild(el); setTimeout(() => el.remove(), 20000);
+}
+/* the chip in the bar, the landing notice and the little dot when the colony has news */
+function colUpdate() {
+  const c = shownColony(), chip = $('worldChip'); if (!c) { if (viewCol) showWorld(false); chip.style.display = 'none'; colCount = 0; return }
+  const n = world.space.colonies.length; if (colCount >= 0 && n > colCount && !viewCol) { chip.classList.add('pulse'); colToast(`${c.name} has landed`, `The first people are on ${colBodyLabel(c)}. Click here, or press C, to see it.`) } colCount = n;
+  if (viewCol) { colSigSeen = colSig(c); R.col = c } else if (colSig(c) !== colSigSeen) { if (colSigSeen) colUnseen = true; colSigSeen = colSig(c) }
+  chip.style.display = ''; const label = viewCol ? '⌂<span class="wide"> ' + i18n('Village') + '</span>' : '☄<span class="wide"> ' + escapeHtml(c.name) + '</span>'; const html = label + (colUnseen && !viewCol ? '<span class="dot"></span>' : '');
+  if (chip._h !== html) { chip._h = html; chip.innerHTML = html } chip.title = i18n(viewCol ? 'Back to the village (C)' : 'Switch between the village and the colony (C)');
+}
+const colBodyLabel = c => COL_LOOK[colBody(world, c)].label;
+const colStateText = c => c.state === 'lost' ? 'Contact lost' : c.state === 'self-sufficient' ? 'Self-sufficient' : c.state === 'growing' ? 'Growing' : 'Founding';
+function colConcerns(c) {
+  const out = [], K = SPACE; if (c.state === 'lost') return [['Contact is lost', 'The colony has failed. Your village is not defeated: it can try again once it is rich enough.']];
+  if (c.suff < 1 && c.sup <= 0) out.push(['Supplies have run out', `The colony needs food from home. Keep the village's stores well stocked: a ship goes every ${K.resupplyEvery} days.`]);
+  if (c.pop < 25) out.push(['Very few people', 'Another accident could end the colony. It needs time, supplies and a good find to recover.']);
+  if (c.suff < 1 && !colFx(c, 'cave')) out.push(['Accidents are a risk', 'Until it feeds itself the colony is fragile. Shelter, such as a lava tube, would help.']);
+  if (c.suff >= 1 && c.pop < K.win.pop) out.push(['Still small', `Self-sufficient, but it needs ${K.win.pop} people to count as a civilization. It grows slowly.`]);
+  return out;
+}
+function colPanelRender() {
+  const c = shownColony(); if (!c) return; const S = world.space, K = SPACE; let h = '';
+  document.querySelectorAll('#colTabs button').forEach(b => b.classList.toggle('on', b.dataset.ct === colTab));
+  if (colTab === 'people') {
+    const born = Math.max(0, Math.round(c.peak - K.crew)), days = world.day - c.day;
+    h = `<div class="card"><div class="colhead"><div class="big">Population ${Math.round(c.pop)}</div><div class="hint">${colStateText(c)}</div></div><div class="hint">${escapeHtml(c.name)} on ${colBodyLabel(c)} · founded in year ${c.year}, ${days} days ago</div>
+      <div class="kvl" style="margin-top:8px"><div>The founding crew<b>${K.crew}</b></div><div>Highest so far<b>${Math.round(c.peak)}</b></div><div>Lost in accidents<b>${c.lost}</b></div><div>Born or joined since<b>${born}</b></div></div></div>
+      <div class="card"><h3>Standing on its own</h3><div class="hint">Self-sufficiency</div><div class="bar"><i style="background:#8fd18b;width:${Math.round(c.suff * 100)}%"></i></div>
+      <div class="hint" style="margin-top:6px">People ${Math.round(c.pop)} of ${K.win.pop}</div><div class="bar"><i style="background:#6fb7e0;width:${Math.min(100, Math.round(c.pop / K.win.pop * 100))}%"></i></div>
+      <div class="hint" style="margin-top:6px">Days on its own ${c.full || 0} of ${K.win.days}</div><div class="bar"><i style="background:#e0a458;width:${Math.min(100, Math.round((c.full || 0) / K.win.days * 100))}%"></i></div></div>`;
+  } else if (colTab === 'stats') {
+    h = `<div class="card"><h3>History</h3><canvas id="colSpark" class="colspark" width="300" height="70"></canvas><div class="leg"><span><i style="background:#8fd18b"></i>people</span><span><i style="background:#6fb7e0"></i>self-sufficiency</span></div></div>
+      <div class="card"><div class="kvl"><div>Food sent from home<b>${Math.round(c.sent || 0)}</b></div><div>Last supply ship<b>day ${c.lastSupply}</b></div><div>Supplies<b>${c.suff >= 1 ? 'not needed' : c.sup > 0 ? 'arriving' : 'run out'}</b></div><div>Finds<b>${(c.disc || []).length} of 5</b></div></div></div>`;
+  } else if (colTab === 'events') {
+    const ev = [{ d: c.day, t: `${c.name} is founded by ${K.crew} people, on ${colBodyLabel(c)}.` }]; for (const d of (c.disc || [])) { const s = colonyMap(world, c).sites[d.i]; ev.push({ d: d.day, t: ((colBody(world, c) === 'ice' ? COL_SITE_NAMES_ICE : COL_SITE_NAMES)[d.k]) + ' found.' }) }
+    for (const l of S.log) { const m = /^D(\d+): (.*)$/.exec(l); if (m && l.includes(c.name) && !/found at/.test(l) && !/founded with/.test(l)) ev.push({ d: +m[1], t: m[2] }) }
+    ev.sort((a, b) => b.d - a.d); h = `<div class="card"><h3>What has happened</h3>${ev.map(e => `<div class="colfind"><span class="hint" style="flex:none;width:52px">day ${e.d}</span><span>${escapeHtml(e.t)}</span></div>`).join('')}</div>`;
+    const known = (c.disc || []).length; h += `<div class="card"><div class="hint">${known ? `${known} of 5 finds made. The rest are still out there.` : 'Nothing found yet. Surveys go on in the background.'}</div></div>`;
+  } else {
+    const cs = colConcerns(c); h = `<div class="card"><h3>Concerns</h3>${cs.length ? cs.map(([t, x]) => `<div class="colfind"><i style="background:#e0a458"></i><span><b>${escapeHtml(t)}</b><div class="hint">${escapeHtml(x)}</div></span></div>`).join('') : '<div class="hint">Nothing needs attention.</div>'}</div>`;
+  }
+  if (h !== colHtml) { colHtml = h; $('colBody').innerHTML = h }
+  if (colTab === 'stats') colSpark(c);
+}
+function colSpark(c) {
+  const cv = $('colSpark'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height, hs = (c.hist || []).concat([{ d: world.day, p: Math.round(c.pop), s: Math.round(c.suff * 100) }]); g.clearRect(0, 0, W, H); if (hs.length < 2) return;
+  const mx = Math.max(10, ...hs.map(x => x.p)), px = i => 4 + i / (hs.length - 1) * (W - 8); for (const [key, col, sc] of [['p', '#8fd18b', mx], ['s', '#6fb7e0', 100]]) { g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); hs.forEach((x, i) => { const y = H - 4 - (x[key] / sc) * (H - 8); i ? g.lineTo(px(i), y) : g.moveTo(px(i), y) }); g.stroke() }
+}
+$('worldChip').onclick = () => showWorld(!viewCol);
+$('colTabs').addEventListener('click', e => { const b = e.target.closest('button[data-ct]'); if (!b) return; colTab = b.dataset.ct; colHtml = ''; colPanelRender() });
 const SPEED_STEPS = [0.25, 0.5, 1, 3, 10, 30, 100, 999]; let lastSpeed = 10, pendingTicks = 0, runTarget = null;
 const speedText = s => s <= 0 ? 'Paused' : s >= 999 ? 'Max' : s === 0.25 ? '¼×' : s === 0.5 ? '½×' : s + '×';
 function setSpeed(s) {
@@ -1020,15 +1115,21 @@ function setSpeed(s) {
 }
 const stepSpeed = dir => { const cur = speed > 0 ? speed : lastSpeed; let i = SPEED_STEPS.findIndex(x => x >= cur); if (i < 0) i = SPEED_STEPS.length - 1; if (dir > 0 && SPEED_STEPS[i] <= cur) i++; else if (dir < 0) i--; setSpeed(SPEED_STEPS[clamp(i, 0, SPEED_STEPS.length - 1)]) };
 const advance = big => { if (tt) return; pendingTicks += CFG.TPD * (big ? CFG.DPS : 1); if (speed > 0) { lastSpeed = speed; setSpeed(0) } };
-document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSpeed(+b.dataset.sp));
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { setSpeed(+b.dataset.sp); spMenuClose() });
+/* v0.50 (#298): the speed presets live in a small menu under the speed label, so the bar stays short; any outside click, Esc or a choice closes it */
+const spMenuClose = () => $('spMenu').classList.remove('open');
+$('spLabel').onclick = e => { e.stopPropagation(); const m = $('spMenu'); if (m.classList.contains('open')) spMenuClose(); else m.classList.add('open') };
+document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.stepper')) spMenuClose() });
 $('playBtn').onclick = () => setSpeed(speed > 0 ? 0 : lastSpeed || 10); $('spDown').onclick = () => stepSpeed(-1); $('spUp').onclick = () => stepSpeed(1); $('stepBtn').onclick = e => advance(e.shiftKey);
 /* v0.43: "Run to…" runs at the current speed (at least 30x) until the target, then pauses and shows what happened; Pause or any speed key cancels it */
 $('runTo').onchange = () => { const k = $('runTo').value; $('runTo').value = ''; if (!k || !world || tt) return; momentsUpdate(world); runTarget = runToMake(world, k); if (!(speed >= 30)) setSpeed(100) };
 function runToCheck() { if (!runTarget || !world) return; if (speed === 0) { runTarget = null; return } if (runToHit(world, runTarget)) { const a = runTarget.from, b = world.day; runTarget = null; setSpeed(0); renderRunSummary(a, b) } }
 $('zin').onclick = () => zoomAt(1.3, R.vw / 2, R.vh / 2); $('zout').onclick = () => zoomAt(1 / 1.3, R.vw / 2, R.vh / 2);
-$('fol').onclick = () => { follow = !follow && !!selected; $('fol').classList.toggle('on', follow) };
+/* v0.50 (#298): Follow lives in the Inspector beside the villager it follows (F still toggles it) */
+const toggleFollow = () => { follow = !follow && !!selected && (selected instanceof Villager); updateUI() };
+$('sel').addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-follow]')) toggleFollow() });
 /* v0.40: "?" shows a light key cheat sheet over the map (not a dialog); ? again, Esc or a click closes it */
-const KEY_ROWS = [['Drag, W A S D, arrows', 'Pan the map'], ['Wheel, + / -', 'Zoom'], ['Click', 'Inspect'], ['Space', 'Pause or resume'], ['1 to 6', 'Speed: 1×, 3×, 10×, 30×, 100×, Max'], ['[ and ]', 'Slower, faster'], ['. and >', 'Advance one day, one year'], ['F', 'Follow the selected villager'], ['N', 'Show or hide villager names'], ['V', 'Follow a vehicle on the road (again to stop)'], ['P', 'Photo mode (hides the panels; Esc leaves)'], ['G', 'Settings'], ['L', 'Clean view on or off'], ['M', 'Sound on or off'], ['B R Z V', 'Play: build, road, zone, select'], ['Esc', 'Close, deselect'], ['?', 'This list']];
+const KEY_ROWS = [['Drag, W A S D, arrows', 'Pan the map'], ['Wheel, + / -', 'Zoom'], ['Click', 'Inspect'], ['Space', 'Pause or resume'], ['1 to 6', 'Speed: 1×, 3×, 10×, 30×, 100×, Max (or click the speed in the bar)'], ['[ and ]', 'Slower, faster'], ['. and >', 'Advance one day, one year'], ['F', 'Follow the selected villager (also in the Inspector)'], ['N', 'Show or hide villager names'], ['V', 'Follow a vehicle on the road (again to stop)'], ['P', 'Photo mode (hides the panels; Esc leaves)'], ['C', 'Switch between the village and the colony (once there is one)'], ['G', 'Settings'], ['L', 'Clean view on or off'], ['M', 'Sound on or off'], ['B R Z V', 'Play: build, road, zone, select'], ['Esc', 'Close, deselect'], ['?', 'This list']];
 function keysToggle(force) {
   const el = $('keysOv'); if (!el) return; const on = force === undefined ? el.style.display === 'none' : force;
   if (on) { el.innerHTML = '<h4>Keys</h4><div class="kg">' + KEY_ROWS.map(([k, d]) => `<span>${k.split(', ').map(x => '<kbd>' + escapeHtml(x) + '</kbd>').join(' ')}</span><span>${escapeHtml(d)}</span>`).join('') + '</div><div class="kfoot">Press ? or Esc to close</div>' }
@@ -1043,14 +1144,15 @@ function photoMode(on) {
 }
 function photoSave() { try { render(world, null, performance.now()); R.cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'village-y' + world.year + '-d' + world.day + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }) } catch (e) { dbgNote('photo', e) } }
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return; if (puKey(e)) return; keys[e.key.toLowerCase()] = true;
+  if (e.target.tagName === 'INPUT') return; if (!viewCol && puKey(e)) return; keys[e.key.toLowerCase()] = true;
   if (!e.ctrlKey && !e.metaKey && !e.altKey) { const k = e.key.toLowerCase(); if (k === 'n') namesToggle(); if (k === 'v') { if (R.vehFollow != null) { R.vehFollow = null; R.vehPos = null } else if (R.vehSeenLast && R.vehSeenLast.length) { const m = R.vehSeenLast[0]; R.vehFollow = m.s; R.vehPos = { x: m.ax, y: m.ay, t: performance.now() }; follow = false } } if (k === 'p') photoMode(); if (R.photo && k === 'escape') { photoMode(false); return } }
   if (e.code === 'Space') { e.preventDefault(); setSpeed(speed === 0 ? lastSpeed || 10 : 0) }
   if (e.key === '[') stepSpeed(-1); if (e.key === ']') stepSpeed(1); if (e.key === '.') advance(e.shiftKey); if (e.key === '>') advance(true);
   const m = { '1': 1, '2': 3, '3': 10, '4': 30, '5': 100, '6': 999 }[e.key]; if (m) setSpeed(m);       // 6 is Max: as fast as the machine can go
   if (e.key === '+' || e.key === '=') zoomAt(1.2, R.vw / 2, R.vh / 2); if (e.key === '-') zoomAt(1 / 1.2, R.vw / 2, R.vh / 2);
-  if (e.key.toLowerCase() === 'f') $('fol').click(); if (e.key.toLowerCase() === 'g') toggleDrawer(); if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey) cycleLayout(); if (e.key.toLowerCase() === 'x' && !e.ctrlKey && !e.metaKey) toggleFullscreen();
+  if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey) showWorld(!viewCol); if (e.key.toLowerCase() === 'f') toggleFollow(); if (e.key.toLowerCase() === 'g') toggleDrawer(); if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey) cycleLayout(); if (e.key.toLowerCase() === 'x' && !e.ctrlKey && !e.metaKey) toggleFullscreen();
   if (e.key === 'Escape' && $('keysOv') && $('keysOv').style.display !== 'none') { keysToggle(false); return }
+  if (e.key === 'Escape' && $('spMenu').classList.contains('open')) { spMenuClose(); return }
   if (e.key === 'Escape') { if ($('menu').style.display === 'block') { $('menu').style.display = 'none'; $('menuBtn').classList.remove('on') } else if ($('nw').style.display !== 'none') nwClose(); else if (drawerOpen()) toggleDrawer(false); else { selected = null; follow = false; updateUI() } }
 });
 $('keysOv').onclick = () => keysToggle(false);
@@ -1156,9 +1258,9 @@ function frame(now) {
     // Drawing is limited to what the village can afford (v0.39.2): some displays call this at 120-250 times a second and one draw of a big town takes 4-8 ms,
     // which left the simulation nothing but scraps. At most 60 draws a second, and no more than about a third of the time spent drawing.
     const gap = Math.max(1000 / 60, Math.min(speed >= 30 ? 120 : 100, (DBG.renderMs || 0) * (speed >= 30 ? 4 : 3)));
-    if (now - lastDrawAt >= gap - 1) { lastDrawAt = now; draws++; const r0 = performance.now(); R.speed = speed; try { clampCam(); render(world, selected, now) } catch (e) { dbgNote('render', e); dbgPersist(world) } DBG.renderMs = DBG.renderMs * 0.9 + (performance.now() - r0) * 0.1 }
+    if (now - lastDrawAt >= gap - 1) { lastDrawAt = now; draws++; const r0 = performance.now(); R.speed = speed; try { clampCam(); if (viewCol && shownColony()) colonyRender(world, shownColony(), now); else render(world, selected, now) } catch (e) { dbgNote('render', e); dbgPersist(world) } DBG.renderMs = DBG.renderMs * 0.9 + (performance.now() - r0) * 0.1 }
     uiAcc += dt; if (uiAcc > 300) { uiAcc = 0; try { updateUI() } catch (e) { dbgNote('ui', e); dbgPersist(world) } }
-    miniAcc += dt; if (miniAcc > 120) { miniAcc = 0; try { drawMinimap(world, selected) } catch (e) { dbgNote('minimap', e) } }
+    miniAcc += dt; if (miniAcc > 120) { miniAcc = 0; try { if (viewCol && shownColony()) colonyDrawMini(world, shownColony()); else drawMinimap(world, selected) } catch (e) { dbgNote('minimap', e) } }
   } catch (e) { dbgNote('frame', e); dbgPersist(world) }
   finally { DBG.frameMs = DBG.frameMs * 0.9 + (performance.now() - ts) * 0.1; requestAnimationFrame(frame) }
 }
