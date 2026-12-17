@@ -51,7 +51,7 @@ class Villager {
   }
   updateMood() {
     const w = this.w; let t = 50 + (this.hunger - 50) * 0.25 + (this.energy - 50) * 0.08 + (this.social - 50) * 0.12 + (this.health - 70) * 0.1;
-    if (w.cold) t -= 15; if (w.concerns) { const O = ordersOf(w); if (O.ration) t -= 4; if (O.allhands) t -= 6 } t += Math.min(10, this.friends * 2.5) - Math.min(15, this.enemies * 4);
+    if (w.cold) t -= 15; if (w.concerns) { const O = ordersOf(w); if (O.ration) t -= 4; if (O.allhands) t -= 6; t -= 2 * ((O.food ? 1 : 0) + (O.fuel ? 1 : 0) + (O.stone ? 1 : 0) + (O.build ? 1 : 0)) + (O.muster ? 3 : 0) } /* v0.52 (#324): orders have a price in mood */ t += Math.min(10, this.friends * 2.5) - Math.min(15, this.enemies * 4);
     let al = 0; for (const k of ISSUES) al += this.op[k] * w.gov.policy[k]; t += al * 4; t += regimeMood(this); t += svcMood(w, this);
     if (w.has('coinage')) t += clamp(((this.coins || 0) - 25) / 40, -3, 4);
     if (this.partner != null) t += 6; if (this.home == null && this.isAdult()) t -= 6; if (this.mournUntil > w.tick) t -= 18; if (this.desire && w.day - this.desire.since > 40) t -= 4;

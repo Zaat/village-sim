@@ -4,8 +4,9 @@
    The news list in ABOUT is rewritten at each release (tools/release.sh checks that its version matches APP_VERSION). */
 const ABOUT = {
   home: 'https://github.com/Zaat/village-sim', issues: 'https://github.com/Zaat/village-sim/issues/new/choose', changelog: 'https://github.com/Zaat/village-sim/blob/main/CHANGELOG.md', license: 'https://github.com/Zaat/village-sim/blob/main/LICENSE',
-  version: '0.51', name: 'City form',
-  news: ['A big city now has quarters: Old Town, the Inner ring, Row houses, Suburbs, Farmland, The Works and The Harbour, shown as tints and names on the Districts view. Suburbs get garden lots with trees where land is plentiful, and homes pack tight where it is short. A park, an office block and a stadium are new places. When the power station or a launch site finds no free ground, the council clears a site near the centre, and the colony ship concern now comes with orders that help. Scouts really search when you ask for new ground, small islands no longer rule out a colony, ships sail in and out, and the Village tab shows beds again.']
+  version: '0.52', name: 'Cities on every terrain',
+  news: ['Cities now spread over every kind of ground. When the dry land is full, homes go up on piles over the shallows with plank walks between them, and terraces are cut into the hillsides; late cities put a park with a lookout and wind turbines on the hills. The harbour gets a fish market, and the quay can stand out over the water, with a crane and containers in the modern age. District halls raise the limit on how large a town can grow in order, and each city gets one amusement park from the electric age. Fields are laid out again in the look of the age (greenhouses and tractors in modern times), with quieter hedges. Moments now read as short titled stories, the Recent deaths list shows what happened and when, deer no longer crowd a small island, and orders cost a little mood.']
+
 };
 const HELP = `
 <h4>The idea</h4><p>A small village on its own island or shore. Watch it grow from a handful of people into a town: farms, houses, trade, ideas, quarrels. Every world is made from a seed, so the same seed always starts the same land.</p>

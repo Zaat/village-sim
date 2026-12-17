@@ -202,7 +202,7 @@ body.playing #mini{bottom:62px}
 #pconf{position:absolute;z-index:6;gap:8px}#pconf button{width:44px;height:40px;font-size:20px;border-radius:10px;border:1px solid var(--line);background:rgba(16,21,26,.94);color:#e8eef2}#pconf #pcok:not(:disabled){border-color:#4fb36f;color:#6bff9b}#pconf #pcno{color:#ff9a9a}#pconf button:disabled{opacity:.4}
 #pundo{position:absolute;left:50%;transform:translateX(-50%);bottom:132px;z-index:6;align-items:center;gap:10px;background:rgba(16,21,26,.94);border:1px solid var(--line);border-radius:14px;padding:4px 6px 4px 14px;font-size:13px}#pundo button{padding:5px 12px;border-radius:9px}
 
-#sndBtn{opacity:.6}#sndBtn.on{color:var(--acc);opacity:1}#sndPanel{position:absolute;right:12px;top:56px;z-index:8;width:250px;background:rgba(16,21,26,.96);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:none;flex-direction:column;gap:7px}#sndPanel[style*=block]{display:flex!important}#sndPanel .sndrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#sndPanel .sndrow button{padding:4px 9px}#sndPanel .sndrow button.on{border-color:#4fb36f;color:#6bff9b}#sndPanel input[type=range]{flex:1}
+#sndBtn{opacity:.6}#sndBtn.on{background:none;color:var(--acc);border-color:var(--acc);opacity:1}       /* v0.52: the note stays visible while the music plays (it was green on green) */#sndPanel{position:absolute;right:12px;top:56px;z-index:8;width:250px;background:rgba(16,21,26,.96);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:none;flex-direction:column;gap:7px}#sndPanel[style*=block]{display:flex!important}#sndPanel .sndrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#sndPanel .sndrow button{padding:4px 9px}#sndPanel .sndrow button.on{border-color:#4fb36f;color:#6bff9b}#sndPanel input[type=range]{flex:1}
 @container (max-width:560px){#sndPanel{right:auto;left:12px;top:98px}}
 .tale{font-size:13px;margin:3px 0;line-height:1.35}
 .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;margin-right:4px;flex:none}.pgrid button .ic{width:24px;height:24px;margin:0;vertical-align:baseline;color:var(--mut);grid-row:1 / span 2}.pgrid button:has(.ic){display:grid;grid-template-columns:auto 1fr;column-gap:7px;align-items:center;padding:4px 8px}.pgrid button:has(.ic) small{grid-column:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.pgrid button:has(.ic){min-width:0}.pgrid button.on .ic{color:#0d1a0d}.pgrid button:disabled .ic{opacity:.5}#ppan .ic{margin:0}
@@ -265,7 +265,7 @@ body[data-layout=clean] #hudConcern{bottom:12px}
 
 /* v0.43: Moments album and the run-to summary */
 #runTo{background:var(--panel2,#1c242b);color:inherit;border:1px solid #2b343c;border-radius:6px;padding:3px 4px;font-size:12px;max-width:92px}
-#momCard .mom{padding:6px 0;border-bottom:1px solid #20282f}#momCard .mom:last-child{border:0}
+.mom{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #20282f}.mom:last-child{border:0}.mom .md{flex:0 0 78px;font-size:11px;color:var(--mut);padding-top:2px;white-space:nowrap}.mom .mb{flex:1;min-width:0}.mom .mc{font-weight:600;font-size:13px}.mom .ms{font-size:12.5px;line-height:1.4;margin:2px 0}.mom .evgo{display:inline;background:none;border:0;cursor:pointer;font-size:12px;padding:0 3px;opacity:.75;vertical-align:baseline;width:auto;height:auto}.mom .evgo:hover{opacity:1}.mom .mq{font-size:12px;color:var(--mut);font-style:italic}.mom .mq b{font-style:normal;color:inherit}
 #momCard .mc{font-weight:600;font-size:13px}#momCard .ms{font-size:12.5px;line-height:1.4;margin:2px 0}
 #momCard .mq{font-size:12px;color:var(--mut);font-style:italic;margin-left:8px}#momCard .mq b{font-style:normal;color:inherit}
 #sumCard{border-color:#5b7a52}#sumCard .sumday{margin:6px 0 1px;font-size:11.5px;color:var(--mut)}
@@ -396,3 +396,5 @@ body.col #hint{visibility:hidden}
 /* v0.51 (#310): the ending report's seed line: small, muted, click to copy the world line */
 #over_line{font-size:11px;color:#7f8b97;cursor:pointer;user-select:none;width:fit-content}#over_line:hover,#over_line:focus-visible{color:#c4ccd3;text-decoration:underline}
 #over.lost #over_rec{margin:4px 18px 6px!important}#over.lost #over_rec:empty{display:none}
+/* v0.52 (#325): after a win with a colony the restart buttons are quiet; the colony is the main button */
+#over.win #over_visit{order:1;flex:2 1 auto}#over.win #over_cont{order:2}#over.win #over_again,#over.win #over_new{order:3;background:none;border-color:transparent;color:var(--mut,#8d98a3);font-size:12px;flex:0 1 auto}#over.win #over_again:hover,#over.win #over_new:hover{color:#d9dfe5;border-color:#3a4654}

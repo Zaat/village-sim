@@ -9,6 +9,9 @@
   "maps",
   "routes",
   "animals",
+  "deer_room",
+  "fields_relay",
+  "stilt_quarter",
   "unreach",
   "outposts",
   "bridges",
@@ -84,7 +87,9 @@
   "achieve",
   "isle_choice",
   "trade_default",
-  "room_events", "scout_events", "quarters_events"
+  "room_events",
+  "scout_events",
+  "quarters_events"
  ],
  "first": [
   "save",
@@ -597,7 +602,9 @@
   "trade_default": 5,
   "ui_achieve": 12,
   "ui_saves_icons": 12,
-  "room_events": 25, "scout_events": 5, "quarters_events": 12
+  "room_events": 25,
+  "scout_events": 5,
+  "quarters_events": 12
  },
  "pfirst": [
   "ui_play",

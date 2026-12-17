@@ -2,7 +2,7 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.51** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.52** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
@@ -16,15 +16,13 @@ The transport ladder and the sea, on the project engine that v0.40 and v0.41 bui
 
 Issues: [#143](https://github.com/Zaat/village-sim/issues/143), [#144](https://github.com/Zaat/village-sim/issues/144)
 
-## v0.52: Cities on every terrain — proposed
-The rest of the city form: cities on every terrain (#230) and more building variety (#236), with piers and stilts on water and terraces on hills, which is also the long-term answer to full islands; a fish market and piers in The Harbour; an amusement park; district halls that raise the growth limit (H28); real trading voyages (#300, the sail-in and sail-out shipped in v0.51) and watching sea outposts become island colonies (#292). Terrain generation v2 (#248), rewind (#250) and generative minds part 2 (#154) follow; a playable colony with its own rules comes after those.
-
 ## v1.0
 After the content releases above, and one last task before it ships: a **full interface sweep** (every screen, in both languages, on a computer and a phone; the Play layout), together with the browser and web API review and the rest of the Spanish translation (the inspector panels, event texts, thoughts and technology names).
 
 Issues: [#149](https://github.com/Zaat/village-sim/issues/149), [#151](https://github.com/Zaat/village-sim/issues/151), [#150](https://github.com/Zaat/village-sim/issues/150) · Milestone: [v1.0](https://github.com/Zaat/village-sim/milestone/57)
 
 ## Proposed, not scheduled
+- **Hill works for late cities (#230).** Telecom masts, reservoirs and quarry pits on the hills (v0.52 put parks with a lookout and wind turbines there), and age looks for civic buildings (#236).
 - **More building types (#232).** Age looks for farms and docks, harbour buildings, civic buildings that change with the age, variants by terrain and culture. Needs a design talk first.
 
 - **A moon mine and a playable colony (#243).** A mine on the Moon once the probe has surveyed it; a colony with its own rules, people and orders (v0.50 shows the colony and its record, but it cannot be played yet); colony factions.

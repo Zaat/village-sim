@@ -13,7 +13,7 @@ class Boat {
   /* number of open-water tiles in a straight line out from the mooring (the mooring tile is the first) */
   range() {
     const w = this.w, d = w.buildings.get(this.dock); if (!d) return 0; const [ux, uy] = d.dir; let n = 0;
-    for (let k = 0; k <= 9; k++) { const x = Math.floor(this.mx) + ux * k, y = Math.floor(this.my) + uy * k; if (x < 0 || y < 0 || x >= CFG.W || y >= CFG.H || w.terr[y * CFG.W + x] > TERR.SHALLOW) break; n = k + 1 }
+    for (let k = 0; k <= 9; k++) { const x = Math.floor(this.mx) + ux * k, y = Math.floor(this.my) + uy * k; if (x < 0 || y < 0 || x >= CFG.W || y >= CFG.H || w.terr[y * CFG.W + x] > TERR.SHALLOW || w.bmap[y * CFG.W + x] || w.deck[y * CFG.W + x]) break; n = k + 1 }       // v0.52: a boat does not sail through a pier or a stilt home
     return n;
   }
   home() { this.state = 'moored'; this.crew = null; this.x = this.mx; this.y = this.my }

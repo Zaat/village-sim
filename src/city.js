@@ -23,7 +23,7 @@
    value grid and the footfall counts are rebuilt after a load.
    ========================================================================== */
 const CITY_CELL = 4;
-const SERVICE_W = { plaza: 30, market: 26, tavern: 18, hall: 24, library: 16, temple: 18, amphitheatre: 14, monument: 10, store: 8, dock: 12, workshop: 6, school: 14, hospital: 16, theatre: 14, baths: 10, firestation: 8, police: 8, quay: 8 };
+const SERVICE_W = { plaza: 30, market: 26, tavern: 18, hall: 24, library: 16, temple: 18, amphitheatre: 14, monument: 10, store: 8, dock: 12, workshop: 6, school: 14, hospital: 16, theatre: 14, baths: 10, firestation: 8, police: 8, quay: 8, fishmarket: 6, distrhall: 10, amusement: 14 };
 const NUISANCE = { farm: 9, logcamp: 14, minecamp: 14, lodge: 8, foundry: 16, workshop: 8, power: 12, barracks: 6 };
 Object.assign(CFG.COST, { workshop: { wood: 18, stone: 6 } }); Object.assign(CFG.BUILD_TIME, { workshop: 170 }); Object.assign(CFG.SIZE, { workshop: [3, 2] }); Object.assign(CFG.SOLID, { workshop: true });
 const COMPASS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -54,6 +54,7 @@ function landValueDay(w) {
     v += Math.min(14, roads * 2.5) + Math.min(8, built * 0.8);
     for (const p of bad) { const dx = p[0] - cx, dy = p[1] - cy, d2 = dx * dx + dy * dy; if (d2 < 49) v -= p[2] * (1 - Math.sqrt(d2) / 7) }
     if (waterAt(w, cx + 6, cy) || waterAt(w, cx - 6, cy) || waterAt(w, cx, cy + 6) || waterAt(w, cx, cy - 6)) v += 6 * bias.shore;
+    if (w.terr[cy * W + cx] === TERR.ROCK) v += 5 * bias.shore;       // v0.52: the view from a hillside terrace
     v = clamp(v, 0, 100); lv[g] = v; if (v > vmax) vmax = v; if (built) bv.push(v);
   }
   C.vmax = Math.max(35, vmax);
@@ -77,7 +78,7 @@ const QUARTERS = {
 const QUARTER_REL = { old: 0.66, inner: 0.40 };       /* the fallback before the town has enough built ground to rank */
 /* 2 = Old Town ground, 1 = Inner ring ground, 0 = the rest */
 function valueClass(w, v) { const C = w.city, to = C && C.thOld !== undefined ? C.thOld : QUARTER_REL.old * (C ? C.vmax : 40), ti = C && C.thInner !== undefined ? C.thInner : QUARTER_REL.inner * (C ? C.vmax : 40); return v >= to ? 2 : v >= ti ? 1 : 0 }
-const WORKS_TYPES = ['workshop', 'foundry', 'power', 'minecamp'], HARBOUR_TYPES = ['dock', 'quay', 'lighthouse'];
+const WORKS_TYPES = ['workshop', 'foundry', 'power', 'minecamp'], HARBOUR_TYPES = ['dock', 'quay', 'fishmarket', 'lighthouse'];
 /* what a cell of the town is: o = { x, y, homes, top (the usual home style there), farms, ind (works buildings), hb (harbour buildings) } */
 function quarterKind(w, o) {
   const v = lvAt(w, o.x, o.y), d = Math.hypot(o.x - w.cx, o.y - w.cy);
@@ -121,7 +122,7 @@ function placeHouse(w) {
   const C = cityState(w), b = layoutBias(w); C.placed++;
   const atHamlets = () => { const hs = C.hamlets.filter(h => !isleHam(w, h)).map(h => ({ h, n: homesNear(w, h.x, h.y, 11).n })).sort((a, c) => a.n - c.n); for (const { h } of hs) { const r = placeBuilding(w, 'house', true, h); if (r) return r; h.full = w.day } return null };
   if (C.hamlets.length && (C.placed % 5) < Math.round(5 * b.spread * 0.5)) { const r = atHamlets(); if (r) return r }
-  return placeBuilding(w, 'house') || (C.hamlets.length ? atHamlets() : null);       // v0.49 (#245): when the town itself is full, the settlements take the new homes whatever the layout taste
+  return placeBuilding(w, 'house') || (C.hamlets.length ? atHamlets() : null) || placeSpare(w);       // v0.49 (#245): when the town itself is full, the settlements take the new homes whatever the layout taste
 }
 /* v0.49: a settlement's size word, from its homes */
 const settleStage = n => n >= 25 ? 'town' : n >= 8 ? 'village' : 'hamlet';

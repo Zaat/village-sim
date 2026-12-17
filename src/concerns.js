@@ -25,6 +25,7 @@ const CONCERN_KINDS = {
   metal: 'Building is held up for want of metal',
   housing: 'Not enough homes',
   unity: 'The village is divided',
+  mood: 'People are unhappy and worn out',
   faction: 'A rival faction',
   outpost: 'An outpost is slipping away',
   plague: 'A plague is spreading',
@@ -199,12 +200,21 @@ function stuckRules(w, C, found) {
 }
 /* v0.50 (#291, #293): the limit card. One cause at a time, in this order: no room, no timber, too little order for the size, a research gate nothing can open.
    It says what the cause is and what could change it; it has no buttons that act. "Got it" (C.limit.got) folds it until the cause changes. A cause must stand 12 days before the card changes to it, so it never flickers. */
+/* v0.52 (#326): is growth held back by order, and which levers are still open (so the limit card never names one that is used up) */
+const orderStrained = w => !!(w.orderKeep && w.pop > w.orderKeep * 1.25 && (w.order || 1) < 0.75);
+function orderLevers(w) {
+  const c = typeof orderCapacity === 'function' ? orderCapacity(w) : null, lv = []; if (!c) return lv;
+  if (w.has('lawcodes') && c.cov < 1.5) lv.push('more watch houses or police stations');
+  if (w.has('telegraph') && w.pop >= 400 && c.halls < 5) lv.push(`district halls (${c.halls} of 5 built, 10% each)`);
+  if (c.def < 3) lv.push('more defence knowledge');
+  return lv;
+}
 const limitName = pop => pop < 120 ? 'Village' : pop < 450 ? 'Town' : 'City';
 function limitCause(w, C) {
   const G = C.gate || {}, h = C.pop, n = h.length, past = n > 48 ? h[n - 49] : null, flat = past != null && w.pop >= 30 && w.pop <= past * 1.03;
   if (flat && G.land) return { id: 'land', text: `No free ground is left to build on${G.land.d >= 40 ? ` (${G.land.d} days now)` : ''}.`, todo: `${G.land.bridge ? 'A bridge across narrow water' : 'Carpentry, for bridges,'}, ${G.land.boats ? 'a settlement on another island' : 'boats to reach other islands'}, or a new settlement at the edge of town would open more. Or start a new world with more land.` };
   if (flat && w.stock.wood < 15 && w.trees < Math.max(60, w.trees0 * 0.1)) return { id: 'wood', text: 'The woods are cut and the village is out of timber.', todo: `${w.has('boats') ? 'Timber can come from far shores by boat.' : 'Boats would let woodcutters fetch timber from far shores.'} Or start a new world with more forest.` };
-  if (flat && w.orderKeep && w.pop > w.orderKeep * 1.25 && (w.order || 1) < 0.75) return { id: 'order', text: `Order is the limit: the village keeps about ${w.orderKeep} people in line, and ${w.pop} live here.`, todo: 'More watch houses or police stations, a firmer government and defence knowledge raise it.' };
+  if (flat && orderStrained(w)) { const lv = orderLevers(w); if (lv.length) return { id: 'order', text: `Order is the limit: the village keeps about ${w.orderKeep} people in line, and ${w.pop} live here.`, todo: lv.join(', ').replace(/^./, c => c.toUpperCase()) + (lv.length > 1 ? ' would raise it.' : ' would raise it.') } }       // v0.52 (#326): the card only appears while something can still be done; with no lever left the growth line says it plainly instead
   if (G.research) return { id: 'research', text: `The scholars have run out of things to study: what is left needs ${G.research}.`, todo: 'Nothing the village does can bring that. It may come through neighbours, or in a new world.' };
   if (G.age) return { id: 'age', text: `The ${G.age.next} cannot begin yet: the technologies left need ${G.age.need}.`, todo: 'The village cannot get that by itself. A new world may offer it.' };
   return null;
@@ -224,6 +234,13 @@ function unityRules(w, C, found) {
   if (C.lowUnity >= 12) {
     const parts = R.divParts || [], names = DIV_NAMES, top = parts.map((x, i) => [x, names[i]]).filter(([x]) => x > 0.04).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, n]) => n);
     found.push({ key: 'unity', sev: u < 0.12 && C.lowUnity >= 24 ? 2 : 1, text: `Unity is ${u.toFixed(2)}: people no longer pull together.`, why: top.length ? `Mostly from ${top.join(' and ')}.` : 'Many small quarrels add up.', m: { v: u, ok: 0.25, bad: 0.05 }, fix: ['feast', 'nudge_ease', 'nudge_reconcile'] });
+  }
+  /* v0.52 (#324): orders have a price. Ration, all hands, muster and the work orders cost a little mood while they are in force; when the mood of the adults sinks low, this is the concern, and low mood already feeds the strikes and unrest of strife.js. */
+  { const ad = w.vills.filter(v => v.isAdult()), mood = ad.length >= 6 ? ad.reduce((a, v) => a + v.mood, 0) / ad.length : 60;
+    if (mood < 45) {
+      const O = ordersOf(w), on = [O.ration && 'rationing', O.allhands && 'all hands', O.muster && 'the muster', (O.food || O.fuel || O.stone || O.build) && 'extra work orders'].filter(Boolean);
+      found.push({ key: 'mood', sev: mood < 35 ? 2 : 1, text: `People are unhappy and worn out: the mood of the grown people is ${Math.round(mood)} out of 100.`, why: on.length ? `Orders in force cost mood: ${on.join(', ')}.` : 'Hard times and little leisure add up.', m: { v: mood, ok: 55, bad: 35 }, fix: ['feast'] });
+    }
   }
 }
 function outpostRules(w, C, found) {
@@ -328,10 +345,11 @@ function growthStatus(w) {
   const reasons = [], pop = Math.max(1, now), beds = typeof w.beds === 'function' ? w.beds() : 0, ad = w.vills.filter(v => v.isAdult()), mood = ad.length ? ad.reduce((s, v) => s + v.mood, 0) / ad.length : 60;
   if (state !== 'growing') {
     const room = w.noRoom != null && w.day - w.noRoom < 20;       // no home could be placed lately (the same window the city uses for housing pressure)
-    if (room) reasons.push('there is no room left to build homes');
+    if (room) reasons.push('no room left to build homes');
     else if (beds - now <= 0) reasons.push('homes are full');
-    if (w.stock.food < pop * 1.5) reasons.push('food is running short');
-    if (died > born && born + arrived >= 0) reasons.push(`more people died than were born (${died} against ${born})`);
+    if (orderStrained(w) && !orderLevers(w).length) reasons.push('the town is at the size it can keep in order');       // v0.52 (#326): nothing left to do about it, so say it plainly
+    if (w.stock.food < pop * 1.5) reasons.push('food is short');
+    if (died > born && born + arrived >= 0) reasons.push(`deaths ${died} outnumber births ${born}`);
     if (left > arrived) reasons.push(`${left} people left`);
     if (mood < 42) reasons.push('people are unhappy');
     if (w.stock.wood < pop * 0.3 && (w.season === 3 || w.cold)) reasons.push('firewood is short');

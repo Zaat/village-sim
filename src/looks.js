@@ -36,4 +36,6 @@ function variantOf(type, era) {
 }
 /* the age a building was raised in; an older save without it counts as the present age, which is how it was drawn before */
 const eraBuilt = (w, b) => b.builtEra !== undefined ? b.builtEra : b.era !== undefined ? b.era : (typeof techEra === 'function' ? techEra(w) : 0);
+/* v0.47/v0.52: the four looks of a field by the age it was laid out: plain furrows, fenced, hedged with a ditch, modern (sprinkler line, greenhouses, tractors) */
+const farmTier = era => era < 3 ? 0 : era < 5 ? 1 : era < 8 ? 2 : 3;
 const ageHaze = era => (AGE_LOOK[Math.max(0, Math.min(AGE_LOOK.length - 1, era))]).haze;

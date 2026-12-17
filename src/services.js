@@ -31,6 +31,14 @@ const SERVICES = {
                  done: 'A fire station is ready. A fire in its district will be fought at once.', gives: 'Fires nearby are fought at once, and start less often.', unit: 'callouts' },
   police:      { name: 'Watch house', tech: 'lawcodes', rad: 17, cost: { wood: 22, stone: 12 }, time: 240, size: [3, 3], hp: 280, wear: 0.0010, minPop: 40, per: 130, max: 24, d0: 7,
                  done: 'A police station is opened. Its patrols will keep the peace.', gives: 'With Crime and conflict on: thefts and brawls fall nearby.', unit: 'patrols' },
+  /* v0.52 (#230): the harbour fish market, beside a dock: a place to sell the catch fresh. */
+  fishmarket:  { name: 'Fish market', tech: 'seatrade', rad: 12, cost: { wood: 18, stone: 4 }, time: 200, size: [3, 2], hp: 220, wear: 0.0010, minPop: 50, per: 100, max: 3, d0: 10, dock: true, need: w => w.of('dock').length > 0,
+                 done: 'A fish market opens at the quay: a striped awning, three stalls and the morning catch laid out fresh.', gives: 'The catch is sold fresh at the quay: a livelier harbour and a little better mood nearby.', unit: 'customers' },
+  /* v0.52 (#230): a district hall for every quarter of about 400 people: local rule that lets the town keep order among more people. And one amusement park for the whole city, from the electric age. */
+  distrhall:   { name: 'District hall', tech: 'telegraph', rad: 22, cost: { wood: 30, stone: 24 }, time: 300, size: [4, 3], hp: 320, wear: 0.0008, minPop: 400, per: 400, max: 5, d0: 9,
+                 done: 'A district hall opens. Clerks and wardens will keep order in this quarter, so the town can grow a little larger in peace.', gives: 'Raises the limit on how many people the town can keep in order by 10% each, up to five halls.', unit: 'petitioners' },
+  amusement:   { name: 'Amusement park', tech: 'electricity', rad: 24, cost: { wood: 40, stone: 18 }, time: 380, size: [5, 4], hp: 260, wear: 0.0008, minPop: 300, per: 300, max: 1, d0: 12,
+                 done: 'An amusement park opens, with a great wheel lit up against the evening sky.', gives: 'Families come for rides and sweets: a lift in mood for the whole district.', unit: 'visitors' },
   /* v0.51 (#295): the three places the quarters call for. A park lifts the mood round it (the Inner ring), an office block speeds the town's study (Old Town), a stadium lifts the mood of a whole district on match days (the outskirts). */
   park:        { name: 'Park', tech: 'sanitation', rad: 14, cost: { wood: 14, stone: 4 }, time: 200, size: [4, 3], hp: 200, wear: 0.0006, minPop: 90, per: 140, max: 8, d0: 10,
                  done: 'A public park is laid out: lawns, trees and paths in the middle of the town.', gives: 'Calmer, happier people nearby.', unit: 'visitors' },
@@ -59,7 +67,7 @@ function svcName(b) {
   return SERVICES[t].name;
 }
 Object.assign(PLACE, { park: { tech: 'sanitation', zone: 'civic' }, office: { tech: 'telegraph', zone: 'civic' }, stadium: { tech: 'concrete', zone: 'work' }, school: { tech: 'writing', zone: 'civic' }, hospital: { tech: 'hospitals', zone: 'civic' }, theatre: { tech: 'philosophy', zone: 'civic' }, baths: { tech: 'aqueducts', zone: 'civic' },
-  firestation: { tech: 'guilds', zone: 'civic' }, police: { tech: 'lawcodes', zone: 'civic' }, quay: { tech: 'seatrade', zone: 'work' } });
+  firestation: { tech: 'guilds', zone: 'civic' }, police: { tech: 'lawcodes', zone: 'civic' }, quay: { tech: 'seatrade', zone: 'work' }, fishmarket: { tech: 'seatrade', zone: 'work' }, distrhall: { tech: 'telegraph', zone: 'civic' }, amusement: { tech: 'electricity', zone: 'civic' } });
 
 /* ----- coverage: a grid per service, rebuilt only when the buildings change ----- */
 const svcRadius = b => Math.round(SERVICES[b.type].rad * (1 + 0.03 * (b.era || 0)));
@@ -105,6 +113,7 @@ function uncoveredHomes(w, type) {
 function svcWanted(w, type, n) {
   const S = SERVICES[type], pop = w.pop; if (pop < S.minPop || !w.has(S.tech) || (S.need && !S.need(w))) return 0;
   if (S.dock) { const docks = w.of('dock').length; return docks ? Math.min(S.max, Math.ceil(docks / 2) + (pop > 200 ? 1 : 0)) : 0 }
+  if (type === 'distrhall') return Math.min(S.max, Math.floor(pop / S.per));       // v0.52: one for every quarter of about 400 people, up to five
   if (n === 0) return 1;
   const unc = uncoveredHomes(w, type), hs = w.houses().length;
   return n < S.max && pop >= S.per * n && unc.length >= Math.max(3, hs * 0.3) ? n + 1 : n;
@@ -112,8 +121,12 @@ function svcWanted(w, type, n) {
 function svcScore(w, type, x, y, d) {
   const T = w._svcTarget, v = lvAt(w, x, y), k = v >= 0 && w.city ? valueClass(w, v) : 1;       // v0.51: the quarters pull their own places: offices to Old Town, parks to the Inner ring, the stadium to the outskirts
   const pull = type === 'office' ? [14, 6, 0][k] : type === 'park' ? [8, 0, 5][k] : type === 'stadium' ? [0, 10, 25][k] : 0;
-  if (!T || type === 'office' || type === 'stadium') return Math.abs(d - SERVICES[type].d0) + pull + w.r() * 2;
-  return Math.hypot(x - T.x, y - T.y) * 0.9 + 0.2 * Math.abs(d - 6) + pull + w.r() * 2;
+  /* v0.52 (#275): no duplicate clusters. A second place of the same kind inside about half its reach of the first adds a growing penalty, so fire watches, schools and the rest spread out by coverage instead of standing side by side */
+  let crowd = 0; const R0 = (SERVICES[type].rad || 12) * 0.55;
+  for (const o of w.of(type)) { const dd = Math.hypot(o.x - x, o.y - y); if (dd < R0) crowd += (R0 - dd) * 4 }
+  for (const o of w.bps) if (o.type === type) { const dd = Math.hypot(o.x - x, o.y - y); if (dd < R0) crowd += (R0 - dd) * 4 }
+  if (!T || type === 'office' || type === 'stadium') return Math.abs(d - SERVICES[type].d0) + pull + crowd + w.r() * 2;
+  return Math.hypot(x - T.x, y - T.y) * 0.9 + 0.2 * Math.abs(d - 6) + pull + crowd + w.r() * 2;
 }
 /* more lights only where the coast asks: a dock far (40+ tiles) from every lighthouse, after the first one stands; never more than three in all */
 function planBeacons(w) {
@@ -131,10 +144,10 @@ function planServices(w) {
     const S = SERVICES[type]; if (!w.has(S.tech)) continue;
     const n = w.of(type).length, want = svcWanted(w, type, n); if (n >= want) continue;
     if (w.stock.wood < S.cost.wood + 12 || w.stock.stone < S.cost.stone + 4) continue;
-    let at = null;
-    if (S.dock) { const ds = w.of('dock'); at = ds.find(d => !w.of('quay').some(q => Math.hypot(q.x - d.x, q.y - d.y) < 14)) || null; if (!at) continue }
+    let ats = [null];
+    if (S.dock) { ats = w.of('dock').filter(d => !w.of(type).some(q => Math.hypot(q.x - d.x, q.y - d.y) < 14)); if (!ats.length) continue }       // v0.52: every dock without one is tried in turn (the first dock used to block the rest when it had no room)
     w._svcTarget = null; if (n > 0) { const unc = uncoveredHomes(w, type); if (unc.length) w._svcTarget = { x: unc.reduce((s, h) => s + h.x, 0) / unc.length, y: unc.reduce((s, h) => s + h.y, 0) / unc.length } }
-    const bp = placeBuilding(w, type, w.pop >= 120 && !at, at); w._svcTarget = null;
+    let bp = null; for (const at of ats) { bp = placeBuilding(w, type, w.pop >= 120 && !at, at); if (bp) break } w._svcTarget = null;
     if (bp) break;
   }
 }
@@ -160,7 +173,9 @@ function servicesDay(w) {
 /* the multipliers other systems read; all of them 1 or below when there is nothing built */
 const svcFever = (w, v) => 1 - 0.35 * Math.min(1, svcOf(w, v, 'hospital')) - 0.12 * Math.min(1, svcOf(w, v, 'baths'));
 const svcChildMort = (w, v) => 1 - 0.4 * Math.min(1, svcOf(w, v, 'hospital'));
-const svcMood = (w, v) => 2.5 * Math.min(1, svcOf(w, v, 'theatre')) + 1.5 * Math.min(1, svcOf(w, v, 'baths')) + 1.2 * Math.min(1, svcOf(w, v, 'park')) + 1.5 * Math.min(1, svcOf(w, v, 'stadium'));
+const svcMood = (w, v) => 2.5 * Math.min(1, svcOf(w, v, 'theatre')) + 1.5 * Math.min(1, svcOf(w, v, 'baths')) + 1.2 * Math.min(1, svcOf(w, v, 'park')) + 1.5 * Math.min(1, svcOf(w, v, 'stadium')) + 0.8 * Math.min(1, svcOf(w, v, 'fishmarket')) + 2 * Math.min(1, svcOf(w, v, 'amusement'));
+/* how many of one kind stand and work (not burning, not falling down) */
+const svcWorking = (w, type) => w.of(type).filter(b => !b.fire && b.maxHp !== undefined && b.hp >= b.maxHp * 0.15).length;
 const svcCrime = (w, v) => w.settings.crime ? 1 - 0.35 * Math.min(1, svcOf(w, v, 'police')) : 1;
 const svcResearch = w => 1 + 0.15 * Math.min(1, svcFx(w).school) + 0.08 * Math.min(1, svcFx(w).office);
 const svcStore = w => { let n = 0; for (const b of w.of('quay')) if (!b.fire) n += (b.era || 0) >= 7 ? 160 : (b.era || 0) >= 4 ? 110 : 80; return n };

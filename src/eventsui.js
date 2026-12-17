@@ -73,7 +73,7 @@ function renderEvFeed() {
     momentsUpdate(w); const all = momentsList(w), list = all.slice(0, EVUI.rows);
     let h = `<h3>${i18n('Events')}</h3><div class="evchips">${EV_CHIPS.map(([k, l]) => `<button data-chip="${k}" title="${EV_TIPS[k] ? i18n(EV_TIPS[k]) : ''}" class="${chip === k ? 'on' : ''}">${i18n(l)}</button>`).join('')}</div>`;
     if (!list.length) h += `<div class="hint" style="margin-top:6px">${i18n('The big scenes of this village will be kept here.')}</div>`;
-    h += list.map(m => `<div class="mom" style="padding:6px 0;border-bottom:1px solid #20282f"><div style="font-weight:600;font-size:13px">${ydTag(m.d)} ${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div><div style="font-size:12.5px;line-height:1.4;margin:2px 0">${escapeHtml(m.s)}</div>${m.lines.map(l => `<div class="hint" style="margin-left:8px;font-style:italic"><b style="font-style:normal">${escapeHtml(l.who)}:</b> “${escapeHtml(l.say)}”</div>`).join('')}</div>`).join('');
+    h += list.map(m => momHtml(m)).join('');
     if (all.length > list.length) h += `<button class="evmore" id="evMore">${i18n('Show older moments')}</button>`;
     el.innerHTML = h; return;
   }
@@ -114,15 +114,17 @@ function renderEvYears() {
 }
 
 /* ---- Moments: the album of big scenes (v0.43) ---- */
-function momGoHtml(m) { return m.x !== undefined ? `<button class="evgo" data-x="${m.x}" data-y="${m.y}" title="${i18n('Show on the map')}" aria-label="${i18n('Show on the map')}">📍</button>` : '' }
+function momGoHtml(m) { return m.x !== undefined ? `<button class="evgo" data-x="${m.x}" data-y="${m.y2}" title="${i18n('Show on the map')}" aria-label="${i18n('Show on the map')}">📍</button>` : m.v ? '' : '' }
+/* v0.52 (#312): one Moment row. The date sits small and muted on the left ("Y12 · Spring 3", the exact day in the hover), then the name, one line on why it matters, at most one quote */
+function momHtml(m, quote) {
+  const L = CFG.DPS * 4, y = Math.floor((m.d - 1) / L) + 1, dd = ((m.d - 1) % L) + 1;
+  return `<div class="mom"><div class="md" title="${escapeHtml(i18n('Year') + ' ' + y + ', ' + i18n('day') + ' ' + dd + ' / ' + L + ' (' + i18n('day') + ' ' + m.d + ')')}">${seasonDay(m.d)}</div><div class="mb"><div class="mc" title="${escapeHtml(m.s)}">${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div>${m.y ? `<div class="ms">${escapeHtml(i18n(m.y))}</div>` : ''}${quote === false ? '' : (m.lines || []).slice(0, 1).map(l => `<div class="mq"><b>${escapeHtml(l.who)}:</b> “${escapeHtml(l.say)}”</div>`).join('')}</div></div>`;
+}
 function renderMoments() {
   const w = world, el = $('momCard'); if (!el || !w) return; momentsUpdate(w); const all = momentsList(w), list = all.slice(0, EVUI.moms || 8);
   let h = `<h3>${i18n('Moments')}</h3>`;
   if (!list.length) h += `<div class="hint">${i18n('The big scenes of this village will be kept here.')}</div>`;
-  for (const m of list) {
-    h += `<div class="mom"><div class="mc">${ydTag(m.d)} ${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div><div class="ms">${escapeHtml(m.s)}</div>` +
-      m.lines.map(l => `<div class="mq"><b>${escapeHtml(l.who)}:</b> “${escapeHtml(l.say)}”</div>`).join('') + '</div>';
-  }
+  for (const m of list) h += momHtml(m);
   if (all.length > list.length) h += `<button class="evmore" id="momMore">${i18n('Show older moments')}</button>`;
   el.innerHTML = h;
 }
@@ -131,7 +133,7 @@ function renderRunSummary(a, b, undo) {
   const w = world, el = $('sumCard'); if (!el || !w) return; momentsUpdate(w); const P = periodSummary(w, a, b), dg = evDigest(w, Math.max(a, b - 12), b, 6);
   let h = `<h3>${i18n('What happened')} <span class="hint">${ydTag(a)} → ${ydTag(b)}</span> <button class="evmore" id="sumClose" style="float:right">${i18n('Close')}</button>${undo ? `<button id="sumUndo" style="float:right;margin-right:6px;background:#4a4020;border-color:#c9b04a;color:#ffe9a0">${i18n('Undo')}</button>` : ''}</h3>`;
   h += `<div class="hint">${P.start != null && P.end != null ? i18n('{a} → {b} people', { a: P.start, b: P.end }) + ' · ' : ''}${i18n('{n} born', { n: P.births })} · ${i18n('{n} died', { n: P.deaths })}${P.arrivals ? ' · ' + i18n('{n} arrived', { n: P.arrivals }) : ''}${P.left ? ' · ' + i18n('{n} left', { n: P.left }) : ''}</div>`;
-  if (P.moments.length) h += P.moments.map(m => `<div class="mom"><div class="mc">${ydTag(m.d)} ${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div><div class="ms">${escapeHtml(m.s)}</div></div>`).join('');
+  if (P.moments.length) h += P.moments.map(m => momHtml(m, false)).join('');
   else h += `<div class="hint" style="margin-top:4px">${i18n('A quiet stretch.')}</div>`;
   if (dg.length) { h += `<div class="sumday">${i18n('The last days:')}</div>`; for (const d of dg.slice(-5)) { h += `<div class="evday">${ydTag(d.day)}</div>` + d.lines.map(e => evRowHtml(e)).join('') + (d.folded ? `<div class="hint">${i18n('{n} smaller things', { n: d.folded })}</div>` : '') } }
   el.innerHTML = h; el.style.display = ''; showTab('events');

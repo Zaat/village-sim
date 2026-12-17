@@ -228,3 +228,16 @@ Things we considered and chose not to build, so they are not re-proposed by acci
 *Park, office block and stadium (#295).* Three services that earn their place by effect: the park calms and cleans, the office adds research and pulls to Old Town, the stadium lifts mood and sits on the outskirts. An amusement park comes later.
 
 *Scouts and island size (#302, #303).* "Look for new ground" sends scouts that reveal land and report it. Islands are weighed by size, greenness, richness and distance; only islets under about 60 tiles are skipped, instead of a hard 300-tile limit.
+
+## 30. Cities on every terrain (v0.52)
+*Ground that is not grass (Albert, 2026-12-11 to 2026-12-17; #230).* When the dry ground round the town is full, homes may stand on piles over shallow water or on terraces cut into bare rock. Nothing about the terrain changes: a plank walk is a saved flag on a shallow tile (`w.deck`) that makes it walkable, so the fish stay, no farmland is used, and the maps and checkpoints stay as they were. The fallbacks only run when the close ground is full, draw no random numbers, and are chosen by distance, so ordinary worlds are untouched. A stilt home costs half as much wood again; a terrace needs more stone and the foundation gives some back. Terraces never go on rock the quarry works, and a view from a hillside lifts land value a little. The council says once which it chose and why, in place of a vote.
+
+*The Harbour grows onto the water.* The fish market is a small dock service (striped awning, three stalls, a hanging fish for a sign, no text). Quays and the market may stand on piles over the shallows next to a dock, but never over the water in front of one, and boats stop at a pier or a stilt home.
+
+*District halls and one amusement park.* A district hall for each quarter of about 400 people adds 10% to the number of people the town can keep in order, up to five halls, and the limit concern names them. One amusement park for the whole city from the electric age lifts mood.
+
+*Fields keep up with the age (#236).* A field keeps the look of the age it was laid out in; the council re-lays the oldest a few every season for a little wood. Hedges only on the outer edge of a group, a snow cap in winter, plain when zoomed out. New services keep their distance from one of the same kind (#275).
+
+*Orders have a price (Albert, 2026-12-17; #324).* Work orders and the muster cost a little mood while they are in force, like rationing and all hands. There is no hidden "tired of orders" value: a plain concern for low mood names the orders in force, and low mood already feeds strikes and unrest.
+
+*Moments (#312).* Titled stories with a small date, one why line and at most one quote, about 40 kept by significance, curiosities once per world, protected moments never dropped.

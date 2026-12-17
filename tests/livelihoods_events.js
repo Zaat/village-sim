@@ -45,7 +45,8 @@ ok(ctx.tradeLook(w,{trade:'smith',side:null})[0]==='hammer','smiths carry a hamm
 // 10. save round trip keeps trades, goods and dreams
 const jv=JSON.stringify(ctx.serializeWorld(w));const w2=ctx.deserializeWorld(JSON.parse(jv));
 ok(JSON.stringify(w2.liv.goods)===JSON.stringify(w.liv.goods)&&w2.liv.inv.length===w.liv.inv.length,'livelihood state survives a save');
-ok(w2.vills.find(x=>x.id===d.id).asp.done===d.asp.done&&w2.vills.find(x=>x.id===worker.id).trade===worker.trade,'villager trades and dreams survive a save');
+const wk=w.vills.includes(worker)?worker:w.vills.find(x=>x.trade);      // seed-proof: the first worker may have died by now
+ok(w2.vills.find(x=>x.id===d.id).asp.done===d.asp.done&&(!wk||w2.vills.find(x=>x.id===wk.id).trade===wk.trade),'villager trades and dreams survive a save');
 // 11. old saves: no liv key -> fresh state
 const old=JSON.parse(jv);delete old.liv;const w3=ctx.deserializeWorld(old);ok(w3.liv&&Array.isArray(w3.liv.inv),'an old save gets a fresh livelihoods state');day(w3,3);ok(true,'old save keeps running');
 console.log(`livelihoods_events: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

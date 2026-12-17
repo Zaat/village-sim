@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon-512.png" width="112" alt="Village Sim icon"></p>
 <h1 align="center">Village Sim</h1>
-<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.51 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
+<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.52 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
 
 <h2 align="center"><a href="https://zaat.github.io/village-sim/">▶&nbsp; Play it now in your browser</a></h2>
 <p align="center"><b>One click. No install, no account.</b> Works on a computer, a tablet or a phone.<br><sub>Start a world, then watch it live, or switch to Play and take the lead. <a href="https://zaat.github.io/village-sim/">zaat.github.io/village-sim</a></sub></p>
@@ -53,55 +53,38 @@ Village Sim is still growing, and every report makes it better. You do not need 
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+<a href="docs/releases/v0.52.md"><img src="docs/screenshots/v0.52-water-quarter.png" width="560" alt="Homes on piles over the shallows with plank walks, and the harbour fish market beside a quay standing out on piles"></a>
+
+**[v0.52 Cities on every terrain](docs/releases/v0.52.md)**
+
+- **Cities on every terrain**: towns grow over shallow water and up hillsides when flat land runs out.
+- **A richer harbour and city**: a fish market, district halls and an amusement park.
+- **Fields that keep up**: farms change with the age of the village.
+- **A clearer story**: better Moments, a cleaner win screen and plainer notices about what holds a town back.
+
 <a href="docs/releases/v0.51.md"><img src="docs/screenshots/v0.51-quarters.png" width="560" alt="A big city by quarters: Old Town, Inner ring, Row houses, Suburbs, The Works, The Harbour and Farmland tinted on the Districts view"></a>
 
 **[v0.51 City form](docs/releases/v0.51.md)**
 
-- **A city with quarters**: a big town now has a shape. Land value sorts the ground into Old Town (towers and offices around the square), an Inner ring, Row houses, Suburbs, Farmland, The Works (foundries, workshops, power) and The Harbour (quays, docks, lighthouse). They show on the Districts view as a tint and a name, and the Districts card lists the colours. Nothing new to paint: Watch has no zones and Play keeps its own painting.
-- **Suburbs with room to breathe**: where land is plentiful, detached homes get garden lots with a tree or a bush beside them; where land is short, homes pack into tight row houses and towers. A design commission that favours gardens makes bigger lots. Fields stay out of the dense core, and the works cluster on cheap ground.
-- **Spread early, consolidate late**: in the young village new homes may go to outposts and hamlets; as the town ages the core fills first, like a real city.
-- **Three new places**: a park (calms the neighbourhood and cleans it), an office block that becomes an office tower in the late ages (adds research), and a stadium on the outskirts (a big lift to mood). Each has its own pixel art, hover name and Spanish name.
-- **Island colonies weigh size**: no hard 300-tile limit any more. Islets under about 60 tiles are skipped; otherwise bigger, greener, richer and nearer islands win.
-- **"Look for new ground" really scouts**: for the 12 days of the order scouts walk or sail out, reveal unseen land every second day and report what they found ("The scouts are back: 214 tiles of new land were found, mostly to the north").
-- And more: see the [release page](docs/releases/v0.51.md).
+- **Cities with quarters**: big towns sort into districts such as Old Town, suburbs and harbour.
+- **Denser living where land is short**: gardens in the suburbs, rows and towers in the core.
+- **Smarter expansion**: young villages spread to outposts and islands; older cities fill their core first.
 
 <a href="docs/releases/v0.50.md"><img src="docs/screenshots/v0.50-colony.png" width="560" alt="The colony New Hope on Mars in pixel art, with a rival people's base across the plain"></a>
 
 **[v0.50 The second world](docs/releases/v0.50.md)**
 
-- **See the new world**: once a colony ship lands, the colony has its own map: the Moon, Mars or an ice moon, made from the seed, with craters, mountains, canyons, ice and cracks. Its base grows with it (landing pad, hubs, domes, tubes, greenhouses, solar fields), its colours change as it matures, and its nights are lit only by its own lights. Four hidden finds (ice, a lava tube or ice cavern, metal-rich ground, a relic) turn up over time, each with a small effect on the colony.
-- **Switch worlds**: a world button appears in the control bar after the first landing (key C), and the landing notice takes you there. The colony view has its own panel (people, stats, events, concerns); the village runs itself while you are away, and both keep going whichever one you watch. Saves hold both.
-- **A real space race**: a rival people's colony grows by the same rule as yours (120 people, feeding itself for 64 days) at a pace set by that people's strength, can lose people or fail and try once more, and shows as a base on your colony's map. The first colony to stand alone is first to the stars; the other is second. Rivals reach their last technologies sooner when they are big or trade a lot with you.
-- **Victory tiers**: the off-world colony is still the one real victory, now worded first or second to the stars. Knowing every technology (All knowledge) and being first to the stars are lighter wins: a Moment, an achievement and a line in the ending report, and play goes on.
-- **Achievements**: 24 of them, from the village's own record (growth, ages, hardship lived through, the wider world, space, knowledge), listed in Stats and saved with each world. A new one shows a small notice that never pauses the game; a switch in Settings turns these off. An older save starts with what it has already earned, without a flurry of notices.
-- **How big a city can grow**: a large town grows at a pace set by how well it keeps order. The limit rises with watch houses and police stations that reach the homes, a firmer government and defence knowledge, so a well-kept city keeps growing (about doubling in 20 years) and a neglected one slows. There is no fixed pace and no floor.
-- And more: see the [release page](docs/releases/v0.50.md).
-
-<a href="docs/releases/v0.49.md"><img src="docs/screenshots/v0.49-expansion.png" width="560" alt="A village that has spread over two shores, joined by a bridge to new farmland"></a>
-
-**[v0.49 A wider world](docs/releases/v0.49.md)**
-
-- **Towns grow outward**: new homes are placed from the edge of the built-up area, along valleys and passes, instead of only around the first camp. A town that used to stall at about 50 homes now keeps growing while there is land to build on.
-- **Satellite towns**: when the home ground is full and a good, reachable site exists, the council founds a real settlement there, with its own homes, fields and store. It shares the village's one stock, and families move between settlements.
-- **Island colonies**: an outpost on another island can grow into a real settlement with its own people, homes and store, built by the villagers who live there. Islands that are cut off no longer leave a village stuck at its shore.
-- **Bridges toward new land**: when the town is out of room, the council looks further along the shore for crossings that open new ground.
-- **A "Look for new ground" order**: for 12 days the council weighs a new settlement, an island or a bridge sooner. It is offered where the village has run out of room.
-- **Four new concerns**: no room left to build, research held up, the next age held back, and a colony ship that cannot launch. Each says what is in the way and what could open it, and works like every other concern. When nothing can be done about it, it is one plain notice in the feed instead.
-- And more: see the [release page](docs/releases/v0.49.md).
-
-**[v0.48.1 Small fixes](docs/releases/v0.48.1.md)**
-
-- A shorter **growth message** with at most two causes, a **click-to-copy world line**, and a **Locate** button only where a concern has a place.
-
-<a href="docs/releases/v0.48.md"><img src="docs/screenshots/v0.48-space.png" width="560" alt="A crewed launch at dusk with the sky strip in the Space card"></a>
-
-**[v0.48 The space age](docs/releases/v0.48.md)**
-
-- A **space programme**: five missions with visible launches (rocket, satellite, crewed flight, station, survey probe), weather satellites that warn of storms, and a sky strip in the Space card.
-- A **late-age city that looks new**: street lamps, solar roofs, glass towers, delivery drones and a maglev train.
-- **World records** in the Stats tab, with a Moment for the first tower.
+- **An off-world colony**: switch to a Moon, Mars or ice-moon base and watch it grow.
+- **A space race**: a rival people races you to the stars.
+- **Goals and limits**: about two dozen achievements, and a limit on how big a town can grow without order.
 
 **Recent releases**
+
+**[v0.49 A wider world](docs/releases/v0.49.md)**: towns grow outward, satellite towns and island colonies, bridges and a "Look for new ground" order.
+
+**[v0.48.1 Small fixes](docs/releases/v0.48.1.md)**: a shorter growth message and a click-to-copy world line.
+
+**[v0.48 The space age](docs/releases/v0.48.md)**: a space programme with visible launches, a late-age city look and world records.
 
 **[v0.47 A living city, and the end of a village](docs/releases/v0.47.md)**: an ending report that says why, absorption by a rival, rubble and empty homes, one menu for saves.
 
@@ -150,6 +133,7 @@ Off by default, and only available on the published page. When on, the council a
 ## Documentation
 | To find out | Read |
 |---|---|
+| [v0.52](docs/releases/v0.52.md) | Cities on every terrain |
 | [v0.51](docs/releases/v0.51.md) | City form |
 | [v0.50](docs/releases/v0.50.md) | The second world |
 | What the game does, release by release | [FEATURES](docs/FEATURES.md) and the [changelog](CHANGELOG.md) |

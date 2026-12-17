@@ -109,11 +109,11 @@ function ordersLine(w) {
   return bits.length ? `<div class="cnorders">${icon('check', 12)} In force: ${bits.join(' · ')}</div>` : '';
 }
 /* v0.50 (#291): the limit card, muted and without fix buttons: what is holding the village back, then what could change it. "Got it" folds it to one line. */
-const LIMIT_SHORT = { land: 'no room', wood: 'no timber', order: 'order', research: 'research', age: 'research' };
+const LIMIT_SHORT = { land: 'no room to build', wood: 'short of timber', order: 'held back by order', research: 'needs research', age: 'needs research' };       // v0.52: said in words, not one bare word
 function limitHtml(w) {
   const L = w.concerns && w.concerns.limit; if (!L) return '';
   const title = i18n(`${L.size} is not expanding`);
-  if (L.got) return `<details class="cnlim folded"><summary>${icon('limit', 15)}<b>${escapeHtml(title)}</b><small>${escapeHtml(LIMIT_SHORT[L.id] || '')}</small></summary><div>${escapeHtml(L.text)}</div><div class="hint">${escapeHtml(L.todo)}</div></details>`;
+  if (L.got) return `<details class="cnlim folded"><summary>${icon('limit', 15)}<b>${escapeHtml(title)}</b><small>${escapeHtml(i18n(LIMIT_SHORT[L.id] || ''))}</small></summary><div>${escapeHtml(L.text)}</div><div class="hint">${escapeHtml(L.todo)}</div></details>`;
   return `<div class="cnlim"><div class="cnh">${icon('limit', 16)}<b>${escapeHtml(title)}</b></div><div>${escapeHtml(L.text)}</div><div class="hint">${escapeHtml(L.todo)}</div><div class="cnr"><button data-limgot="1">${i18n('Got it')}</button></div></div>`;
 }
 /* v0.42 Orders panel (v0.47: closed by default, grouped, labelled as controls). Gentle also names the one order it suggests; harder levels do not. */

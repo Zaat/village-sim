@@ -629,7 +629,7 @@ const ys = []; for (let y = 1; y <= yr; y++) ys.push((w.dyr[y] || {})[k] || 0); 
   if (grp.child + grp.adult + grp.elder) h += `<div class="hint" style="margin-top:2px">Recorded by age: ${grp.child} children · ${grp.adult} adults · ${grp.elder} elders</div>`;
   const worry = keys.find(k => k !== 'age' && ((cur[k] || 0) + (prev[k] || 0)) >= 2) || keys.find(k => k !== 'age' && (all[k] || 0) >= 3);
   if (worry) h += `<div class="cn" style="margin-top:6px"><b>${DEATH_KINDS[worry].label} is the main preventable cause.</b> <span class="hint">${DEATH_KINDS[worry].tip}</span></div>`;
-  if (w.dlog.length) h += `<details style="margin-top:6px"${w.deathOpen ? ' open' : ''} ontoggle="world.deathOpen=this.open"><summary class="hint">Recent deaths</summary>${w.dlog.slice(0, 10).map(d => `<div class="hint"><span style="color:${DEATH_KINDS[d.k].col}">●</span> ${escapeHtml(d.name)}, ${d.age} · ${DEATH_KINDS[d.k].label.toLowerCase()} · ${cnYear(d.day)}</div>`).join('')}</details>`;
+  if (w.dlog.length) { const rows = w.dlog.map(d => { const K = DEATH_KINDS[d.k] || DEATH_KINDS.age, why = i18n(d.why ? d.why.replace(/^(was|were)\s+/, '') : K.label.toLowerCase()); return `<div class="hint" title="Day ${d.day}: ${escapeHtml(d.name)}, ${d.age}, ${escapeHtml(d.why || K.label)}"><span style="color:${K.col}">●</span> ${escapeHtml(d.name)}, ${d.age} · ${escapeHtml(why)} · ${seasonDay(d.day)}</div>` }); h += `<details style="margin-top:6px"${w.deathOpen ? ' open' : ''} ontoggle="world.deathOpen=this.open"><summary class="hint">${i18n('Recent deaths')} (${w.dlog.length})</summary>${compactList('deaths', rows, 8, 60)}</details>` }
   el.innerHTML = h;
 }
 function renderCulture() {
@@ -763,7 +763,7 @@ function growthChip(w) {
 }
 function flowLine(w) {
   if (!w.flow) return ''; const g = growthStatus(w), parts = growthParts(w);
-  if (g.state !== 'growing' && g.state !== 'new' && g.reasons.length) { const lead = { falling: 'Shrinking', flat: 'Holding steady', slowing: 'Growth is slowing' }[g.state] || 'Not growing'; return `<div class="hint" style="margin:-2px 0 4px">${escapeHtml(lead)}: ${escapeHtml(g.reasons.join(', and '))}.</div>`; }
+  if (g.state !== 'growing' && g.state !== 'new' && g.reasons.length) { const lead = { falling: 'Shrinking', flat: 'Holding steady', slowing: 'Growth is slowing' }[g.state] || 'Not growing'; return `<div class="hint" style="margin:-2px 0 4px">${escapeHtml(lead)}, ${escapeHtml(g.reasons.join(' and '))}</div>`; }       // v0.52: fewer marks: a comma, no colon, brackets or full stop
   return parts.length ? `<div class="hint" style="margin:-2px 0 4px">This past year: ${parts.join(', ')}</div>` : '';
 }
 /* families, wealth and feuds */
@@ -809,6 +809,8 @@ const vlink = (v, extra) => `<a class="lnk" data-vid="${v.id}">${escapeHtml(v.na
 const dateText = d => `Day ${d} (year ${Math.floor(d / (CFG.DPS * 4)) + 1})`;
 /* v0.39.1: short dates and shared compact lists. "Y53 D7" is the day of the 32-day year; the full form is in the hover text. */
 const ydTag = d => { const L = CFG.DPS * 4, y = Math.floor((d - 1) / L) + 1, dd = ((d - 1) % L) + 1; return `<b title="Year ${y}, day ${dd} of ${L} (day ${d} overall)">Y${y} D${dd}</b>` };
+/* v0.52: "Y12 · Spring 3", the year, the season and the day of the season (8 days a season); the exact day of the year is in the hover text */
+const seasonDay = d => { const L = CFG.DPS * 4, y = Math.floor((d - 1) / L) + 1, dd = ((d - 1) % L), se = Math.floor(dd / CFG.DPS); return `Y${y} · ${SEASONS[se]} ${dd % CFG.DPS + 1}` };
 const _clOpen = {};
 function compactList(id, rows, recent = 5, max = 30) {       // rows: html strings, newest first; the first few always show, the rest sit in one collapsible block (no inner scrolling)
   if (!rows.length) return '';

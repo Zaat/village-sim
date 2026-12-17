@@ -32,21 +32,23 @@ function placeBuilding(w, type, wide, at, noLot) {       // `at` (a hamlet) rest
   const isle = at && typeof isleHam === 'function' && isleHam(w, at), ir = isle ? clamp(12 + 0.9 * homesNear(w, at.x, at.y, 30).n, 12, 42) : 0;       // v0.49: an island settlement searches a window that grows with its homes
   let ax0 = at ? at.x - (isle ? ir : 10) : w.cx - Math.round(45 * k), ax1 = at ? at.x + (isle ? ir : 10) : w.cx + Math.round(45 * k), ay0 = at ? at.y - (isle ? ir * 0.8 : 8) : w.cy - Math.round(36 * k), ay1 = at ? at.y + (isle ? ir * 0.8 : 8) : w.cy + Math.round(36 * k);
   if (isle) { ax0 = Math.round(ax0); ay0 = Math.round(ay0); ax1 = Math.round(ax1); ay1 = Math.round(ay1) }
-  const lotLim = type === 'house' && !noLot && w.city ? lotRelLimit(w) : 0, em = wide && !at ? edgeMask(w) : null; if (em) { if (em.x0 < ax0) ax0 -= Math.ceil((ax0 - em.x0) / L) * L; if (em.y0 < ay0) ay0 -= Math.ceil((ay0 - em.y0) / L) * L; ax1 = Math.max(ax1, em.x1); ay1 = Math.max(ay1, em.y1) }       // v0.49: the wide search also covers the town's own edge
+  const dockSide = !!(SERVICES[type] && SERVICES[type].dock), hillSide = type === 'park' || (type === 'power' && w.has('renewables')), quarries = hillSide ? w.of('minecamp') : [], lotLim = type === 'house' && !noLot && w.city ? lotRelLimit(w) : 0, em = wide && !at ? edgeMask(w) : null; if (em) { if (em.x0 < ax0) ax0 -= Math.ceil((ax0 - em.x0) / L) * L; if (em.y0 < ay0) ay0 -= Math.ceil((ay0 - em.y0) / L) * L; ax1 = Math.max(ax1, em.x1); ay1 = Math.max(ay1, em.y1) }       // v0.49: the wide search also covers the town's own edge
   for (let y = ay0; y <= ay1; y += L) for (let x = ax0; x <= ax1; x += L) {
     if (x < 2 || y < 2 || x + bw >= W - 2 || y + bh >= H - 2) continue;
     let ok = true, trees = 0;
     for (let dy = 0; dy < bh && ok; dy++) for (let dx = 0; dx < bw; dx++) {
       const i = (y + dy) * W + x + dx;
       const ft = w.feat[i], wood = ((type === 'farm' || (type === 'house' && wide)) && w.trees > w.trees0 * 0.55 || (at && (type === 'plaza' || type === 'monument'))) && (ft === FEAT.OAK || ft === FEAT.PINE);       // v0.41: a square or a monument the council has chosen for a district may be cut out of the trees there       // a field, or a home when the close ground is full, may be made by clearing woodland while at least half the forest stands (it is the town's fuel and timber): the timber is kept
-      if (w.terr[i] !== TERR.GRASS || (ft && !wood) || w.bmap[i] || w.road[i] || w.bpAt.has(i) || w.claim[i] >= 0) { ok = false; break }
+      if ((w.terr[i] !== TERR.GRASS && !((w.terr[i] === TERR.SAND || w.terr[i] === TERR.SHALLOW) && dockSide) || (w.terr[i] === TERR.ROCK && hillSide)) || (ft && !wood) || w.bmap[i] || w.road[i] || w.bpAt.has(i) || w.claim[i] >= 0) { ok = false; break }
       if (wood) trees++;
     }
     if (!ok) continue;
+    if (dockSide && blocksMooring(w, x, y, bw, bh)) continue;
+    if (hillSide && w.terr[y * W + x] === TERR.ROCK && quarries.some(q => Math.hypot(q.x - x, q.y - y) < 9)) continue;       // v0.52: late cities may use the hills (a park with a lookout, wind turbines), never the rock the quarry works
     if (lotLim && type === 'house') { const v = lvAt(w, x, y); if (v >= 0 && v < lotLim && !lotYard(w, x, y, bw, bh)) continue }       // v0.51: garden lots on cheap ground while land is plentiful
     const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5 || (d > dmax && !isle && !(em && nearTown(em, x, y)))) continue;
     const score = at ? Math.hypot(x - at.x, y - at.y) + w.r() * 2 : SERVICES[type] ? svcScore(w, type, x, y, d) : type === 'house' ? houseScore(w, x, y, d, pop) : type === 'farm' ? farmScore(w, x, y, d, pop) : type === 'workshop' || type === 'foundry' ? workshopScore(w, x, y, d) : type === 'power' ? powerScore(w, x, y, d) : type === 'store' ? Math.abs(d - 5) + w.r() * 2 : type === 'market' ? Math.abs(d - 5.5) + w.r() * 2 : type === 'plaza' ? Math.abs(d - 4.5) + w.r() * 1.5 : type === 'tavern' ? Math.abs(d - 7) + w.r() * 2 : Math.abs(d - 9) + w.r() * 3;
-    cands.push({ x, y, score: score + trees * 1.2 });
+    cands.push({ x, y, score: score + trees * 1.2 - (hillSide && w.terr[y * W + x] === TERR.ROCK ? 4 : 0) });
   }
   if (w.play && w.play.nz && PLACE[type]) { const zs = [], uz = []; for (const c of cands) { const f = zoneFit(w, type, c.x, c.y, bw, bh); if (f > 0) zs.push(c); else if (f === 0) uz.push(c) } cands.splice(0, cands.length, ...(zs.length ? zs : uz)) }       // painted zones (Play): inside the right zone first, never inside another
   cands.sort((a, b) => a.score - b.score);
@@ -55,13 +57,60 @@ function placeBuilding(w, type, wide, at, noLot) {       // `at` (a hamlet) rest
     const seen = w._seen, st = w._st;
     for (const c of cands.slice(0, 700)) {       // the best sites first; a pocket the people cannot walk to (across water, behind woods) must not hide the ones they can
       let ok = false; for (let dy = -1; dy <= bh && !ok; dy++) for (let dx = -1; dx <= bw; dx++) { if ((dx < 0 || dx >= bw) && (dy < 0 || dy >= bh)) continue; const xx = c.x + dx, yy = c.y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && seen[yy * W + xx] === st) { ok = true; break } }
-      if (ok) { if (wide) w.sprawl = (w.sprawl || 0) + 1; return makeBp(w, type, c.x, c.y) }
+      if (ok) { if (wide) w.sprawl = (w.sprawl || 0) + 1; const bp = makeBp(w, type, c.x, c.y); if (dockSide && onWater(w, bp)) { bp.stilt = true; bp.cost = stiltCost(bp.cost) } return bp }       // v0.52: a quay or a fish market may stand out on piles over the shallows
     }
   }
   if (lotLim) { if (!wide && !at) { const r = placeBuilding(w, type, true); if (!r && !w.deferredSearch) w.noRoom = w.day; return r } return placeBuilding(w, type, wide, at, true) }       // v0.51: yards first, near and then far; only then do the yards fill in
   if (!wide && !at && (type === 'house' || type === 'farm' || type === 'store')) { const r = placeBuilding(w, type, true); if (!r && type === 'house' && !w.deferredSearch) w.noRoom = w.day; return r }   // the close ground is full: look further out, in suburbs and hamlets
   return null;
 }
+/* ----- v0.52 (#230): the stilt quarter. When the dry ground round the town is full, homes may stand on shallow water, on piles, with plank walks between them. The water tiles themselves are not changed (fish stay, boats still pass the gaps): `w.deck` marks the shallow tiles that are walked on. ----- */
+const onWater = (w, b) => { for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) if (w.terr[(b.y + dy) * CFG.W + b.x + dx] === TERR.SHALLOW) return true; return false };
+/* a quay, fish market or stilt home must never close the water in front of a dock where the boats moor */
+function blocksMooring(w, x, y, bw, bh) { for (const d of w.of('dock')) { const [ux, uy] = d.dir || [0, 0]; for (let k = 1; k <= 3; k++) { const mx = d.x + ux * k, my = d.y + uy * k; if (mx >= x - 1 && mx <= x + bw && my >= y - 1 && my <= y + bh) return true } } return false }
+const stiltCost = c => ({ wood: Math.ceil(c.wood * 1.5), stone: c.stone });
+/* the plank walks round a finished stilt home: shallow tiles on the four sides (not the corners) become walkable, so the next home can be reached from this one */
+function deckRing(w, b) {
+  const { W, H } = CFG; let n = 0;
+  const mk = (x, y) => { if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return; const i = y * W + x; if (w.terr[i] === TERR.SHALLOW && !w.deck[i] && !w.bmap[i] && !w.feat[i]) { w.deck[i] = 1; n++ } };
+  for (let k = 0; k < b.w; k++) { mk(b.x + k, b.y - 1); mk(b.x + k, b.y + b.h) } for (let k = 0; k < b.h; k++) { mk(b.x - 1, b.y + k); mk(b.x + b.w, b.y + k) }
+  if (n) { w.terrVer = (w.terrVer || 0) + 1; w._bv = (w._bv | 0) + 1 }
+}
+/* a hillside terrace: a home cut into bare rock, with a retaining wall. More stone to build, and the foundation returns some of it. Never on the rock the quarry works. */
+const terraceCost = c => ({ wood: c.wood, stone: c.stone + 5 });
+function spareSite(w, kind) {
+  const water = kind === 'stilt';
+  if (water ? (!w.has('seatrade') || w.pop < 40 || w.stock.wood < stiltCost(CFG.COST.house).wood + 6) : (!w.has('masonry') || w.pop < 30 || w.stock.wood < CFG.COST.house.wood + 6 || w.stock.stone < terraceCost(CFG.COST.house).stone + 2)) return null;
+  const [bw, bh] = CFG.SIZE.house, L = CFG.LATTICE, { W, H } = CFG, cands = [], want = water ? TERR.SHALLOW : TERR.ROCK, quarries = water ? [] : w.of('minecamp');
+  for (let y = w.cy - 48; y <= w.cy + 48; y += L) for (let x = w.cx - 60; x <= w.cx + 60; x += L) {
+    if (x < 2 || y < 2 || x + bw >= W - 2 || y + bh >= H - 2) continue;
+    let ok = true;
+    for (let dy = 0; dy < bh && ok; dy++) for (let dx = 0; dx < bw; dx++) { const i = (y + dy) * W + x + dx; if (w.terr[i] !== want || w.feat[i] || w.bmap[i] || w.road[i] || w.bpAt.has(i) || w.claim[i] >= 0) { ok = false; break } }
+    if (!ok) continue;
+    const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5 || d > 62) continue;
+    if (water && blocksMooring(w, x, y, bw, bh)) continue;
+    if (!water && (quarries.some(q => Math.hypot(q.x - x, q.y - y) < 10) || countFeat(w, x + 1, y + 1, 3, f => f === FEAT.STONE) > 0)) continue;       // the rock the quarry needs stays as it is
+    cands.push({ x, y, score: d + (x * 0.0007 + y * 0.0003) });       // no random draws: ties are broken by position
+  }
+  if (!cands.length) return null;
+  cands.sort((a, b) => a.score - b.score);
+  const s0 = w._st; w.search(w.cx - 1, w.cy, () => false, 320); if (w._st === s0) return null;
+  const seen = w._seen, st = w._st;
+  for (const c of cands.slice(0, 400)) {
+    let ok = false; for (let dy = -1; dy <= bh && !ok; dy++) for (let dx = -1; dx <= bw; dx++) { if ((dx < 0 || dx >= bw) && (dy < 0 || dy >= bh)) continue; const xx = c.x + dx, yy = c.y + dy; if (seen[yy * W + xx] === st) { ok = true; break } }
+    if (ok) return { ...c, kind };
+  }
+  return null;
+}
+/* when the dry ground is full: the nearer of a terrace on the rock and a stilt home on the shallows */
+function placeSpare(w) {
+  const t = spareSite(w, 'terrace'), s = spareSite(w, 'stilt'), c = t && (!s || t.score <= s.score) ? t : s; if (!c) return null;
+  const first = !w.houses().some(h => h[c.kind]);
+  const bp = makeBp(w, 'house', c.x, c.y); bp[c.kind] = true; bp.cost = c.kind === 'stilt' ? stiltCost(bp.cost) : terraceCost(bp.cost);
+  if (first) w.say(c.kind === 'stilt' ? 'The dry ground is full. The council weighs dikes and drained land against building on piles over the shallows, and chooses the piles: cheaper over twenty years, and the fish stay.' : 'The flat ground is full. The council weighs levelling the hillside against building into it, and chooses terraces: no great works, and the foundation stone is used again.');
+  return bp;
+}
+const placeStilt = placeSpare;
 /* why can no home be placed? Counts every lattice site by the first thing that rules it out, then how many of the free ones can be walked to from camp. Read only; used by concerns, the diagnostics and the probes. */
 function placeFunnel(w, type, wide) {
   type = type || 'house'; const [bw, bh] = CFG.SIZE[type], L = CFG.LATTICE, { W, H } = CFG, sc = wide ? clamp(Math.sqrt(w.pop / 1200), 1, 2) : 1, k = wide ? 1.9 * sc : 1, dmax = wide ? 74 * sc : 40, f = { cells: 0, edge: 0, water: 0, tree: 0, built: 0, road: 0, plan: 0, claimed: 0, near: 0, far: 0, free: 0, reach: 0, unreach: 0 }, free = [];
@@ -169,8 +218,9 @@ const hardOf = w => HARDSHIP[w.settings.hardship == null ? 1 : w.settings.hardsh
 /* how many people the town can keep the peace among, and the parts of that number (the limit card names the weakest part) */
 function orderCapacity(w) {
   const def = 1 + Math.min(2, techFx(w, 'defence')), auth = 0.7 + 0.6 * (w.regime ? w.regime.ax.auth : 0.35), cov = typeof svcFx === 'function' ? Math.min(1.5, svcFx(w).police || 0) : 0,
-    police = 1 + CFG.ORDER_POLICE * cov;       // the age counts through defence knowledge (def), which grows with it
-  return { keep: CFG.ORDER_BASE * def * auth * police, def, auth, police, cov };
+    police = 1 + CFG.ORDER_POLICE * cov,       // the age counts through defence knowledge (def), which grows with it
+    halls = typeof svcWorking === 'function' ? Math.min(5, svcWorking(w, 'distrhall')) : 0, hall = 1 + 0.1 * halls;       // v0.52: each district hall adds 10%, up to five
+  return { keep: CFG.ORDER_BASE * def * auth * police * hall, def, auth, police, cov, halls, hall };
 }
 /* prosperity 0.3..1.8, refreshed daily: food in store, spare beds, mood and health. It nudges births, newcomers and how far ahead builders plan. */
 function prosperityDay(w) {

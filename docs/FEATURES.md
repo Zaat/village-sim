@@ -2,6 +2,28 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## Cities on every terrain (new in 0.52)
+
+- A stilt quarter on the shallows: when the dry ground near the town is full, new homes go up on piles over shallow water, joined by plank walks that villagers really walk on. The land underneath is not changed, so the fish stay and no farmland is used. A stilt home costs half as much wood again, and the council says why it chose piles over drained land.
+- Hillside terraces: homes can be cut into bare rock when the flat ground is full: more stone to build, some of it given back by the foundation, a retaining wall in front, and a view that raises the land value around. Never on the rock the quarry works.
+- Late cities use the hills: a park may go up on the hills with a lookout tower, and wind power may stand there; peaks stay as they are.
+- A harbour fish market: a small market at the quay with a striped awning, three stalls, a crate beside it and a hanging fish for a sign. It lifts the mood nearby a little. Quays and the market may stand out over the water on piles, and every dock gets its turn when the first one has no room. A concrete quay with a crane and stacked containers appears in the modern age. Boats no longer sail through piers or stilt homes, and nothing is built over the water in front of a dock.
+- District halls: one for every quarter of about 400 people. Each raises the limit on how many people the town can keep in order by 10%, up to five halls; the limit concern now says so.
+- An amusement park: one for the whole city from the electric age, with a great wheel that turns, a striped tent and strings of lights at night. A lift in mood for the district round it.
+- Fields keep up with the age: the council re-lays old fields, a few every season for a little wood, so a Gunpowder-age field no longer stays that way into the Atomic age. Modern fields get greenhouses (in muted greys) and a small tractor. The green hedges are quieter: only on the outer edge of a group of fields, a snow cap in winter, and a plain fill when zoomed out.
+- No duplicate clusters: a new service now keeps its distance from one of the same kind, so two schools or two baths no longer stand side by side.
+- Moments tell the story: a Moment has a title written from what happened ("Elected by One Vote"), a small muted date ("Y12 · Spring 3"), one line on why it mattered and at most one quote. About 40 are kept, ranked by significance; firsts, ages and victories never drop, and up to ten curious, game-specific moments (such as fifty years without a fire) are kept, each once per world. Old saves are re-filtered on load.
+- Recent deaths read better: each row gives the cause in plain words and the day and season, with more rows and no new filter.
+- Deer have limits: deer on a small island no longer breed past their room; a crowded herd thins out, mostly in winter.
+- Orders have a price: work orders and the muster cost a little mood while they are in force, as rationing and all hands already did. When the grown people get low in mood, a plain "People are unhappy and worn out" concern says which orders are in force; low mood already feeds strikes and unrest.
+- The growth-limit card only shows when you can act: the "is not expanding" card on order appears only while something can still be done (watch houses, district halls, defence knowledge). When nothing is left to do, the Village tab says plainly that the town is at the size it can keep in order. The folded card says its cause in words ("held back by order", "no room to build").
+- A simpler growth line: the Village tab line reads like "Holding steady, deaths 367 outnumber births 226", with fewer marks and the same facts.
+- A safer win screen: after a colony victory the main button is "Visit the colony"; "Keep watching" is next, and restarting is a quiet button that asks again before it ends the village (the village is kept as the Backup).
+- The music button stays readable: the note no longer disappears (green on green) while music plays.
+- A stale known-issues row was removed, and the About card shows v0.52.
+- Spanish for the new names, notices and concern.
+- For development: placement now has fallbacks for ground that is not grass, new buildings and the order change move the golden trajectories (updated), and `tests/stilt_quarter.js`, `deer_room.js` and `fields_relay.js` are new.
+
 ## City form (new in 0.51)
 
 - A city with quarters: a big town now has a shape. Land value sorts the ground into Old Town (towers and offices around the square), an Inner ring, Row houses, Suburbs, Farmland, The Works (foundries, workshops, power) and The Harbour (quays, docks, lighthouse). They show on the Districts view as a tint and a name, and the Districts card lists the colours. Nothing new to paint: Watch has no zones and Play keeps its own painting.

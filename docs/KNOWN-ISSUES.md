@@ -20,9 +20,8 @@ What is known to be wrong, missing or deliberately limited, with the GitHub issu
 | Iron, clay and gas are seams that run down by use, not stocks the villagers dig; a spent seam raises stone costs by half | By design (entry 16) | [#184](https://github.com/Zaat/village-sim/issues/184) |
 | The colony can be watched but not played: no orders or building there, and no colony factions | Planned after v0.52 | [#243](https://github.com/Zaat/village-sim/issues/243) |
 | The colony panel, the manual and the keys overlay are in English only | Ongoing, with the interface sweep before 1.0 | [#150](https://github.com/Zaat/village-sim/issues/150) |
-| Cargo boats rarely make visible voyages (visiting ships now sail in and out) | Planned for v0.52 | [#300](https://github.com/Zaat/village-sim/issues/300) |
-| Offices and Old Town only get ground where there is free ground: nothing is cleared for them, so a packed core stays as it is. The Harbour has quays and docks but no fish market or piers yet | Planned for v0.52, with cities on every terrain | [#230](https://github.com/Zaat/village-sim/issues/230) |
-| Villagers cannot be absorbed by a stronger neighbour (game-over ending) | Backlog | [#146](https://github.com/Zaat/village-sim/issues/146) |
+| Cargo boats rarely make visible voyages (visiting ships now sail in and out) | Planned for v0.53 (Transport) | [#300](https://github.com/Zaat/village-sim/issues/300) |
+| Offices and Old Town only get ground where there is free ground: nothing is cleared for them, so a packed core stays as it is. Telecom masts, reservoirs and quarry pits on the hills are not built yet (v0.52 puts parks with a lookout and wind turbines there) | Parked in the backlog | [#230](https://github.com/Zaat/village-sim/issues/230) |
 
 ## By design
 - **Sine and cosine can differ by one unit in the last place between browser builds** (about 3% of values between Node 22 and Chromium 153). No result depends on it so far; `tools/mathcheck.js` compares engines and says when one does. See entry 4.

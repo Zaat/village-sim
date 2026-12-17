@@ -127,26 +127,42 @@ function roadTile(g, w, x, y) {
   }
   rc(g, s === 3 ? '#cbc9c0' : '#b99d6c', X, Y, CFG.T, CFG.T); rc(g, s === 3 ? '#b7b5ad' : '#a58a5b', X + (h & 11), Y + ((h >> 4) & 11), 3, 2); rc(g, s === 3 ? '#e8e6df' : '#cdb383', X + ((h >> 8) & 11), Y + ((h >> 12) & 11), 2, 1); if (!w.road[i - 1]) rc(g, 'rgba(0,0,0,.1)', X, Y, 1, CFG.T); if (!w.road[i + 1]) rc(g, 'rgba(0,0,0,.1)', X + CFG.T - 1, Y, 1, CFG.T);
 }
-function farmArt(g, w, b) {
-  const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, Ht = b.h * CFG.T, s = w.season, era = eraBuilt(w, b), tier = era < 3 ? 0 : era < 5 ? 1 : era < 8 ? 2 : 3;
-  /* v0.47 (#236): four looks by the age the field was laid out: plain furrows, fenced with a scarecrow, hedged with a ditch, then machine-straight rows with an irrigation line */
-  rc(g, tier === 3 ? '#5e4529' : '#6b4a2c', X, Y, Wd, Ht); for (let r = 3; r < Ht; r += 4) rc(g, tier === 3 ? '#4a3620' : '#573a21', X, Y + r, Wd, 1);
-  for (let r = 0; r < Ht; r += 4) for (let c = 2; c < Wd; c += tier === 3 ? 3 : 4) {
+/* v0.52 (#236): which tiles of a field's four sides have no other field beside them. The hedge, fence and gravel edge go only there, so a block of fields reads as one patch with a clean border, not as a grid of dark lines */
+function farmSides(w, b) {
+  const W = CFG.W, H = CFG.H, f = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return true; const id = w.bmap[y * W + x]; if (!id || id === b.id) return true; const o = w.buildings.get(id); return !(o && o.type === 'farm') };
+  const o = { t: [], u: [], l: [], r: [] }; for (let i = 0; i < b.w; i++) { o.t.push(f(b.x + i, b.y - 1)); o.u.push(f(b.x + i, b.y + b.h)) } for (let j = 0; j < b.h; j++) { o.l.push(f(b.x - 1, b.y + j)); o.r.push(f(b.x + b.w, b.y + j)) } return o;
+}
+function farmArt(g, w, b, now) {
+  const T = CFG.T, X = b.x * T, Y = b.y * T, Wd = b.w * T, Ht = b.h * T, s = w.season, era = eraBuilt(w, b), tier = farmTier(era), far = typeof R !== 'undefined' && R.cam && R.cam.z < 0.65, win = s === 3, modern = tier === 3, glass = modern && b.id % 3 === 0;
+  /* four looks by the age the field was laid out: plain furrows, fenced with a scarecrow, hedged with a ditch, then modern rows (sprinkler line, greenhouses, a tractor). Zoomed out only the ground and crop show. */
+  rc(g, modern ? '#5e4529' : '#6b4a2c', X, Y, Wd, Ht); for (let r = 3; r < Ht; r += 4) rc(g, modern ? '#4a3620' : '#573a21', X, Y + r, Wd, 1);
+  if (glass && !far) {                                // a greenhouse: muted grey-green panels that sit quietly in the farmland
+    rc(g, '#7e8c78', X + 1, Y + 2, Wd - 2, Ht - 4); for (let c = 0; c < Wd - 2; c += 8) rc(g, '#6c7a67', X + 1 + c, Y + 2, 1, Ht - 4); rc(g, '#8f9e89', X + 1, Y + 2, Wd - 2, 1); rc(g, '#66735f', X + 1, Y + Ht - 3, Wd - 2, 1);
+    if (b.state === 1) for (let c = 4; c < Wd - 4; c += 8) rc(g, '#6f9a5a', X + c, Y + (Ht >> 1), 3, 2); else if (b.state === 2) for (let c = 4; c < Wd - 4; c += 8) rc(g, '#a8a066', X + c, Y + (Ht >> 1), 3, 2);
+  } else for (let r = 0; r < Ht; r += 4) for (let c = 2; c < Wd; c += modern ? 3 : 4) {
     if (b.state === 1) { const hh = 1 + Math.round(b.g * 5); rc(g, b.g > 0.6 ? '#8fd45a' : '#6cc04a', X + c, Y + r + 4 - hh, 2, hh) }
     else if (b.state === 2) { rc(g, '#e6c04a', X + c, Y + r - 1, 2, 5); rc(g, '#f4dc7a', X + c, Y + r - 1, 2, 1) }
   }
-  if (tier === 0) { rc(g, '#5a3d22', X, Y, 2, 3); rc(g, '#5a3d22', X + Wd - 2, Y, 2, 3); rc(g, '#5a3d22', X, Y + Ht - 3, 2, 3); rc(g, '#5a3d22', X + Wd - 2, Y + Ht - 3, 2, 3) }
-  else if (tier === 1) {                           // post-and-rail fence along the long sides, a scarecrow in one corner
-    for (let c = 0; c < Wd; c += 8) { rc(g, '#7a5a38', X + c, Y - 2, 1, 4); rc(g, '#7a5a38', X + c, Y + Ht - 2, 1, 4) } rc(g, '#8a6a44', X, Y - 1, Wd, 1); rc(g, '#8a6a44', X, Y + Ht, Wd, 1);
-    rc(g, '#5a3d22', X + Wd - 4, Y + 1, 1, 7); rc(g, '#5a3d22', X + Wd - 6, Y + 3, 5, 1); rc(g, '#d8b84a', X + Wd - 5, Y, 3, 2); rc(g, '#a05a3a', X + Wd - 5, Y + 3, 3, 3);
-  } else if (tier === 2) {                         // a low hedge round the field and a ditch of water along the lower edge
-    rc(g, '#3f6a34', X - 1, Y - 2, Wd + 2, 2); rc(g, '#3f6a34', X - 1, Y + Ht, Wd + 2, 2); rc(g, '#3f6a34', X - 2, Y - 2, 2, Ht + 4); rc(g, '#3f6a34', X + Wd, Y - 2, 2, Ht + 4);
-    for (let c = 2; c < Wd; c += 5) rc(g, '#4f8a42', X + c, Y - 3, 2, 1); rc(g, '#5f8fb0', X + 2, Y + Ht - 3, Wd - 4, 1);
-  } else {                                         // an irrigation pipe across the field with sprinkler heads, and a gravel headland
-    rc(g, '#b9bec4', X, Y + (Ht >> 1) - 1, Wd, 2); for (let c = 4; c < Wd; c += 10) { rc(g, '#8e949a', X + c, Y + (Ht >> 1) - 3, 2, 2); rc(g, 'rgba(160,215,255,.7)', X + c - 1, Y + (Ht >> 1) - 5, 4, 1) }
-    rc(g, '#9a948a', X, Y + Ht - 2, Wd, 2); rc(g, '#9a948a', X, Y, 2, Ht);
+  if (!far) {
+    const S = farmSides(w, b), seg = (arr, fn) => { for (let i = 0; i < arr.length; i++) if (arr[i]) fn(i) };
+    if (tier === 0) { rc(g, '#5a3d22', X, Y, 2, 3); rc(g, '#5a3d22', X + Wd - 2, Y, 2, 3); rc(g, '#5a3d22', X, Y + Ht - 3, 2, 3); rc(g, '#5a3d22', X + Wd - 2, Y + Ht - 3, 2, 3) }
+    else if (tier === 1) {                           // post-and-rail fence along the open long sides, a scarecrow in one corner
+      seg(S.t, i => { for (let c = 0; c < T; c += 8) rc(g, '#7a5a38', X + i * T + c, Y - 2, 1, 4); rc(g, '#8a6a44', X + i * T, Y - 1, T, 1) });
+      seg(S.u, i => { for (let c = 0; c < T; c += 8) rc(g, '#7a5a38', X + i * T + c, Y + Ht - 2, 1, 4); rc(g, '#8a6a44', X + i * T, Y + Ht, T, 1) });
+      rc(g, '#5a3d22', X + Wd - 4, Y + 1, 1, 7); rc(g, '#5a3d22', X + Wd - 6, Y + 3, 5, 1); rc(g, '#d8b84a', X + Wd - 5, Y, 3, 2); rc(g, '#a05a3a', X + Wd - 5, Y + 3, 3, 3);
+    } else if (tier === 2) {                         // a low, soft hedge along the open sides and a ditch of water along the open lower edge; a snow cap in winter
+      const hc = '#4f7e42', tuft = '#62934f', cap = 'rgba(255,255,255,.92)';
+      seg(S.t, i => { rc(g, hc, X + i * T, Y - 2, T, 2); if (win) rc(g, cap, X + i * T, Y - 2, T, 1); else for (let c = 2; c < T; c += 5) rc(g, tuft, X + i * T + c, Y - 3, 2, 1) });
+      seg(S.u, i => { rc(g, hc, X + i * T, Y + Ht, T, 2); if (win) rc(g, cap, X + i * T, Y + Ht, T, 1); rc(g, '#5f8fb0', X + i * T + (i === 0 ? 2 : 0), Y + Ht - 3, T - (i === 0 ? 2 : 0) - (i === b.w - 1 ? 2 : 0), 1) });
+      seg(S.l, j => { rc(g, hc, X - 2, Y + j * T, 2, T); if (win) rc(g, cap, X - 2, Y + j * T, 1, T) });
+      seg(S.r, j => { rc(g, hc, X + Wd, Y + j * T, 2, T); if (win) rc(g, cap, X + Wd + 1, Y + j * T, 1, T) });
+    } else {                                         // modern: a sprinkler line across an open field, a gravel edge where nothing touches, and a small tractor at work
+      if (!glass) { rc(g, '#b9bec4', X, Y + (Ht >> 1) - 1, Wd, 2); for (let c = 4; c < Wd; c += 10) { rc(g, '#8e949a', X + c, Y + (Ht >> 1) - 3, 2, 2); rc(g, 'rgba(160,215,255,.7)', X + c - 1, Y + (Ht >> 1) - 5, 4, 1) } }
+      seg(S.u, i => rc(g, '#9a948a', X + i * T, Y + Ht - 2, T, 2)); seg(S.l, j => rc(g, '#9a948a', X, Y + j * T, 2, T));
+      if (!glass && b.id % 3 === 1 && b.state !== 1 && now !== undefined) { const tx = X + 3 + Math.round((Wd - 14) * (0.5 + 0.5 * Math.sin(now / 2600 + b.id))), ty = Y + Ht - 8; rc(g, 'rgba(0,0,0,.2)', tx, ty + 6, 10, 1); rc(g, '#9c4a38', tx, ty + 2, 8, 3); rc(g, '#c9b87a', tx + 1, ty, 3, 3); rc(g, '#2c2c2c', tx - 1, ty + 4, 3, 3); rc(g, '#2c2c2c', tx + 6, ty + 4, 3, 3) }
+    }
   }
-  if (s === 3) { rc(g, 'rgba(255,255,255,.6)', X, Y, Wd, Ht) }
+  if (win) { rc(g, 'rgba(255,255,255,.6)', X, Y, Wd, Ht) }
 }
 function houseArtLate(g, w, b, night, now, st) {          // brick house, townhouse, apartment block
   const X = b.x * CFG.T, Y = b.y * CFG.T, s = w.season, lit = b.occ.length > 0, win = lit && night ? '#ffd76a' : '#9fc4d8';
@@ -269,14 +285,40 @@ function lodgeArt(g, w, b, now) {
   if (w.season !== 1 || w.tod > 0.55) for (let k = 0; k < 2; k++) { const t = ((now / 800) + k / 2) % 1; g.fillStyle = `rgba(200,200,205,${0.5 * (1 - t)})`; g.fillRect(X + 11 + Math.sin(t * 4 + k) * 2, Y + 1 - t * 9, 3 + t * 2, 3 + t * 2) }
   if (w.season === 3) rc(g, '#fff', X + 5, Y + 3, 16, 1);
 }
+/* v0.52: the stilt quarter. A plank walk over shallow water, and the piles and platform under a stilt home. */
+function deckTile(g, w, x, y) {
+  const T = CFG.T, X = x * T, Y = y * T, W = CFG.W, i = y * W + x, h = hash2(x, y), snow = w.season === 3;
+  rc(g, '#3f6f86', X, Y, T, T);                                                   // the water under the planks
+  const open = (dx, dy) => { const j = (y + dy) * W + x + dx; return w.terr[j] <= TERR.SHALLOW && !w.deck[j] && !w.bmap[j] };
+  rc(g, snow ? '#d6d2c6' : '#8e6f45', X + 1, Y + 1, T - 2, T - 2);
+  const horiz = (w.deck[i - 1] || w.deck[i + 1] || w.bmap[i - 1] || w.bmap[i + 1]) && !(w.deck[i - W] || w.deck[i + W]);
+  for (let k = 3; k < T - 1; k += 4) { if (horiz) rc(g, snow ? '#bdb8aa' : '#6f5434', X + k, Y + 1, 1, T - 2); else rc(g, snow ? '#bdb8aa' : '#6f5434', X + 1, Y + k, T - 2, 1) }
+  if (open(0, 1)) rc(g, 'rgba(0,0,0,.28)', X + 1, Y + T - 2, T - 2, 1);
+  if ((h & 3) === 0) { rc(g, '#4b3a26', X, Y + T - 3, 2, 3); rc(g, '#4b3a26', X + T - 2, Y + T - 3, 2, 3) }
+}
+function terraceBase(g, w, b) {
+  const T = CFG.T, X = b.x * T, Y = b.y * T, Wd = b.w * T, Ht = b.h * T, snow = w.season === 3;
+  rc(g, snow ? '#d9dde0' : '#938f80', X - 2, Y - 2, Wd + 4, Ht + 2);                                              // the levelled shelf
+  rc(g, '#a9a597', X - 2, Y - 2, Wd + 4, 1);
+  rc(g, '#6d695d', X - 2, Y + Ht, Wd + 4, 5); rc(g, '#837f72', X - 2, Y + Ht, Wd + 4, 1); rc(g, 'rgba(0,0,0,.22)', X - 2, Y + Ht + 4, Wd + 4, 1);      // the retaining wall below it
+  for (let k = 0; k < Wd + 4; k += 6) rc(g, '#59564c', X - 2 + k, Y + Ht + 1, 1, 3);
+  rc(g, '#a9a597', X + Wd / 2 - 3, Y + Ht + 5, 6, 1);                                                                // a step down
+}
+function stiltBase(g, w, b, now) {
+  const T = CFG.T, X = b.x * T, Y = b.y * T, Wd = b.w * T, Ht = b.h * T, ph = (now / 600) | 0;
+  rc(g, '#3f6f86', X, Y, Wd, Ht);
+  rc(g, '#7d5f3a', X, Y, Wd, Ht); rc(g, '#5f4729', X, Y + Ht - 2, Wd, 2);
+  for (let k = 0; k < b.w + 1; k++) { rc(g, '#4b3a26', X + Math.min(k * T, Wd - 2), Y + Ht - 1, 2, 4) }
+  for (let k = 0; k < b.w; k++) if (((hash2(b.x + k, b.y) + ph) % 5) === 0) rc(g, 'rgba(255,255,255,.35)', X + k * T + 3, Y + Ht + 3, 8, 1);
+}
 function dockArt(g, w, b, now) {
   const T = CFG.T, X = b.x * T, Y = b.y * T, [ux, uy] = b.dir || [1, 0], len = 3 * T;
-  const plank = (x, y, wd, ht) => { rc(g, '#8a6a42', x, y, wd, ht); if (wd > ht) for (let i = 3; i < wd; i += 4) rc(g, '#6b4f30', x + i, y, 1, ht); else for (let i = 3; i < ht; i += 4) rc(g, '#6b4f30', x, y + i, wd, 1) };
+  const conc = (b.tier || 1) >= 3, plank = (x, y, wd, ht) => { rc(g, conc ? '#9ea3a8' : '#8a6a42', x, y, wd, ht); if (conc) { rc(g, '#b4b9be', x, y, wd, 1); if (wd > ht) for (let i = 6; i < wd; i += 12) rc(g, '#868b90', x + i, y, 1, ht); else for (let i = 6; i < ht; i += 12) rc(g, '#868b90', x, y + i, wd, 1) } else if (wd > ht) for (let i = 3; i < wd; i += 4) rc(g, '#6b4f30', x + i, y, 1, ht); else for (let i = 3; i < ht; i += 4) rc(g, '#6b4f30', x, y + i, wd, 1) };       /* v0.52: from the third dock tier the planks become a concrete quay */
   if (ux !== 0) { const x0 = ux > 0 ? X : X - 2 * T; plank(x0, Y + 5, len, 6); for (const px of [x0 + 2, x0 + len - 4]) { rc(g, '#4a3220', px, Y + 3, 2, 3); rc(g, '#4a3220', px, Y + 11, 2, 3) } }
   else { const y0 = uy > 0 ? Y : Y - 2 * T; plank(X + 5, y0, 6, len); for (const py of [y0 + 2, y0 + len - 4]) { rc(g, '#4a3220', X + 3, py, 3, 2); rc(g, '#4a3220', X + 11, py, 3, 2) } }
   const tier = b.tier || 1;
   if (tier >= 2) { const sx = ux !== 0 ? X - ux * 14 : X + 16, sy = ux !== 0 ? Y - 10 : Y - uy * 14 - 4; rc(g, 'rgba(0,0,0,.2)', sx, sy + 17, 22, 3); rc(g, '#9a8a6a', sx, sy + 5, 22, 12); rc(g, '#7a6a4a', sx - 1, sy + 2, 24, 4); rc(g, '#5a3d22', sx + 9, sy + 9, 5, 8); rc(g, '#c8b88a', sx + 2, sy + 8, 4, 4); rc(g, '#c8b88a', sx + 16, sy + 8, 4, 4); if (b.upg) rc(g, '#e8c84a', sx + 8, sy - 2, 6, 3) }
-  if (tier >= 3) { const cx = ux !== 0 ? X + ux * 26 : X - 14, cy = ux !== 0 ? Y - 14 : Y + uy * 20; rc(g, '#4a4a52', cx, cy - 8, 3, 18); rc(g, '#4a4a52', cx - 8, cy - 8, 14, 3); rc(g, '#8a5a2a', cx - 8, cy - 5, 2, 7); rc(g, '#9a6a36', cx + 4, cy + 8, 6, 5); rc(g, '#b88444', cx + 10, cy + 10, 5, 4) }
+  if (tier >= 3) { const cx = ux !== 0 ? X + ux * 26 : X - 14, cy = ux !== 0 ? Y - 14 : Y + uy * 20; rc(g, '#4a4a52', cx, cy - 8, 3, 18); rc(g, '#4a4a52', cx - 8, cy - 8, 14, 3); rc(g, '#8a5a2a', cx - 8, cy - 5, 2, 7); rc(g, '#a2563f', cx + 4, cy + 8, 7, 4); rc(g, '#4f6f8f', cx + 11, cy + 8, 7, 4); rc(g, '#b89a4a', cx + 7, cy + 4, 7, 4); rc(g, '#7a3f2e', cx + 4, cy + 8, 7, 1) }
   if (w.season === 3) { if (ux !== 0) rc(g, 'rgba(255,255,255,.8)', ux > 0 ? X : X - 2 * T, Y + 5, len, 1); else rc(g, 'rgba(255,255,255,.8)', X + 5, uy > 0 ? Y : Y - 2 * T, 1, len) }
 }
 function drawBoat(g, bt, w, now) {
@@ -437,7 +479,7 @@ function render(w, sel, now) {
   const t = w.tod; let dark = 0; if (t > 0.6 && t < 0.75) dark = (t - 0.6) / 0.15; else if (t >= 0.75 && t < 0.95) dark = 1; else if (t >= 0.95) dark = (1 - t) / 0.05;
   const tick = (now / 450) | 0;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const i = y * W + x; if (w.terr[i] <= TERR.SHALLOW) { if ((hash2(x, y) + tick) % 13 === 0) rc(g, w.season === 3 ? '#fff' : 'rgba(255,255,255,.35)', x * T + (hash2(y, x) & 7), y * T + ((hash2(y, x) >> 3) & 7) + 3, 4, 1) }
+    const i = y * W + x; if (w.deck[i] === 1) { deckTile(g, w, x, y); continue } if (w.terr[i] <= TERR.SHALLOW) { if ((hash2(x, y) + tick) % 13 === 0) rc(g, w.season === 3 ? '#fff' : 'rgba(255,255,255,.35)', x * T + (hash2(y, x) & 7), y * T + ((hash2(y, x) >> 3) & 7) + 3, 4, 1) }
     else if (w.road[i]) roadTile(g, w, x, y);
   }
   try { if (typeof lampPosts === 'function') lampPosts(g, w, x0, x1, y0, y1) } catch (e) { console.error(e) }       // v0.48: street lamps
@@ -449,7 +491,7 @@ function render(w, sel, now) {
   if (w.rubble) for (const r of w.rubble) if (inViewR(r, x0, x1, y0, y1)) rubbleArt(g, w, r);
   const rows = []; for (let y = y0; y <= y1 + 3; y++) rows[y] = [];
   const inView = (bx, by, bw, bh) => bx + bw >= x0 && bx <= x1 && by + bh >= y0 && by <= y1 + 3;
-  for (const b of w.buildings.values()) { if (!inView(b.x, b.y, b.w, b.h)) continue; if (b.type === 'farm') farmArt(g, w, b); else if (b.type === 'dock') dockArt(g, w, b, now); else if (b.type === 'market') marketArt(g, w, b, now); else if (b.type === 'plaza') plazaArt(g, w, b, now, dark); else { const rr = rows[Math.max(y0, Math.min(y1 + 3, b.y + b.h - 1))]; if (rr) rr.push({ y: (b.y + b.h) * T, fn: () => { drawBuilding(g, w, b, now, dark); wearArt(g, b, now); abandonedArt(g, b) } }) } }
+  for (const b of w.buildings.values()) { if (!inView(b.x, b.y, b.w, b.h)) continue; if (b.stilt) stiltBase(g, w, b, now); if (b.terrace) terraceBase(g, w, b); if (b.type === 'farm') farmArt(g, w, b, now); else if (b.type === 'dock') dockArt(g, w, b, now); else if (b.type === 'market') marketArt(g, w, b, now); else if (b.type === 'plaza') plazaArt(g, w, b, now, dark); else { const rr = rows[Math.max(y0, Math.min(y1 + 3, b.y + b.h - 1))]; if (rr) rr.push({ y: (b.y + b.h) * T, fn: () => { drawBuilding(g, w, b, now, dark); wearArt(g, b, now); abandonedArt(g, b) } }) } }
   for (const bp of w.bps) if (inView(bp.x, bp.y, bp.w, bp.h)) bpArt(g, w, bp, now);
   if (w.crowd && w.crowd.n > 0) drawCrowd(g, w, inView, T, now);
   const vflag = visitorFlag(w); separateVillagers(w);
@@ -705,11 +747,46 @@ function svcSurround(w, b) {
   b._mat = st >= 6 && st >= tr ? 'stone' : tr >= 14 && tr > st * 2 ? 'timber' : 'plain'; b._matV = w._bv | 0; return b._mat;
 }
 /* v0.46: the town services, one silhouette each; the age they were raised in changes the walls and the details (more in v0.46 Block 2) */
+/* v0.52 (#230): the harbour fish market. A striped awning over three stalls with the catch laid out, crates beside it and a hanging fish for a sign (no text). Display only. */
+function fishmarketArt(g, w, b, now, dark) {
+  const T = CFG.T, X = b.x * T, Y = b.y * T, Wd = b.w * T, Ht = b.h * T, snow = w.season === 3, lit = dark > 0.25 || w.tod > 0.55, ph = (now / 700) | 0;
+  let wet = 0; for (let k = 0; k < b.w; k++) { const tt = w.terr[(b.y + b.h) * CFG.W + b.x + k]; if (tt === TERR.SHALLOW || tt === TERR.DEEP) wet++ }
+  rc(g, 'rgba(0,0,0,.2)', X + 1, Y + Ht - 2, Wd, 4);
+  rc(g, '#8a6a42', X, Y + 14, Wd, Ht - 15); for (let k = 3; k < Wd; k += 6) rc(g, '#6f5434', X + k, Y + 14, 1, Ht - 15);           // the planked floor of the market
+  if (wet) for (let k = 0; k <= b.w; k++) { rc(g, '#4a3622', X + 1 + k * (Wd - 4) / b.w, Y + Ht - 1, 2, 5); rc(g, 'rgba(255,255,255,.25)', X + k * (Wd - 4) / b.w, Y + Ht + 4, 4, 1) }
+  for (const px of [X + 2, X + Wd / 2 - 1, X + Wd - 4]) rc(g, '#5a3d22', px, Y + 10, 2, 13);                                                    // posts
+  for (let k = 0; k < 3; k++) {                                                                                                             // three stalls: a table, and the catch on it
+    const sx = X + 4 + k * 15; rc(g, '#7a5a34', sx, Y + 20, 12, 4); rc(g, '#5a3d22', sx, Y + 24, 12, 1);
+    const fish = ['#b9c6cf', '#d98a4a', '#8fb0c4'][k];
+    for (let f = 0; f < 3; f++) { rc(g, fish, sx + 1 + f * 4, Y + 18 - (f === 1 ? 1 : 0), 3, 2); rc(g, 'rgba(255,255,255,.5)', sx + 1 + f * 4, Y + 18 - (f === 1 ? 1 : 0), 1, 1) }
+  }
+  for (let k = 0; k < Wd; k += 4) { rc(g, (k / 4) % 2 ? '#f0e8d8' : '#c8483a', X + k, Y + 3, 4, 7); rc(g, (k / 4) % 2 ? '#f0e8d8' : '#c8483a', X + k, Y + 10, 4, 1 + ((k / 4) % 2)) }       // the striped awning, scalloped at the edge
+  rc(g, 'rgba(0,0,0,.14)', X, Y + 9, Wd, 1); if (snow) rc(g, '#f4f6fa', X, Y + 2, Wd, 2);
+  rc(g, '#4a3622', X + Wd - 3, Y - 7, 1, 10); rc(g, '#4a3622', X + Wd - 11, Y - 7, 9, 1);                                                  // a bracket with a hanging fish for a sign
+  const sw = Math.sin(ph * 1.7) > 0.4 ? 1 : 0; rc(g, '#6f9bb8', X + Wd - 11 + sw, Y - 5, 6, 3); rc(g, '#9fc0d6', X + Wd - 10 + sw, Y - 5, 3, 1); rc(g, '#6f9bb8', X + Wd - 5 + sw, Y - 6, 2, 5); rc(g, '#1a1a1a', X + Wd - 10 + sw, Y - 4, 1, 1);
+  rc(g, '#8a6a3a', X + Wd + 1, Y + 20, 5, 5); rc(g, '#a07a4a', X + Wd + 1, Y + 20, 5, 1);                                                     // a crate beside it
+  if (lit) { rc(g, '#ffd98a', X + 6, Y + 12, 2, 2); rc(g, '#ffd98a', X + Wd - 8, Y + 12, 2, 2) }
+}
+/* v0.52 (#230): the city's amusement park: a great wheel that turns, a striped tent, a ticket booth and strings of lights. Display only. */
+function amusementArt(g, w, b, now, dark) {
+  const T = CFG.T, X = b.x * T, Y = b.y * T, Wd = b.w * T, Ht = b.h * T, sn = w.season, lit = dark > 0.25 || w.tod > 0.55;
+  rc(g, 'rgba(0,0,0,.14)', X + 1, Y + Ht - 2, Wd, 3);
+  rc(g, sn === 3 ? '#dfe8ec' : sn === 2 ? '#a89a48' : '#6cb455', X, Y + 6, Wd, Ht - 8); rc(g, '#d9cfae', X + 2, Y + Ht - 12, Wd - 4, 3); rc(g, '#d9cfae', X + Wd * 0.45, Y + 8, 3, Ht - 14);
+  const cx = X + Wd * 0.68, cy = Y + Ht * 0.42, R = Math.min(Wd * 0.26, Ht * 0.36), a0 = now / 2600;
+  rc(g, '#6a6a72', cx - 6, cy, 2, Ht * 0.5); rc(g, '#6a6a72', cx + 4, cy, 2, Ht * 0.5);                          // the frame
+  for (let k = 0; k < 8; k++) { const a = a0 + k * Math.PI / 4, ex = cx + Math.cos(a) * R, ey = cy + Math.sin(a) * R; for (let s = 0.2; s <= 1; s += 0.2) rc(g, '#7a808c', cx + Math.cos(a) * R * s, cy + Math.sin(a) * R * s, 1, 1); rc(g, ['#d8483a', '#e8c84a', '#3a8ad8', '#58b45a'][k % 4], ex - 2, ey - 1, 4, 4) }
+  for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; rc(g, lit && ((k + ((now / 300) | 0)) % 3 === 0) ? '#ffd98a' : '#6f7480', cx + Math.cos(a) * R - 0.5, cy + Math.sin(a) * R - 0.5, 2, 2) }
+  const tx = X + 6, ty = Y + Ht * 0.42; rc(g, '#efe8d6', tx, ty + 8, 22, 12); for (let k = 0; k < 22; k += 4) { rc(g, (k / 4) % 2 ? '#efe8d6' : '#c8483a', tx + k, ty + 2, 4, 6); rc(g, '#7a3a2a', tx + 8, ty + 12, 6, 8) } rc(g, '#e8c84a', tx + 9, ty - 4, 1, 6); rc(g, '#d8483a', tx + 10, ty - 4, 4, 2);
+  rc(g, '#8a6a3a', X + Wd * 0.42 - 8, Y + Ht - 22, 8, 8); rc(g, '#d8483a', X + Wd * 0.42 - 9, Y + Ht - 24, 10, 3);
+  if (lit) for (let k = 0; k < Wd; k += 6) rc(g, ((k / 6 + ((now / 400) | 0)) % 2) ? '#ffd98a' : '#ff9ac0', X + k, Y + 6 + (k % 12 ? 1 : 0), 2, 2);
+}
 function serviceArt(g, w, b, now, dark) {
+  if (b.type === 'fishmarket') return fishmarketArt(g, w, b, now, dark);
+  if (b.type === 'amusement') return amusementArt(g, w, b, now, dark);       // v0.52 (#230)
   if (b.type === 'park' || b.type === 'office' || b.type === 'stadium') return quarterArt(g, w, b, now, dark);       // v0.51: the places of the quarters have shapes of their own
   const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, Ht = b.h * CFG.T, t = b.type, e = b.era || 0, snow = w.season === 3, lit = dark > 0.25 || w.tod > 0.55, mat = svcSurround(w, b), stone = e >= 3 ? mat !== 'timber' : mat === 'stone';       // what stands nearby decides the walls: stone where stone and rock lie close, timber in forest
-  const wall = { school: stone ? '#c9b48a' : '#b08a5a', hospital: '#e8e6e0', theatre: '#d8cdb4', baths: '#d9dccf', firestation: stone ? '#a8613c' : '#9a5a38', police: stone ? '#8d97a6' : '#8a7a62', quay: stone ? '#8c8478' : '#7a6246' }[t];
-  const roof = { school: '#8a3c30', hospital: e >= 7 ? '#c9cdd2' : '#6a8ab0', theatre: '#7a3a5c', baths: '#4a8aa0', firestation: '#a02820', police: '#2f4f86', quay: '#5a5148' }[t];
+  const wall = { school: stone ? '#c9b48a' : '#b08a5a', hospital: '#e8e6e0', theatre: '#d8cdb4', baths: '#d9dccf', firestation: stone ? '#a8613c' : '#9a5a38', police: stone ? '#8d97a6' : '#8a7a62', distrhall: stone ? '#c2b79f' : '#a88a5c', quay: stone ? '#8c8478' : '#7a6246' }[t];
+  const roof = { school: '#8a3c30', hospital: e >= 7 ? '#c9cdd2' : '#6a8ab0', theatre: '#7a3a5c', baths: '#4a8aa0', firestation: '#a02820', police: '#2f4f86', distrhall: '#5a6a7a', quay: '#5a5148' }[t];
   const top = Y + Ht - 26 > Y ? Y + Ht - 26 : Y + 4;
   rc(g, 'rgba(0,0,0,.22)', X + 1, Y + Ht - 2, Wd, 4);
   rc(g, wall, X + 2, top + 12, Wd - 4, 16); rc(g, 'rgba(0,0,0,.12)', X + 2, top + 24, Wd - 4, 4);
@@ -724,6 +801,7 @@ function serviceArt(g, w, b, now, dark) {
   else if (t === 'theatre') { for (let k = 0; k < 4; k++) rc(g, '#efe8d6', X + 8 + k * ((Wd - 20) / 3), top + 12, 3, 16); rc(g, '#efe8d6', X + 6, top + 10, Wd - 12, 3); rc(g, '#c0394a', X + Wd / 2 - 7, top + 14, 3, 8); rc(g, '#e0b030', X + Wd / 2 + 4, top + 14, 3, 8) }
   else if (t === 'baths') { for (let k = 0; k < 3; k++) { const p = ((now / 900) + k / 3) % 1; g.fillStyle = `rgba(235,240,245,${0.55 * (1 - p)})`; g.fillRect(X + 8 + k * 14 + Math.sin(p * 5 + k) * 2, top - 2 - p * 14, 4, 4) } for (const wx of [X + 7, X + Wd - 13]) { rc(g, wall, wx, top + 14, 6, 3); rc(g, '#7ab8d0', wx + 1, top + 15, 4, 3) } }
   else if (t === 'firestation') { rc(g, '#c8282a', dx - 4, top + 14, 16, 14); rc(g, lit ? '#ffd98a' : '#702018', dx - 3, top + 15, 14, 3); rc(g, '#cfc8b6', X + 3, top - 8, 7, 20); rc(g, roof, X + 2, top - 10, 9, 3); rc(g, '#e8c84a', X + 5, top - 6, 3, 3) }
+  else if (t === 'distrhall') { const cx = X + Wd / 2; rc(g, '#efe8d6', cx - 4, top - 2, 8, 8); rc(g, '#3a3a3a', cx - 1, top, 1, 3); rc(g, '#3a3a3a', cx, top + 2, 3, 1); rc(g, roof, cx - 5, top - 4, 10, 2); rc(g, '#5a3d22', X + 5, top - 12, 1, 18); rc(g, ((now / 600) | 0) % 2 ? '#2f6fd0' : '#3f7fe0', X + 6, top - 12, 7, 4); rc(g, '#e8c84a', X + 6, top - 8, 7, 1) }
   else if (t === 'police') { rc(g, '#2a4a86', dx - 2, top + 11, 12, 4); g.fillStyle = (Math.floor(now / 500) % 2 && lit) ? '#6aa8ff' : '#2f6fd0'; g.fillRect(dx + 2, top + 8, 4, 3); rc(g, '#1e2f56', X + 4, top + 6, 8, 5) }
   else if (t === 'quay') { rc(g, '#6a5a44', X + 4, top + 18, Wd - 8, 2); if (e >= 7) { rc(g, '#d8a02a', X + Wd - 8, top - 10, 3, 24); rc(g, '#d8a02a', X + 4, top - 10, Wd - 8, 2); rc(g, '#222', X + 10, top - 8, 1, 10) } else { rc(g, '#8a6a3a', X + 6, top + 16, 6, 6); rc(g, '#a07a4a', X + Wd - 14, top + 18, 6, 4) } }
 }
@@ -737,6 +815,7 @@ function quarterArt(g, w, b, now, dark) {
     g.fillStyle = sn === 3 ? '#cfe4ee' : '#5aa0c8'; g.beginPath(); g.ellipse(X + Wd * 0.74, Y + Ht * 0.34, Wd * 0.13, Ht * 0.12, 0, 0, 7); g.fill();
     const tc = sn === 3 ? '#dfe9e6' : sn === 2 ? '#c9823a' : '#2f7a3a';
     for (let k = 0; k < 5; k++) { const tx = X + 8 + (h(k) % Math.max(6, Wd - 20)), ty = Y + 8 + (h(k + 9) % Math.max(6, Ht - 26)); rc(g, '#5a3d22', tx + 3, ty + 9, 3, 6); g.fillStyle = tc; g.beginPath(); g.arc(tx + 4.5, ty + 6, 7, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(tx + 3, ty + 4, 3, 0, 7); g.fill() }
+    if (w.terr[b.y * CFG.W + b.x] === TERR.ROCK) { const tx = X + Wd - 14; rc(g, 'rgba(0,0,0,.2)', tx - 1, Y + Ht - 3, 12, 3); rc(g, '#8d8a7e', tx, Y + 4, 8, 12); rc(g, '#a9a597', tx, Y + 4, 8, 1); rc(g, '#5a3d22', tx + 3, Y + 10, 2, 6); rc(g, '#6d695d', tx - 2, Y + 1, 12, 3); rc(g, '#a9a597', tx - 2, Y, 12, 1); for (let k = 0; k < 4; k++) rc(g, '#6d695d', tx - 2 + k * 3, Y - 2, 1, 2); rc(g, '#e8c84a', tx + 3, Y + 6, 2, 2) }       // v0.52: a hill park has a lookout
     rc(g, '#7a5a34', X + Wd / 2 + 4, Y + Ht / 2 - 3, 6, 2); if (lit) { rc(g, '#ffd98a', X + 4, Y + 8, 2, 2); rc(g, '#ffd98a', X + Wd - 6, Y + 8, 2, 2) }
     return;
   }

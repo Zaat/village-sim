@@ -140,8 +140,18 @@ function declineDay(w, R) {
 }
 
 /* ----- the day (city slot, every other day) ----- */
+/* v0.52 (#236): a field keeps the look of the age it was laid out in, so when the age moves on the council has the oldest fields re-laid, a few every season, for a little wood */
+function fieldsDay(w, R) {
+  if (w.day < (R.nextField || 0) || w.stock.wood < 60) return;
+  const age = techEra(w), now = farmTier(age), old = w.of('farm').filter(b => farmTier(eraBuilt(w, b)) < now && !w.bpAt.has(b.y * CFG.W + b.x));
+  if (!old.length) return; old.sort((a, b) => (a.built || 0) - (b.built || 0) || a.id - b.id);
+  R.nextField = w.day + CFG.DPS; const n = Math.min(old.length, Math.max(1, Math.ceil(old.length / 24)));       // a big farmland is re-laid over some six years, a small one a field a season
+  for (let i = 0; i < n; i++) { old[i].builtEra = age; old[i].relaid = w.day; w.stock.wood = Math.max(0, w.stock.wood - 3) }
+  if (R.fieldTier !== now) { R.fieldTier = now; w.sayAt(old[0], 'The council has the old fields re-laid with the methods of the age, the oldest first.') }
+}
 function renewDay(w) {
   const R = renewState(w); if (w.pop < RENEW.minPop || w.day < R.next) return; R.next = w.day + RENEW.every;
+  fieldsDay(w, R);
   rezoneDay(w, R); declineDay(w, R);
   for (const k of Object.keys(R.q)) { const q = R.q[k]; if (q.left <= 0 || w.day - q.since > RENEW.quarterDays) { if (q.left <= 0) { R.n.quarters++; renewLog(w, R, `${q.name} has been rebuilt, home by home.`); w.emit('event', `The worn homes of ${q.name} have all been rebuilt.`, { kind: 'city' }) } delete R.q[k] } }
   const cap = 1 + Math.floor(w.pop / 200) + (Object.keys(R.q).length ? 1 : 0), open = w.bps.filter(b => b.type === 'upgrade' && b.renew).length; if (open >= cap) return;

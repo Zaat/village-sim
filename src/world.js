@@ -22,7 +22,7 @@ class World {
     this.settings = { survival: false, disasters: true, crime: true, raids: false, councilSelf: false, hardship: 1, openKnowledge: 0, philosophy: 'balanced', ...settings, map: this.arch }; initSociety(this); initTech(this); initEcon(this); initProjects(this); initHistory(this); initRegime(this); initStrife(this); initTrade2(this); initOutposts(this); initTerra(this); initDisc(this); this.sandbox = !!this.settings.openKnowledge; initBridges(this); initLives(this); initStats(this); initConcerns(this);
     const N = CFG.W * CFG.H, { W, H } = CFG;
     this.terr = new Uint8Array(N); this.feat = new Uint8Array(N); this.res = new Uint8Array(N);
-    this.road = new Uint8Array(N); this.bmap = new Int16Array(N); this.blk = new Uint8Array(N);
+    this.road = new Uint8Array(N); this.deck = new Uint8Array(N); this.bmap = new Int16Array(N); this.blk = new Uint8Array(N);
     this.storeAdj = new Uint8Array(N); this.bldAdj = new Uint8Array(N); this.campAdj = { wood: new Uint8Array(N), stone: new Uint8Array(N), food: new Uint8Array(N) };
     this.shade = new Uint8Array(N); this.fish = new Uint8Array(N).fill(CFG.FISH_MAX); this.claim = new Int32Array(N).fill(-1);
     this.grid = []; this.wolfList = []; for (let i = 0; i < Math.ceil(CFG.W / 6) * Math.ceil(CFG.H / 6); i++) this.grid.push([]); this._hk = new Float32Array(N * 4 + 16); this._hv = new Int32Array(N * 4 + 16); this._d = new Float32Array(N); this._p = new Int32Array(N); this._seen = new Int32Array(N); this._ds = new Int32Array(N); this._st = 0;
@@ -177,7 +177,7 @@ class World {
   cap() { let n = 60 + (projBuilt(this, 'granaryhall') ? 120 : 0); const g = this.has('granary') ? 40 : 0; for (const b of this.of('store')) n += 100 + g + 50 * (b.style || 0); n += svcStore(this); return Math.round(n * (1 + techFx(this, 'store'))) }       // v0.37: a better built storehouse (timber, then the stone granary) keeps more in the same ground
   passable(i) { const t = this.terr[i], f = this.feat[i]; return (t === TERR.GRASS || t === TERR.SAND || t === TERR.ROCK) && this.blk[i] === 0 && (f === FEAT.OAK || f === FEAT.PINE || f === FEAT.BUSH) }
   clearTile(i) { const f = this.feat[i]; if (f === FEAT.OAK || f === FEAT.PINE) this.trees--; this.feat[i] = 0; this.res[i] = 0 }
-  walkable(i) { const t = this.terr[i]; return (t === TERR.GRASS || t === TERR.SAND || t === TERR.ROCK || t === TERR.FORD || t === TERR.BRIDGE) && this.feat[i] === 0 && this.blk[i] === 0 }
+  walkable(i) { const t = this.terr[i]; return (t === TERR.GRASS || t === TERR.SAND || t === TERR.ROCK || t === TERR.FORD || t === TERR.BRIDGE || (t === TERR.SHALLOW && this.deck[i] === 1)) && this.feat[i] === 0 && this.blk[i] === 0 }       // v0.52: a plank walk on shallow water (the stilt quarter) can be walked; the terrain tile itself is unchanged
   nearStock(x, y, i) { return this.storeAdj[i] === 1 }
   /* a goal "next to this building or site" that also tells the search where it is, so the search can lean towards it (A*) instead of flooding every direction */
   goalRect(b) { const f = (x, y) => this.nearRect(x, y, b); f.rect = b; return f }
@@ -201,7 +201,7 @@ class World {
     if (bp.type === 'bridge') { bridgeTileDone(this, bp); return }
     if (bp.type === 'upgrade') { const b = this.buildings.get(bp.target); if (b) matUse(this, 'upgrade', bp.toStyle); if (b && bp.renew) { b.style = bp.toStyle; ensureStats(this, b); restyle(this, b); renewFinished(this, b, bp) } else if (b) { b.style = bp.toStyle; ensureStats(this, b); restyle(this, b); this.sayAt(b, `A ${HOUSE_STYLES[bp.toStyle - 1].toLowerCase()} has been rebuilt as a ${HOUSE_STYLES[bp.toStyle].toLowerCase()}.`) } return }
     if (bp.type === 'farm' || bp.type === 'house') { let got = 0; for (let dy = 0; dy < CFG.SIZE[bp.type][1]; dy++) for (let dx = 0; dx < CFG.SIZE[bp.type][0]; dx++) { const i = (bp.y + dy) * CFG.W + bp.x + dx, f = this.feat[i]; if (f === FEAT.OAK || f === FEAT.PINE) { got += this.res[i]; this.clearTile(i) } } if (got) { this.stock.wood = Math.min(this.capOf('wood'), this.stock.wood + got); statCount(this, bp.type === 'farm' ? 'fields_cleared' : 'plots_cleared') } }
-    const b = this.addBuilding(bp.type, bp.x, bp.y); b.style = bp.type === 'house' ? siteStyle(this, bp.x, bp.y) : bp.type === 'store' ? styleNow(this) : 0;
+    const b = this.addBuilding(bp.type, bp.x, bp.y); if (bp.stilt) { b.stilt = true; deckRing(this, b) } if (bp.terrace) { b.terrace = true; this.stock.stone = Math.min(this.capOf('stone'), this.stock.stone + 3) } b.style = bp.type === 'house' ? siteStyle(this, bp.x, bp.y) : bp.type === 'store' ? styleNow(this) : 0;
     ensureStats(this, b); matUse(this, bp.type, b.style);
     if (PROJECTS[bp.type]) { projectDone(this, b, bp); return }
     if (bp.type === 'dock') { b.dir = bp.dir; addBoat(this, b); this.sayAt(b, 'A new dock is finished, and a fishing boat is launched.'); if (this.has('navigation')) addBoat(this, b); return }
