@@ -105,7 +105,7 @@ function concernsReset() {
   for (const c of C.list) if (c.sev >= 2 && !(C.muted[c.key] > world.day)) addToast(c);
 }
 function ordersLine(w) {
-  const bits = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'muster', 'fortify', 'prospect'].filter(id => orderLeft(w, id) > 0).map(id => `${escapeHtml(RESPONSES[id].label)} (${orderLeft(w, id)}d)`);
+  const bits = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'muster', 'fortify', 'prospect', 'save_colony', 'feast'].filter(id => orderLeft(w, id) > 0).map(id => `${escapeHtml(RESPONSES[id].label)} (${orderLeft(w, id)}d)`);
   return bits.length ? `<div class="cnorders">${icon('check', 12)} In force: ${bits.join(' · ')}</div>` : '';
 }
 /* v0.50 (#291): the limit card, muted and without fix buttons: what is holding the village back, then what could change it. "Got it" folds it to one line. */
@@ -117,10 +117,10 @@ function limitHtml(w) {
   return `<div class="cnlim"><div class="cnh">${icon('limit', 16)}<b>${escapeHtml(title)}</b></div><div>${escapeHtml(L.text)}</div><div class="hint">${escapeHtml(L.todo)}</div><div class="cnr"><button data-limgot="1">${i18n('Got it')}</button></div></div>`;
 }
 /* v0.42 Orders panel (v0.47: closed by default, grouped, labelled as controls). Gentle also names the one order it suggests; harder levels do not. */
-const ORDER_GROUPS = [['Work and food', ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast']], ['Defence', ['muster', 'fortify', 'buy_peace', 'build_defences']], ['Ask the council', ['nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile']]];
+const ORDER_GROUPS = [['Work and food', ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast']], ['Defence', ['muster', 'fortify', 'buy_peace', 'build_defences']], ['Ask the council', ['nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile']], ['The colony ship', ['build_launch', 'save_colony']]];       // v0.51 (#306): the last group shows only once rocketry is known
 function ordersPanel(w, nOpen) {
   const gentle = hardOf(w).name === 'Gentle', adv = gentle ? orderAdvice(w) : null;
-  const rows = ORDER_GROUPS.map(([g, ids]) => `<div class="cnogrp">${escapeHtml(g)}</div>` + ids.map(id => { const r = RESPONSES[id], left = orderLeft(w, id); return `<div class="cnord${adv && adv.id === id ? ' adv' : ''}">${respButton(w, id, '')}<small class="hint">${left ? '<b class="cnon">in force, ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b> · ' : ''}${escapeHtml(r.blurb)}</small></div>` }).join('')).join('');
+  const rows = ORDER_GROUPS.filter(([g]) => g !== 'The colony ship' || w.has('rocketry')).map(([g, ids]) => `<div class="cnogrp">${escapeHtml(g)}</div>` + ids.map(id => { const r = RESPONSES[id], left = orderLeft(w, id); return `<div class="cnord${adv && adv.id === id ? ' adv' : ''}">${respButton(w, id, '')}<small class="hint">${left ? '<b class="cnon">in force, ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b> · ' : ''}${escapeHtml(r.blurb)}</small></div>` }).join('')).join('');
   return `<details id="cnOrders" class="cnorders2"${cnUI.ordersOpen ? ' open' : ''}><summary class="cnordsum">${icon('gear', 15)}<span>Give an order</span>${adv ? `<small>suggested: ${escapeHtml(RESPONSES[adv.id].label)}</small>` : ''}</summary>${adv ? `<div class="hint">${escapeHtml(adv.why)}</div>` : ''}${rows}</details>`;
 }
 function respButton(w, id, key, big) {
@@ -139,20 +139,27 @@ function actHtml(w, a) {
   return live ? `<div class="cnact"><span>${escapeHtml(a.label)}${a.status === 'heeded' ? ' <small>(council agreed)</small>' : ''}</span>${cnBar(f, 'act')}<small>${left} day${left === 1 ? '' : 's'} left</small></div>`
     : `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>ended, day ${a.until}</small></div>`;
 }
+/* v0.51 (#308): the tries on one concern. A try still running shows its bar; the ones that ended fold into one line per order ("Ask: less leisure ×3 · last ended day 8205") so a long fight with one problem stays short. */
+function actsHtml(w, acts, skip) {
+  const run = a => actLive(w, a) || a.status === 'council', live = acts.filter(a => run(a) && !(skip || []).includes(a.id)), done = acts.filter(a => !run(a)), groups = new Map();       // a try already shown as an "in force" chip is not shown twice
+  for (const a of done) { const g = groups.get(a.label) || { n: 0, a }; g.n++; g.a = a; groups.set(a.label, g) }
+  const folded = [...groups.values()].map(({ n, a }) => `<div class="cnact off"><span>${escapeHtml(a.label)}${n > 1 ? ' ×' + n : ''}</span><small>${a.status === 'declined' ? 'council declined' : a.status === 'lapsed' ? 'no answer' : 'last ended'}, day ${a.status === 'declined' || a.status === 'lapsed' ? a.at : a.until}</small></div>`).join('');
+  return folded + live.map(a => actHtml(w, a)).join('');
+}
 function concernHtml(w, c) {
-  const st = concernState(w, c), acts = (c.acts || []).slice(-4), arrow = st.trend > 0 ? '▲ worsening' : st.trend < 0 ? '▼ easing' : '● steady';
+  const st = concernState(w, c), acts = c.acts || [], arrow = st.trend > 0 ? '▲ worsening' : st.trend < 0 ? '▼ easing' : '● steady';
   const gentle = hardOf(w).name === 'Gentle', fits = (c.fix || []).filter(id => RESPONSES[id]), inForce = fits.filter(id => orderLeft(w, id) > 0);
   const chips = inForce.map(id => `<span class="cnchip" title="${escapeHtml(RESPONSES[id].blurb)}">${icon('check', 12)} ${escapeHtml(RESPONSES[id].label)} · ${orderLeft(w, id)}d left</span>`).join('');
-  const free = fits.filter(id => !st.live.some(a => a.id === id) && !inForce.includes(id));
+  const free = fits.filter(id => !inForce.includes(id)).sort((a, b) => responseState(w, b).ok - responseState(w, a).ok);       // v0.51 (#307): a button that cannot be pressed now stays on the card, greyed, with the reason (it used to vanish while a try on it was live)
   const pick = gentle ? (free.find(id => responseState(w, id).ok) || free[0]) : null, shown = gentle ? (pick ? [pick] : []) : free.slice(0, 3);
   const side = `${c.at ? `<button data-loc="${c.at.x},${c.at.y}" title="Centre the map on this">Locate</button>` : ''}<button data-mute="${escapeHtml(c.key)}" title="Hide this concern for a year">Mute</button>`;
   const btns = shown.map(id => respButton(w, id, c.key, gentle)).join('') + side;
-  const last = acts[acts.length - 1], note = st.state === 'failed' ? `<div class="cnfail">${escapeHtml(last.label)} ${last.status === 'declined' ? 'was declined' : last.status === 'lapsed' ? 'got no answer' : 'has ended'}, and the trouble remains. Try something else.</div>` : '';
-  return `<div class="cn ${c.sev >= 2 ? 'crit' : 'watch'} st-${st.state}"><div class="cnh"><span class="cnic">${icon(concernIconKey(c), 18)}</span><b>${escapeHtml(c.title)}</b>${c.urgent ? '<span class="pill urgent">Urgent</span>' : ''}<span class="pill">${c.sev >= 2 ? 'Critical' : 'Watch'}</span><span class="spill">${STATE_NAME[st.state]}</span></div>
+  const last = acts[acts.length - 1], note = st.state === 'failed' && last ? `<div class="cnfail">${escapeHtml(last.label)} ${last.status === 'declined' ? 'was declined' : last.status === 'lapsed' ? 'got no answer' : 'has ended'}, and the trouble remains. Try something else.</div>` : '';
+  return `<div class="cn ${c.sev >= 2 ? 'crit' : 'watch'} st-${st.state}"><div class="cnh"><span class="cnic">${icon(concernIconKey(c), 18)}</span><b>${escapeHtml(c.title)}</b><span class="spill" title="${c.sev >= 2 ? 'Critical' : 'Watch'}${c.urgent ? ', urgent' : ''}">${c.urgent ? 'Urgent · ' : ''}${STATE_NAME[st.state]}</span></div>
     <div class="cnm">${cnBar(st.frac, st.trend < 0 ? 'ease' : st.trend > 0 ? 'worse' : '')}<small>${arrow}</small></div>
     <div>${escapeHtml(c.text)}</div>${note}
     <details class="cndet"${cnUI.detOpen && cnUI.detOpen.has(c.key) ? ' open' : ''} data-dk="${escapeHtml(c.key)}"><summary class="hint">Details · since ${cnYear(c.since)}, day ${c.since}</summary><div class="hint">${escapeHtml(c.why || '')}</div>${c.adv ? `<div class="hint">Research that could help: <b>${escapeHtml(c.adv.name)}</b> (about ${c.adv.cost} points).</div>` : ''}</details>
-    ${acts.map(a => actHtml(w, a)).join('')}
+    ${actsHtml(w, acts, inForce)}
     ${chips ? `<div class="cnchips">${chips}</div>` : ''}<div class="cnr">${btns}</div></div>`;
 }
 /* v0.40 council record: title, rating, counts and the stories behind them */
@@ -190,7 +197,7 @@ function renderConcerns(force) {
   const keep = pnl ? pnl.scrollTop : 0;
   $('cnBody').innerHTML = (cnUI.note ? `<div class="cnnote">${escapeHtml(cnUI.note)}</div>` : '') + ordersLine(w) + limitHtml(w)
     + (list.length ? list.sort((a, b) => b.sev - a.sev || a.since - b.since || a.id - b.id).map(c => concernHtml(w, c)).join('') : '<div class="hint" style="padding:6px 0">Nothing worries the village right now. It watches its population, food, firewood, stone and metal, and the unity of its people and outposts.</div>')
-    + ordersPanel(w, list.length) + (hist ? `<details id="cnHist" class="cnsec"${cnUI.histOpen == null ? (nFresh ? ' open' : '') : (cnUI.histOpen ? ' open' : '')}><summary class="cnsecsum">${icon('check', 15)}<span>Settled recently</span><small>${C.hist.length > 8 ? '8 of ' + C.hist.length : C.hist.length}${nFresh ? ' · ' + nFresh + ' new' : ''}</small></summary>${hist}</details>` : '') + recordHtml(w);
+    + ordersPanel(w, list.length) + (hist ? `<details id="cnHist" class="cnsec"${cnUI.histOpen ? ' open' : ''}><summary class="cnsecsum">${icon('check', 15)}<span>Settled recently</span><small>${C.hist.length > 8 ? '8 of ' + C.hist.length : C.hist.length}${nFresh ? ' · ' + nFresh + ' new' : ''}</small></summary>${hist}</details>` : '') + recordHtml(w);
   const hd = $('cnHist'); if (hd) hd.ontoggle = () => { cnUI.histOpen = hd.open };
   document.querySelectorAll('#cnBody details.cndet').forEach(d => { d.ontoggle = () => { if (d.open) cnUI.detOpen.add(d.dataset.dk); else cnUI.detOpen.delete(d.dataset.dk) } });
   for (const d of document.querySelectorAll('#cnBody .cnmore')) d.ontoggle = () => { cnUI.more = cnUI.more || new Set(); d.open ? cnUI.more.add(d.dataset.key) : cnUI.more.delete(d.dataset.key) };

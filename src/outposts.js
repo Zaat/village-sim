@@ -77,8 +77,9 @@ function outSeaRoute(w, x, y) {
 }
 function routeDays(len, mode) { return Math.max(1, Math.ceil(len / OUT_SPEED[mode])) }
 
-/* v0.50 (#299): a far island counts for what it can hold. An islet of under ~300 tiles is no place for a settlement (0 = skip it); a big island is worth up to half as much again. Home's own landmass is 1. */
-const islandWeight = size => size < 300 ? 0 : Math.min(1.5, Math.max(0.6, Math.sqrt(size / 700)));
+/* v0.51 (#303): a far island counts for what it can hold, with no hard limit: from a practical floor of about 60 tiles up, the weight grows smoothly with size (a small island ranks low, so it is chosen only when nothing better is in reach or its resources are worth it). Home's own landmass is 1. */
+const ISLE_FLOOR = 60;
+const islandWeight = size => size < ISLE_FLOOR ? 0 : Math.min(1.5, Math.max(0.18, Math.sqrt(size / 700)));
 function findOutpostSites(w, want) {
   const { W, H } = CFG, taken = [...outpostsAlive(w).map(o => ({ x: o.x, y: o.y, r: 14 })), ...(w.neigh || []).map(n => ({ x: n.x, y: n.y, r: (n.r || 10) + 8 }))];
   const canSea = w.has('boats') && w.of('dock').length > 0, wants = outWants(w), out = [];
@@ -89,7 +90,7 @@ function findOutpostSites(w, want) {
     const d = outFar(w, x, y); if (d < Math.max(28, reach + 12) || d > 150) continue; if (bl.some(([bx, by]) => Math.hypot(bx - x, by - y) < 16)) continue; if (taken.some(t => Math.hypot(t.x - x, t.y - y) < t.r)) continue;
     const s = siteRead(w, x, y); if (s.land < 40) continue; const rich = richness(s), same = regs.label[i] === home, livable = landLimited(w) ? 1 + Math.min(1, s.grass / 80) : 1;
     if (!same && !canSea) continue; if (same && d > 95) continue;
-    const isle = same ? 1 : Math.max(0.6, islandWeight(regs.sizes[regs.label[i]]));       /* v0.50 (#299): an islet can still hold an outpost, but a big island ranks higher */
+    const isle = same ? 1 : Math.max(0.6, islandWeight(regs.sizes[regs.label[i]]));       /* an islet can still hold an outpost, but a big island ranks higher */
     for (const role in rich) { const sc = rich[role] * wants[role] * livable * isle / (1 + d / 90); if (rich[role] >= 0.55) out.push({ x, y, role, rich: rich[role], score: sc, d, same, read: s }) }
   }
   out.sort((a, b) => b.score - a.score); const picked = [];
@@ -231,8 +232,23 @@ function breakAway(w, o) {
   w.neigh.push(nb); outLog(w, `${o.name} broke away.`);
   w.emit('diplomacy', `${o.name} has had enough of taxes and distance. Its ${o.pop} people declare themselves free, and the village must now deal with them as neighbours${angry ? ', and they have not forgotten' : ''}.`, { n: nb, kind: 'contact' });
 }
+/* v0.51 (#302): "Look for new ground" really scouts. While the order is in force, a party goes out every second day to the nearest stretch of land nobody has seen (on foot across the home landmass, or by boat when the town has docks), and lifts the fog there, so that outposts and settlements have real sites to choose from. When the order ends, the council hears what was found. Deterministic: no dice. */
+function scoutDay(w) {
+  const S = OP(w), on = !!(w.concerns && w.concerns.orders && (w.concerns.orders.settle || 0) > w.day);
+  if (!on) { if (S.scout && S.scout.n) { const f = S.scout; S.scout = null; w.emit('council', f.land > 0 ? `The scouts are back: ${f.land} tiles of new land were found, mostly to the ${f.where}.` : 'The scouts are back: they found no new ground within reach.', {}) } else S.scout = null; return }
+  if (!w.seen || !w.fog) return; const F = S.scout || (S.scout = { n: 0, land: 0, next: w.day, where: '', dirs: {} }); if (w.day < F.next) return; F.next = w.day + 2;
+  const { W, H } = CFG, reg = landRegions(w), home = reg.label[w.cy * W + w.cx], canSea = w.has('boats') && w.of('dock').length > 0; let best = null, bd = 1e9;
+  for (let y = 6; y < H - 6; y += 4) for (let x = 6; x < W - 6; x += 4) {
+    const i = y * W + x; if (w.seen[i] || w.terr[i] !== TERR.GRASS) continue; const lab = reg.label[i]; if (lab !== home && !canSea) continue;
+    const d = Math.hypot(x - w.cx, y - w.cy); if (d > 140) continue; const sc = d + (lab === home ? 0 : 18) + ((x * 7 + y * 13) % 5) * 0.1; if (sc < bd) { bd = sc; best = { x, y } }
+  }
+  if (!best) return; let land = 0; const r = 16, r2 = r * r;
+  for (let yy = Math.max(0, best.y - r); yy <= Math.min(H - 1, best.y + r); yy++) for (let xx = Math.max(0, best.x - r); xx <= Math.min(W - 1, best.x + r); xx++) if ((xx - best.x) ** 2 + (yy - best.y) ** 2 <= r2 && !w.seen[yy * W + xx] && w.terr[yy * W + xx] === TERR.GRASS) land++;
+  revealCircle(w, best.x, best.y, r); F.n++; F.land += land; const dir = compass(w, best.x, best.y); F.dirs[dir] = (F.dirs[dir] || 0) + land; F.where = Object.keys(F.dirs).sort((a, b) => F.dirs[b] - F.dirs[a] || (a < b ? -1 : 1))[0];
+  if (w.out) w.out.nextPlan = Math.min(w.out.nextPlan, w.day);       // new ground: let the council look again at once
+}
 function outpostDay(w) {
-  const S = OP(w);
+  const S = OP(w); scoutDay(w);
   for (const o of S.list) { if (o.state === 'travelling') { if (w.day >= o.arrive) arrive(w, o) } else if (o.state === 'active') outTend(w, o) }
   outDecide(w);
   if (S.list.length > 24) S.list = S.list.filter(o => o.state !== 'gone' || w.day - (o.endDay = o.endDay || w.day) < 200);

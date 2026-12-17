@@ -35,7 +35,8 @@ function lvAt(w, x, y) { if (!w._lv) return -1; const { gw } = lvGrid(w); return
 /* how the people like to lay the place out: compact (tight, walled, orderly) against spread out (hamlets, wide lanes) */
 function layoutBias(w) {
   const A = w.rx ? Math.min(1, w.rx.A || 0) : 0.3, ph = (w.settings && w.settings.philosophy) || 'balanced', threat = typeof threatLevel === 'function' ? Math.min(1, threatLevel(w)) : 0;
-  const compact = clamp(0.35 + 0.4 * A + (ph === 'martial' ? 0.2 : 0) + 0.3 * threat - (ph === 'practical' ? 0.08 : 0) + (typeof designCompact === 'function' ? designCompact(w) : 0), 0.1, 1);
+  const age = clamp(((w.year || 0) - 6) / 60, 0, 1) * 0.3;       // v0.51: early on new homes may go to hamlets and outposts; as the town ages consolidation wins, the core fills first
+  const compact = clamp(0.35 + 0.4 * A + age + (ph === 'martial' ? 0.2 : 0) + 0.3 * threat - (ph === 'practical' ? 0.08 : 0) + (typeof designCompact === 'function' ? designCompact(w) : 0), 0.1, 1);
   return { compact, shore: ph === 'mercantile' ? 1.6 : 1, spread: 1 - compact };
 }
 const waterAt = (w, x, y) => x < 0 || y < 0 || x >= CFG.W || y >= CFG.H ? false : w.terr[y * CFG.W + x] <= TERR.SHALLOW;
@@ -45,7 +46,7 @@ function landValueDay(w) {
   const { W, H } = CFG, { gw, gh } = lvGrid(w), lv = w._lv && w._lv.length === gw * gh ? w._lv : (w._lv = new Float32Array(gw * gh));
   const pts = [[w.cx, w.cy, 22]], bad = [], pop = w.pop;
   for (const b of w.buildings.values()) { const s = SERVICE_W[b.type]; if (s) pts.push([b.x + b.w / 2, b.y + b.h / 2, s]); const n = NUISANCE[b.type]; if (n) bad.push([b.x + b.w / 2, b.y + b.h / 2, n]) }
-  const R = 12 + Math.min(14, pop / 35), R2 = R * R, bias = layoutBias(w); let vmax = 0;
+  const R = 12 + Math.min(14, pop / 35), R2 = R * R, bias = layoutBias(w), bv = []; let vmax = 0;
   for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
     const cx = gx * CITY_CELL + 2, cy = gy * CITY_CELL + 2, g = gy * gw + gx; if (cx >= W || cy >= H || w.terr[cy * W + cx] < TERR.SAND) { lv[g] = 0; continue }
     let v = 0; for (const p of pts) { const dx = p[0] - cx, dy = p[1] - cy, d2 = dx * dx + dy * dy; if (d2 < R2) v += p[2] * (1 - Math.sqrt(d2) / R) } v = Math.min(70, v);       // squared distances first: this loop was most of a day-change spike (v0.40)
@@ -53,15 +54,51 @@ function landValueDay(w) {
     v += Math.min(14, roads * 2.5) + Math.min(8, built * 0.8);
     for (const p of bad) { const dx = p[0] - cx, dy = p[1] - cy, d2 = dx * dx + dy * dy; if (d2 < 49) v -= p[2] * (1 - Math.sqrt(d2) / 7) }
     if (waterAt(w, cx + 6, cy) || waterAt(w, cx - 6, cy) || waterAt(w, cx, cy + 6) || waterAt(w, cx, cy - 6)) v += 6 * bias.shore;
-    v = clamp(v, 0, 100); lv[g] = v; if (v > vmax) vmax = v;
+    v = clamp(v, 0, 100); lv[g] = v; if (v > vmax) vmax = v; if (built) bv.push(v);
   }
   C.vmax = Math.max(35, vmax);
+  if (bv.length >= 12) { bv.sort((a, b) => a - b); C.thOld = Math.max(bv[Math.floor(bv.length * 0.85)], 0.5 * C.vmax); C.thInner = Math.max(bv[Math.floor(bv.length * 0.55)], 0.25 * C.vmax) } else { C.thOld = QUARTER_REL.old * C.vmax; C.thInner = QUARTER_REL.inner * C.vmax }       // v0.51: Old Town is the dearest sixth of the built ground, the Inner ring the next third
 }
 /* the best style that fits a site: the top style the village knows on the dearest ground, falling off with value; log cabins at the edge */
 function siteStyle(w, x, y) {
   const top = styleNow(w), v = lvAt(w, x, y); if (v < 0 || !w.city) return top;
-  return clamp(Math.round(top * clamp((v / w.city.vmax - 0.15) / 0.7, 0, 1)), 0, top);
+  const rel = v / w.city.vmax, st = clamp(Math.round(top * clamp((rel - 0.15) / 0.7, 0, 1)), 0, top);
+  return top >= 4 && rel >= 0.18 && valueClass(w, v) === 0 && plentyOf(w) < 0.35 ? Math.max(st, 4) : st;       // v0.51: where land is short even the outer ground gets tight lots and row houses (townhouses)
 }
+
+/* ---------- v0.51 (#295): quarters ----------
+   The town sorts itself into quarters by what the ground is worth (bid-rent from the land value, which has several centres: the camp, markets, squares, docks), not by painted zones; Play keeps its painting on top.
+   Old Town (the dearest ground: towers, offices, the square), the Inner ring, Row houses (tight lots where land is short), Suburbs (detached homes on garden lots), Farmland (outside the town, never inside), The Works (workshops, foundries and power on cheap ground near mines and roads) and The Harbour (quays and docks).
+   The sim reads the quarters only through the scores below; the Districts overlay and card show them (districts.js). No dice here. */
+const QUARTERS = {
+  old: { name: 'Old Town', rgb: [222, 170, 84] }, inner: { name: 'Inner ring', rgb: [214, 112, 84] }, row: { name: 'Row houses', rgb: [178, 108, 160] }, sub: { name: 'Suburbs', rgb: [96, 172, 108] },
+  village: { name: 'The village', rgb: [170, 150, 120] }, farm: { name: 'Farmland', rgb: [190, 192, 84] }, works: { name: 'The Works', rgb: [128, 138, 160] }, harbour: { name: 'The Harbour', rgb: [64, 156, 206] }
+};
+const QUARTER_REL = { old: 0.66, inner: 0.40 };       /* the fallback before the town has enough built ground to rank */
+/* 2 = Old Town ground, 1 = Inner ring ground, 0 = the rest */
+function valueClass(w, v) { const C = w.city, to = C && C.thOld !== undefined ? C.thOld : QUARTER_REL.old * (C ? C.vmax : 40), ti = C && C.thInner !== undefined ? C.thInner : QUARTER_REL.inner * (C ? C.vmax : 40); return v >= to ? 2 : v >= ti ? 1 : 0 }
+const WORKS_TYPES = ['workshop', 'foundry', 'power', 'minecamp'], HARBOUR_TYPES = ['dock', 'quay', 'lighthouse'];
+/* what a cell of the town is: o = { x, y, homes, top (the usual home style there), farms, ind (works buildings), hb (harbour buildings) } */
+function quarterKind(w, o) {
+  const v = lvAt(w, o.x, o.y), d = Math.hypot(o.x - w.cx, o.y - w.cy);
+  if (o.homes < 3) { if (o.hb && o.hb >= (o.ind || 0)) return 'harbour'; if (o.ind) return 'works'; if (o.farms && o.homes <= 2) return 'farm' }
+  const k = v >= 0 && w.city && w.city.thOld !== undefined ? valueClass(w, v) : d < 10 ? 2 : d < 22 ? 1 : 0;
+  if (k >= 2) return 'old'; if (k === 1) return 'inner';
+  return (o.top || 0) >= 4 ? 'row' : 'sub';
+}
+/* how plentiful the free ground close to the town is, 0 (short) to 1 (plenty); read every six days and saved with the city */
+function landPlentyDay(w) {
+  const C = cityState(w); if (C.plDay !== undefined && w.day - C.plDay < 6 && C.plDay <= w.day) return; C.plDay = w.day;
+  const f = placeFunnel(w, 'house', false), short = w.noRoom != null && w.day - w.noRoom < 24; C.plenty = short ? 0 : clamp((f.reach - 10) / 50, 0, 1);
+}
+const plentyOf = w => w.city && w.city.plenty !== undefined ? w.city.plenty : 1;
+/* garden lots: where the ground is cheap and plentiful the homes keep a wider yard (two free tiles round them instead of one); the council's design taste nudges how far out this goes, and as the town consolidates and land runs short the yards fill in */
+function lotRelLimit(w) { const b = layoutBias(w), C = w.city; return plentyOf(w) >= 0.5 && C && C.thInner !== undefined ? C.thInner * clamp(0.45 + 0.5 * (1 - b.compact), 0.3, 1) : 0 }
+function lotYard(w, x, y, bw, bh) {
+  const W = CFG.W; for (let yy = y - 2; yy < y + bh + 2; yy++) for (let xx = x - 2; xx < x + bw + 2; xx++) { if (xx >= x && xx < x + bw && yy >= y && yy < y + bh) continue; if (xx < 0 || yy < 0 || xx >= W || yy >= CFG.H) continue; const i = yy * W + xx; if (w.bmap[i] || w.bpAt.has(i)) return false } return true;
+}
+/* works go on cheaper ground, together, near the camps and docks; fields keep out of the dear ground */
+function worksNear(w, x, y, r) { let n = 0; for (const b of w.buildings.values()) if (WORKS_TYPES.includes(b.type) && Math.abs(b.x - x) <= r && Math.abs(b.y - y) <= r) n++; return n }
 
 /* ---------- where homes and fields go ---------- */
 function houseScore(w, x, y, d, pop) {
@@ -76,7 +113,7 @@ function farmTouch(w, x, y) {
 }
 function farmScore(w, x, y, d, pop) {
   const v = lvAt(w, x, y), rel = v > 0 && w.city ? v / w.city.vmax : 0, farms = w.of('farm').length, touch = farms >= 3 ? farmTouch(w, x, y) : 0;
-  return Math.abs(d - (9 + Math.min(26, pop / 12))) + (v > 0 ? v * 0.1 : 0) + (pop >= 60 && rel > 0.5 ? 30 : 0) + w.r() * 3 - 7 * touch + (farms >= 3 && !touch ? 8 : 0)       // fields keep out of the dear ground once the town has grown
+  return Math.abs(d - (9 + Math.min(26, pop / 12))) + (v > 0 ? v * 0.1 : 0) + (pop >= 60 && rel > 0.5 ? 30 : 0) + (pop >= 40 && v > 0 && valueClass(w, v) >= 1 ? 60 : 0) + w.r() * 3 - 7 * touch + (farms >= 3 && !touch ? 8 : 0)       // fields keep out of the dear ground once the town has grown
 }       // fields keep out of the dear ground once the town has grown
 function homesNear(w, x, y, r) { let n = 0, p = 0; for (const b of w.buildings.values()) if (b.type === 'house' && Math.hypot(b.x - x, b.y - y) <= r) { n++; p += b.occ.length } return { n, p } }
 /* houses alternate between the main town and the hamlets in proportion to how spread out the people like to live */
@@ -91,7 +128,7 @@ const settleStage = n => n >= 25 ? 'town' : n >= 8 ? 'village' : 'hamlet';
 /* workshops: a trade quarter on cheaper ground a little way from the centre (smoke and noise), where the crafts work together */
 function workshopScore(w, x, y, d) {       // v0.42 soft zoning: the trade quarter sits on cheaper ground and as near as it can to the camps and stores the goods come from
   const v = lvAt(w, x, y), rel = v > 0 && w.city ? v / w.city.vmax : 0.5; let near = 40; for (const b of w.buildings.values()) if (b.type === 'minecamp' || b.type === 'logcamp' || b.type === 'dock') { const e = Math.hypot(b.x - x, b.y - y); if (e < near) near = e }
-  return Math.abs(d - 11) + Math.abs(rel - 0.45) * 12 + near * 0.25 + w.r() * 2
+  return Math.abs(d - 11) + Math.abs(rel - 0.22) * 14 + near * 0.25 - Math.min(6, worksNear(w, x, y, 12) * 1.5) + w.r() * 2       // v0.51: The Works: cheaper ground, side by side
 }
 function planWorkshops(w) {
   const pop = w.pop; if (pop < 30 || !w.has('tools') || w.stock.wood < 40 || w.bps.some(b => b.type === 'workshop')) return;
@@ -168,8 +205,9 @@ function isleDay(w) {
   for (const o of w.out.list) {
     if (o.state !== 'active' || o.pop < 8 || o.loyalty < 0.35) continue; const r = regionAt(w, o.x, o.y); if (!r || r === home) continue;
     const s = siteRead(w, o.x, o.y); if (s.grass < 45) continue;
-    const wt = islandWeight(regs.sizes[r] || 0); if (!wt) continue;       /* v0.50 (#299): not an islet */
-    cand.push({ o, sc: wt * (0.5 + s.grass / 120) / (1 + Math.hypot(o.x - w.cx, o.y - w.cy) / 90) });
+    const wt = islandWeight(regs.sizes[r] || 0); if (!wt) continue;       /* v0.51 (#303): only the practical floor rules an island out; size, nearness and what the ground offers rank the rest */
+    const rich = Math.max(0, ...Object.values(richness(s)));
+    cand.push({ o, sc: wt * (0.5 + s.grass / 120) * (0.7 + 0.6 * Math.min(1, rich)) / (1 + Math.hypot(o.x - w.cx, o.y - w.cy) / 90) });
   }
   cand.sort((a, b) => b.sc - a.sc); for (const c of cand) if (settleOutpost(w, c.o)) return;       /* the best island first, the next if it cannot be settled */
 }
@@ -231,7 +269,7 @@ function pathDay(w) {
 
 /* ---------- daily hook ---------- */
 function cityDay(w) {
-  landValueDay(w); pathDay(w); designDay(w); treasuryDay(w); ranksDay(w);
+  landValueDay(w); landPlentyDay(w); pathDay(w); designDay(w); treasuryDay(w); ranksDay(w);
   if (w.day % 3 === 0 && autoOn(w, 'build')) { foundHamlet(w); renewalDay(w); hamletStores(w); isleDay(w); isleGrowth(w) }
   if (w.day % 2 === 0 && autoOn(w, 'build')) renewDay(w)
 }

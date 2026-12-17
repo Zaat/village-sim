@@ -16,10 +16,11 @@ found=[];ctx.placeFunnel=()=>({free:30,reach:40});C.stuck.land=0;for(let i=0;i<1
 ok(!C.gate.land,'room that can be reached raises nothing');
 ctx.placeFunnel=pf;
 // colony ship: missing pieces for a long time, once the village knows how
-const cb=ctx.colonyBlockers;w.tech.known.offworld=true;ctx.colonyBlockers=()=>['there is no launch site','the treasury holds 10 of the 900 coins'];
+const cb=ctx.colonyGaps;w.tech.known.offworld=true;ctx.colonyGaps=()=>[{key:'site',text:'there is no launch site',fix:'build_launch'},{key:'coins',text:'the treasury holds 10 of the 900 coins',fix:'save_colony'}];
 found=[];C.stuck.launch=0;for(let i=0;i<30;i++)ctx.stuckRules(w,C,found);
 ok(found.some(f=>f.key==='launch'&&/launch site/.test(f.why)),'a colony ship held up for weeks says what is missing');
-ctx.colonyBlockers=cb;delete w.tech.known.offworld;
+ok(found.some(f=>f.key==='launch'&&f.fix.includes('build_launch')&&f.fix.includes('save_colony')),'each missing piece offers its own order');
+ctx.colonyGaps=cb;delete w.tech.known.offworld;
 // the land cause stands as the card cause, with growth flat
 ctx.placeFunnel=()=>({free:14,reach:1});C.stuck.land=0;for(let i=0;i<70;i++){w.noRoom=w.day;ctx.stuckRules(w,C,found)}
 ctx.placeFunnel=pf;

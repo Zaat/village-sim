@@ -131,10 +131,10 @@ table.prices{width:100%;border-collapse:collapse;margin:4px 0;font-size:12.5px}t
 .toast.ok{background:rgba(20,38,26,.94);border-color:#3f8f5a}.toast.ok b{color:#9be0b0}.toast.ok{pointer-events:none}.toast.ok .tx{pointer-events:auto}
 .toast b{display:block;color:#ffb0b0;margin-bottom:2px}.toast .hint{margin-top:2px}
 .toast .tx{position:absolute;right:4px;top:3px;border:0;background:transparent;color:var(--mut);cursor:pointer;font-size:13px;padding:2px 5px}
-#concernPanel{position:absolute;left:12px;top:52px;width:min(380px,calc(100% - 24px));max-height:calc(100% - 150px);overflow:auto;background:rgba(26,32,38,.97);border:1px solid var(--line);border-radius:10px;padding:10px 12px;z-index:7;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-@container (max-width:560px){#toasts{top:100px}#concernPanel{top:100px;max-height:calc(100% - 200px)}}
+#concernPanel{position:absolute;left:12px;top:52px;width:min(380px,calc(100% - 24px));max-height:calc(100% - 52px - 14px);overflow:auto;background:rgba(26,32,38,.97);border:1px solid var(--line);border-radius:10px;padding:10px 12px;z-index:7;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+@container (max-width:560px){#toasts{top:100px}#concernPanel{top:100px;max-height:calc(100% - 100px - 14px)}}
 .cnhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.cnhead button{border:0;background:transparent;color:var(--mut);cursor:pointer;font-size:14px}
-.cn{border:1px solid var(--line);border-left:3px solid #c9a23c;border-radius:6px;padding:7px 9px;margin-bottom:8px;background:var(--panel2)}
+.cn{border:1px solid var(--line);border-left:3px solid #c9a23c;border-radius:6px;padding:6px 9px;margin-bottom:6px;background:var(--panel2)}.cn.crit{border-left-color:#c0504a}.cn.crit .spill{box-shadow:inset 0 0 0 1px #8f3a3a}
 .cnlim{border:1px solid var(--line);border-left:3px solid #5a6672;border-radius:6px;padding:7px 9px;margin-bottom:8px;background:transparent;color:#aab4be;font-size:12.5px}.cnlim .cnh b{color:#c4ccd4;font-weight:600}.cnlim .cnr{margin-top:6px}.cnlim.folded summary{display:flex;gap:8px;align-items:center;cursor:pointer;list-style:none}.cnlim.folded summary small{margin-left:auto;color:#7f8b97}.cnlim.folded[open] summary{margin-bottom:4px}.cn.crit{border-left-color:#d05a5a}.cnh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cnh .pill{font-size:10.5px;padding:0 6px;border-radius:8px;background:#3a3118;color:#ffcf6a}.cn.crit .pill{background:#4a1d1d;color:#ff9b9b}
 .cnr{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.cnr button{font-size:12px;padding:3px 8px}.cnr button small{color:var(--mut)}
@@ -146,7 +146,7 @@ table.prices{width:100%;border-collapse:collapse;margin:4px 0;font-size:12.5px}t
 .st-attention .spill,.st-failed .spill{background:#4a2a18;color:#ffb27a}.st-responding .spill{background:#1d3a52;color:#8fc8f5}.st-easing .spill{background:#1d3d27;color:#8fe0a5}
 .st-failed{border-left-color:#e08a3a}.cn.done{border-left-color:#4f8f5f;opacity:.8;padding:4px 9px}
 .cnbar{flex:1;height:6px;background:#1b2126;border-radius:3px;overflow:hidden}.cnbar i{display:block;height:100%;background:#d0a23c}.cnbar.worse i{background:#d05a5a}.cnbar.ease i{background:#5fae72}.cnbar.act i{background:#5c9fd6}
-.cnm{display:flex;align-items:center;gap:8px;margin:5px 0}.cnm small,.cnact small{color:var(--mut);font-size:11px;white-space:nowrap}
+.cnm{display:flex;align-items:center;gap:8px;margin:3px 0}.cnm small,.cnact small{color:var(--mut);font-size:11px;white-space:nowrap}
 .cnact{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:4px}.cnact span{min-width:120px}.cnact.off{opacity:.55}.cnact .cnbar{height:5px}
 .cnfail{font-size:12px;color:#ffb27a;margin-top:4px}.cnmore{margin-top:6px}
 #hudConcern.calm{animation:none;background:#1d3a52;border-color:#3d6f99;color:#cfe6fa}
@@ -314,13 +314,13 @@ body.photo #side,body.photo #ctl,body.photo #ptool,body.photo #hud,body.photo #h
 .oib{display:inline-flex;align-items:center;gap:6px;text-align:left;padding:3px 8px;font-size:12px}.oib .oil{display:flex;flex-direction:column;line-height:1.2}.oib small{opacity:.75;font-size:10.5px}
 .oib.big{padding:8px 12px;font-size:13px;gap:10px;border-width:2px}.oib.big small{font-size:11px}
 .cnchips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}.cnchip{display:inline-flex;align-items:center;gap:3px;font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid #4f8a54;color:#9fd3a0;background:rgba(80,140,85,.12)}
-.cnorders2{margin-top:10px;border:1px solid var(--line,#3a4654);border-radius:7px;padding:2px 8px 6px;background:rgba(255,255,255,.03)}
-.cnordsum{cursor:pointer;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 0;list-style:none}.cnordsum::-webkit-details-marker{display:none}.cnordsum::after{content:"▾";margin-left:auto;opacity:.6}.cnorders2[open] .cnordsum::after{content:"▴"}.cnordsum small{font-weight:400;opacity:.7}
+.cnorders2{margin-top:6px;border:1px solid var(--line,#3a4654);border-radius:7px;padding:0 8px 4px;background:rgba(255,255,255,.03)}
+.cnordsum{cursor:pointer;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:4px 0;list-style:none}.cnordsum::-webkit-details-marker{display:none}.cnordsum::after{content:"▾";margin-left:auto;opacity:.6}.cnorders2[open] .cnordsum::after{content:"▴"}.cnordsum small{font-weight:400;opacity:.7}
 .cnogrp{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin:8px 0 2px}.cnon{color:#9fd3a0}
 
 /* v0.47: the Council record and the settled list share one section look with the Orders panel, and settled concerns are aligned rows */
-.cnsec{margin-top:8px;border:1px solid var(--line,#3a4654);border-radius:7px;padding:2px 8px 6px;background:rgba(255,255,255,.03)}
-.cnsecsum{cursor:pointer;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 0;list-style:none}.cnsecsum::-webkit-details-marker{display:none}.cnsecsum::after{content:"▾";margin-left:auto;opacity:.6}.cnsec[open]>.cnsecsum::after{content:"▴"}.cnsecsum small{font-weight:400;opacity:.7}
+.cnsec{margin-top:6px;border:1px solid var(--line,#3a4654);border-radius:7px;padding:0 8px 4px;background:rgba(255,255,255,.03)}
+.cnsecsum{cursor:pointer;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:4px 0;list-style:none}.cnsecsum::-webkit-details-marker{display:none}.cnsecsum::after{content:"▾";margin-left:auto;opacity:.6}.cnsec[open]>.cnsecsum::after{content:"▴"}.cnsecsum small{font-weight:400;opacity:.7}
 .cnrow{display:grid;grid-template-columns:16px 1fr auto;gap:8px;align-items:start;padding:5px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12px}.cnrow:first-of-type{border-top:0}
 .cnrow .ic{margin-top:2px}.cnrow.good .ic{color:#8fd18b}.cnrow.bad .ic{color:#e07a5a}.cnrt{display:flex;flex-direction:column;min-width:0}.cnrt small{opacity:.7}.cnrm{text-align:right;font-size:11px;opacity:.7;white-space:nowrap}
 .stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:3px 10px;margin-top:6px}.stt span{color:var(--mut)}
@@ -391,4 +391,8 @@ body.col #hint{visibility:hidden}
 .saverow .btnrow{flex-wrap:nowrap}.saverow .btnrow button.ib{min-width:0;flex:0 0 32px;padding:5px 0;display:inline-flex;align-items:center;justify-content:center}.saverow .btnrow button.ib.ask{flex:0 0 auto;padding:5px 8px}.saverow .btnrow button[data-ld]{min-width:56px}
 
 /* v0.50: on a phone the control bar can wrap to two rows; notices and the Concerns panel start below wherever it ends (--ctlb, set in ui.js) */
-@container (max-width:560px){#toasts{top:max(108px,var(--ctlb,0px))}#concernPanel{top:max(100px,var(--ctlb,0px))}}
+@container (max-width:560px){#toasts{top:max(108px,var(--ctlb,0px))}#concernPanel{top:max(100px,var(--ctlb,0px));max-height:calc(100% - max(100px,var(--ctlb,0px)) - 14px)}}
+
+/* v0.51 (#310): the ending report's seed line: small, muted, click to copy the world line */
+#over_line{font-size:11px;color:#7f8b97;cursor:pointer;user-select:none;width:fit-content}#over_line:hover,#over_line:focus-visible{color:#c4ccd3;text-decoration:underline}
+#over.lost #over_rec{margin:4px 18px 6px!important}#over.lost #over_rec:empty{display:none}

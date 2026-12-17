@@ -22,7 +22,7 @@ ctx.muteConcern(w,'food',40);ok(!ctx.openConcerns(w).some(c=>c.key==='food'),'mu
 f.sev=2;f.sev=1;ctx.muteConcern(w,'food',40);f.sev=2;ok(ctx.openConcerns(w).some(c=>c.key==='food'),'a muted concern speaks up again when it worsens');
 C.muted={};C.mutedAt={};
 // self-correction: off does nothing; on obeys the gates
-const w2=new ctx.World(41,{map:'island'});day(w2,50);const C2=ctx.CN(w2);w2.stock.food=3;
+const w2=new ctx.World(42,{map:'island'});day(w2,50);const C2=ctx.CN(w2);w2.stock.food=3;
 for(let i=0;i<14;i++){w2.stock.food=3;day(w2,1)}ok(!(C2.selfLog&&C2.selfLog.length),'with the setting off the council never acts alone');
 w2.settings.councilSelf=true;C2.cd={};C2.orders={};
 const q=ctx.councilQuality(w2);ok(q>0&&q<1,'council quality is a number between 0 and 1: '+q.toFixed(2));

@@ -91,7 +91,7 @@ function aidRequest(w, n) {
 
 /* ----- visits by ship ----- */
 const byLand = n => n.reach === 'land';
-function startVisit(w, n, type, days) { w.visit = { n: n.id, type, until: w.day + (days || 2) } }
+function startVisit(w, n, type, days) { w.visit = { n: n.id, type, until: w.day + (days || 2), t0: w.tick } }       /* v0.51 (#300): t0 lets the ship sail in at the start of a visit and out at the end (display only) */
 function tradeVisit(w, n) {
   const E = w.econ; if (E.caravan) return false;
   E.caravan = { name: byLand(n) ? `the wagons of ${n.name}` : `the ships of ${n.name}`, sea: !byLand(n), arrived: w.day, leaves: w.day + 3, cap: 70 + 25 * n.pact, done: false, from: n.id };

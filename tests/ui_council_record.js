@@ -13,8 +13,8 @@ const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'
   ok(r && /Best:/.test(r) && /Worst:/.test(r) && /Longest:/.test(r), 'best, worst and longest are named');
   await p.evaluate(() => { world.over = { kind: 'extinct', ack: false, last: 'Ann', left: ['Ann'] }; try { overCheck() } catch (e) { window.__e = e.message } });
   await p.waitForTimeout(200);
-  const ov = await p.evaluate(() => ({ line: document.getElementById('over_rec').textContent, err: window.__e || '' }));
-  ok(/Council record/.test(ov.line), 'the game-over screen carries the record line: ' + JSON.stringify(ov));
+  const ov = await p.evaluate(() => ({ line: document.getElementById('over').innerText, err: window.__e || '' }));
+  ok(/Council/i.test(ov.line) && /\d+%/.test(ov.line), 'the game-over screen carries the Council tile: ' + JSON.stringify(ov));
   ok(errs.length === 0, 'no page errors: ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fail ? 'FAILED ' + fail : 'ui_council_record passed'); process.exit(fail ? 1 : 0);
 })();

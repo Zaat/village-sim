@@ -182,13 +182,13 @@ function prospectDone(w, E) {
 }
 
 /* ---- power stations ----------------------------------------------------------------- */
-function powerScore(w, x, y, d) { const v = typeof lvAt === 'function' ? lvAt(w, x, y) : -1, rel = v > 0 && w.city ? v / w.city.vmax : 0.5; return Math.abs(d - 13) + Math.abs(rel - 0.4) * 12 + w.r() * 2 }
+function powerScore(w, x, y, d) { const v = typeof lvAt === 'function' ? lvAt(w, x, y) : -1, rel = v > 0 && w.city ? v / w.city.vmax : 0.5; return Math.abs(d - 13) + Math.abs(rel - 0.22) * 14 - (typeof worksNear === 'function' ? Math.min(6, worksNear(w, x, y, 12) * 1.5) : 0) + w.r() * 2 }
 function planPower(w) {
   if (!w.has('electricity') || w.pop < 90 || w.stock.wood < 50 || w.stock.stone < 40 || w.bps.some(b => b.type === 'power')) return;
   const dist = typeof districtsView === 'function' ? districtsView(w).list.length : 1, want = Math.max(1, Math.min(dist, Math.ceil(w.pop / ENERGY.perStation)));
   if (powerCount(w) >= want) return;
   if (!w.has('renewables') && !(matOk(w, 'coal') && EN(w).coal.left > 30) && !(matOk(w, 'oil') && EN(w).oil.left > 30)) return;       // nothing to burn yet
-  placeBuilding(w, 'power');
+  if (!placeBuilding(w, 'power') && !placeBuilding(w, 'power', true) && typeof makeRoom === 'function') makeRoom(w, 'power');       // v0.51 (#309): no free ground: the council clears some
 }
 
 /* ---- what people read ---------------------------------------------------------------- */

@@ -31,6 +31,13 @@ const SERVICES = {
                  done: 'A fire station is ready. A fire in its district will be fought at once.', gives: 'Fires nearby are fought at once, and start less often.', unit: 'callouts' },
   police:      { name: 'Watch house', tech: 'lawcodes', rad: 17, cost: { wood: 22, stone: 12 }, time: 240, size: [3, 3], hp: 280, wear: 0.0010, minPop: 40, per: 130, max: 24, d0: 7,
                  done: 'A police station is opened. Its patrols will keep the peace.', gives: 'With Crime and conflict on: thefts and brawls fall nearby.', unit: 'patrols' },
+  /* v0.51 (#295): the three places the quarters call for. A park lifts the mood round it (the Inner ring), an office block speeds the town's study (Old Town), a stadium lifts the mood of a whole district on match days (the outskirts). */
+  park:        { name: 'Park', tech: 'sanitation', rad: 14, cost: { wood: 14, stone: 4 }, time: 200, size: [4, 3], hp: 200, wear: 0.0006, minPop: 90, per: 140, max: 8, d0: 10,
+                 done: 'A public park is laid out: lawns, trees and paths in the middle of the town.', gives: 'Calmer, happier people nearby.', unit: 'visitors' },
+  office:      { name: 'Office block', tech: 'telegraph', rad: 22, cost: { wood: 30, stone: 44 }, time: 340, size: [3, 3], hp: 340, wear: 0.0008, minPop: 250, per: 400, max: 4, d0: 4, need: w => w.of('market').length > 0,
+                 done: 'An office block opens in the heart of the town: clerks, agents and brokers under one roof.', gives: 'Letters, accounts and studies move a little faster town-wide.', unit: 'clerks' },
+  stadium:     { name: 'Stadium', tech: 'concrete', rad: 26, cost: { wood: 50, stone: 70 }, time: 420, size: [6, 4], hp: 420, wear: 0.0006, minPop: 400, per: 900, max: 2, d0: 24,
+                 done: 'A stadium is built at the edge of the town. Match days will draw crowds from every quarter.', gives: 'Match days lift the mood of everyone within reach.', unit: 'spectators' },
   quay:        { name: 'Warehouse', tech: 'seatrade', rad: 14, cost: { wood: 26, stone: 10 }, time: 260, size: [3, 2], hp: 300, wear: 0.0008, minPop: 40, per: 100, max: 4, d0: 12, dock: true,
                  done: 'A warehouse is built at the quay. The port can hold more.', gives: 'The village keeps more in store; cranes later still.', unit: 'loads' },
 };
@@ -47,10 +54,11 @@ function svcName(b) {
   if (t === 'firestation') return e >= 8 ? 'Fire station' : e >= 5 ? 'Fire company' : 'Fire watch';
   if (t === 'police') return e >= 6 ? 'Police station' : 'Watch house';
   if (t === 'quay') return e >= 7 ? 'Harbour cranes' : e >= 4 ? 'Quay and warehouse' : 'Warehouse';
+  if (t === 'office') return e >= 7 ? 'Office tower' : 'Office block';
   if (t === 'school') return e >= 7 ? 'Public school' : e >= 4 ? 'Grammar school' : 'School';
   return SERVICES[t].name;
 }
-Object.assign(PLACE, { school: { tech: 'writing', zone: 'civic' }, hospital: { tech: 'hospitals', zone: 'civic' }, theatre: { tech: 'philosophy', zone: 'civic' }, baths: { tech: 'aqueducts', zone: 'civic' },
+Object.assign(PLACE, { park: { tech: 'sanitation', zone: 'civic' }, office: { tech: 'telegraph', zone: 'civic' }, stadium: { tech: 'concrete', zone: 'work' }, school: { tech: 'writing', zone: 'civic' }, hospital: { tech: 'hospitals', zone: 'civic' }, theatre: { tech: 'philosophy', zone: 'civic' }, baths: { tech: 'aqueducts', zone: 'civic' },
   firestation: { tech: 'guilds', zone: 'civic' }, police: { tech: 'lawcodes', zone: 'civic' }, quay: { tech: 'seatrade', zone: 'work' } });
 
 /* ----- coverage: a grid per service, rebuilt only when the buildings change ----- */
@@ -102,8 +110,10 @@ function svcWanted(w, type, n) {
   return n < S.max && pop >= S.per * n && unc.length >= Math.max(3, hs * 0.3) ? n + 1 : n;
 }
 function svcScore(w, type, x, y, d) {
-  const T = w._svcTarget; if (!T) return Math.abs(d - SERVICES[type].d0) + w.r() * 2;
-  return Math.hypot(x - T.x, y - T.y) * 0.9 + 0.2 * Math.abs(d - 6) + w.r() * 2;
+  const T = w._svcTarget, v = lvAt(w, x, y), k = v >= 0 && w.city ? valueClass(w, v) : 1;       // v0.51: the quarters pull their own places: offices to Old Town, parks to the Inner ring, the stadium to the outskirts
+  const pull = type === 'office' ? [14, 6, 0][k] : type === 'park' ? [8, 0, 5][k] : type === 'stadium' ? [0, 10, 25][k] : 0;
+  if (!T || type === 'office' || type === 'stadium') return Math.abs(d - SERVICES[type].d0) + pull + w.r() * 2;
+  return Math.hypot(x - T.x, y - T.y) * 0.9 + 0.2 * Math.abs(d - 6) + pull + w.r() * 2;
 }
 /* more lights only where the coast asks: a dock far (40+ tiles) from every lighthouse, after the first one stands; never more than three in all */
 function planBeacons(w) {
@@ -150,9 +160,9 @@ function servicesDay(w) {
 /* the multipliers other systems read; all of them 1 or below when there is nothing built */
 const svcFever = (w, v) => 1 - 0.35 * Math.min(1, svcOf(w, v, 'hospital')) - 0.12 * Math.min(1, svcOf(w, v, 'baths'));
 const svcChildMort = (w, v) => 1 - 0.4 * Math.min(1, svcOf(w, v, 'hospital'));
-const svcMood = (w, v) => 2.5 * Math.min(1, svcOf(w, v, 'theatre')) + 1.5 * Math.min(1, svcOf(w, v, 'baths'));
+const svcMood = (w, v) => 2.5 * Math.min(1, svcOf(w, v, 'theatre')) + 1.5 * Math.min(1, svcOf(w, v, 'baths')) + 1.2 * Math.min(1, svcOf(w, v, 'park')) + 1.5 * Math.min(1, svcOf(w, v, 'stadium'));
 const svcCrime = (w, v) => w.settings.crime ? 1 - 0.35 * Math.min(1, svcOf(w, v, 'police')) : 1;
-const svcResearch = w => 1 + 0.15 * Math.min(1, svcFx(w).school);
+const svcResearch = w => 1 + 0.15 * Math.min(1, svcFx(w).school) + 0.08 * Math.min(1, svcFx(w).office);
 const svcStore = w => { let n = 0; for (const b of w.of('quay')) if (!b.fire) n += (b.era || 0) >= 7 ? 160 : (b.era || 0) >= 4 ? 110 : 80; return n };
 
 /* ==========================================================================

@@ -75,19 +75,31 @@ function missionDay(w) {
   w.emit('space', MISSION_TEXT[next.id]({ b: spot.b, w }), { at: { x: spot.x, y: spot.y }, mission: next.id, launch: true }); spaceLog(w, `${next.name} launched.`);
   if (typeof statCount === 'function') statCount(w, 'mission_' + next.id, 1, next.name + ' launched');
 }
-/* what stands between the village and a colony: a list of plain reasons (empty when it can go) */
-function colonyBlockers(w) {
-  const out = [], K = SPACE.cost, S = SP(w);
-  if (!w.has('offworld')) out.push('the village has not yet learned off-world settlement');
-  if (!projBuilt(w, 'launchsite')) out.push('there is no launch site');
-  if (!SP(w).m.probe) out.push('no probe has surveyed a landing site yet');
-  if (w.econ && w.econ.treasury < K.coins) out.push(`the treasury holds ${Math.floor(w.econ.treasury)} of the ${K.coins} coins`);
-  for (const k of ['food', 'wood', 'stone']) if (w.stock[k] < K[k]) out.push(`${Math.floor(w.stock[k])} of the ${K[k]} ${k} are stored`);
-  const C = w.crowd; if (!C || C.adults < SPACE.crew * 2) out.push('there are too few people to spare a crew');
-  if (coloniesAlive(w).length >= SPACE.max) out.push('there are colonies enough for now');
-  if (coloniesAlive(w).some(c => c.state !== 'self-sufficient')) out.push('a colony is still finding its feet');
+/* v0.51 (#306): what stands between the village and a colony, as plain reasons that each carry the order that could help (fix: a RESPONSES id, or none when only waiting helps).
+   The launch site says what it is really waiting for: its technology, a power station (and ground for one), people, a pilot work already under way, or ground for the site itself. */
+function launchGate(w) {
+  const P = w.proj, T = PROJECTS.launchsite, room = w.renew && w.renew.room, want = room && room.want ? room.want.type : null;
+  if (!w.has(T.tech)) return 'there is no launch site (rocketry is not known yet)';
+  if (typeof powerCount === 'function' && powerCount(w) === 0) return want === 'power' ? 'there is no launch site: it needs a power station first, and the council is clearing ground for one' : w.has('electricity') ? 'there is no launch site: it needs a power station first' : 'there is no launch site: it needs electricity and a power station first';
+  if (w.pop < T.minPop) return `there is no launch site: it needs a village of ${T.minPop} people (${w.pop} now)`;
+  if (w.bps.some(b => b.type === 'launchsite')) return 'the launch site is being built';
+  if (P && P.active && P.active.type !== 'launchsite') return `there is no launch site yet: the ${PROJECTS[P.active.type].name.toLowerCase()} is being built first`;
+  if (want === 'launchsite') return 'there is no launch site: the council is looking for ground for it';
+  return 'there is no launch site: the council has not started it yet';
+}
+function colonyGaps(w) {
+  const out = [], K = SPACE.cost, S = SP(w), add = (key, text, fix) => out.push({ key, text, fix: fix || null });
+  if (!w.has('offworld')) add('tech', 'the village has not yet learned off-world settlement');
+  if (!projBuilt(w, 'launchsite')) add('site', launchGate(w), 'build_launch');
+  if (!S.m.probe) add('probe', 'no probe has surveyed a landing site yet');
+  if (w.econ && w.econ.treasury < K.coins) add('coins', `the treasury holds ${Math.floor(w.econ.treasury)} of the ${K.coins} coins`, 'save_colony');
+  for (const k of ['food', 'wood', 'stone']) if (w.stock[k] < K[k]) add(k, `${Math.floor(w.stock[k])} of the ${K[k]} ${k} are stored`, k === 'food' ? 'hands_food' : k === 'wood' ? 'hands_fuel' : 'hands_stone');
+  const C = w.crowd; if (!C || C.adults < SPACE.crew * 2) add('crew', `there are too few people to spare a crew (${C ? Math.floor(C.adults) : 0} of the ${SPACE.crew * 2} adults needed)`, 'nudge_family');
+  if (coloniesAlive(w).length >= SPACE.max) add('max', 'there are colonies enough for now');
+  if (coloniesAlive(w).some(c => c.state !== 'self-sufficient')) add('feet', 'a colony is still finding its feet');
   return out;
 }
+function colonyBlockers(w) { return colonyGaps(w).map(g => g.text) }       // plain reasons (empty when it can go)
 function foundColony(w) {
   const S = SP(w), K = SPACE.cost, C = w.crowd; if (colonyBlockers(w).length) return null;
   w.econ.treasury -= K.coins; for (const k of ['food', 'wood', 'stone']) w.stock[k] -= K[k];

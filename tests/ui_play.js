@@ -36,11 +36,14 @@ const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'
   ok(await ev(id => !world.play.orders[id], vid), 'no order was given by selecting');
 
   // a tile with a tree: the inspector offers the order as a button, and the button gives it
-  const tree = await ev(() => { const { W } = CFG; let best = null, bn = -1; const T = []; for (let i = 0; i < world.feat.length; i++) if ((world.feat[i] === FEAT.OAK || world.feat[i] === FEAT.PINE) && world.res[i] >= 3 && Math.hypot(i % W - world.cx, ((i / W) | 0) - world.cy) < 14) T.push(i); for (const i of T) { let n = 0; for (const j of T) if (Math.hypot(i % W - j % W, ((i / W) | 0) - ((j / W) | 0)) <= 8) n++; if (n > bn) { bn = n; best = i } } return best == null ? null : [best % W, (best / W) | 0] });
+  const tree = await ev(() => { const { W } = CFG; let best = null, bn = -1; const T = [], clear = i => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (world.bmap[i + dy * W + dx]) return false; return true } /* v0.51: homes now stand among the trees, and a click beside a house selects the house, so pick a tree with no building within two tiles */; for (let i = 0; i < world.feat.length; i++) if ((world.feat[i] === FEAT.OAK || world.feat[i] === FEAT.PINE) && world.res[i] >= 3 && clear(i) && Math.hypot(i % W - world.cx, ((i / W) | 0) - world.cy) < 14) T.push(i); for (const i of T) { let n = 0; for (const j of T) if (Math.hypot(i % W - j % W, ((i / W) | 0) - ((j / W) | 0)) <= 8) n++; if (n > bn) { bn = n; best = i } } return best == null ? null : [best % W, (best / W) | 0] });
   ok(!!tree, 'there are trees near the camp');
   vid = await ev(() => { const a = world.vills.find(v => v.isAdult() && !v.isElder()); PU.sel = [a]; return a.id });       // v0.43: the villager click sometimes picked a child standing beside the adult (also in v0.42); the orders below need an adult
+  const cam0 = await ev(() => [R.cam.x, R.cam.y]);
+  await ev(t => { R.cam.x = t[0] * CFG.T + CFG.T / 2; R.cam.y = t[1] * CFG.T + CFG.T / 2 }, tree);       // v0.51: the tree can be a little off the first view now that homes sit further apart, so bring it to the middle of the screen
   const tp = await scr(tree[0], tree[1]); await p.mouse.click(tp[0], tp[1]); await p.waitForTimeout(150); for (let k = 0; k < 6 && !(await ev(() => /Cut wood here/.test(document.getElementById('sel').innerText))); k++) { await p.waitForTimeout(400) }       // v0.43: the orders block is sometimes late (also in v0.42), so click again
   ok(await ev(() => selected && selected.tile), 'a click on open ground or a tree selects the tile'); ok(await ev(() => /Cut wood here/.test(document.getElementById('sel').innerText)), 'the inspector offers the order for the group');
+  await ev(c => { R.cam.x = c[0]; R.cam.y = c[1] }, cam0);
   await p.dispatchEvent('[data-pord=default]', 'pointerdown'); await p.waitForTimeout(150);
   ok(await ev(id => { const o = world.play.orders[id]; return o && o.k === 'gather' && o.kind === 'wood' }, vid), 'the button gives the order');
   await ev(() => { for (let i = 0; i < 2400; i++) world.step() });
@@ -49,7 +52,8 @@ const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'
   // right-click gives the default order for the spot; the command bar frees them
   const tree2 = await ev(([a, b]) => { const { W } = CFG; for (let r = 1; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = a + dx, y = b + dy, i = y * W + x; if ((world.feat[i] === FEAT.OAK || world.feat[i] === FEAT.PINE) && world.res[i] >= 3 && (dx || dy)) return [x, y] } return [a, b] }, tree);
   await ev(id => { playOrder(world, [id], { k: 'free' }); PU.sel = [world.vills.find(v => v.id === id)]; puRefresh() }, vid);
-  const t2 = await scr(tree2[0], tree2[1]); await p.mouse.click(t2[0], t2[1], { button: 'right' }); await p.waitForTimeout(150);
+  await ev(t => { R.cam.x = t[0] * CFG.T + CFG.T / 2; R.cam.y = t[1] * CFG.T + CFG.T / 2 }, tree2);       // v0.51: bring the tree on screen
+  const t2 = await scr(tree2[0], tree2[1]); await p.mouse.click(t2[0], t2[1], { button: 'right' }); await p.waitForTimeout(150); await ev(c => { R.cam.x = c[0]; R.cam.y = c[1] }, cam0);
   ok(await ev(id => world.play.orders[id] && world.play.orders[id].k === 'gather', vid), 'a right-click orders the group');
   await p.click('[data-pk=free]'); await p.waitForTimeout(100); ok(await ev(id => !world.play.orders[id], vid), 'Free hands the villager back');
 
@@ -61,7 +65,7 @@ const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'
   await p.click('#pmenu [data-pmi="0"]'); await p.waitForTimeout(100); ok(await ev(id => !!world.play.orders[id], vid), 'choosing from the menu gives the order'); ok(!(await vis('pmenu')), 'the menu closes');
 
   // box select with shift
-  await ev(() => { PU.sel = []; selected = null; const a = world.vills.filter(v => v.isAdult()).slice(0, 3); R.cam.x = a.reduce((s, v) => s + v.x, 0) / a.length * CFG.T; R.cam.y = a.reduce((s, v) => s + v.y, 0) / a.length * CFG.T; R.cam.z = 1.2; puRefresh() });
+  await ev(() => { PU.sel = []; selected = null; const a = world.vills.filter(v => v.isAdult()).slice(0, 3); R.cam.x = a.reduce((s, v) => s + v.x, 0) / a.length * CFG.T; R.cam.y = a.reduce((s, v) => s + v.y, 0) / a.length * CFG.T; R.cam.z = 1.2; puRefresh(); document.querySelectorAll('.toast').forEach(t => t.remove()) /* v0.51: a warning toast can sit where the drag starts */ });
   await p.keyboard.down('Shift'); await p.mouse.move(150, 120); await p.mouse.down(); await p.mouse.move(900, 600, { steps: 4 }); await p.mouse.up(); await p.keyboard.up('Shift'); await p.waitForTimeout(150);
   ok(await ev(() => PU.sel.length >= 2), 'shift-drag selects several villagers: ' + await ev(() => PU.sel.length));
 

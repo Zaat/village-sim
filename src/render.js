@@ -181,8 +181,22 @@ function houseArtLate(g, w, b, night, now, st) {          // brick house, townho
   if (typeof solarRoof === 'function' && st >= 3 && st <= 5) solarRoof(g, w, b, X, Y, st); if (typeof towerFuture === 'function' && st >= 6) towerFuture(g, w, b, X, Y, st, now, night);       // v0.48
   if (st !== 6 && lit && (night || s === 3 || w.tod > 0.55)) for (let k = 0; k < 3; k++) { const t = ((now / 700) + k / 3) % 1; g.fillStyle = `rgba(210,210,215,${0.5 * (1 - t)})`; g.fillRect(X + 23 + Math.sin(t * 5 + k) * 2, Y - t * 10, 3 + t * 3, 3 + t * 3) }
 }
+/* v0.51 (#295): garden trees. A detached home in the suburbs may have a tree or a bush on the free ground beside it. Display only: the trees are not map features and cost nothing. */
+function gardenArt(g, w, b) {
+  if (!w.city || w.city.thInner === undefined || (b.style || 0) > 3) return; const { W } = CFG, T = CFG.T, v = lvAt(w, b.x, b.y); if (v < 0 || valueClass(w, v) !== 0) return;
+  const h = hash2(b.x * 5 + 1, b.y * 11 + 3), free = (tx, ty) => { const i = ty * W + tx; return tx > 0 && ty > 0 && tx < W - 1 && w.terr[i] === TERR.GRASS && !w.bmap[i] && !w.feat[i] && !w.road[i] && !w.bpAt.has(i) };
+  const sn = w.season, crown = sn === 3 ? '#dfe9e6' : sn === 2 ? '#c9823a' : '#2f7a3a', X = b.x * T, Y = b.y * T;
+  if (h % 3 !== 0 && free(b.x + 2, b.y + 1) && free(b.x + 2, b.y)) { const tx = X + 2 * T + 3 + (h >> 4) % 4; rc(g, 'rgba(0,0,0,.16)', tx - 1, Y + 29, 12, 3); rc(g, '#5a3d22', tx + 4, Y + 20, 3, 10); g.fillStyle = crown; g.beginPath(); g.arc(tx + 5.5, Y + 16, 8, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.arc(tx + 3.5, Y + 13.5, 3.5, 0, 7); g.fill() }
+  if (h % 2 === 0 && free(b.x - 1, b.y + 1)) { const bx = X - T + 4; g.fillStyle = sn === 3 ? '#cfe0d8' : sn === 2 ? '#a8742e' : '#3d8a46'; g.beginPath(); g.arc(bx + 5, Y + 26, 5, 0, 7); g.fill(); if (sn < 2) { rc(g, '#e8a0b8', bx + 3, Y + 24, 2, 2); rc(g, '#f0d070', bx + 7, Y + 26, 2, 2) } }
+}
+/* v0.51 (#300): a visiting ship sails in over the first half day of its visit and out over the last half day: 1 far out at sea, 0 moored. Display only. */
+function visitSail(w) {
+  const v = w.visit; if (!v || v.t0 === undefined || (w.econ.caravan && w.econ.caravan.sea)) return 0; const S = 600, tot = Math.max(S * 2 + 1, (v.until - 1) * CFG.TPD - v.t0), el = w.tick - v.t0, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) };
+  return el < S ? 1 - sm(el / S) : el > tot - S ? sm((el - (tot - S)) / S) : 0;
+}
 function houseArt(g, w, b, night, now) {
   const X = b.x * CFG.T, Y = b.y * CFG.T, s = w.season, lit = b.occ.length > 0, st = b.style || 0;
+  gardenArt(g, w, b);
   if (st >= 3) return houseArtLate(g, w, b, night, now, st);
   rc(g, 'rgba(0,0,0,.22)', X + 2, Y + 29, 30, 3);
   if (st === 0) { rc(g, '#b88a58', X + 3, Y + 15, 26, 15); for (let i = 0; i < 5; i++) rc(g, '#9c7346', X + 3, Y + 18 + i * 3, 26, 1); rc(g, '#7a5632', X + 3, Y + 15, 1, 15); rc(g, '#7a5632', X + 28, Y + 15, 1, 15) }
@@ -439,7 +453,7 @@ function render(w, sel, now) {
   for (const bp of w.bps) if (inView(bp.x, bp.y, bp.w, bp.h)) bpArt(g, w, bp, now);
   if (w.crowd && w.crowd.n > 0) drawCrowd(g, w, inView, T, now);
   const vflag = visitorFlag(w); separateVillagers(w);
-  if ((w.econ.caravan && w.econ.caravan.sea) || w.visit) for (const d of w.of('dock')) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const sx = bt.mx + d.dir[0] * 2.2, sy = bt.my + d.dir[1] * 2.2, ty = Math.floor(sy); if (rows[ty]) rows[ty].push({ y: sy * T - 1, fn: () => shipArt(g, sx * T, sy * T, d.dir[0] >= 0 ? 1 : -1, now, vflag) }) }
+  if ((w.econ.caravan && w.econ.caravan.sea) || w.visit) for (const d of w.of('dock')) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const off = visitSail(w), sx = bt.mx + d.dir[0] * (2.2 + 16 * off), sy = bt.my + d.dir[1] * (2.2 + 16 * off), ty = Math.floor(sy); if (rows[ty]) rows[ty].push({ y: sy * T - 1, fn: () => shipArt(g, sx * T, sy * T, d.dir[0] >= 0 ? 1 : -1, now, vflag) }) }
   for (const bt of w.boats) { const ty = Math.floor(bt.y); if (rows[ty]) rows[ty].push({ y: bt.y * T - 2, fn: () => { drawBoat(g, bt, w, now); if (sel === bt) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(bt.x * T), Math.round(bt.y * T) + 3, bt.kind === 'fishing' ? 14 : 20, 6, 0, 0, 7); g.stroke() } } }) }
   for (const a of w.animals) { if (!a.alive) continue; const ty = Math.floor(a.y); if (rows[ty] && a.x / 1 >= x0 - 1 && a.x <= x1 + 1) rows[ty].push({ y: a.y * T, fn: () => drawAnimal(g, a, w, now, sel) }) }
   for (const v of w.vills) { const ty = Math.floor(v.y); if (rows[ty] && v.x >= x0 - 1 && v.x <= x1 + 1) rows[ty].push({ y: v.y * T, fn: () => drawVillager(g, v, w, now, sel) }) }
@@ -447,6 +461,7 @@ function render(w, sel, now) {
     for (let x = x0; x <= x1; x++) if (w.feat[y * W + x]) drawFeature(g, w, x, y, now);
     const r = rows[y]; if (r && r.length) { r.sort((a, b) => a.y - b.y); for (const it of r) it.fn() }
   }
+  if (R.distShow) distNames(g, w, x0, x1, y0, y1);
   if (sel instanceof Villager && sel.alive && sel.path.length) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sel.x * T, sel.y * T); for (const p of sel.path) g.lineTo((p % W + .5) * T, ((p / W | 0) + .5) * T); g.stroke() }
   if (sel && sel.tile && !sel.type) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(sel.x * T + .5, sel.y * T + .5, T - 1, T - 1) }
   if (sel && sel.type && sel.w) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(sel.x * T - .5, sel.y * T - .5, sel.w * T + 1, sel.h * T + 1); const rise = sel.type === 'house' && (sel.style || 0) >= 6 ? ((sel.style === 8 ? 58 : sel.style === 7 ? 50 : 40) - 30) : 0;       /* v0.43 (#212): a tall building keeps its footprint box and gets a dashed outline up its full height, with the health bar at the top */
@@ -691,6 +706,7 @@ function svcSurround(w, b) {
 }
 /* v0.46: the town services, one silhouette each; the age they were raised in changes the walls and the details (more in v0.46 Block 2) */
 function serviceArt(g, w, b, now, dark) {
+  if (b.type === 'park' || b.type === 'office' || b.type === 'stadium') return quarterArt(g, w, b, now, dark);       // v0.51: the places of the quarters have shapes of their own
   const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, Ht = b.h * CFG.T, t = b.type, e = b.era || 0, snow = w.season === 3, lit = dark > 0.25 || w.tod > 0.55, mat = svcSurround(w, b), stone = e >= 3 ? mat !== 'timber' : mat === 'stone';       // what stands nearby decides the walls: stone where stone and rock lie close, timber in forest
   const wall = { school: stone ? '#c9b48a' : '#b08a5a', hospital: '#e8e6e0', theatre: '#d8cdb4', baths: '#d9dccf', firestation: stone ? '#a8613c' : '#9a5a38', police: stone ? '#8d97a6' : '#8a7a62', quay: stone ? '#8c8478' : '#7a6246' }[t];
   const roof = { school: '#8a3c30', hospital: e >= 7 ? '#c9cdd2' : '#6a8ab0', theatre: '#7a3a5c', baths: '#4a8aa0', firestation: '#a02820', police: '#2f4f86', quay: '#5a5148' }[t];
@@ -710,6 +726,35 @@ function serviceArt(g, w, b, now, dark) {
   else if (t === 'firestation') { rc(g, '#c8282a', dx - 4, top + 14, 16, 14); rc(g, lit ? '#ffd98a' : '#702018', dx - 3, top + 15, 14, 3); rc(g, '#cfc8b6', X + 3, top - 8, 7, 20); rc(g, roof, X + 2, top - 10, 9, 3); rc(g, '#e8c84a', X + 5, top - 6, 3, 3) }
   else if (t === 'police') { rc(g, '#2a4a86', dx - 2, top + 11, 12, 4); g.fillStyle = (Math.floor(now / 500) % 2 && lit) ? '#6aa8ff' : '#2f6fd0'; g.fillRect(dx + 2, top + 8, 4, 3); rc(g, '#1e2f56', X + 4, top + 6, 8, 5) }
   else if (t === 'quay') { rc(g, '#6a5a44', X + 4, top + 18, Wd - 8, 2); if (e >= 7) { rc(g, '#d8a02a', X + Wd - 8, top - 10, 3, 24); rc(g, '#d8a02a', X + 4, top - 10, Wd - 8, 2); rc(g, '#222', X + 10, top - 8, 1, 10) } else { rc(g, '#8a6a3a', X + 6, top + 16, 6, 6); rc(g, '#a07a4a', X + Wd - 14, top + 18, 6, 4) } }
+}
+/* v0.51 (#295): a park (lawn, paths, a pond, trees), an office block (a plain block that grows into a glass tower with the age) and a stadium (stands round a pitch, floodlights at night). Display only. */
+function quarterArt(g, w, b, now, dark) {
+  const T = CFG.T, X = b.x * T, Y = b.y * T, Wd = b.w * T, Ht = b.h * T, t = b.type, e = b.era || 0, lit = dark > 0.25 || w.tod > 0.55, sn = w.season, h = (k) => hash2(b.x * 7 + k, b.y * 13 + k * 3);
+  if (t === 'park') {
+    rc(g, 'rgba(0,0,0,.14)', X + 1, Y + Ht - 2, Wd, 3);
+    rc(g, sn === 3 ? '#dfe8ec' : sn === 2 ? '#a89a48' : sn === 0 ? '#7cc05c' : '#62ae4a', X, Y + 6, Wd, Ht - 8); rc(g, 'rgba(0,0,0,.10)', X, Y + Ht - 6, Wd, 4);
+    rc(g, '#d9cfae', X + 2, Y + Ht / 2 + 1, Wd - 4, 3); rc(g, '#d9cfae', X + Wd / 2 - 1, Y + 8, 3, Ht - 12);
+    g.fillStyle = sn === 3 ? '#cfe4ee' : '#5aa0c8'; g.beginPath(); g.ellipse(X + Wd * 0.74, Y + Ht * 0.34, Wd * 0.13, Ht * 0.12, 0, 0, 7); g.fill();
+    const tc = sn === 3 ? '#dfe9e6' : sn === 2 ? '#c9823a' : '#2f7a3a';
+    for (let k = 0; k < 5; k++) { const tx = X + 8 + (h(k) % Math.max(6, Wd - 20)), ty = Y + 8 + (h(k + 9) % Math.max(6, Ht - 26)); rc(g, '#5a3d22', tx + 3, ty + 9, 3, 6); g.fillStyle = tc; g.beginPath(); g.arc(tx + 4.5, ty + 6, 7, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(tx + 3, ty + 4, 3, 0, 7); g.fill() }
+    rc(g, '#7a5a34', X + Wd / 2 + 4, Y + Ht / 2 - 3, 6, 2); if (lit) { rc(g, '#ffd98a', X + 4, Y + 8, 2, 2); rc(g, '#ffd98a', X + Wd - 6, Y + 8, 2, 2) }
+    return;
+  }
+  if (t === 'office') {
+    const glass = e >= 7, bw = Wd - 8, top = Y - 22;
+    rc(g, 'rgba(0,0,0,.22)', X + 2, Y + Ht - 2, Wd - 2, 4);
+    rc(g, glass ? '#8fb4cf' : e >= 4 ? '#b8a88a' : '#a89070', X + 4, top, bw, Ht + 18); rc(g, 'rgba(255,255,255,.14)', X + 4, top, 3, Ht + 18); rc(g, 'rgba(0,0,0,.14)', X + Wd - 8, top, 4, Ht + 18);
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) { const wx = X + 8 + c * Math.floor((bw - 8) / 4), wy = top + 5 + r * 11, on = lit && ((r * 5 + c * 3 + b.x) % 3 !== 0); rc(g, on ? '#ffe9a0' : glass ? '#5f8fb2' : '#6a5a46', wx, wy, 5, 6) }
+    rc(g, '#5a5148', X + 3, top - 2, bw + 2, 3); rc(g, '#2a2a2a', X + Wd / 2 - 1, top - 9, 1, 8); if (lit) rc(g, Math.floor(now / 600) % 2 ? '#ff4a3a' : '#7a2a24', X + Wd / 2 - 1, top - 10, 2, 2);
+    rc(g, '#3e2a18', X + Wd / 2 - 3, Y + Ht - 8, 7, 8); return;
+  }
+  /* the stadium */
+  rc(g, 'rgba(0,0,0,.22)', X + 2, Y + Ht - 2, Wd - 2, 5);
+  g.fillStyle = '#c9c3b4'; g.beginPath(); g.ellipse(X + Wd / 2, Y + Ht * 0.56, Wd / 2, Ht * 0.44, 0, 0, 7); g.fill();
+  g.fillStyle = '#9d978a'; g.beginPath(); g.ellipse(X + Wd / 2, Y + Ht * 0.56, Wd * 0.43, Ht * 0.36, 0, 0, 7); g.fill();
+  g.fillStyle = sn === 3 ? '#cfe0d8' : '#4f9a48'; g.beginPath(); g.ellipse(X + Wd / 2, Y + Ht * 0.58, Wd * 0.34, Ht * 0.26, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.strokeRect(X + Wd * 0.3, Y + Ht * 0.46, Wd * 0.4, Ht * 0.24); g.beginPath(); g.moveTo(X + Wd / 2, Y + Ht * 0.46); g.lineTo(X + Wd / 2, Y + Ht * 0.7); g.stroke();
+  for (const [px, py] of [[X + 3, Y + 4], [X + Wd - 5, Y + 4], [X + 3, Y + Ht - 12], [X + Wd - 5, Y + Ht - 12]]) { rc(g, '#555', px, py, 2, 12); rc(g, lit ? '#fff6c0' : '#bbb', px - 2, py - 2, 6, 3); if (lit) { g.fillStyle = 'rgba(255,246,192,.13)'; g.beginPath(); g.arc(px + 1, py + 4, 20, 0, 7); g.fill() } }
 }
 /* a building on fire: flames that flicker, glowing windows, smoke that climbs and leans; stronger as the blaze grows */
 function fireArt(g, w, b, now) {
@@ -904,12 +949,24 @@ function lvOverlay(g, w, x0, x1, y0, y1) {
 /* districts (City card button): each district's block tinted by how many live there, ordered ones outlined, the chosen one framed */
 function distOverlay(g, w, x0, x1, y0, y1) {
   const { T } = CFG, c = DIST.cell, D = districtsView(w), mx = Math.max(1, ...D.list.map(d => d.pop)), orders = (w.play && w.play.on && w.play.dorders) || {}, big = R.cam.z >= 0.7;
-  for (const d of D.list) {
-    const X = d.gx * c, Y = d.gy * c; if (X > x1 || Y > y1 || X + c < x0 || Y + c < y0) continue; const k = d.pop / mx;
-    g.fillStyle = `rgba(${Math.round(80 + 170 * k)},${Math.round(150 - 70 * k)},${Math.round(210 - 150 * k)},${(0.14 + 0.34 * k).toFixed(2)})`; g.fillRect(X * T, Y * T, c * T, c * T);
+  /* v0.51 (#295): each block is tinted by its quarter (Old Town, Inner ring, Row houses, Suburbs, Farmland, The Works, The Harbour); homes show their people on top, and each quarter is named once */
+  for (const d of D.list.concat(D.others || [])) {
+    const X = d.gx * c, Y = d.gy * c; if (X > x1 || Y > y1 || X + c < x0 || Y + c < y0) continue; const k = (d.pop || 0) / mx, rgb = (QUARTERS[d.q] || QUARTERS.sub).rgb;
+    g.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(0.24 + 0.28 * k).toFixed(2)})`; g.fillRect(X * T, Y * T, c * T, c * T);
     g.lineWidth = d.key === R.distSel ? 3 : orders[d.key] ? 2 : 1; g.strokeStyle = d.key === R.distSel ? '#ffe58a' : orders[d.key] ? '#8fd18b' : 'rgba(255,255,255,.28)'; g.strokeRect(X * T + 1, Y * T + 1, c * T - 2, c * T - 2);
-    if (big) { g.font = 'bold 15px system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.92)'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; g.strokeText(String(d.pop), (X + c / 2) * T, (Y + c / 2) * T); g.fillText(String(d.pop), (X + c / 2) * T, (Y + c / 2) * T); g.textAlign = 'start' }
+    if (big && d.pop) { g.font = 'bold 15px system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.92)'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; g.strokeText(String(d.pop), (X + c / 2) * T, (Y + c / 2) * T + 14); g.fillText(String(d.pop), (X + c / 2) * T, (Y + c / 2) * T + 14); g.textAlign = 'start' }
   }
+}
+
+/* the quarters' names, over the buildings */
+function distNames(g, w, x0, x1, y0, y1) {
+  const { T } = CFG, D = districtsView(w);
+  const fs = Math.round(clamp(15 / R.cam.z, 15, 46)); g.font = `bold ${fs}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  for (const q of D.quarters || []) {
+    const X = q.x * T, Y = q.y * T; if (q.x < x0 - 20 || q.x > x1 + 20 || q.y < y0 - 20 || q.y > y1 + 20) continue; const t = i18n(q.name.replace(/ \d+$/, '').split(',')[0]) + (q.name.includes(',') ? q.name.slice(q.name.indexOf(',')) : '');
+    g.lineWidth = Math.max(3, fs / 4); g.strokeStyle = 'rgba(0,0,0,.7)'; g.fillStyle = 'rgba(255,255,255,.96)'; g.strokeText(t, X, Y - 4); g.fillText(t, X, Y - 4);
+  }
+  g.textAlign = 'start'; g.textBaseline = 'alphabetic';
 }
 
 /* beauty (City card button, v0.41): each district block tinted by its looks score, red plain or spoilt to green well kept, with the number at close range */

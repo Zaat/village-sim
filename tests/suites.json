@@ -83,7 +83,8 @@
   "space_race",
   "achieve",
   "isle_choice",
-  "trade_default"
+  "trade_default",
+  "room_events", "scout_events", "quarters_events"
  ],
  "first": [
   "save",
@@ -595,7 +596,8 @@
   "isle_choice": 8,
   "trade_default": 5,
   "ui_achieve": 12,
-  "ui_saves_icons": 12
+  "ui_saves_icons": 12,
+  "room_events": 25, "scout_events": 5, "quarters_events": 12
  },
  "pfirst": [
   "ui_play",

@@ -2,7 +2,7 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.50** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.51** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
@@ -16,8 +16,8 @@ The transport ladder and the sea, on the project engine that v0.40 and v0.41 bui
 
 Issues: [#143](https://github.com/Zaat/village-sim/issues/143), [#144](https://github.com/Zaat/village-sim/issues/144)
 
-## v0.51: City form — proposed
-How a big city takes shape: districts and densities (#295), cities on every terrain (#230) and more building variety (#236), after research. With it, the island and sea work left from v0.50: ships that sail in and out and real trading voyages (#300), "Look for new ground" that really scouts (#302), and watching sea outposts become island colonies (#292). Terrain generation v2 (#248), rewind (#250) and generative minds part 2 (#154) follow; a playable colony with its own rules comes after those.
+## v0.52: Cities on every terrain — proposed
+The rest of the city form: cities on every terrain (#230) and more building variety (#236), with piers and stilts on water and terraces on hills, which is also the long-term answer to full islands; a fish market and piers in The Harbour; an amusement park; district halls that raise the growth limit (H28); real trading voyages (#300, the sail-in and sail-out shipped in v0.51) and watching sea outposts become island colonies (#292). Terrain generation v2 (#248), rewind (#250) and generative minds part 2 (#154) follow; a playable colony with its own rules comes after those.
 
 ## v1.0
 After the content releases above, and one last task before it ships: a **full interface sweep** (every screen, in both languages, on a computer and a phone; the Play layout), together with the browser and web API review and the rest of the Spanish translation (the inspector panels, event texts, thoughts and technology names).
@@ -47,7 +47,7 @@ Things decided against, with the reason, so they are not proposed again by accid
 - **A game server, accounts or multiplayer.** The game is one page that runs from files, with saves in the browser. The only server is the optional music-ratings tally, which the game never needs. A game server would bring cost, privacy duties and something that can go down.
 - **A build step, a bundler or third-party code.** Plain script tags and code written for the project: anyone can open the folder and read it, and licences stay simple.
 - **Third-party art, fonts or audio.** Pixels are drawn in code and the music is generated live.
-- **Asking Claude, or any service, for lines during a run.** Generative minds (part 2, after v0.51) use lines written ahead and cached, so a village never waits for a network and a run never depends on a service being up.
+- **Asking Claude, or any service, for lines during a run.** Generative minds (part 2, after v0.52) use lines written ahead and cached, so a village never waits for a network and a run never depends on a service being up.
 - **Giving orders on a plain click.** A click selects and inspects; orders need a deliberate second step so nothing happens by accident (entry 14).
 - **Results that depend on the browser.** The same seed gives the same village everywhere; code that cannot promise that (a random sort comparator, a clock read, an unordered scan) is a bug (entry 4).
 - **Following every crowd figure to the pixel in fast play.** Above 30x the crowd stands at its doors; following walkers there would cost frames for something nobody can see.

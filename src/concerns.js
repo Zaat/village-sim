@@ -57,13 +57,13 @@ function fuelFx(w) {
 /* which standing orders are in force right now */
 function ordersOf(w) {
   const O = w.concerns ? w.concerns.orders : null; if (!O) return NO_ORDERS;
-  return { ration: (O.ration || 0) > w.day, food: (O.food || 0) > w.day, fuel: (O.fuel || 0) > w.day, stone: (O.stone || 0) > w.day, allhands: (O.allhands || 0) > w.day, build: (O.build || 0) > w.day, muster: (O.muster || 0) > w.day, fortify: (w.fortifyUntil || 0) > w.day };
+  return { ration: (O.ration || 0) > w.day, food: (O.food || 0) > w.day, fuel: (O.fuel || 0) > w.day, stone: (O.stone || 0) > w.day, allhands: (O.allhands || 0) > w.day, build: (O.build || 0) > w.day, muster: (O.muster || 0) > w.day, fortify: (w.fortifyUntil || 0) > w.day, save: (O.save || 0) > w.day };
 }
-const NO_ORDERS = { ration: false, food: false, fuel: false, stone: false, allhands: false, build: false, muster: false, fortify: false };
+const NO_ORDERS = { ration: false, food: false, fuel: false, stone: false, allhands: false, build: false, muster: false, fortify: false, save: false };
 /* v0.47: days an order has left (0 = not in force), for the "in force" chips; orders that are one-off (feast, asks) have none */
 function orderLeft(w, id) {
   const O = w.concerns ? w.concerns.orders : null; if (!O) return 0;
-  const end = id === 'ration' ? O.ration : id === 'hands_food' ? O.food : id === 'hands_fuel' ? O.fuel : id === 'hands_stone' ? O.stone : id === 'hands_build' ? O.build : id === 'allhands' ? O.allhands : id === 'muster' ? O.muster : id === 'fortify' ? w.fortifyUntil : id === 'prospect' ? (w.energy && w.energy.prospect) : 0;
+  const end = id === 'ration' ? O.ration : id === 'hands_food' ? O.food : id === 'hands_fuel' ? O.fuel : id === 'hands_stone' ? O.stone : id === 'hands_build' ? O.build : id === 'allhands' ? O.allhands : id === 'muster' ? O.muster : id === 'fortify' ? w.fortifyUntil : id === 'save_colony' ? O.save : id === 'feast' ? O.feast : id === 'prospect' ? (w.energy && w.energy.prospect) : 0;
   return Math.max(0, (end || 0) - w.day);
 }
 
@@ -191,10 +191,11 @@ function stuckRules(w, C, found) {
     if (d >= 16 && !held.length) G.age = { next: AGES[a + 1], need: techGaps(w, all[0]).map(g => GATES[g].name).join(' and ') };
     else if (d >= 16) { const id = held[0], gaps = techGaps(w, id).map(g => GATES[g].name);
       found.push({ key: 'age', sev: sev(d), text: `The ${AGES[a + 1]} cannot begin yet: ${need - got} more ${AGES[a]} technologies must be learned, and the ones left are held up.`, why: `${TECHS[id].name} needs ${gaps.join(' and ')}.`, m: { v: got, ok: need, bad: need * 0.5 }, fix: ['prospect', 'nudge_work'] }) } }
-  // the colony ship
-  { let bl = []; try { bl = w.has('offworld') && !coloniesAlive(w).length ? colonyBlockers(w) : [] } catch (e) { }
-    const d = up('launch', bl.length > 0);
-    if (d >= 24) found.push({ key: 'launch', sev: sev(d), text: 'The village knows how to settle another world, but the colony ship cannot launch.', why: `Missing: ${bl.slice(0, 3).join('; ')}${bl.length > 3 ? `; and ${bl.length - 3} more` : ''}.`, m: { v: 0, ok: 1, bad: 0 }, fix: ['nudge_work'] }) }
+  // the colony ship (v0.51 #306: each thing in the way offers the order that could help, with the real gate for the launch site)
+  { let gaps = []; try { gaps = w.has('offworld') && !coloniesAlive(w).length ? colonyGaps(w) : [] } catch (e) { }
+    const d = up('launch', gaps.length > 0);
+    if (d >= 24) { const bl = gaps.map(g => g.text), fix = []; for (const g of gaps) if (g.fix && !fix.includes(g.fix)) fix.push(g.fix); if (!fix.length) fix.push('nudge_work');
+      found.push({ key: 'launch', sev: sev(d), text: `The village knows how to settle another world, but the colony ship cannot launch: ${bl[0]}${bl.length > 1 ? ` (and ${bl.length - 1} more)` : ''}.`, why: `Missing: ${bl.slice(0, 3).join('; ')}${bl.length > 3 ? `; and ${bl.length - 3} more` : ''}.`, m: { v: 0, ok: 1, bad: 0 }, fix }) } }
 }
 /* v0.50 (#291, #293): the limit card. One cause at a time, in this order: no room, no timber, too little order for the size, a research gate nothing can open.
    It says what the cause is and what could change it; it has no buttons that act. "Got it" (C.limit.got) folds it until the cause changes. A cause must stand 12 days before the card changes to it, so it never flickers. */
@@ -376,7 +377,7 @@ const RESPONSES = {
     cost: w => ({ food: Math.max(20, Math.round(w.pop * 1.5)), wood: Math.max(6, Math.round(w.pop * 0.3)) }),
     can: w => { const c = RESPONSES.feast.cost(w); return w.stock.food - c.food < w.pop * 1.5 ? 'Not enough food to spare' : w.stock.wood < c.wood ? 'Not enough firewood' : '' },
     run: w => {
-      const c = RESPONSES.feast.cost(w); w.stock.food -= c.food; w.stock.wood -= c.wood; w.forceFeast = true;
+      const c = RESPONSES.feast.cost(w); w.stock.food -= c.food; w.stock.wood -= c.wood; w.forceFeast = true; CN(w).orders.feast = w.day + RESPONSES.feast.dur;       // v0.51 (#307): the feast shows as "in force" with its days left
       for (const v of w.vills) if (v.isAdult()) v.mood = Math.min(100, v.mood + 6);
       const R = w.regime, S = w.strife; if (R) R.ax.cohes = Math.min(1, R.ax.cohes + 0.05); if (S) S.truceUntil = Math.max(S.truceUntil || 0, w.day + 20); w.gov.approval = Math.min(100, w.gov.approval + 3);
       w.emit('council', 'You call for a feast. Food and firewood are set out, and the village will gather at the fire.', {});
@@ -398,7 +399,7 @@ const RESPONSES = {
     can: w => ordersOf(w).stone ? 'Already in force' : '',
     run: w => { CN(w).orders.stone = w.day + 16; w.emit('council', 'Picks are handed out; every spare pair of hands goes to the quarry.', {}) } },
   settle: {
-    dur: 12, label: 'Look for new ground', cd: 40, blurb: 'For 12 days the council looks harder for somewhere to expand: a new settlement, an island, or a bridge across the water, decided sooner.',
+    dur: 12, label: 'Look for new ground', cd: 40, blurb: 'For 12 days scouts go out every second day to lift the fog on land nobody has seen, and the council looks harder for somewhere to expand: a new settlement, an island, or a bridge across the water, decided sooner.',
     can: w => (w.concerns && w.concerns.orders.settle || 0) > w.day ? 'Already looking' : w.stock.wood < 20 ? 'Not enough wood' : '',
     run: w => { const C = CN(w); C.orders.settle = w.day + 12; if (w.city) { w.city.nextHam = Math.min(w.city.nextHam || 0, w.day); w.city.nextIsle = Math.min(w.city.nextIsle || 0, w.day) } if (w.bridges) w.bridges.nextPlan = Math.min(w.bridges.nextPlan, w.day); if (w.out) w.out.nextPlan = Math.min(w.out.nextPlan, w.day); w.emit('council', 'The council sends scouts to look for new ground to settle.', {}) } },
   hands_build: {
@@ -439,6 +440,19 @@ const RESPONSES = {
       if (!bp) { w.say(`The council looks for a site for the ${PROJECTS[id].name} and finds none.`); return }
       bp.maxWorkers = 6; bp.proj = true; P.waits = 0; P.active = { type: id, since: w.day, backers: [], names: [], champ: 'The council' };
       w.emit('project', `Work begins on the ${PROJECTS[id].name}, at your order.`, { id }) } },
+  save_colony: {
+    dur: 24, label: 'Save for the colony', cd: 48, blurb: 'For 24 days the treasury puts nothing into public works, so the coins for the colony ship pile up faster.',
+    can: w => ordersOf(w).save ? 'Already in force' : !(w.econ && w.econ.treasury < SPACE.cost.coins) ? 'The treasury already holds enough' : '',
+    run: w => { CN(w).orders.save = w.day + 24; w.emit('council', 'The council holds back the public works: the coins are saved for the colony ship.', {}) } },
+  build_launch: {
+    label: 'Build the launch site', cd: 24, blurb: 'Start the launch site at once, and clear ground for it if the town has none. It takes many hands and days of work.',
+    cost: () => PROJECTS.launchsite.cost,
+    can: w => { const P = w.proj, T = PROJECTS.launchsite; if (!P) return 'Nothing to build yet'; if (projBuilt(w, 'launchsite')) return 'It already stands'; if (w.bps.some(b => b.type === 'launchsite')) return 'It is already being built'; if (!w.has(T.tech)) return 'Rocketry is not known yet'; if (powerCount(w) === 0) return 'It needs a power station first'; if (w.pop < T.minPop) return 'The village is too small'; if (P.active) return 'A great work is already under way'; return w.stock.wood < T.cost.wood * 0.5 || w.stock.stone < T.cost.stone * 0.35 ? 'Not enough wood and stone' : '' },
+    run: w => {
+      const id = 'launchsite', P = w.proj, bp = placeBuilding(w, id) || placeBuilding(w, id, true) || makeRoom(w, id);
+      if (!bp) { w.say('The council looks for a site for the launch site and finds none.'); return }
+      bp.maxWorkers = 6; bp.proj = true; P.waits = 0; P.active = { type: id, since: w.day, backers: [], names: [], champ: 'The council' };
+      w.emit('project', 'Work begins on the launch site, at your order.', { id }) } },
   nudge_family: {
     label: 'Ask: encourage families', cd: 24, blurb: 'The council may push its growth policy up, so more families raise children.',
     can: () => '', run: (w, act) => askNudge(w, 'You ask the council to do more to help families grow.', 'Encourage families', () => shiftPolicy(w, 'growth', 0.3), act) },

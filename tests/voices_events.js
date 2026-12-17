@@ -14,7 +14,7 @@ ok(w.vills.every(v=>!v.thh||v.thh.length<=8),'thought history is capped');
 // pure: the same state and slot give the same thought, and no random numbers are used
 {const v=w.vills.find(x=>x.age>=ctx.CFG.ADULT_DAYS&&!x.sleeping),r0=w.r;let calls=0;w.r=()=>{calls++;return r0.call(w)};const a=ctx.thinkOf(w,v,77),b=ctx.thinkOf(w,v,77);w.r=r0;ok(JSON.stringify(a)===JSON.stringify(b),'thinkOf is pure');ok(calls===0,'thinking consumes no random numbers');}
 // content follows real state
-const adult=()=>w.vills.find(x=>x.age>=ctx.CFG.ADULT_DAYS&&!x.sleeping&&x.partner==null);
+const adult=()=>w.vills.find(x=>x.age>=ctx.CFG.ADULT_DAYS&&!x.sleeping&&x.partner==null)||w.vills.find(x=>x.age>=ctx.CFG.ADULT_DAYS&&x.partner==null)||w.vills.find(x=>x.age>=ctx.CFG.ADULT_DAYS);
 const cats=(v,mut,n=40)=>{const save={...mut.keep};const o={};for(let s=0;s<n;s++){const t=ctx.thinkOf(w,v,s);if(t)o[t.cat]=(o[t.cat]||0)+1}return o};
 {const v=adult(),h=v.hunger,dr=w.drought,hr=w.harsh;w.drought=false;w.harsh=false;v.hunger=8;const c=cats(v,{keep:{}});v.hunger=h;w.drought=dr;w.harsh=hr;ok((c.hunger||0)>=n(c,0.45),'a starving villager mostly thinks about hunger: '+JSON.stringify(c))}
 function n(c,f){return Object.values(c).reduce((a,b)=>a+b,0)*f}

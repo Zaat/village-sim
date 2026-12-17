@@ -2,6 +2,42 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.51 — City form
+
+![A big city by quarters: Old Town, Inner ring, Row houses, Suburbs, The Works, The Harbour and Farmland tinted on the Districts view](docs/screenshots/v0.51-quarters.png)
+
+**A city with quarters (#295).** A big town now has a shape. Land value sorts the ground into Old Town (towers and offices around the square), an Inner ring, Row houses, Suburbs, Farmland, The Works (foundries, workshops, power) and The Harbour (quays, docks, lighthouse). They show on the Districts view as a tint and a name, and the Districts card lists the colours. Nothing new to paint: Watch has no zones and Play keeps its own painting.
+
+**Suburbs with room to breathe (#295).** Where land is plentiful, detached homes get garden lots with a tree or a bush beside them; where land is short, homes pack into tight row houses and towers. A design commission that favours gardens makes bigger lots. Fields stay out of the dense core, and the works cluster on cheap ground.
+
+**Spread early, consolidate late (#295).** In the young village new homes may go to outposts and hamlets; as the town ages the core fills first, like a real city.
+
+**Three new places (#295).** A park (calms the neighbourhood and cleans it), an office block that becomes an office tower in the late ages (adds research), and a stadium on the outskirts (a big lift to mood). Each has its own pixel art, hover name and Spanish name.
+
+**Island colonies weigh size (#303).** No hard 300-tile limit any more. Islets under about 60 tiles are skipped; otherwise bigger, greener, richer and nearer islands win.
+
+**"Look for new ground" really scouts (#302).** For the 12 days of the order scouts walk or sail out, reveal unseen land every second day and report what they found ("The scouts are back: 214 tiles of new land were found, mostly to the north").
+
+**Room for the big works (#309).** When the power station, a launch site or another pilot site finds no free ground, the council picks a low-value site near the centre, clears it and builds there, with a normal notice. A "Make room" order only appears if that takes too long. A colony can now be reached on archipelago maps from a full home island.
+
+**A colony ship concern that helps (#306).** Each blocker comes with its own order (more hands on food, firewood or stone, encourage families for the crew, a small "Save for the colony" treasury order) and shows have versus need.
+
+**Feast in view (#307).** A feast in force shows a chip with its days left, and the button is greyed with the reason instead of vanishing.
+
+**A tidier Concerns window (#308).** It fills the height down to the Watch/Play bar, repeated attempts fold into one line, each card has one status pill, and Details, Settled and the Council record are folded.
+
+**A tidier ending report (#310).** The Council record is a fact tile, the world line is a small muted "Seed N" that copies the full world line on click, and three buttons remain.
+
+**Beds are back in the Village tab (#311).** A visible Beds tile beside Homes (not only a hover tip, which does not work on a phone), and "Storehouses" is now "Stores" so it no longer wraps.
+
+**Ships sail in and out.** A visiting trading ship now sails in from the sea at the start of its visit and out at the end, instead of appearing at the quay. Real trading voyages stay on the list.
+
+For development: homes now keep garden room in a young village, so the first 30 days of a fixed seed differ from v0.50 (the golden trajectories were updated), and three tests that leaned on one seed's outcome were made seed-proof.
+
+Spanish for the new labels, names and tiles; the new scout and make-room notices are English for now.
+
+Issues: #295, #302, #303, #306, #307, #308, #309, #310, #311
+
 ### v0.50 — The second world
 
 ![The colony New Hope on Mars in pixel art, with a rival people's base across the plain](docs/screenshots/v0.50-colony.png)

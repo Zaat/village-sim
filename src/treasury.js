@@ -106,6 +106,7 @@ function doWorks(w, k) {
 }
 function worksDay(w) {
   const B = budgetOf(w); if (w.day < B.nextWork) return; B.nextWork = w.day + TREAS.workEvery;
+  if (typeof ordersOf === 'function' && ordersOf(w).save) return;       // v0.51 (#306): "Save for the colony": nothing goes into public works while the order stands
   const opts = Object.keys(WORKS).filter(k => worksAllowed(w, k)); if (!opts.length) return;
   const pick = B.focus !== 'auto' && opts.includes(B.focus) ? B.focus : opts.slice().sort((a, b) => worksNeed(w, b) - worksNeed(w, a) || (a < b ? -1 : 1))[0], cost = worksCost(w, pick);
   if (B.pot >= cost && w.econ.treasury >= cost) doWorks(w, pick);

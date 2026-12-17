@@ -154,8 +154,8 @@ function projBackers(w, id) {
 function projectAgenda(w, base, ms) {
   const P = w.proj; if (!P || P.active || P.cooldown > 0) return false;
   if (w.regime && w.regime.ax.cohes < 0.3 && w.r() < 0.7) return false;                    // a divided village cannot agree on a great work
-  const ids = projAvailable(w).filter(id => w.stock.wood >= PROJECTS[id].cost.wood * 0.5 && w.stock.stone >= PROJECTS[id].cost.stone * 0.35);
-  if (!ids.length || w.bps.length > 4) return false;
+  const ids = projAvailable(w).filter(id => w.stock.wood >= PROJECTS[id].cost.wood * 0.5 && w.stock.stone >= PROJECTS[id].cost.stone * 0.35 && !(P.noroom && P.noroom[id] > w.day));       // v0.51: a work that found no ground sits out a month, so the council does not vote for it again and again
+  if (!ids.length || w.bps.filter(b => b.type !== 'road' && b.type !== 'upgrade' && b.type !== 'bridge').length > 4) return false;       // v0.51 (#309): queued repairs, roads and upgrades never block a great work (a big town always has some waiting)
   const ad = adultsOf(w), score = {};
   for (const id of ids) {
     const p = PROJECTS[id], pub = ad.reduce((s, v) => s + p.fit(v), 0) / ad.length, cou = ms.reduce((s, m) => s + p.fit(m.v), 0) / ms.length;
@@ -168,8 +168,8 @@ function projectAgenda(w, base, ms) {
     apply: (id, sp, reason, src) => {
       const g = w.gov;
       if (id === 'wait') { P.cooldown = 6; P.waits = (P.waits || 0) + 1; recordDecision(w, 'to hold off on any great project for now.', sp, src); g.nextMeeting = w.day + 4; return }
-      const bp = PROJECTS[id].place ? PROJECTS[id].place(w) : placeBuilding(w, id);
-      if (!bp) { P.cooldown = 8; recordDecision(w, `to raise a ${PROJECTS[id].name}, but no good site could be found. They will try again.`, sp, src); g.nextMeeting = w.day + 4; return }
+      const bp = PROJECTS[id].place ? PROJECTS[id].place(w) : (placeBuilding(w, id) || placeBuilding(w, id, true) || makeRoom(w, id));       // v0.51 (#309): a great work that finds no ground makes the council clear some
+      if (!bp) { P.cooldown = 8; (P.noroom || (P.noroom = {}))[id] = w.day + 30; recordDecision(w, `to raise a ${PROJECTS[id].name}, but no good site could be found. They will try again.`, sp, src); g.nextMeeting = w.day + 4; return }
       bp.maxWorkers = 6; bp.proj = true;
       const back = projBackers(w, id).filter(x => x.fit > 0.5).slice(0, 3), champ = ms.slice().sort((a, b) => PROJECTS[id].fit(b.v) - PROJECTS[id].fit(a.v))[0];
       P.waits = 0; P.active = { type: id, since: w.day, backers: back.map(x => x.g.id), names: back.map(x => x.g.name), champ: champ.v.name };

@@ -27,12 +27,12 @@ function edgeMask(w) {
 }
 const nearTown = (em, x, y) => { const gx = Math.floor(x / EDGE.cell), gy = Math.floor(y / EDGE.cell); return gx >= 0 && gy >= 0 && gx < em.gw && gy < em.gh && em.m[gy * em.gw + gx] === 1 };
 const edgeReach = em => Math.max(320, Math.round(em.far * 2.2 + 80));       // the walking flood must cover the whole town once it has spread
-function placeBuilding(w, type, wide, at) {       // `at` (a hamlet) restricts the search to the ground around it
+function placeBuilding(w, type, wide, at, noLot) {       // `at` (a hamlet) restricts the search to the ground around it
   const [bw, bh] = CFG.SIZE[type], L = CFG.LATTICE, cands = [], { W, H } = CFG, pop = w.pop, sc = wide ? clamp(Math.sqrt(pop / 1200), 1, 2) : 1, k = wide ? 1.9 * sc : 1, dmax = at ? 200 : wide ? 74 * sc : 40;       // a bigger town reaches further for ground (a city of thousands covers more land than a village)
   const isle = at && typeof isleHam === 'function' && isleHam(w, at), ir = isle ? clamp(12 + 0.9 * homesNear(w, at.x, at.y, 30).n, 12, 42) : 0;       // v0.49: an island settlement searches a window that grows with its homes
   let ax0 = at ? at.x - (isle ? ir : 10) : w.cx - Math.round(45 * k), ax1 = at ? at.x + (isle ? ir : 10) : w.cx + Math.round(45 * k), ay0 = at ? at.y - (isle ? ir * 0.8 : 8) : w.cy - Math.round(36 * k), ay1 = at ? at.y + (isle ? ir * 0.8 : 8) : w.cy + Math.round(36 * k);
   if (isle) { ax0 = Math.round(ax0); ay0 = Math.round(ay0); ax1 = Math.round(ax1); ay1 = Math.round(ay1) }
-  const em = wide && !at ? edgeMask(w) : null; if (em) { if (em.x0 < ax0) ax0 -= Math.ceil((ax0 - em.x0) / L) * L; if (em.y0 < ay0) ay0 -= Math.ceil((ay0 - em.y0) / L) * L; ax1 = Math.max(ax1, em.x1); ay1 = Math.max(ay1, em.y1) }       // v0.49: the wide search also covers the town's own edge
+  const lotLim = type === 'house' && !noLot && w.city ? lotRelLimit(w) : 0, em = wide && !at ? edgeMask(w) : null; if (em) { if (em.x0 < ax0) ax0 -= Math.ceil((ax0 - em.x0) / L) * L; if (em.y0 < ay0) ay0 -= Math.ceil((ay0 - em.y0) / L) * L; ax1 = Math.max(ax1, em.x1); ay1 = Math.max(ay1, em.y1) }       // v0.49: the wide search also covers the town's own edge
   for (let y = ay0; y <= ay1; y += L) for (let x = ax0; x <= ax1; x += L) {
     if (x < 2 || y < 2 || x + bw >= W - 2 || y + bh >= H - 2) continue;
     let ok = true, trees = 0;
@@ -43,8 +43,9 @@ function placeBuilding(w, type, wide, at) {       // `at` (a hamlet) restricts t
       if (wood) trees++;
     }
     if (!ok) continue;
+    if (lotLim && type === 'house') { const v = lvAt(w, x, y); if (v >= 0 && v < lotLim && !lotYard(w, x, y, bw, bh)) continue }       // v0.51: garden lots on cheap ground while land is plentiful
     const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5 || (d > dmax && !isle && !(em && nearTown(em, x, y)))) continue;
-    const score = at ? Math.hypot(x - at.x, y - at.y) + w.r() * 2 : SERVICES[type] ? svcScore(w, type, x, y, d) : type === 'house' ? houseScore(w, x, y, d, pop) : type === 'farm' ? farmScore(w, x, y, d, pop) : type === 'workshop' ? workshopScore(w, x, y, d) : type === 'power' ? powerScore(w, x, y, d) : type === 'store' ? Math.abs(d - 5) + w.r() * 2 : type === 'market' ? Math.abs(d - 5.5) + w.r() * 2 : type === 'plaza' ? Math.abs(d - 4.5) + w.r() * 1.5 : type === 'tavern' ? Math.abs(d - 7) + w.r() * 2 : Math.abs(d - 9) + w.r() * 3;
+    const score = at ? Math.hypot(x - at.x, y - at.y) + w.r() * 2 : SERVICES[type] ? svcScore(w, type, x, y, d) : type === 'house' ? houseScore(w, x, y, d, pop) : type === 'farm' ? farmScore(w, x, y, d, pop) : type === 'workshop' || type === 'foundry' ? workshopScore(w, x, y, d) : type === 'power' ? powerScore(w, x, y, d) : type === 'store' ? Math.abs(d - 5) + w.r() * 2 : type === 'market' ? Math.abs(d - 5.5) + w.r() * 2 : type === 'plaza' ? Math.abs(d - 4.5) + w.r() * 1.5 : type === 'tavern' ? Math.abs(d - 7) + w.r() * 2 : Math.abs(d - 9) + w.r() * 3;
     cands.push({ x, y, score: score + trees * 1.2 });
   }
   if (w.play && w.play.nz && PLACE[type]) { const zs = [], uz = []; for (const c of cands) { const f = zoneFit(w, type, c.x, c.y, bw, bh); if (f > 0) zs.push(c); else if (f === 0) uz.push(c) } cands.splice(0, cands.length, ...(zs.length ? zs : uz)) }       // painted zones (Play): inside the right zone first, never inside another
@@ -57,6 +58,7 @@ function placeBuilding(w, type, wide, at) {       // `at` (a hamlet) restricts t
       if (ok) { if (wide) w.sprawl = (w.sprawl || 0) + 1; return makeBp(w, type, c.x, c.y) }
     }
   }
+  if (lotLim) { if (!wide && !at) { const r = placeBuilding(w, type, true); if (!r && !w.deferredSearch) w.noRoom = w.day; return r } return placeBuilding(w, type, wide, at, true) }       // v0.51: yards first, near and then far; only then do the yards fill in
   if (!wide && !at && (type === 'house' || type === 'farm' || type === 'store')) { const r = placeBuilding(w, type, true); if (!r && type === 'house' && !w.deferredSearch) w.noRoom = w.day; return r }   // the close ground is full: look further out, in suburbs and hamlets
   return null;
 }

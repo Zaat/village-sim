@@ -10,23 +10,50 @@ const DIST_RING = ['east', 'south-east', 'south', 'south-west', 'west', 'north-w
 const distKey = (gx, gy) => gy * 100 + gx;
 /* read the town into districts; crowd residents go where beds are free */
 function districtsBuild(w) {
-  const c = DIST.cell, map = new Map(), get = (x, y) => { const gx = Math.floor(x / c), gy = Math.floor(y / c), k = distKey(gx, gy); let d = map.get(k); if (!d) map.set(k, d = { key: k, gx, gy, homes: 0, beds: 0, focus: 0, tiers: [0, 0, 0, 0, 0, 0, 0], farms: 0, stores: 0, shops: 0, camps: 0, sx: 0, sy: 0 }); return d };
+  const c = DIST.cell, map = new Map(), get = (x, y) => { const gx = Math.floor(x / c), gy = Math.floor(y / c), k = distKey(gx, gy); let d = map.get(k); if (!d) map.set(k, d = { key: k, gx, gy, homes: 0, beds: 0, focus: 0, tiers: [0, 0, 0, 0, 0, 0, 0], farms: 0, stores: 0, shops: 0, camps: 0, ind: 0, hb: 0, sx: 0, sy: 0 }); return d };
   for (const b of w.buildings.values()) {
     if (b.type === 'house') { const d = get(b.x, b.y); d.homes++; d.beds += bedsOf(b); d.focus += b.occ.length; d.tiers[b.style || 0]++; d.sx += b.x; d.sy += b.y }
-    else if (b.type === 'farm' || b.type === 'store' || b.type === 'workshop' || b.type === 'power' || b.type === 'market' || b.type === 'logcamp' || b.type === 'minecamp' || b.type === 'lodge') { const d = get(b.x, b.y); if (b.type === 'farm') d.farms++; else if (b.type === 'store') d.stores++; else if (b.type === 'workshop' || b.type === 'market' || b.type === 'power') d.shops++; else d.camps++ }
+    else if (HARBOUR_TYPES.includes(b.type)) get(b.x, b.y).hb++;       // v0.51: quays and docks make The Harbour
+    else if (b.type === 'farm' || b.type === 'store' || b.type === 'workshop' || b.type === 'power' || b.type === 'market' || b.type === 'logcamp' || b.type === 'minecamp' || b.type === 'lodge') { const d = get(b.x, b.y); if (WORKS_TYPES.includes(b.type)) d.ind++; if (b.type === 'farm') d.farms++; else if (b.type === 'store') d.stores++; else if (b.type === 'workshop' || b.type === 'market' || b.type === 'power') d.shops++; else d.camps++ }
   }
-  const list = [...map.values()].filter(d => d.homes > 0).sort((a, b) => a.key - b.key), C = w.crowd, n = (C ? C.n : 0) + Math.max(0, w.vills.length - list.reduce((a, d) => a + d.focus, 0));       // villagers without a home of their own (newcomers waiting for a bed) are counted with the crowd
+  for (const b of w.buildings.values()) if (b.type === 'foundry') get(b.x, b.y).ind++;
+  const all = [...map.values()], list = all.filter(d => d.homes > 0).sort((a, b) => a.key - b.key), C = w.crowd, n = (C ? C.n : 0) + Math.max(0, w.vills.length - list.reduce((a, d) => a + d.focus, 0));       // villagers without a home of their own (newcomers waiting for a bed) are counted with the crowd
   // the crowd goes where beds are free (largest remainder, so the parts add up to the whole)
   const free = list.map(d => Math.max(0, d.beds - d.focus)), fs = free.reduce((a, x) => a + x, 0), wt = fs > 0 ? free : list.map(d => d.beds), ws = wt.reduce((a, x) => a + x, 0) || 1, part = wt.map(x => x * n / ws), whole = part.map(Math.floor);
   let rest = n - whole.reduce((a, x) => a + x, 0); part.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (rest > 0) { whole[i]++; rest-- } });
   const names = {};
   list.forEach((d, i) => {
     d.crowd = whole[i]; d.pop = d.focus + d.crowd; d.cx = d.sx / d.homes; d.cy = d.sy / d.homes; d.dist = Math.hypot(d.cx - w.cx, d.cy - w.cy);
-    const ang = Math.atan2(d.cy - w.cy, d.cx - w.cx), dir = DIST_RING[(Math.round(ang / (Math.PI / 4)) + 8) % 8], base = d.dist < 10 ? 'The core' : d.dist < 24 ? `${dir[0].toUpperCase()}${dir.slice(1)} quarter` : `${dir[0].toUpperCase()}${dir.slice(1)} edge`;
-    names[base] = (names[base] || 0) + 1; d.name = names[base] > 1 ? `${base} ${names[base]}` : base;
     d.top = d.tiers.reduce((m, x, j) => x > d.tiers[m] ? j : m, 0); d.full = d.pop >= d.beds - 1; d.density = d.beds / (c * c / 100);
   });
-  return { day: w.day, list, total: list.reduce((a, d) => a + d.pop, 0) };
+  /* v0.51 (#295): every cell is a quarter by what the ground is worth and what stands on it; named by quarter, with a compass word only when a kind occurs more than once */
+  all.sort((a, b) => a.key - b.key); const byQ = {}, others = [];
+  for (const d of all) {
+    if (!(d.homes > 0)) { d.cx = (d.gx + 0.5) * c; d.cy = (d.gy + 0.5) * c; d.dist = Math.hypot(d.cx - w.cx, d.cy - w.cy); d.top = 0; d.pop = 0 }
+    d.q = quarterKind(w, { x: d.cx, y: d.cy, homes: d.homes, top: d.top, farms: d.farms, ind: d.ind, hb: d.hb });
+    if (d.homes > 0 && w.pop < 250 && d.q === 'old') d.q = 'inner'; if (d.homes > 0 && w.pop < 120 && (d.q === 'inner' || d.q === 'sub' || d.q === 'row')) d.q = 'village'       // a village is not a town yet: no Old Town below 250 people, no quarters at all below 120
+    if (!(d.homes > 0) && !(d.q === 'farm' || d.q === 'works' || d.q === 'harbour')) continue;
+    (byQ[d.q] || (byQ[d.q] = [])).push(d); if (!(d.homes > 0)) others.push(d);
+  }
+  /* cells of one kind that lie within two cells of each other are one quarter; a kind with several quarters gets a compass word each, and the cells of a big quarter are told apart by where they lie in it */
+  const cellAt = new Map(all.filter(d => d.q && byQ[d.q] && byQ[d.q].includes(d)).map(d => [d.key, d])), seenC = new Set(), comps = {};
+  for (const d of cellAt.values()) {
+    if (seenC.has(d.key)) continue; const comp = [d], st = [d]; seenC.add(d.key);
+    while (st.length) { const a = st.pop(); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const n = cellAt.get(distKey(a.gx + dx, a.gy + dy)); if (n && !seenC.has(n.key) && n.q === d.q) { seenC.add(n.key); comp.push(n); st.push(n) } } }
+    (comps[d.q] || (comps[d.q] = [])).push(comp);
+  }
+  const quarters = [], dirOf = (x, y, cx, cy) => DIST_RING[(Math.round(Math.atan2(y - cy, x - cx) / (Math.PI / 4)) + 8) % 8];
+  for (const q in comps) {
+    const arr = comps[q].sort((a, b) => b.length - a.length || a[0].key - b[0].key), base = QUARTERS[q].name, usedC = {};
+    for (const comp of arr) {
+      const mx = comp.reduce((a, d) => a + d.cx, 0) / comp.length, my = comp.reduce((a, d) => a + d.cy, 0) / comp.length; let cn = base;
+      if (arr.length > 1) { cn = `${base}, ${dirOf(mx, my, w.cx, w.cy)}`; usedC[cn] = (usedC[cn] || 0) + 1; if (usedC[cn] > 1) cn += ` ${usedC[cn]}` }
+      quarters.push({ q, name: cn, x: mx, y: my, n: comp.length, pop: comp.reduce((a, d) => a + (d.pop || 0), 0) });
+      comp.sort((a, b) => (b.pop || 0) - (a.pop || 0) || a.key - b.key).forEach((d, i) => { d.quarter = cn; d.name = comp.length > 1 ? `${cn} ${i + 1}` : cn })
+    }
+  }
+  const kinds = {}; for (const q in comps) kinds[q] = comps[q].length;
+  return { day: w.day, list, others, quarters, kinds, total: list.reduce((a, d) => a + d.pop, 0) };
 }
 /* the sim's copy, rebuilt every DIST.every days by crowdDay; the page's copy is separate so looking never changes the game */
 function districtsDay(w) { if (!w._dist || w.day - w._dist.day >= DIST.every || w._dist.day > w.day) w._dist = districtsBuild(w) }

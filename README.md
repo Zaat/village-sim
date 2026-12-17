@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon-512.png" width="112" alt="Village Sim icon"></p>
 <h1 align="center">Village Sim</h1>
-<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.50 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
+<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.51 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
 
 <h2 align="center"><a href="https://zaat.github.io/village-sim/">▶&nbsp; Play it now in your browser</a></h2>
 <p align="center"><b>One click. No install, no account.</b> Works on a computer, a tablet or a phone.<br><sub>Start a world, then watch it live, or switch to Play and take the lead. <a href="https://zaat.github.io/village-sim/">zaat.github.io/village-sim</a></sub></p>
@@ -53,6 +53,18 @@ Village Sim is still growing, and every report makes it better. You do not need 
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+<a href="docs/releases/v0.51.md"><img src="docs/screenshots/v0.51-quarters.png" width="560" alt="A big city by quarters: Old Town, Inner ring, Row houses, Suburbs, The Works, The Harbour and Farmland tinted on the Districts view"></a>
+
+**[v0.51 City form](docs/releases/v0.51.md)**
+
+- **A city with quarters**: a big town now has a shape. Land value sorts the ground into Old Town (towers and offices around the square), an Inner ring, Row houses, Suburbs, Farmland, The Works (foundries, workshops, power) and The Harbour (quays, docks, lighthouse). They show on the Districts view as a tint and a name, and the Districts card lists the colours. Nothing new to paint: Watch has no zones and Play keeps its own painting.
+- **Suburbs with room to breathe**: where land is plentiful, detached homes get garden lots with a tree or a bush beside them; where land is short, homes pack into tight row houses and towers. A design commission that favours gardens makes bigger lots. Fields stay out of the dense core, and the works cluster on cheap ground.
+- **Spread early, consolidate late**: in the young village new homes may go to outposts and hamlets; as the town ages the core fills first, like a real city.
+- **Three new places**: a park (calms the neighbourhood and cleans it), an office block that becomes an office tower in the late ages (adds research), and a stadium on the outskirts (a big lift to mood). Each has its own pixel art, hover name and Spanish name.
+- **Island colonies weigh size**: no hard 300-tile limit any more. Islets under about 60 tiles are skipped; otherwise bigger, greener, richer and nearer islands win.
+- **"Look for new ground" really scouts**: for the 12 days of the order scouts walk or sail out, reveal unseen land every second day and report what they found ("The scouts are back: 214 tiles of new land were found, mostly to the north").
+- And more: see the [release page](docs/releases/v0.51.md).
+
 <a href="docs/releases/v0.50.md"><img src="docs/screenshots/v0.50-colony.png" width="560" alt="The colony New Hope on Mars in pixel art, with a rival people's base across the plain"></a>
 
 **[v0.50 The second world](docs/releases/v0.50.md)**
@@ -138,6 +150,7 @@ Off by default, and only available on the published page. When on, the council a
 ## Documentation
 | To find out | Read |
 |---|---|
+| [v0.51](docs/releases/v0.51.md) | City form |
 | [v0.50](docs/releases/v0.50.md) | The second world |
 | What the game does, release by release | [FEATURES](docs/FEATURES.md) and the [changelog](CHANGELOG.md) |
 | Why it works the way it does | [DESIGN notes](docs/DESIGN.md) |
