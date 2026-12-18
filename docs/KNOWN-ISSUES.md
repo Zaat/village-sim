@@ -18,10 +18,11 @@ What is known to be wrong, missing or deliberately limited, with the GitHub issu
 | Date display has no panel behind it | Backlog; needs a discussion first | [#3](https://github.com/Zaat/village-sim/issues/3) |
 | Farms, docks and civic buildings look the same in every age; workshops, taverns, stores and power stations keep the look of the age they were built in | Partly done in v0.41; the rest follows with the transport ladder | [#141](https://github.com/Zaat/village-sim/issues/141) |
 | Iron, clay and gas are seams that run down by use, not stocks the villagers dig; a spent seam raises stone costs by half | By design (entry 16) | [#184](https://github.com/Zaat/village-sim/issues/184) |
-| The colony can be watched but not played: no orders or building there, and no colony factions | Planned after v0.52 | [#243](https://github.com/Zaat/village-sim/issues/243) |
+| The colony can be watched but not played: no orders or building there, and no colony factions | Planned for v0.54 (colony arc) | [#243](https://github.com/Zaat/village-sim/issues/243) |
 | The colony panel, the manual and the keys overlay are in English only | Ongoing, with the interface sweep before 1.0 | [#150](https://github.com/Zaat/village-sim/issues/150) |
-| Cargo boats rarely make visible voyages (visiting ships now sail in and out) | Planned for v0.53 (Transport) | [#300](https://github.com/Zaat/village-sim/issues/300) |
-| Offices and Old Town only get ground where there is free ground: nothing is cleared for them, so a packed core stays as it is. Telecom masts, reservoirs and quarry pits on the hills are not built yet (v0.52 puts parks with a lookout and wind turbines there) | Parked in the backlog | [#230](https://github.com/Zaat/village-sim/issues/230) |
+| Cargo boats rarely make visible voyages, and ships do not carry goods across the water (v0.53 added ferries for people and ships that sail in from farther out) | Backlog; needs a design talk | [#349](https://github.com/Zaat/village-sim/issues/349) |
+| No cruise ships, buses or bus stops, trucks or barges yet (v0.53 added ferries, a first railway, trains, and planes that land and take off) | Backlog; needs a design talk | [#350](https://github.com/Zaat/village-sim/issues/350) |
+| Offices and Old Town only get ground where there is free ground: nothing is cleared for them, so a packed core stays as it is. (v0.53 added quarry pits, reservoirs and telecom masts on the hills of larger cities; floating districts are not built, #348) | Parked in the backlog | [#230](https://github.com/Zaat/village-sim/issues/230) |
 
 ## By design
 - **Sine and cosine can differ by one unit in the last place between browser builds** (about 3% of values between Node 22 and Chromium 153). No result depends on it so far; `tools/mathcheck.js` compares engines and says when one does. See entry 4.

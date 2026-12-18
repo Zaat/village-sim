@@ -93,7 +93,7 @@ async function askCounsel(req) {
     else mindMsg('Claude did not return a usable answer (' + (code || 'error') + '); the rules decided this one.');
   } finally { MIND.busy = false }
 }
-function renderMind() { $('mindLog').innerHTML = MIND.entries.map(e => `<div><b>Day ${e.day}</b> ${escapeHtml(e.choice)}${e.reason ? `<small>${escapeHtml(e.reason)}</small>` : ''}${e.speeches.map(s => `<small><i>${escapeHtml(s.who)}:</i> “${escapeHtml(s.line)}”</small>`).join('')}</div>`).join('') }
+function renderMind() { $('mindLog').innerHTML = MIND.entries.map(e => `<div>${ydTag(e.day)} ${escapeHtml(e.choice)}${e.reason ? `<small>${escapeHtml(e.reason)}</small>` : ''}${e.speeches.map(s => `<small><i>${escapeHtml(s.who)}:</i> “${escapeHtml(s.line)}”</small>`).join('')}</div>`).join('') }
 $('mindToggle').addEventListener('change', async e => {
   if (e.target.checked) { e.target.disabled = true; await mindEnable(); e.target.disabled = false } else { MIND.on = false; mindMsg('Off. No Claude calls are being made; the rules decide.'); mindUI() }
 });
@@ -350,7 +350,7 @@ function updateUI() {
   overCheck(); renderConcerns(); decisionsRender(); followRender();
   try { achUpdate(); colUpdate(); if (viewCol) colPanelRender() } catch (e) { dbgNote('colony', e) }
   const w = world, hrs = (6 + w.tod * 24) % 24, hh = Math.floor(hrs), mm = Math.floor((hrs - hh) * 60), s = w.season;
-  $('hudDate').textContent = `${i18n('Y{n}', { n: w.year })} · ${i18n(SEASONS[s])} ${w.seasonDay} · ${i18n('Day {n}', { n: w.day })}`; $('hudDate').title = `Day ${w.day} since the village began: day ${w.seasonDay} of ${SEASONS[s].toLowerCase()}, year ${w.year}`;
+  $('hudDate').textContent = `${i18n('Y{n}', { n: w.year })} · ${i18n(SEASONS[s])} ${w.seasonDay}`; $('hudDate').title = `Day ${w.day} since the village began: day ${w.seasonDay} of ${SEASONS[s].toLowerCase()}, year ${w.year} (Y${w.year} D${((w.day - 1) % (CFG.DPS * 4)) + 1})`;
   { const pp = Math.max(1, w.pop), fd = Math.floor(w.stock.food), wd = Math.floor(w.stock.wood); $('hudRes').innerHTML = `<span>People <b>${w.pop}</b></span> <span class="${fd < pp * 0.5 ? 'low' : ''}">Food <b>${fd}</b></span> <span class="${wd < pp * 0.3 ? 'low' : ''}">Wood <b>${wd}</b></span>` }
   { const st = w.cold ? 'freezing' : w.festival ? w.holiday : w.harsh && s === 3 ? 'harsh winter' : w.drought && s === 1 ? 'drought' : '', ht = $('hudTime'), night = w.isNight(), clk = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, ic = w.cold || (w.harsh && s === 3) ? '❄' : w.festival ? '🎉' : w.drought && s === 1 ? '☀' : '', key = clk + '|' + night + '|' + AGES[techEra(w)] + '|' + st;
     if (ht._k !== key) { ht._k = key; ht.textContent = ''; const part = (t, cls) => { const e = document.createElement('span'); e.textContent = t; if (cls) e.className = cls; ht.appendChild(e) };
@@ -549,6 +549,7 @@ function districtCard(w) {
   if (!sel) return h;
   const ord = orders[sel.key], tiers = sel.tiers.map((n, i) => n ? `${n} ${HOUSE_STYLES[i].toLowerCase()}${n === 1 ? '' : 's'}` : '').filter(Boolean).join(', '), notes = [];
   if (sel.full) notes.push('no spare beds'); if (!sel.stores && w.of('store').length) notes.push('no store of its own'); if (!sel.farms && sel.pop > 40) notes.push('no fields here');
+  if (sel.pop > 20) { const miss = SVC_TYPES.filter(t => !SERVICES[t].dock && t !== 'distrhall' && (t !== 'police' || (w.settings && w.settings.crime)) && w.of(t).length && !svcAt(w, t, Math.round(sel.cx), Math.round(sel.cy))).map(t => SERVICES[t].name.toLowerCase()); if (miss.length) notes.push(i18n('no {list} within reach', { list: miss.slice(0, 3).map(x => i18n(x)).join(', ') })) }       // v0.53 (#337): the weakest spots show on the card, and the planner builds there first
   h += `<div style="border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:4px"><b>${escapeHtml(sel.name)}</b> <span class="hint">${sel.pop} people</span><div class="hint">${sel.homes} homes, ${sel.beds} beds: ${tiers || 'none'}. ${sel.farms} farms, ${sel.stores} stores, ${sel.shops} workshops and markets, ${sel.camps} camps.${notes.length ? ' <span style="color:#e0b86a">' + notes.join('; ') + '.</span>' : ''}</div>`;
   h += playing ? `<div class="hint" style="margin-top:4px">Group order: its crowd works at</div><div style="display:flex;gap:3px;margin-top:2px">${[['', 'auto'], ['farm', 'farming'], ['wood', 'firewood'], ['stone', 'stone']].map(([k, l]) => `<button class="btn" data-dkey="${sel.key}" data-dord="${k}" style="padding:1px 7px;${(ord || '') === k ? 'outline:1px solid #8fd18b' : ''}">${l}</button>`).join('')}</div>` : '<div class="hint" style="margin-top:4px">Switch to Play to give this district a group order.</div>';
   return h + '</div>';
@@ -573,7 +574,7 @@ function renderCity() {
   html += `<div class="hint">Homes by style (beds)</div><div style="display:flex;height:9px;border-radius:3px;overflow:hidden;margin:2px 0 3px">${s.beds.map((n, i) => n ? `<i title="${HOUSE_STYLES[i]}: ${s.byStyle[i]} homes, ${n} beds" style="width:${(100 * n / tot).toFixed(1)}%;background:${STYLE_COL[i]}"></i>` : '').join('')}</div>`;
   html += `<div class="hint">${s.byStyle.map((n, i) => n ? `<span style="color:${STYLE_COL[i]}">■</span> ${n} ${HOUSE_STYLES[i].toLowerCase()}${n === 1 ? '' : 's'}` : '').filter(Boolean).join(' · ') || 'No homes yet.'}</div>`;
   html += `<div class="hint" style="margin-top:4px">Homes in the old core <b>${s.core}</b> · inner ring <b>${s.inner}</b> · outer ring <b>${s.outer}</b>${s.hamlets.length ? ' · hamlets <b>' + s.hamlet + '</b>' : ''}. Land value at homes <b>${s.avgLv}</b> of ${s.vmax} at the dearest ground.</div>`;
-  if (s.hamlets.length) html += `<div class="grp">${s.hamlets.map(h => `<div class="hint"><b>${escapeHtml(h.name)}</b> · ${h.n} homes, ${h.p} people · founded ${cnYear(h.day)}</div>`).join('')}</div>`;
+  if (s.hamlets.length) html += `<div class="grp">${s.hamlets.map(h => `<div class="hint"><b>${escapeHtml(h.name)}</b> · ${h.n} homes, ${h.p} people · founded ${cnYear(h.day)}${h.joined !== undefined ? ' · joined the city ' + cnYear(h.joined) : ''}</div>`).join('')}</div>`;
   const bits = []; if (s.cleared.farm) bits.push(`${s.cleared.farm} field${s.cleared.farm === 1 ? '' : 's'} given up to building`); if (s.cleared.ruin) bits.push(`${s.cleared.ruin} ruin${s.cleared.ruin === 1 ? '' : 's'} cleared`); if (s.paved) bits.push(`${s.paved} path tiles paved where people walk`); if (s.surfaced) bits.push(`${s.surfaced} busy road tiles improved`);
   if (bits.length) html += `<div class="hint" style="margin-top:4px">So far: ${bits.join(', ')}.</div>`;
   if (typeof designText === 'function') html += designCard(w);
@@ -664,7 +665,7 @@ function renderProjects() {
       <div class="hint" style="margin-top:6px">Materials ${Math.round(100 * have / need)}% · construction ${Math.round(100 * pr)}%</div><div class="bar"><i style="background:var(--acc);width:${Math.round(100 * (0.5 * have / need + 0.5 * pr))}%"></i></div>`;
   } else html += `<div class="hint">${P.cooldown > 0 ? 'The village is resting before its next great undertaking.' : 'No project underway. The council weighs one when stores allow.'}</div>`;
   const done = Object.keys(P.done);
-  html += `<div style="margin-top:8px">${done.length ? done.map(id => `<div class="mini"><b>${PROJECTS[id].name}</b> <span class="hint">Year ${P.done[id].year}${P.done[id].names && P.done[id].names.length ? ', by ' + P.done[id].names.map(escapeHtml).join(' and ') : ''}</span><div class="hint">${PROJECTS[id].gives}</div></div>`).join('') : '<div class="hint">Nothing finished yet.</div>'}</div>`;
+  html += `<div style="margin-top:8px">${done.length ? done.map(id => `<div class="mini"><b>${PROJECTS[id].name}</b> <span class="hint" title="Year ${P.done[id].year}">Y${P.done[id].year}${P.done[id].names && P.done[id].names.length ? ', by ' + P.done[id].names.map(escapeHtml).join(' and ') : ''}</span><div class="hint">${PROJECTS[id].gives}</div></div>`).join('') : '<div class="hint">Nothing finished yet.</div>'}</div>`;
   const next = projAvailable(w).filter(id => !(P.active && P.active.type === id));
   if (next.length) html += `<div class="hint" style="margin-top:6px">Within reach: ${next.map(id => PROJECTS[id].name).join(', ')}</div>`;
   el.innerHTML = html;
@@ -805,8 +806,10 @@ function renderGroups() {
 const sec = (title, body) => body ? `<div class="sec"><div class="sech">${title}</div>${body}</div>` : '';
 const BLD_MAT_WORLD = new Set(Object.keys(BLD_MATERIAL).filter(k => /^\s*(\(?\s*)?w\b/.test(String(BLD_MATERIAL[k]))));
 const kvs = rows => `<div class="stats">${rows.filter(Boolean).map(([k, v]) => `<div><span class="hint">${k}</span><b>${v}</b></div>`).join('')}</div>`;
+/* v0.53 (#336): "Workers 12 · mood 71 · tired 20%", the last two only when they matter (amber), no per-person list unless asked */
+const workRow = (w, b) => { const L = workLine(w, b); if (!L) return ''; const am = t => `<span style="color:#e0985a">${t}</span>`; return `<div class="hint">Workers <b style="color:var(--ink)">${L.n}</b>${L.lowMood ? ' · ' + am(i18n('mood') + ' ' + L.mood) : ''}${L.longHours ? ' · ' + am(i18n('tired') + ' ' + L.tired + '%') : ''}</div>` };
 const vlink = (v, extra) => `<a class="lnk" data-vid="${v.id}">${escapeHtml(v.name)}</a>${extra ? ' <span class="hint">' + extra + '</span>' : ''}`;
-const dateText = d => `Day ${d} (year ${Math.floor(d / (CFG.DPS * 4)) + 1})`;
+const dateText = d => { const L = CFG.DPS * 4; return i18n('Y{y} D{d}', { y: Math.floor((d - 1) / L) + 1, d: ((d - 1) % L) + 1 }) };       // v0.53 (#346): a dated line reads Y280 D23; the overall day number lives in hovers and Diagnostics
 /* v0.39.1: short dates and shared compact lists. "Y53 D7" is the day of the 32-day year; the full form is in the hover text. */
 const ydTag = d => { const L = CFG.DPS * 4, y = Math.floor((d - 1) / L) + 1, dd = ((d - 1) % L) + 1; return `<b title="Year ${y}, day ${dd} of ${L} (day ${d} overall)">Y${y} D${dd}</b>` };
 /* v0.52: "Y12 · Spring 3", the year, the season and the day of the season (8 days a season); the exact day of the year is in the hover text */
@@ -845,11 +848,12 @@ function buildingPanel(w, s, extra) {
     people = sec('Harbour', `<div class="hint"><b style="color:var(--ink)">${TIERS[tr].name}</b>${s.upg ? ' (building a ' + TIERS[s.upg.tier].name.toLowerCase() + ')' : ''}: ${Object.entries(kinds).map(([k, n]) => n + ' ' + SHIPS[k].name.toLowerCase() + (n > 1 ? 's' : '')).join(', ') || 'no ships'} of ${berths(w, s)} berths (${bs.filter(b => b.state === 'out').length} at sea). ${s.catch ? 'Landed ' + Math.round(s.catch) + ' food in all.' : 'No catch landed yet.'}${tr < 3 ? ' ' + (tr === 1 ? 'A quay adds berths and cargo ships.' : 'A port adds carracks and customs revenue.') : ''}</div>`);
   } else if (s.type === 'logcamp' || s.type === 'minecamp' || s.type === 'lodge') {
     const role = { logcamp: 'woodcutter', minecamp: 'miner', lodge: 'hunter' }[s.type], rad = s.type === 'lodge' ? 22 : 14, ws = w.vills.filter(v => v.role === role && Math.hypot(v.x - cx, v.y - cy) < rad + 6);
-    people = sec('Workers', `<div class="hint">${ws.length} ${role}${ws.length === 1 ? '' : 's'} work within reach (${rad} tiles).</div>` + ws.slice(0, 5).map(v => `<div>${vlink(v, v.label)}</div>`).join(''));
+    people = sec('Workers', workRow(w, s) + ws.slice(0, 5).map(v => `<div>${vlink(v, v.label)}</div>`).join(''));
   } else if (PROJECTS[s.type]) {
     const d = w.proj && w.proj.done[s.type];
     people = sec('A great work', `<div class="hint">${escapeHtml(proj)}</div>` + (d ? `<div class="hint">Finished ${dateText(d.day)}${d.champ ? '. Championed by ' + escapeHtml(d.champ) : ''}${d.names && d.names.length ? '; ' + escapeHtml(d.names.join(' and ')) + ' pledged their labour' : ''}.</div>` : ''));
-  } else if (s.type === 'market') people = sec('Market', `<div class="hint">Where visiting merchants trade. Surplus goods are sold and shortages bought; the council decides how to deal with each visit.</div>`);
+  } else if (s.type === 'market') people = sec('Market', workRow(w, s) + `<div class="hint">Where visiting merchants trade. Surplus goods are sold and shortages bought; the council decides how to deal with each visit.</div>`);
+  if (!people && typeof workLine === 'function') { const wl = workLine(w, s); if (wl && wl.n) people = sec('Workers', workRow(w, s) + workersAt(w, s).slice(0, 5).map(v => `<div>${vlink(v, v.label)}</div>`).join('')) }
   if (VENUES[s.type] || s.vtot) {
     const P = popularity(w, s), regs = Object.entries(s.reg || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => ({ v: w.vills.find(x => x.id === +id), n })).filter(x => x.v);
     const col = P.arrow === '▲' ? '#7ad07a' : P.arrow === '▼' ? '#e0985a' : '#9aa5ae';
@@ -1011,8 +1015,10 @@ function pick(sx, sy) {
   for (const a of world.animals) if (a.alive) { const d = Math.hypot(a.x * T - p.x, a.y * T - 5 - p.y); if (d < bd) { bd = d; best = a } }
   if (!best) for (const bt of world.boats) { if (typeof bt.x !== 'number' || typeof bt.y !== 'number') continue; const d = Math.hypot(bt.x * T - p.x, bt.y * T - 4 - p.y); if (d < Math.max(14, 22 / R.cam.z)) { best = bt; break } }       // v0.39.3 (#170): boats, ships and what visits
   if (!best) best = visitorAt(world, p);
-  if (!best && world.out) for (const o of world.out.list) if (o.state === 'active') { const d = Math.hypot(o.x * T + 8 - p.x, o.y * T + 4 - p.y); if (d < Math.max(34, 30 / R.cam.z)) { best = o; break } }
-  if (!best && world.neigh) for (const n of world.neigh) if (n.found) { const d = Math.hypot(n.x * T + 8 - p.x, n.y * T + 8 - p.y); if (d < Math.max(5 * T, 30 / R.cam.z)) { best = n; break } }
+  /* v0.53 (#335): a building under the pointer always wins over the settlement round it; the settlement is picked by empty ground inside it or by its name */
+  const bHit = (() => { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx < 0 || ty < 0 || tx >= CFG.W || ty >= CFG.H) return null; const id = world.bmap[ty * CFG.W + tx]; if (id) return world.buildings.get(id) || null; const t2 = Math.floor((p.y + 14) / T), id2 = t2 < CFG.H ? world.bmap[t2 * CFG.W + tx] : 0; return id2 ? world.buildings.get(id2) || null : null })();
+  if (!best && !bHit && world.out) for (const o of world.out.list) if (o.state === 'active') { const d = Math.hypot(o.x * T + 8 - p.x, o.y * T + 4 - p.y); if (d < Math.max(34, 30 / R.cam.z)) { best = o; break } }
+  if (!best && !bHit && world.neigh) for (const n of world.neigh) if (n.found) { const d = Math.hypot(n.x * T + 8 - p.x, n.y * T + 8 - p.y); if (d < Math.max(5 * T, 30 / R.cam.z)) { best = n; break } }
   if (!best && world.disc) for (const st of world.disc.sites) if (st.known && !st.done) { const d = Math.hypot(st.x * T + T / 2 - p.x, st.y * T + T / 2 - 4 - p.y); if (d < Math.max(13, 20 / R.cam.z)) { best = st; break } }       // v0.47 (#238): the yellow-flag places can be selected
   if (!best && R.distShow) { const dd = districtAt(world, Math.floor(p.x / T), Math.floor(p.y / T)); if (dd) { R.distSel = dd.key; showTab('world'); renderCity(); return } }
   if (!best) { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx >= 0 && ty >= 0 && tx < CFG.W && ty < CFG.H) { const id = world.bmap[ty * CFG.W + tx], b = id ? world.buildings.get(id) : null; if (b) best = b; else { const t2 = Math.floor((p.y + 14) / T), id2 = world.bmap[t2 * CFG.W + tx]; if (id2) best = world.buildings.get(id2) } } }
@@ -1132,7 +1138,7 @@ $('zin').onclick = () => zoomAt(1.3, R.vw / 2, R.vh / 2); $('zout').onclick = ()
 const toggleFollow = () => { follow = !follow && !!selected && (selected instanceof Villager); updateUI() };
 $('sel').addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-follow]')) toggleFollow() });
 /* v0.40: "?" shows a light key cheat sheet over the map (not a dialog); ? again, Esc or a click closes it */
-const KEY_ROWS = [['Drag, W A S D, arrows', 'Pan the map'], ['Wheel, + / -', 'Zoom'], ['Click', 'Inspect'], ['Space', 'Pause or resume'], ['1 to 6', 'Speed: 1×, 3×, 10×, 30×, 100×, Max (or click the speed in the bar)'], ['[ and ]', 'Slower, faster'], ['. and >', 'Advance one day, one year'], ['F', 'Follow the selected villager (also in the Inspector)'], ['N', 'Show or hide villager names'], ['V', 'Follow a vehicle on the road (again to stop)'], ['P', 'Photo mode (hides the panels; Esc leaves)'], ['C', 'Switch between the village and the colony (once there is one)'], ['G', 'Settings'], ['L', 'Clean view on or off'], ['M', 'Sound on or off'], ['B R Z V', 'Play: build, road, zone, select'], ['Esc', 'Close, deselect'], ['?', 'This list']];
+const KEY_ROWS = [['Drag, W A S D, arrows', 'Pan the map'], ['Wheel, + / -', 'Zoom'], ['Click', 'Inspect'], ['/', 'Find a kind of building and jump to it'], ['Space', 'Pause or resume'], ['1 to 6', 'Speed: 1×, 3×, 10×, 30×, 100×, Max (or click the speed in the bar)'], ['[ and ]', 'Slower, faster'], ['. and >', 'Advance one day, one year'], ['F', 'Follow the selected villager (also in the Inspector)'], ['N', 'Show or hide villager names'], ['V', 'Follow a vehicle on the road (again to stop)'], ['P', 'Photo mode (hides the panels; Esc leaves)'], ['C', 'Switch between the village and the colony (once there is one)'], ['G', 'Settings'], ['L', 'Clean view on or off'], ['M', 'Sound on or off'], ['B R Z V', 'Play: build, road, zone, select'], ['Esc', 'Close, deselect'], ['?', 'This list']];
 function keysToggle(force) {
   const el = $('keysOv'); if (!el) return; const on = force === undefined ? el.style.display === 'none' : force;
   if (on) { el.innerHTML = '<h4>Keys</h4><div class="kg">' + KEY_ROWS.map(([k, d]) => `<span>${k.split(', ').map(x => '<kbd>' + escapeHtml(x) + '</kbd>').join(' ')}</span><span>${escapeHtml(d)}</span>`).join('') + '</div><div class="kfoot">Press ? or Esc to close</div>' }
@@ -1169,7 +1175,7 @@ let diagTimer = 0, lastDiag = { frames: 0, t: performance.now(), tick: 0 };
 function short(n) { if (!Number.isFinite(n)) return '–'; const a = Math.abs(n); if (a < 10000) return String(Math.round(n)); const u = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : [1e3, 'k'], v = a / u[0]; return (n < 0 ? '-' : '') + (v >= 100 ? Math.round(v) : v >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100) + u[1] }
 function fmt(x, d = 2) { return Number.isFinite(x) ? x.toFixed(d) : '–' }
 function updateDiag() {
-  $('diagVer').textContent = 'v' + APP_VERSION;
+  $('diagVer').textContent = 'v' + APP_VERSION; if ($('setVer')) $('setVer').textContent = 'Village Sim v' + APP_VERSION;
   const w = world, d = w.dbg, secs = dbgSections(w), errs = dbgAllErrors(w), total = errs.reduce((s, r) => s + r.count, 0), want = CFG.TPS * speed, eff = DBG.tps / CFG.TPS;
   const limited = speed > 0 && speed < 100 && DBG.tps < want * 0.7 && want > 0;
   $('diagBadge').textContent = total ? total + ' error' + (total === 1 ? '' : 's') : limited ? 'slow' : 'ok'; $('diagBadge').classList.toggle('bad', total > 0);
@@ -1218,7 +1224,7 @@ function stepTimeTravel() {
   const w = world, T = tt, t0 = performance.now();
   try { while (w.tick < T.target && !T.cancel && performance.now() - t0 < 24) w.step() } catch (e) { dbgNote('timetravel', e); dbgPersist(w); T.cancel = true }
   const p = Math.min(1, (w.tick - T.start) / (T.target - T.start)), el = (performance.now() - T.t0) / 1000;
-  $('ttBar').style.width = Math.round(p * 100) + '%'; $('ttInfo').textContent = `Day ${w.day}, year ${w.year}: ${Math.round(p * 100)}% · ${Math.round(el)}s${p > 0.05 ? ' · about ' + Math.round(el / p * (1 - p)) + 's left' : ''}`;
+  $('ttBar').style.width = Math.round(p * 100) + '%'; $('ttInfo').textContent = `Y${w.year} D${((w.day - 1) % (CFG.DPS * 4)) + 1}: ${Math.round(p * 100)}% · ${Math.round(el)}s${p > 0.05 ? ' · about ' + Math.round(el / p * (1 - p)) + 's left' : ''}`;
   if (w.tick >= T.target || T.cancel) finishTimeTravel();
 }
 function finishTimeTravel() {
@@ -1385,3 +1391,44 @@ function riskNoteUpdate() {
   if (el.textContent !== t) el.textContent = t; el.style.display = t ? 'block' : 'none'; el.classList.toggle('mid', !hard);
 }
 setInterval(riskNoteUpdate, 1000); riskNoteUpdate();
+
+/* ---------- v0.53 (#328, #332): two short-lived popups from the menu: Find (key /) and Time travel. Esc or a click outside closes them; Time travel stays while a skip is running. ---------- */
+let findCyc = { t: null, i: 0 };
+function popClose(id) { const el = $(id); if (el) el.style.display = 'none' }
+function findList() {
+  const m = new Map(); if (world) for (const b of world.buildings.values()) { if (b.type === 'road' || b.type === 'house' || b.type === 'field') continue; const a = m.get(b.type) || []; a.push(b); m.set(b.type, a) }
+  const rows = [...m.entries()].map(([t, a]) => ({ t, n: a.length, name: BUILDING_NAMES[t] || (typeof SERVICES !== 'undefined' && SERVICES[t] ? SERVICES[t].name : t) })).sort((a, b) => a.name.localeCompare(b.name));
+  const hn = world ? world.houses().length : 0; if (hn) rows.push({ t: 'house', n: hn, name: BUILDING_NAMES.house || 'House' });
+  for (const k of ['ferry', 'rail']) { const n = world && world.links ? world.links.filter(l => l.kind === k && lkDone(world, l)).length : 0; if (n) rows.push({ t: 'link:' + k, n, name: k === 'ferry' ? 'Ferry piers' : 'Railway stations' }) }
+  return rows;
+}
+function findTargets(t) {
+  const T = CFG.T, cx = R.cam.x / T, cy = R.cam.y / T; let a;
+  if (t.startsWith('link:')) { a = []; for (const L of world.links || []) if (L.kind === t.slice(5) && lkDone(world, L)) for (const e of (L.kind === 'rail' ? L.ends : [{ x: L.a % CFG.W, y: (L.a / CFG.W) | 0, w: 1, h: 1 }, { x: L.b % CFG.W, y: (L.b / CFG.W) | 0, w: 1, h: 1 }])) a.push({ x: e.x, y: e.y, w: e.w, h: e.h, link: L }) }
+  else a = [...world.buildings.values()].filter(b => b.type === t);
+  return a.sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy) || p.x - q.x || p.y - q.y);
+}
+function findGo(t) {
+  const a = findTargets(t); if (!a.length) return; findCyc = findCyc.t === t ? { t, i: (findCyc.i + 1) % a.length } : { t, i: 0 }; const b = a[findCyc.i], T = CFG.T;
+  R.cam.x = (b.x + b.w / 2) * T; R.cam.y = (b.y + b.h / 2) * T; clampCam(); follow = false; if (!b.link) { selected = b; showTab('village'); updateUI() }
+  const row = $('findList') && $('findList').querySelector(`[data-ft="${t}"] .fi`); if (row) row.textContent = a.length > 1 ? `${findCyc.i + 1} of ${a.length}` : '';
+}
+function findToggle(force) {
+  let el = $('findPop'); if (!el) { el = document.createElement('div'); el.id = 'findPop'; el.className = 'card pop'; el.style.display = 'none'; $('menu').parentNode.appendChild(el); el.addEventListener('click', e => { const r = e.target.closest('[data-ft]'); if (r) findGo(r.dataset.ft); if (e.target.id === 'findX') popClose('findPop') }) }
+  const on = force === undefined ? el.style.display === 'none' : force; if (!on) { el.style.display = 'none'; return }
+  popClose('ttPop'); const rows = findList(); findCyc = { t: null, i: 0 };
+  el.innerHTML = `<div class="drawerhead"><h3>${i18n('Find')}</h3><button id="findX" title="Close (Esc)">✕</button></div>` + (rows.length ? `<div id="findList">${rows.map(r => `<div class="frow" data-ft="${r.t}"><span>${escapeHtml(i18n(r.name))}</span><span class="hint"><span class="fi"></span> ${r.n}</span></div>`).join('')}</div><div class="hint" style="margin-top:6px">${i18n('Click a row to jump to the nearest; click again for the next.')}</div>` : `<div class="hint">${i18n('Nothing to find yet.')}</div>`);
+  el.style.display = 'block';
+}
+function ttToggle(force) {
+  const el = $('ttPop'); if (!el) return; const on = force === undefined ? el.style.display === 'none' : force; if (!on) { if (!tt) el.style.display = 'none'; return }
+  popClose('findPop'); el.style.display = 'block'; if ($('ttInfo') && !tt && /Ready/.test($('ttInfo').textContent)) $('ttInfo').textContent = '';
+}
+document.addEventListener('click', e => { if (!e.target.closest) return; const inMenu = e.target.closest('#menu') || e.target.closest('#menuBtn'); if (!e.target.closest('#findPop') && !inMenu) popClose('findPop'); if (!e.target.closest('#ttPop') && !inMenu && !tt) popClose('ttPop') });
+addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); findToggle() }
+  if (e.key === 'Escape') { if ($('findPop') && $('findPop').style.display !== 'none') popClose('findPop'); if ($('ttPop') && $('ttPop').style.display !== 'none' && !tt) popClose('ttPop') }
+});
+$('ttClose') && ($('ttClose').onclick = () => { if (!tt) popClose('ttPop') });
+$('diagIcon') && ($('diagIcon').onclick = e => { e.preventDefault(); e.stopPropagation(); $('diagTextCopy').click() });       // v0.53 (#345): a small copy icon beside the summary heading

@@ -2,6 +2,24 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## Transport and the shape of the city (new in 0.53)
+
+- **Ferries:** once a town is large enough and water splits it, it opens a ferry between two piers (a ticket hut and a blue pennant on each). The boat looks like the age: sail, steam, motor, then something modern. It keeps a fixed timetable, villagers wait on the pier and really ride, and route-finding counts it as a way across.
+- **Railways:** a line from a station at the edge of town to a place worth reaching (a quarry pit, a far outpost, a satellite town). The track runs on sloping ground in straight runs and 45 degree bends, goes through hills by tunnel, and the train looks like the age (steam, diesel, electric, then modern). Stations keep clear of the track.
+- **Hill works:** quarry pits, reservoirs and telecom masts on the hills of larger, later cities.
+- **Visiting ships sail in** from farther out, and **planes** land, park at the airport while passengers walk to them, and take off. Cars are a little bigger (people are not scaled), and service vehicles stop when the game is paused.
+- **Services keep their distance:** two services of the same kind no longer stand side by side, and the weakest spot of the town is served first. A district card says what is not within reach.
+- **A metal shortage only counts when it blocks something**; metal is traded for and recovered from scrap, and a shortage that nothing can fix now says so.
+- **Hamlets join the city:** when the streets grow together a hamlet keeps its name as a district, and its outline shows when zoomed in.
+- **A building under the pointer wins the click**, and every building card with workers shows a Workers line (number, and mood or tiredness only when they matter).
+- **The council says whether it terraformed or built on the slope.**
+- **Dates read Y280 D23** in most places, with the overall day number in the hover and in Diagnostics.
+- **Locate** on a concern selects the building (or outpost) and opens its card; in the colony view the button is hidden.
+- **Find…** (menu, or the / key) lists building kinds with counts and jumps to the nearest; click again for the next. **Time travel…** moved from Settings to the menu. The build menu's groups fold, one open at a time. Diagnostics has Copy summary, Copy full report and Download report.
+- **Achievements:** Ferry service, The iron road and A thousand crossings.
+- **The colony win screen** lists the way here as short rows (founded, how long it stood alone, ships sent, when it reached the stars) with no full stops.
+- A [playtest guide](PLAYTEST.md), and a fresher gallery in the README.
+
 ## Cities on every terrain (new in 0.52)
 
 - A stilt quarter on the shallows: when the dry ground near the town is full, new homes go up on piles over shallow water, joined by plank walks that villagers really walk on. The land underneath is not changed, so the fish stay and no farmland is used. A stilt home costs half as much wood again, and the council says why it chose piles over drained land.

@@ -18,6 +18,7 @@
 | `src/places.js` | the square, tavern and where villagers gather |
 | `src/mapgen.js` | map types: shapes, rivers and fords, connected land, neighbours on foot |
 | `src/routes.js` | village-run trade trips, the shared cost-benefit rule, harbour tiers and shipyard, trade ledger |
+| `src/links.js` | ferries and railways as fixed tick-based timetables: planner (piers, stations, octilinear track, tunnels), route-finding edges (`w._fx`), riding, and the hill works (quarry pits, reservoirs, masts) |
 | `src/neighbours.js` | other islands, fog of war, first contact by boat |
 | `src/diplomacy.js` | treaties, aid, visits, tribute and raids |
 | `src/character.js` | temperament, faith, ambition and upbringing |
@@ -28,6 +29,7 @@
 | `src/design.js` | the council's city design: a layout style, a beauty score for each district, and a ledger of projects (squares, remodels, heritage homes) |
 | `src/crowd.js` | the crowd: everyone beyond the 160 people simulated one by one, kept as numbers by age |
 | `src/crowdui.js` | browser only: draws the crowd as figures that follow the day (door, work, plaza, home, asleep) along routes it finds itself and keeps; never touches the simulation |
+| `src/linkart.js` | browser only: draws piers, ferries, stations, track, tunnel portals, trains, hill works, the airport jets and hamlet outlines; reads the simulation, never changes it |
 | `src/events.js` | the event record (`w.ev`): group, size and place of every event, the feed, the years table and the Now summary |
 | `src/eventsui.js` | browser only: the Events tab (Now, Events, Years) and the map pins |
 | `src/debug.js` | diagnostics: error history, performance numbers (including the main loop's ticks per frame), the full copyable report |

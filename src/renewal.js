@@ -44,6 +44,7 @@ function rebuildHome(w, R, h, quarter) {
 /* the world calls this when a rebuild is finished: the home starts its life again, and the people who live there are put out for a short while */
 function renewFinished(w, b, bp) {
   b.built = w.day; b.builtEra = techEra(w); b.renewed = (b.renewed || 0) + 1; b.repairs = 0;
+  { const from = bp.fromStyle || 0, back = matOf('house', from) === 'iron' ? Math.floor(matQty('house', from) * 0.4) : 0; if (back > 0) w.stock.metal = Math.min(w.capOf('metal'), (w.stock.metal || 0) + back) }       // v0.53 (#344): the steel of a pulled-down tower or high-rise is recovered as scrap
   for (const id of b.occ) { const v = w.vills.find(x => x.id === id); if (v) v.mood = Math.max(0, v.mood - 3) }
   w.sayAt(b, bp.toStyle > (bp.fromStyle || 0) ? `A worn home has been pulled down and rebuilt as a ${HOUSE_STYLES[bp.toStyle].toLowerCase()}.` : 'A worn home has been pulled down and rebuilt on the same ground.');
 }

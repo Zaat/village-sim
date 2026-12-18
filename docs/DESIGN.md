@@ -241,3 +241,18 @@ Things we considered and chose not to build, so they are not re-proposed by acci
 *Orders have a price (Albert, 2026-12-17; #324).* Work orders and the muster cost a little mood while they are in force, like rationing and all hands. There is no hidden "tired of orders" value: a plain concern for low mood names the orders in force, and low mood already feeds strikes and unrest.
 
 *Moments (#312).* Titled stories with a small date, one why line and at most one quote, about 40 kept by significance, curiosities once per world, protected moments never dropped.
+
+## 31. Transport and the shape of the city (v0.53)
+
+*Links that change real trips, not a delivery economy (H38).* A ferry or a railway is a record with a fixed, tick-based timetable. Villagers wait at the pier or station and really ride, and route-finding counts a link as an extra edge, so a link is used only when it is quicker than walking round. Goods still move the abstract way (entry 17); ships and barges carrying goods are logged as #349. Links are planned one at a time, fourteen days apart, from day 20, on their own days, so they never crowd the daily round.
+
+*Looks (H39).* Track is built from straight and 45 degree pieces only, with tunnels through hills; trains and ferries look like the age. A station always stands with its platform and the track in front (south) of the building, so the train stops in front of it; the building is never drawn upside down.
+
+*Concerns are for things worth dealing with (H41).* A concern needs something at stake and a fix that can work; with no working fix it becomes a notice. A metal shortage that blocks nothing is silent, and metal can be traded for or recovered from scrap.
+
+*A city that fits its ground.* Services keep their distance from one of the same kind and go to the weakest quarter first; a hamlet that the streets have grown around becomes a named district and keeps its name; the council says whether it terraformed or built on the slope; hills of larger cities get quarry pits, reservoirs and masts.
+
+*Dates (H40).* Dated entries read Y280 D23; the season only where it matters and in the clock; the overall day number only in the hover and in Diagnostics.
+
+*Run-to-run noise.* Links shift the random stream, so a city with links is a different run, not a worse one: on the late test save four perturbed runs spread about plus or minus 4% around the mean, and v0.53 sits 2 to 3% below v0.52 on average. No growth rule was changed to compensate.
+

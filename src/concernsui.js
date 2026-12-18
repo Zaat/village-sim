@@ -13,7 +13,7 @@ const alertPrefs = { mode: 'off', toasts: true, smart: false, follow: 'auto', ac
 try { Object.assign(alertPrefs, JSON.parse(localStorage.getItem(ALERT_KEY) || '{}')) } catch (e) { }
 const saveAlertPrefs = () => { try { localStorage.setItem(ALERT_KEY, JSON.stringify(alertPrefs)) } catch (e) { } };
 const cnUI = { open: false, detOpen: new Set(), sig: '', toasts: new Map(), dismissed: new Set(), note: '' };
-const cnYear = d => 'Year ' + (Math.floor((d - 1) / (CFG.DPS * 4)) + 1);
+const cnYear = d => 'Y' + (Math.floor((d - 1) / (CFG.DPS * 4)) + 1);       // v0.53 (#346)
 const costText = c => c ? Object.entries(c).filter(([, n]) => n > 0).map(([k, n]) => n + ' ' + k).join(', ') : '';
 
 
@@ -59,7 +59,7 @@ function concernsInit() {
   $('cnBody').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.resp) { cnUI.note = respondText(world, b.dataset.resp, b.dataset.key); cnUI.sig = ''; renderConcerns(true) }
-    else if (b.dataset.loc) { const [x, y] = b.dataset.loc.split(',').map(Number); R.cam.x = (x + 0.5) * CFG.T; R.cam.y = (y + 0.5) * CFG.T; clampCam(); if (typeof toggleConcerns === 'function' && window.innerWidth < 700) toggleConcerns(false) }
+    else if (b.dataset.loc) { const [x, y] = b.dataset.loc.split(',').map(Number); R.cam.x = (x + 0.5) * CFG.T; R.cam.y = (y + 0.5) * CFG.T; clampCam(); try { const t = b.dataset.locb ? world.buildings.get(+b.dataset.locb) : b.dataset.loco && world.out ? world.out.list.find(o => String(o.id) === b.dataset.loco) : null; if (t) { selected = t; follow = false; showTab('village'); updateUI() } } catch (e) { } if (typeof toggleConcerns === 'function' && window.innerWidth < 700) toggleConcerns(false) }
     else if (b.dataset.limgot) { if (world.concerns.limit) world.concerns.limit.got = true; cnUI.sig = ''; renderConcerns(true) }
     else if (b.dataset.mute) { muteConcern(world, b.dataset.mute, CFG.DPS * 4); cnUI.sig = ''; renderConcerns(true) }
   });
@@ -152,7 +152,7 @@ function concernHtml(w, c) {
   const chips = inForce.map(id => `<span class="cnchip" title="${escapeHtml(RESPONSES[id].blurb)}">${icon('check', 12)} ${escapeHtml(RESPONSES[id].label)} · ${orderLeft(w, id)}d left</span>`).join('');
   const free = fits.filter(id => !inForce.includes(id)).sort((a, b) => responseState(w, b).ok - responseState(w, a).ok);       // v0.51 (#307): a button that cannot be pressed now stays on the card, greyed, with the reason (it used to vanish while a try on it was live)
   const pick = gentle ? (free.find(id => responseState(w, id).ok) || free[0]) : null, shown = gentle ? (pick ? [pick] : []) : free.slice(0, 3);
-  const side = `${c.at ? `<button data-loc="${c.at.x},${c.at.y}" title="Centre the map on this">Locate</button>` : ''}<button data-mute="${escapeHtml(c.key)}" title="Hide this concern for a year">Mute</button>`;
+  const side = `${c.at && !(typeof viewCol !== 'undefined' && viewCol) ? `<button data-loc="${c.at.x},${c.at.y}"${c.at.b ? ` data-locb="${c.at.b}"` : ''}${c.at.o ? ` data-loco="${c.at.o}"` : ''} title="Centre the map on this and show it">Locate</button>` : ''}<button data-mute="${escapeHtml(c.key)}" title="Hide this concern for a year">Mute</button>`;
   const btns = shown.map(id => respButton(w, id, c.key, gentle)).join('') + side;
   const last = acts[acts.length - 1], note = st.state === 'failed' && last ? `<div class="cnfail">${escapeHtml(last.label)} ${last.status === 'declined' ? 'was declined' : last.status === 'lapsed' ? 'got no answer' : 'has ended'}, and the trouble remains. Try something else.</div>` : '';
   return `<div class="cn ${c.sev >= 2 ? 'crit' : 'watch'} st-${st.state}"><div class="cnh"><span class="cnic">${icon(concernIconKey(c), 18)}</span><b>${escapeHtml(c.title)}</b><span class="spill" title="${c.sev >= 2 ? 'Critical' : 'Watch'}${c.urgent ? ', urgent' : ''}">${c.urgent ? 'Urgent · ' : ''}${STATE_NAME[st.state]}</span></div>

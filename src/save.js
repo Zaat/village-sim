@@ -34,6 +34,8 @@ function serializeWorld(w) {
   return {
     v: SAVE_VERSION, appV: typeof APP_VERSION !== 'undefined' ? APP_VERSION : null, lifeV: 2, savedAt: Date.now(), dims: [CFG.W, CFG.H], seed: w.seed, settings: { ...w.settings }, rngState: w.rng.s, tick: w.tick,
     arrays: { feat: packArr(w.feat), res: packArr(w.res), road: packArr(w.road), fish: packArr(w.fish), deck: w.deck.some(v => v) ? packArr(w.deck) : undefined },
+    hill: w.hill || null,
+    links: (w.links || []).map(L => { const o = { ...L }; delete o._geo; delete o._cost; return o }),
     stock: { ...w.stock }, counters: { nextId: w.nextId, nameUse: w.nameUse, bnext: w.bnext, bpnext: w.bpnext, groupNext: w.groupNext, births: w.births, abirths: w.abirths || 0, deaths: w.deaths, trees: w.trees, trees0: w.trees0 },
     flags: { harsh: w.harsh, drought: w.drought, cold: w.cold, festival: w.festival, holiday: w.holiday, holidayDone: w.holidayDone, meetingDay: w.meetingDay, meetingDone: w.meetingDone, forceFeast: w.forceFeast },
     causes: w.causes, dlog: w.dlog, dyr: w.dyr, regrow: w.regrow, scars: w.scars, banished: w.banished, crimes: w.crimes, crimeLog: w.crimeLog, connected: [...w.connected],
@@ -74,17 +76,18 @@ function deserializeWorld(d) {
   w.rx = rxBuildings(w, rxFrom(w.regime.ax)); if (d.strife) w.strife = d.strife; else initStrife(w);
   if (d.neigh && w.neigh) { w.neigh = d.neigh; w.voyageCd = d.voyageCd || 0; if (d.dip) { w.fortifyUntil = d.dip.fortifyUntil || 0; w.dipDay = d.dip.dipDay || 0 } if (d.seen) { w.seen.set(unpackArr(d.seen, N)); w.seenVer++ } } else if (!d.neigh) { w.neigh = null; w.fog = false; w.seen = null } if (w.gov.policy.tax === undefined) w.gov.policy.tax = 0;
   if (d.tech) w.tech = d.tech; w.boats = []; for (const s of d.boats || []) { const dk = w.buildings.get(s.dock); if (dk && dk.dir) { const bt = new Boat(w, dk, s.kind || 'fishing'); bt.id = s.id; w.boats.push(bt); if (s.hold) for (const k of TRADE_KEYS) if (s.hold[k]) w.stock[k] = Math.min(w.cap(), w.stock[k] + s.hold[k]) } }
-  w.bpnext = d.counters.bpnext;
+  w.bpnext = d.counters.bpnext; w.hill = d.hill || null; w.links = d.links || []; w.nextLink = w.links.reduce((m, L) => Math.max(m, L.id), 0); try { lkIndex(w) } catch (e) { }
   for (const s of d.vills) {
     const v = Object.create(Villager.prototype); Object.assign(v, s);
     if (!d.lifeV && typeof v.age === 'number') v.age = v.age < 14 ? v.age * CFG.ADULT_DAYS / 14 : CFG.ADULT_DAYS + (v.age - 14) * (CFG.OLD_DAYS - CFG.ADULT_DAYS) / (CFG.OLD_DAYS - 14);       // saves from before v0.38 counted adulthood from day 14; stretch the early years so everyone keeps their stage
     v.w = w; v.alive = true; v.steps = []; v.cur = null; v.path = []; v.claim = -1; v.claimB = null; v.inb = null; v.haul = null; v.bpWork = null; v.jobKind = null; v.failUntil = {};
     if (v.op.tax === undefined) v.op.tax = 0; if (!Array.isArray(v.mem)) v.mem = [];       // v0.47: saves from before memories start with none
      v.coins = v.coins || 0; v.output = v.output || 0; v.earned = v.earned || 0;
-    v.fighting = false; v.emote = null; v.sleeping = false; v.label = 'Idle'; v.wait = 0; v.stuck = 0; w.vills.push(v);
+    v.ride = null; v.fighting = false; v.emote = null; v.sleeping = false; v.label = 'Idle'; v.wait = 0; v.stuck = 0; w.vills.push(v);
   }
   for (const s of d.animals) { const a = Object.create(Animal.prototype); Object.assign(a, s); a.w = w; a.alive = true; a.target = null; w.animals.push(a) }
   w.nextId = d.counters.nextId; w.rng.s = d.rngState; w.mind = null; w.pendingMind = 0;
+  try { lkFixRiders(w) } catch (e) { }
   playRelink(w);
   return w;
 }

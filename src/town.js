@@ -39,7 +39,7 @@ function placeBuilding(w, type, wide, at, noLot) {       // `at` (a hamlet) rest
     for (let dy = 0; dy < bh && ok; dy++) for (let dx = 0; dx < bw; dx++) {
       const i = (y + dy) * W + x + dx;
       const ft = w.feat[i], wood = ((type === 'farm' || (type === 'house' && wide)) && w.trees > w.trees0 * 0.55 || (at && (type === 'plaza' || type === 'monument'))) && (ft === FEAT.OAK || ft === FEAT.PINE);       // v0.41: a square or a monument the council has chosen for a district may be cut out of the trees there       // a field, or a home when the close ground is full, may be made by clearing woodland while at least half the forest stands (it is the town's fuel and timber): the timber is kept
-      if ((w.terr[i] !== TERR.GRASS && !((w.terr[i] === TERR.SAND || w.terr[i] === TERR.SHALLOW) && dockSide) || (w.terr[i] === TERR.ROCK && hillSide)) || (ft && !wood) || w.bmap[i] || w.road[i] || w.bpAt.has(i) || w.claim[i] >= 0) { ok = false; break }
+      if ((w.terr[i] !== TERR.GRASS && !((w.terr[i] === TERR.SAND || w.terr[i] === TERR.SHALLOW) && dockSide) || (w.terr[i] === TERR.ROCK && hillSide)) || (ft && !wood) || w.bmap[i] || w.road[i] || w.bpAt.has(i) || w.claim[i] >= 0 || (w._lkT && w._lkT.has(i))) { ok = false; break }
       if (wood) trees++;
     }
     if (!ok) continue;
@@ -47,6 +47,7 @@ function placeBuilding(w, type, wide, at, noLot) {       // `at` (a hamlet) rest
     if (hillSide && w.terr[y * W + x] === TERR.ROCK && quarries.some(q => Math.hypot(q.x - x, q.y - y) < 9)) continue;       // v0.52: late cities may use the hills (a park with a lookout, wind turbines), never the rock the quarry works
     if (lotLim && type === 'house') { const v = lvAt(w, x, y); if (v >= 0 && v < lotLim && !lotYard(w, x, y, bw, bh)) continue }       // v0.51: garden lots on cheap ground while land is plentiful
     const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5 || (d > dmax && !isle && !(em && nearTown(em, x, y)))) continue;
+    if (w._svcGap && SERVICES[type] && !at && svcTooClose(w, type, x, y, w._svcGap)) continue;       // v0.53 (#343): a firm gap between two of one kind
     const score = at ? Math.hypot(x - at.x, y - at.y) + w.r() * 2 : SERVICES[type] ? svcScore(w, type, x, y, d) : type === 'house' ? houseScore(w, x, y, d, pop) : type === 'farm' ? farmScore(w, x, y, d, pop) : type === 'workshop' || type === 'foundry' ? workshopScore(w, x, y, d) : type === 'power' ? powerScore(w, x, y, d) : type === 'store' ? Math.abs(d - 5) + w.r() * 2 : type === 'market' ? Math.abs(d - 5.5) + w.r() * 2 : type === 'plaza' ? Math.abs(d - 4.5) + w.r() * 1.5 : type === 'tavern' ? Math.abs(d - 7) + w.r() * 2 : Math.abs(d - 9) + w.r() * 3;
     cands.push({ x, y, score: score + trees * 1.2 - (hillSide && w.terr[y * W + x] === TERR.ROCK ? 4 : 0) });
   }

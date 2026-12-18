@@ -89,7 +89,12 @@
   "trade_default",
   "room_events",
   "scout_events",
-  "quarters_events"
+  "quarters_events",
+  "service_gap",
+  "shortage_quiet",
+  "links",
+  "workers_line",
+  "hamlet_join"
  ],
  "first": [
   "save",
@@ -159,7 +164,8 @@
   "ui_colony",
   "ui_limit_card",
   "ui_achieve",
-  "ui_saves_icons"
+  "ui_saves_icons",
+  "ui_popups"
  ],
  "ui_only": [
   "render",
@@ -188,7 +194,8 @@
    "living",
    "crowd_events",
    "city_events",
-   "play_events"
+   "play_events",
+   "service_gap"
   ],
   "lives": [
    "growth_events",
@@ -247,7 +254,8 @@
    "timber_events",
    "orders_defence",
    "stuck_concerns",
-   "limit_card"
+   "limit_card",
+   "shortage_quiet"
   ],
   "stats": [
    "stats_events",
@@ -461,8 +469,9 @@
    "achieve"
   ],
   "city": [
-   "settle_isle",
-   "isle_choice"
+   "hamlet_join",
+   "isle_choice",
+   "settle_isle"
   ],
   "outposts": [
    "settle_isle",
@@ -489,6 +498,12 @@
   "routes": [
    "routes",
    "trade_default"
+  ],
+  "links": [
+   "links"
+  ],
+  "livelihoods": [
+   "workers_line"
   ]
  },
  "est": {
@@ -604,7 +619,13 @@
   "ui_saves_icons": 12,
   "room_events": 25,
   "scout_events": 5,
-  "quarters_events": 12
+  "quarters_events": 12,
+  "service_gap": 40,
+  "shortage_quiet": 15,
+  "links": 20,
+  "workers_line": 10,
+  "hamlet_join": 10,
+  "ui_popups": 15
  },
  "pfirst": [
   "ui_play",

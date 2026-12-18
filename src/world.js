@@ -224,7 +224,7 @@ class World {
   search(sx, sy, goal, maxCost = 1e9, through = false) {
     if (this._nodes > SEARCH_BUDGET) { this.deferredSearch = true; this.dbg.deferred = (this.dbg.deferred || 0) + 1; return null }       // too many map floods this tick: the caller waits and tries again
     const { W, H } = CFG, dist = this._d, prev = this._p, seen = this._seen, ds = this._ds, hk = this._hk, hv = this._hv, st = ++this._st;
-    const rc = goal.rect, hf = rc ? (x, y) => 0.55 * Math.max(0, (x < rc.x ? rc.x - x : x >= rc.x + rc.w ? x - (rc.x + rc.w - 1) : 0) + (y < rc.y ? rc.y - y : y >= rc.y + rc.h ? y - (rc.y + rc.h - 1) : 0) - 1) : null;       // the cheapest step costs 0.55 (a road), so this never overestimates
+    const rc = goal.rect, fx = this._fx, hf = rc && !fx ? (x, y) => 0.55 * Math.max(0, (x < rc.x ? rc.x - x : x >= rc.x + rc.w ? x - (rc.x + rc.w - 1) : 0) + (y < rc.y ? rc.y - y : y >= rc.y + rc.h ? y - (rc.y + rc.h - 1) : 0) - 1) : null;       // the cheapest step costs 0.55 (a road), so this never overestimates
     const s = sy * W + sx; dist[s] = 0; seen[s] = st; prev[s] = -1; let hs = 1; hk[0] = hf ? hf(sx, sy) : 0; hv[0] = s;
     while (hs > 0) {
       const u = hv[0]; hs--;
@@ -241,6 +241,10 @@ class World {
           dist[v] = nd; seen[v] = st; prev[v] = u;
           const key = hf ? nd + hf(nx, ny) : nd; let i = hs++; while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= key) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p } hk[i] = key; hv[i] = v;
         }
+      }
+      const fl = fx && fx.get(u); if (fl) for (const e of fl) {       // v0.53: a ferry or a train is one more step, costing the wait and the ride
+        const v = e.to; if (ds[v] === st) continue; const nd = dist[u] + e.cost;
+        if (seen[v] !== st || nd < dist[v]) { dist[v] = nd; seen[v] = st; prev[v] = u; const key = nd; let i = hs++; while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= key) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p } hk[i] = key; hv[i] = v }
       }
     }
     return null;
@@ -384,6 +388,7 @@ class World {
     try { warDay(this) } catch (e) { this.fault('war', e) }
     try { cultureAll(this) } catch (e) { this.fault('culture', e) }
     bridgeDay(this);
+    try { linksDay(this) } catch (e) { this.fault('links', e) }
     try { terraDay(this) } catch (e) { this.fault('terra', e) }
     try { discoveryDay(this) } catch (e) { this.fault('disc', e) }
     try { timberDay(this) } catch (e) { this.fault('timber', e) }
@@ -414,7 +419,7 @@ class World {
     const S = CFG.DAY_SLOTS;
     if (k === S.society) societyNewDay(this); else if (k === S.crowd) { try { crowdDay(this) } catch (e) { this.fault('crowd', e) } }
     else if (k === S.lives) livesDay(this); else if (k === S.stats) statsDay(this);
-    else if (k === S.city) { try { cityDay(this) } catch (e) { this.fault('city', e) } } else if (k === S.routes) routesDay(this);
+    else if (k === S.city) { try { cityDay(this) } catch (e) { this.fault('city', e) } } else if (k === S.routes) { routesDay(this); try { linksPlanDay(this) } catch (e) { this.fault('links', e) } }
   }
 
   /* ----- diagnostics: every subsystem is timed and isolated, so one bug cannot stop the village ----- */

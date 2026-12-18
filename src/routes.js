@@ -56,7 +56,7 @@ function landTripPath(w, n) {
 
 /* what a trip to this neighbour with this ship (or wagon) would do */
 function routeEval(w, n, ship) {
-  const E = w.econ, coin = money(w), pr = coin ? E.prices : BASE_PRICE, mode = ship ? 'sea' : 'land';
+  const E = w.econ, coin = money(w), pr = coin ? E.prices : BASE_PRICE, mode = ship ? 'sea' : 'land'; if (E.prices && E.prices.metal === undefined) E.prices.metal = BASE_PRICE.metal;
   const path = ship ? seaTripPath(w, ship, n) : landTripPath(w, n); if (!path) return null;
   const S = ship ? shipOf(ship) : { name: 'wagon', cap: 36, speed: 0.09, upkeep: 1 }, cap = ship ? Math.round(S.cap * (1 + techFx(w, 'sea'))) : S.cap, c = { from: n.id, cap };
   const d = dealPreview(w, 'trip', c), tot = o => Object.values(o).reduce((a, b) => a + b, 0), shrink = (o, f) => { for (const k of Object.keys(o)) { o[k] = Math.floor(o[k] * f); if (o[k] < 1) delete o[k] } };

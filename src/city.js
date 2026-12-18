@@ -226,6 +226,23 @@ function isleGrowth(w) {
 }
 /* a land outpost close to a site: families may settle there instead of on empty ground (v0.49: one idea of settlements) */
 function outpostNear(w, x, y) { if (!w.out) return null; for (const o of w.out.list) if (o.state !== 'gone' && o.mode !== 'sea' && Math.hypot(o.x - x, o.y - y) < 10 && !(w.city && w.city.hamlets.some(h => h.out === o.id))) return o; return null }
+/* v0.53 (#335): when the built-up town reaches a hamlet (houses within four tiles of each other, all the way from the old core) the hamlet joins the city as a district that keeps its name, with a record. Nothing about where homes go changes. */
+function hamletJoin(w) {
+  const C = cityState(w); const cand = C.hamlets.filter(h => h.joined === undefined && !isleHam(w, h)); if (!cand.length) return;
+  const CS = 4, W = CFG.W, H = CFG.H, gw = Math.ceil(W / CS), occ = new Uint8Array(gw * Math.ceil(H / CS));
+  for (const b of w.buildings.values()) if (b.type === 'house') occ[((b.y / CS) | 0) * gw + ((b.x / CS) | 0)] = 1;
+  const seen = new Uint8Array(occ.length), q = []; const start = ((w.cy / CS) | 0) * gw + ((w.cx / CS) | 0);
+  let s0 = -1; for (let r = 0; r < 6 && s0 < 0; r++) for (let dy = -r; dy <= r && s0 < 0; dy++) for (let dx = -r; dx <= r; dx++) { const i = start + dy * gw + dx; if (i >= 0 && i < occ.length && occ[i]) { s0 = i; break } }
+  if (s0 < 0) return; seen[s0] = 1; q.push(s0);
+  for (let k = 0; k < q.length; k++) { const i = q[k], x = i % gw, y = (i / gw) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= gw || ny >= Math.ceil(H / CS)) continue; const j = ny * gw + nx; if (occ[j] && !seen[j]) { seen[j] = 1; q.push(j) } } }
+  for (const h of cand) {
+    if (homesNear(w, h.x, h.y, 8).n < 4) continue; if (w.day - h.day < 40) continue;
+    const c = ((h.y / CS) | 0) * gw + ((h.x / CS) | 0); let touched = false; for (let dy = -1; dy <= 1 && !touched; dy++) for (let dx = -1; dx <= 1; dx++) { const j = c + dy * gw + dx; if (j >= 0 && j < occ.length && seen[j]) { touched = true; break } }
+    if (!touched) continue;
+    h.joined = w.day; w.emit('record', `${h.name} is now part of the city: the streets have grown together, and it keeps its name as a district.`, { at: { x: h.x, y: h.y }, hamlet: h.name });
+    return;       // one at a time
+  }
+}
 /* a hamlet with enough homes gets its own store */
 function hamletStores(w) {
   const C = cityState(w); if (w.stock.wood < 24 || w.bps.some(b => b.type === 'store')) return;
@@ -271,7 +288,7 @@ function pathDay(w) {
 /* ---------- daily hook ---------- */
 function cityDay(w) {
   landValueDay(w); landPlentyDay(w); pathDay(w); designDay(w); treasuryDay(w); ranksDay(w);
-  if (w.day % 3 === 0 && autoOn(w, 'build')) { foundHamlet(w); renewalDay(w); hamletStores(w); isleDay(w); isleGrowth(w) }
+  if (w.day % 3 === 0 && autoOn(w, 'build')) { foundHamlet(w); renewalDay(w); hamletStores(w); isleDay(w); isleGrowth(w); hamletJoin(w) }
   if (w.day % 2 === 0 && autoOn(w, 'build')) renewDay(w)
 }
 /* what the city looks like, for the card and the diagnostics */

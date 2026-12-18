@@ -80,21 +80,21 @@
     </div>
     <div class="hint wline" id="worldLine2" style="margin:2px 4px 6px"></div>
     <details class="card" id="diagCard"><summary>Diagnostics <span class="hint" id="diagVer"></span> <span class="beta" id="diagBadge">ok</span></summary>
-      <div class="hint" style="margin:4px 0 2px">The village now</div><pre class="wline" id="diagText" style="user-select:text;-webkit-user-select:text"></pre>
+      <div class="hint" style="margin:4px 0 2px">The village now <button id="diagIcon" class="cpico" title="Copy this summary" aria-label="Copy summary">⧉</button></div><pre class="wline" id="diagText" style="user-select:text;-webkit-user-select:text"></pre>
       <div class="hint" style="margin:6px 0 2px">The engine</div><div id="diagBody" class="hint">Collecting…</div>
-      <div class="btnrow"><button id="diagCopy">Copy report</button><button id="diagSave">Download report</button><button id="diagTextCopy">Copy the village text only</button></div>
+      <div class="btnrow"><button id="diagTextCopy" title="Copies the text above">Copy summary</button><button id="diagCopy" title="Copies the full JSON report">Copy full report</button><button id="diagSave">Download report</button></div>
       <div class="btnrow"><button id="diagCheck">Self-check &amp; repair</button><button id="diagProf">Clear timings</button></div>
       <textarea id="diagBox" readonly style="display:none"></textarea>
     </details>
-    <div class="card"><h3>Time travel</h3>
-      <div class="hint" style="margin-bottom:6px">Skip ahead and see what the village becomes. A copy is kept first, so you can undo the skip afterwards.</div>
-      <div style="display:flex;gap:6px;align-items:center"><select id="ttSel"><option value="8">One season</option><option value="32" selected>One year</option><option value="64">Two years</option><option value="160">Five years</option><option value="320">Ten years (slow)</option></select><button id="ttGo">Fast-forward</button><button id="ttCancel" disabled>Stop</button><button id="ttUndo" disabled title="Available after a fast-forward: goes back to just before it">Undo</button></div>
-      <div class="bar" style="margin-top:8px"><i id="ttBar" style="background:var(--acc);width:0"></i></div><div class="hint" id="ttInfo">Ready.</div><div id="ttResult" class="hint"></div></div>
-
+    <div class="hint" id="setVer" style="margin:6px 4px 10px;opacity:.6"></div>
     </div>
     <div id="tree" style="display:none"><div class="treebox"><div class="drawerhead"><b>Tree of knowledge</b><button id="treeClose" title="Close">✕</button></div><div id="treeSvg" class="treescroll"></div><div id="treeInfo" class="treeinfo"></div></div></div>
     <div id="fileTools" hidden><button id="saveNow">Save now</button><button id="loadSave">Saves…</button><button id="newWorldBtn">New world…</button><button id="exportBtn">Export file</button><button id="importBtn">Import file</button><button id="restart">New world…</button><input type="file" id="importFile" accept=".json,.gz,.json.gz,.zip,application/json,application/gzip,application/zip"></div>
-    <div id="menu" style="display:none"><button data-mn="new">New world…</button><button data-mn="scen">Scenarios…</button><button data-mn="ending" id="mn_end" style="display:none">The ending report…</button><hr><button data-mn="save">Save now</button><button data-mn="load" id="mn_load">Saves…</button><button data-mn="export">Export file</button><button data-mn="import">Import file</button><div class="hint msave" id="saveInfo">Nothing saved yet.</div><hr><button data-mn="settings">Settings</button><button data-mn="fullscreen" id="mn_fs">Full screen (X)</button><hr><button data-mn="help">How to play</button><button data-mn="about">About</button><div class="mver" id="menuVer"></div></div>
+    <div id="ttPop" class="card pop" style="display:none"><div class="drawerhead"><h3>Time travel</h3><button id="ttClose" title="Close (Esc)">✕</button></div>
+      <div class="hint" style="margin-bottom:6px">Skip ahead and see what the village becomes. A copy is kept first, so you can undo the skip afterwards.</div>
+      <div style="display:flex;gap:6px;align-items:center"><select id="ttSel"><option value="8">One season</option><option value="32" selected>One year</option><option value="64">Two years</option><option value="160">Five years</option><option value="320">Ten years (slow)</option></select><button id="ttGo">Fast-forward</button><button id="ttCancel" disabled>Stop</button><button id="ttUndo" disabled title="Available after a fast-forward: goes back to just before it">Undo</button></div>
+      <div class="bar" style="margin-top:8px"><i id="ttBar" style="background:var(--acc);width:0"></i></div><div class="hint" id="ttInfo"></div><div id="ttResult" class="hint"></div></div>
+    <div id="menu" style="display:none"><button data-mn="new">New world…</button><button data-mn="scen">Scenarios…</button><button data-mn="ending" id="mn_end" style="display:none">The ending report…</button><hr><button data-mn="save">Save now</button><button data-mn="load" id="mn_load">Saves…</button><button data-mn="export">Export file</button><button data-mn="import">Import file</button><div class="hint msave" id="saveInfo">Nothing saved yet.</div><hr><button data-mn="find" title="Find a kind of building and jump to it (/)">Find…</button><button data-mn="tt" title="Skip ahead and see what the village becomes">Time travel…</button><button data-mn="settings">Settings</button><button data-mn="fullscreen" id="mn_fs">Full screen (X)</button><hr><button data-mn="help">How to play</button><button data-mn="about">About</button><div class="mver" id="menuVer"></div></div>
     <div id="modal" style="display:none"><div class="nwbox"><div class="drawerhead"><h3 id="modal_t"></h3><button id="modal_x" title="Close (Esc)">✕</button></div><div id="modal_b" class="mbody"></div></div></div>
     <div id="over" style="display:none"><div class="nwbox">
       <canvas id="over_hero" width="640" height="150"></canvas><div id="over_kicker"></div>
@@ -246,12 +246,14 @@
 <script src="src/services.js"></script>
 <script src="src/gameover.js"></script>
 <script src="src/routes.js"></script>
+<script src="src/links.js"></script>
 <script src="src/save.js"></script>
 <script src="src/world.js"></script>
 <script src="src/render.js"></script>
 <script src="src/launchart.js"></script>
 <script src="src/futureart.js"></script>
 <script src="src/crowdui.js"></script>
+<script src="src/linkart.js"></script>
 <script src="src/debug.js"></script>
 <script src="src/statsui.js"></script>
 <script src="src/concernsui.js"></script>

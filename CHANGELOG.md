@@ -2,6 +2,48 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.53 — Transport and the shape of the city
+
+![A red-brick railway station with its platform, bench and lamps, and the train stopping on the track in front of it](docs/screenshots/v0.53-feature.png)
+
+**Ferries (#317).** Once a town is large enough and water splits it, it opens a ferry between two piers (a ticket hut and a blue pennant on each). The boat looks like the age: sail, steam, motor, then something modern. It keeps a fixed timetable, villagers wait on the pier and really ride, and route-finding counts it as a way across.
+
+**A first railway (#318).** A line from a station at the edge of town to a place worth reaching (a quarry pit, a far outpost, a satellite town). The track runs on sloping ground in straight runs and 45 degree bends, goes through hills by tunnel, and the train looks like the age (steam, diesel, electric, then modern). The track always runs along the front of the station, so the train stops in front of the building, which has a clock gable, a chimney and a platform with a bench and lamps.
+
+**Ships and planes (#300, #318).** Visiting ships sail in from farther out, and planes land, park at the airport while passengers walk to them, and take off. Cars are a little bigger so they no longer look smaller than the people; people are never scaled. Police cars, ambulances and fire engines no longer drive about while the game is paused.
+
+**Transport achievements (#315).** Ferry service, The iron road and A thousand crossings.
+
+**Hill works (#340).** Quarry pits, reservoirs and telecom masts on the hills of larger, later cities.
+
+**Hamlets join the city (#335).** When the streets grow together a hamlet becomes a named district of the city, with an outline when zoomed in and a line in the record. A building under the pointer always wins the click.
+
+**Services keep their distance (#343, #337).** Two services of the same kind no longer stand side by side, and the weakest spot of the town is served first. The Districts card says what is not within reach.
+
+**Shortages that matter (#344, #339).** A metal shortage only counts when it blocks something; metal is traded for and recovered from scrap, and a shortage that nothing can fix now says so instead of nagging. A bug that gave late cities a looks score of NaN is fixed.
+
+**Terraform or build (#342).** The council says in words whether it terraformed or built on the slope.
+
+**A Workers line (#336).** Every building card with workers shows the number, and mood or tiredness only when they matter.
+
+**Dates read Y280 D23 (#346).** In most places, tales included (the Stats Firsts list still reads "day 4, year 1", see #355); the overall day number is in the hover and in Diagnostics.
+
+**Locate (#347, #330).** On a concern it selects the building (or outpost) and opens its card; in the colony view the button is hidden.
+
+**Find… (#328).** In the menu, or the / key: building kinds with counts, click to jump to the nearest, click again for the next.
+
+**A tidier interface (#331, #332, #345).** Time travel moved from Settings to the menu; Settings ends with Diagnostics and the version; the build menu's groups fold, one open at a time; Diagnostics has Copy summary, Copy full report and Download report.
+
+**The colony win screen (#325, part 1).** The way here is a few short rows (founded, how long it stood alone, ships sent, when it reached the stars) with no full stops.
+
+**A playtest guide (#334).** In docs/PLAYTEST.md, and a fresher gallery in the README.
+
+Spanish for the new names, notices and buttons (the manual stays English only).
+
+For development: `src/links.js` and `src/linkart.js` are new; new tests are `links`, `service_gap`, `shortage_quiet`, `workers_line`, `hamlet_join` and `ui_popups`; ferries change route-finding from year 6, so the state hashes were re-saved; `tools/concerns_audit.js` measures how long each concern stays up.
+
+Issues: #300, #315, #317, #318, #325, #328, #330, #331, #332, #334, #335, #336, #337, #339, #340, #342, #343, #344, #345, #346, #347
+
 ### v0.52 — Cities on every terrain
 
 ![Homes on piles over the shallows with plank walks, and the harbour fish market beside a quay standing out on piles](docs/screenshots/v0.52-water-quarter.png)

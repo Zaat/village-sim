@@ -190,33 +190,37 @@ function cwVehicleKind(w, role, s) {
 function cwVehicle(g, ax, ay, kind, dir, now, s) {
   const r = (c, x, y, w2, h2) => { g.fillStyle = c; g.fillRect(dir > 0 ? ax + x : ax - x - w2 + 1, ay + y, w2, h2) }, bob = ((now / 140 + s) | 0) % 2;
   R.vehSeen = R.vehSeen || []; if (R.vehSeen.length < 12) R.vehSeen.push({ s, ax, ay, kind }); if (s === R.vehFollow) R.vehPos = { x: ax, y: ay, t: now };       // v0.43: the camera can follow one vehicle (key V)
-  r('rgba(0,0,0,.25)', -6, 0, 13, 2);
+  const big = kind === 'police' || kind === 'car';       // v0.53: cars were smaller than the people beside them; they are about a third bigger now (people are never scaled)
+  r('rgba(0,0,0,.25)', big ? -8 : -6, 0, big ? 17 : 13, 2);
   if (kind === 'cart') { r('#8a6a3a', -6, -6, 9, 4); r('#b98a4a', -5, -7, 7, 1); r('#3a2a18', -5, -2 + bob * 0, 3, 3); r('#3a2a18', 0, -2, 3, 3); r('#7a5a34', 4, -5, 5, 3); r('#4a3622', 8, -7, 2, 3); r('#c9b48a', 9, -9, 2, 2) }
   else if (kind === 'truck') { r('#6f7a86', -7, -8, 9, 6); r('#b98a4a', -6, -9, 7, 1); r('#c8553a', 2, -7, 5, 5); r('#9ad0e8', 5, -6, 2, 2); r('#2a2a30', -5, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3) }
   else if (kind === 'fire') { r('#c8302a', -7, -8, 14, 5); r('#e8e8ec', -6, -4, 12, 1); r('#9ad0e8', 4, -7, 2, 2); r('#b8b8c0', -6, -10, 8, 1); r('#2a2a30', -5, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3); if (((now / 200) | 0) % 2) r('#ffd040', 0, -11, 2, 1) }
   else if (kind === 'ambulance') { r('#f0f0f4', -6, -8, 12, 6); r('#d03a3a', -1, -7, 3, 1); r('#d03a3a', 0, -8, 1, 3); r('#9ad0e8', 4, -7, 2, 2); r('#2a2a30', -4, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3); if (((now / 250) | 0) % 2) r('#5090ff', -1, -10, 2, 1) }
-  else if (kind === 'police') { r('#2f3a50', -5, -5, 11, 3); r('#e8e8ec', -2, -7, 6, 2); r('#9ad0e8', -1, -7, 4, 1); r('#2a2a30', -4, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3); if (((now / 250) | 0) % 2) r('#d03a3a', 0, -9, 2, 1); else r('#5090ff', 2, -9, 2, 1) }
-  else { r('#3d7fc8', -5, -5, 11, 3); r('#2f65a0', -2, -7, 6, 2); r('#9ad0e8', -1, -7, 4, 1); r('#2a2a30', -4, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3) }
+  else if (kind === 'police') { r('#2f3a50', -7, -6, 14, 4); r('#e8e8ec', -3, -9, 8, 3); r('#9ad0e8', -2, -9, 6, 2); r('#2a2a30', -5, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3); if (((now / 250) | 0) % 2) r('#d03a3a', 0, -11, 2, 2); else r('#5090ff', 2, -11, 2, 2) }
+  else { r('#3d7fc8', -7, -6, 14, 4); r('#2f65a0', -3, -9, 8, 3); r('#9ad0e8', -2, -9, 6, 2); r('#2a2a30', -5, -2, 3, 3); r('#2a2a30', 3, -2, 3, 3); r('#ffe9a0', 6, -5, 1, 1) }
 }
 
 /* v0.46: the services at work, display only (no random numbers, nothing saved). Fire engines race from the station to a blaze, an ambulance shuttles from the hospital to a home,
    pupils walk to school in the morning, a patrol car circles its station, artists play at the theatre and bathers gather at the baths; a helicopter flies the far sick in the modern age.
    Capped, and only what is on screen. */
 const CW_SVC = { maxVeh: 8, maxFig: 24 };
+const CWK = { t: 0, last: 0 };
+/* v0.53: the clock that moves the service vehicles along their roads: it runs with the real time but stops while the game is paused (the lights and rotors keep their own animation) */
+function cwClock(now, sp) { const d = CWK.last ? Math.min(250, Math.max(0, now - CWK.last)) : 0; CWK.last = now; if (sp > 0) CWK.t += d; return CWK.t }
 function cwServices(g, w, inView, T, now, hs) {
-  if (!w.of) return; let veh = 0, fig = 0; const P = { x: 0, y: 0, dx: 0 }, tod = w.tod, near = (b, pad) => inView(b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2);
+  if (!w.of) return; const mv = cwClock(now, typeof R !== 'undefined' && R.speed !== undefined ? R.speed : 1); let veh = 0, fig = 0; const P = { x: 0, y: 0, dx: 0 }, tod = w.tod, near = (b, pad) => inView(b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2);
   const L = transportLevel(w), drive = (b, c, kind, ph, s) => {         // a vehicle going along the road from a to b and back (ph 0..1), or standing when there is no road
     const r = cwRoute(w, b, c); if (!r) return false; const f = ph < 0.5 ? ph * 2 : 2 - ph * 2; cwAt(r, f, P);
     cwVehicle(g, Math.round(P.x * T), Math.round(P.y * T), kind, (ph < 0.5 ? P.dx : -P.dx) >= 0 ? 1 : -1, now, s); veh++; return true };
   const fires = typeof burningOf === 'function' ? burningOf(w) : [];
-  if (fires.length) { const sts = w.of('firestation'); for (const f of fires.slice(0, 3)) { if (veh >= CW_SVC.maxVeh || !near(f, 20)) continue; const st = sts.slice().sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0]; if (st) drive(st, f, 'fire', ((now / 6000) + f.id * 0.37) % 1, f.id) } }
+  if (fires.length) { const sts = w.of('firestation'); for (const f of fires.slice(0, 3)) { if (veh >= CW_SVC.maxVeh || !near(f, 20)) continue; const st = sts.slice().sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0]; if (st) drive(st, f, 'fire', ((mv / 6000) + f.id * 0.37) % 1, f.id) } }
   for (const h of w.of('hospital')) {
     if (veh >= CW_SVC.maxVeh || !near(h, 14)) continue; const homes = hs; if (!homes.length) continue;
     const far = L >= 5 && w.pop > 400 && (h.id % 3 === 0), to = cwHomesNear(h, hs, 6)[(((w.day * 7 + h.id) % 6) | 0)] || homes[(w.day + h.id) % homes.length];
-    if (far) { const ph = ((now / 9000) + h.id * 0.21) % 1, f = ph < 0.5 ? ph * 2 : 2 - ph * 2, ax = Math.round((h.x + 1.5 + f * 26) * T), ay = Math.round((h.y - 3 - Math.sin(f * 3.14) * 2) * T); cwHelicopter(g, ax, ay, now); veh++ }
-    else if (to) drive(h, to, 'ambulance', ((now / 8000) + h.id * 0.29) % 1, h.id + 5);
+    if (far) { const ph = ((mv / 9000) + h.id * 0.21) % 1, f = ph < 0.5 ? ph * 2 : 2 - ph * 2, ax = Math.round((h.x + 1.5 + f * 26) * T), ay = Math.round((h.y - 3 - Math.sin(f * 3.14) * 2) * T); cwHelicopter(g, ax, ay, now); veh++ }
+    else if (to) drive(h, to, 'ambulance', ((mv / 8000) + h.id * 0.29) % 1, h.id + 5);
   }
-  for (const b of w.of('police')) { if (veh >= CW_SVC.maxVeh || !near(b, 14)) continue; const to = cwHomesNear(b, hs, 4)[(b.id + w.day) % 4]; if (to) drive(b, to, 'police', ((now / 10000) + b.id * 0.17) % 1, b.id + 9) }
+  for (const b of w.of('police')) { if (veh >= CW_SVC.maxVeh || !near(b, 14)) continue; const to = cwHomesNear(b, hs, 4)[(b.id + w.day) % 4]; if (to) drive(b, to, 'police', ((mv / 10000) + b.id * 0.17) % 1, b.id + 9) }
   const pupil = tod >= CW_DAY.leave && tod < CW_DAY.arrive + 0.02;
   for (const sc of w.of('school')) {
     if (fig >= CW_SVC.maxFig || !near(sc, 14)) continue; const homes = cwHomesNear(sc, hs, 5);

@@ -206,8 +206,14 @@ function gardenArt(g, w, b) {
   if (h % 2 === 0 && free(b.x - 1, b.y + 1)) { const bx = X - T + 4; g.fillStyle = sn === 3 ? '#cfe0d8' : sn === 2 ? '#a8742e' : '#3d8a46'; g.beginPath(); g.arc(bx + 5, Y + 26, 5, 0, 7); g.fill(); if (sn < 2) { rc(g, '#e8a0b8', bx + 3, Y + 24, 2, 2); rc(g, '#f0d070', bx + 7, Y + 26, 2, 2) } }
 }
 /* v0.51 (#300): a visiting ship sails in over the first half day of its visit and out over the last half day: 1 far out at sea, 0 moored. Display only. */
+/* v0.53 (#300): a visiting merchant ship comes in from as far out as the open water in front of the dock runs (8 to 34 tiles), not just a stone's throw */
+function visitRun(w, d) {
+  const key = d.id + ':' + (w.terrVer || 0); R.vrun = R.vrun || {}; if (R.vrun[key] !== undefined) return R.vrun[key]; const W = CFG.W, H = CFG.H; let n = 0;
+  for (let k = 3; k <= 34; k++) { const x = Math.floor(d.x + 0.5 + d.dir[0] * k), y = Math.floor(d.y + 0.5 + d.dir[1] * k); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || w.terr[y * W + x] > TERR.SHALLOW) break; n = k }
+  return R.vrun[key] = Math.max(8, Math.min(34, n))
+}
 function visitSail(w) {
-  const v = w.visit; if (!v || v.t0 === undefined || (w.econ.caravan && w.econ.caravan.sea)) return 0; const S = 600, tot = Math.max(S * 2 + 1, (v.until - 1) * CFG.TPD - v.t0), el = w.tick - v.t0, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) };
+  const v = w.visit; if (!v || v.t0 === undefined || (w.econ.caravan && w.econ.caravan.sea)) return 0; const S = 900, tot = Math.max(S * 2 + 1, (v.until - 1) * CFG.TPD - v.t0), el = w.tick - v.t0, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) };
   return el < S ? 1 - sm(el / S) : el > tot - S ? sm((el - (tot - S)) / S) : 0;
 }
 function houseArt(g, w, b, night, now) {
@@ -323,7 +329,9 @@ function dockArt(g, w, b, now) {
 }
 function drawBoat(g, bt, w, now) {
   if (bt.kind === 'cargo' || bt.kind === 'carrack' || bt.kind === 'barge') { shipArt(g, bt.x * CFG.T, bt.y * CFG.T, bt.dir, now, bt.kind === 'carrack' ? '#2f7a4a' : bt.kind === 'barge' ? '#8a6a3a' : '#4a8a6a'); if (bt.hold && Object.values(bt.hold).some(v => v > 0)) { const x = Math.round(bt.x * CFG.T), y = Math.round(bt.y * CFG.T); rc(g, '#9a6a36', x - 7 * bt.dir, y - 6, 5, 4); rc(g, '#b88444', x - 1 * bt.dir, y - 6, 5, 4); rc(g, '#7a5a30', x - 4 * bt.dir, y - 9, 5, 3) } return }
-  const T = CFG.T, x = Math.round(bt.x * T), y = Math.round(bt.y * T), nav = w.has('navigation'), bob = Math.round(Math.sin(now / 420 + bt.id) * 1);
+  const T = CFG.T, nav = w.has('navigation'), bob = Math.round(Math.sin(now / 420 + bt.id) * 1);
+  let x = Math.round(bt.x * T), y = Math.round(bt.y * T);
+  if (bt.state === 'moored') { const dk = w.buildings.get(bt.dock); if (dk && dk.dir) { const wt = (tx, ty) => { const i = Math.floor(ty / T) * CFG.W + Math.floor(tx / T); return w.terr[i] <= TERR.SHALLOW }; if (dk.dir[0] === 0) x += wt(x + 14, y) || !wt(x - 14, y) ? 12 : -12; else y += wt(x, y + 8) || !wt(x, y - 8) ? 6 : -6 } }       // v0.53: a moored boat lies beside the pier, not across it
   rc(g, 'rgba(255,255,255,.35)', x - 11, y + 3 + bob, 22, 1); if (bt.state === 'out') { rc(g, 'rgba(255,255,255,.3)', x - 13 * bt.dir, y + 1 + bob, 6, 1); rc(g, 'rgba(255,255,255,.2)', x - 16 * bt.dir, y + 3 + bob, 5, 1) }
   g.save(); g.translate(x, y + bob); g.scale(bt.dir, 1);
   rc(g, '#6b4426', -9, -2, 18, 4); rc(g, '#7a5230', -8, -3, 16, 1); rc(g, '#8f6338', -9, -3, 1, 1); rc(g, '#8f6338', 9, -4, 1, 2); rc(g, '#3e2a18', -7, 0, 14, 1); rc(g, '#a07a4a', -8, -4, 16, 1);
@@ -483,6 +491,7 @@ function render(w, sel, now) {
     else if (w.road[i]) roadTile(g, w, x, y);
   }
   try { if (typeof lampPosts === 'function') lampPosts(g, w, x0, x1, y0, y1) } catch (e) { console.error(e) }       // v0.48: street lamps
+  try { if (typeof linkGround === 'function') linkGround(g, w, x0, x1, y0, y1, now) } catch (e) { console.error(e) }       // v0.53: piers, track, stations, tunnel portals
   if (R.lvShow && w._lv) lvOverlay(g, w, x0, x1, y0, y1);
   if (R.distShow) distOverlay(g, w, x0, x1, y0, y1);
   if (R.beautyShow && w.design && w.design.style) beautyOverlay(g, w, x0, x1, y0, y1);
@@ -495,10 +504,12 @@ function render(w, sel, now) {
   for (const bp of w.bps) if (inView(bp.x, bp.y, bp.w, bp.h)) bpArt(g, w, bp, now);
   if (w.crowd && w.crowd.n > 0) drawCrowd(g, w, inView, T, now);
   const vflag = visitorFlag(w); separateVillagers(w);
-  if ((w.econ.caravan && w.econ.caravan.sea) || w.visit) for (const d of w.of('dock')) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const off = visitSail(w), sx = bt.mx + d.dir[0] * (2.2 + 16 * off), sy = bt.my + d.dir[1] * (2.2 + 16 * off), ty = Math.floor(sy); if (rows[ty]) rows[ty].push({ y: sy * T - 1, fn: () => shipArt(g, sx * T, sy * T, d.dir[0] >= 0 ? 1 : -1, now, vflag) }) }
+  if ((w.econ.caravan && w.econ.caravan.sea) || w.visit) for (const d of w.of('dock')) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const off = visitSail(w), run = visitRun(w, d), sx = bt.mx + d.dir[0] * (2.2 + run * off), sy = bt.my + d.dir[1] * (2.2 + run * off), ty = Math.floor(sy); if (rows[ty]) rows[ty].push({ y: sy * T - 1, fn: () => shipArt(g, sx * T, sy * T, d.dir[0] >= 0 ? 1 : -1, now, vflag) }) }
   for (const bt of w.boats) { const ty = Math.floor(bt.y); if (rows[ty]) rows[ty].push({ y: bt.y * T - 2, fn: () => { drawBoat(g, bt, w, now); if (sel === bt) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(bt.x * T), Math.round(bt.y * T) + 3, bt.kind === 'fishing' ? 14 : 20, 6, 0, 0, 7); g.stroke() } } }) }
   for (const a of w.animals) { if (!a.alive) continue; const ty = Math.floor(a.y); if (rows[ty] && a.x / 1 >= x0 - 1 && a.x <= x1 + 1) rows[ty].push({ y: a.y * T, fn: () => drawAnimal(g, a, w, now, sel) }) }
-  for (const v of w.vills) { const ty = Math.floor(v.y); if (rows[ty] && v.x >= x0 - 1 && v.x <= x1 + 1) rows[ty].push({ y: v.y * T, fn: () => drawVillager(g, v, w, now, sel) }) }
+  try { if (typeof hillRows === 'function') hillRows(g, w, rows, x0, x1, y0, y1, now) } catch (e) { console.error(e) }       // v0.53: quarry pits, reservoirs, masts
+  try { if (typeof linkRows === 'function') linkRows(g, w, rows, x0, x1, y0, y1, now) } catch (e) { console.error(e) }       // v0.53: ferries and trains
+  for (const v of w.vills) { if (v.ride && w.tick >= v.ride.dep) continue; const ty = Math.floor(v.y); if (rows[ty] && v.x >= x0 - 1 && v.x <= x1 + 1) rows[ty].push({ y: v.y * T, fn: () => drawVillager(g, v, w, now, sel) }) }
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) if (w.feat[y * W + x]) drawFeature(g, w, x, y, now);
     const r = rows[y]; if (r && r.length) { r.sort((a, b) => a.y - b.y); for (const it of r) it.fn() }
@@ -513,6 +524,7 @@ function render(w, sel, now) {
   if (w.play && w.play.on && typeof playDraw === 'function') playDraw(g, w, now);
   if (w.festival) bunting(g, w, now);
   if (w.fog && w.seen) { updateFog(w); g.imageSmoothingEnabled = true; g.drawImage(R.fog, 0, 0, W * T, H * T); g.imageSmoothingEnabled = false }      // unexplored lands and sea stay in the mist, covering everything beneath
+  try { hamletMarks(g, w, z) } catch (e) { console.error(e) }       // v0.53 (#335): a faint outline and name on every hamlet
   if (w.neigh) for (const n of w.neigh) if (n.found && Math.abs(n.x * T - c.x) < R.vw / z && Math.abs(n.y * T - c.y) < R.vh / z) neighLabel(g, n);
   if (w.out) { for (const o of w.out.list) if (o.state === 'active' || o.state === 'travelling') outpostTraffic(g, w, o, now, sel === o); for (const o of w.out.list) if (o.state === 'active' && Math.abs(o.x * T - c.x) < R.vw / z + 60 && Math.abs(o.y * T - c.y) < R.vh / z + 60) outpostLabel(g, o) }
   try { drawTraffic(g, w, now, tlx, tly, z) } catch (e) { console.error(e) }
@@ -544,18 +556,14 @@ function railRun(w) {
 }
 function drawTraffic(g, w, now, tlx, tly, z) {
   const T = CFG.T, L = typeof transportLevel === 'function' ? transportLevel(w) : 0;
-  if (L >= 2) { const sg = railRun(w); if (sg && Math.abs((sg.x + sg.n / 2) * T - R.cam.x) < R.vw / z + sg.n * T && Math.abs(sg.y * T - R.cam.y) < R.vh / z + 40) {
+  if (L >= 2 && !(w.links && w.links.some(l => l.kind === 'rail' && lkDone(w, l)))) { const sg = railRun(w); if (sg && Math.abs((sg.x + sg.n / 2) * T - R.cam.x) < R.vw / z + sg.n * T && Math.abs(sg.y * T - R.cam.y) < R.vh / z + 40) {
     const len = sg.n * T, cars = 4, tl = cars * 13 + 4, span = len - tl, ph = (now / 1000 * 26) % (span * 2), px = ph < span ? ph : span * 2 - ph, dir = ph < span ? 1 : -1, Y = sg.y * T + 9;
     const seg = (cx, w2, col) => rc(g, col, sg.x * T + px + (dir > 0 ? cx : tl - cx - w2), Y, w2, 6);
     rc(g, 'rgba(0,0,0,.25)', sg.x * T + px, Y + 6, tl, 2);
     if (typeof futureEra === 'function' && futureEra(w) >= 10) { for (let k = 0; k <= cars; k++) { seg(k * 13, 12, '#eef2f5'); seg(k * 13 + 1, 10, '#cfe3ee'); rc(g, '#4fd0e8', sg.x * T + px + (dir > 0 ? k * 13 : tl - k * 13 - 12), Y + 3, 12, 1) } seg(0, 4, '#4fd0e8'); rc(g, 'rgba(79,208,232,.35)', sg.x * T + px, Y + 7, tl, 1) }          // v0.48: a sleek maglev train
     else { seg(0, 12, '#3b4a63'); seg(2, 4, '#c8553a'); seg(8, 3, '#9ad0e8'); for (let k = 1; k <= cars; k++) { seg(k * 13 - 0, 12, k % 2 ? '#8a6a3a' : '#6f7a86'); seg(k * 13 + 1, 10, k % 2 ? '#b98a4a' : '#8d98a4') } }
   } }
-  if (w.has('jetliners')) for (const b of w.buildings.values()) if (b.type === 'airport') {
-    const cx = (b.x + b.w / 2) * T, cy = (b.y + b.h / 2) * T, a = now / 9000, rx = 7 * T, ry = 4 * T, X = cx + Math.cos(a) * rx, Y = cy + Math.sin(a) * ry - 26, dx = -Math.sin(a) * rx, dy = Math.cos(a) * ry, ang = Math.atan2(dy, dx);
-    if (Math.abs(X - R.cam.x) > R.vw / z + 40 || Math.abs(Y - R.cam.y) > R.vh / z + 40) break;
-    g.save(); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(X, Y + 26, 9, 3, ang, 0, 6.2832); g.fill(); g.translate(X, Y); g.rotate(ang); rc(g, '#e8eaed', -9, -2, 18, 4); rc(g, '#e8eaed', -2, -9, 4, 18); rc(g, '#c8553a', 7, -1, 3, 2); rc(g, '#9ad0e8', 5, -1, 2, 1); g.restore(); break;
-  }
+  try { if (typeof jetsDraw === 'function') jetsDraw(g, w, now, tlx, tly, z) } catch (e) { console.error(e) }       // v0.53: landings and take-offs
 }
 /* v0.43: screen-only finish: a soft vignette (stronger when zoomed out or in photo mode), villager names (N), and a one-line mood caption (photo mode). No random numbers, nothing written to the world. */
 function drawBeauty(g, w, tlx, tly, z, dark) {
@@ -676,7 +684,7 @@ function projectArt(g, w, b, now, dark) {
     rc(g, '#4a4f54', X + 2, Y + 30, Wd - 4, 14); for (let k = 0; k < Wd - 14; k += 12) rc(g, '#e8e4d0', X + 8 + k, Y + 36, 6, 1);
     rc(g, '#c4cdd4', X + 4, Y + 12, 52, 18); rc(g, '#8e9aa4', X + 4, Y + 12, 52, 2); for (let k = 0; k < 7; k++) rc(g, lit ? '#f2d27a' : '#7fb0c8', X + 8 + k * 7, Y + 18, 4, 5);
     rc(g, '#9aa6b0', X + 62, Y + 2, 6, 28); rc(g, '#7fb0c8', X + 60, Y - 4, 10, 6); rc(g, '#5a6670', X + 59, Y - 5, 12, 1); rc(g, lit ? '#e04a3a' : '#a03a30', X + 64, Y - 8, 2, 3);
-    const ax = X + 96 + ((now / 60) % 1 > 2 ? 0 : 0); rc(g, '#e8eef2', ax, Y + 33, 22, 4); rc(g, '#cfd8de', ax + 16, Y + 31, 5, 3); rc(g, '#6aa0c8', ax + 18, Y + 33, 3, 1); rc(g, '#cfd8de', ax + 7, Y + 29, 3, 12); if (snow) rc(g, '#f4f6fa', X + 4, Y + 11, 52, 1);
+    if (typeof jetPhase === 'function' && w.has('jetliners') && jetPhase(w, b).ph !== 'park') { if (snow) rc(g, '#f4f6fa', X + 4, Y + 11, 52, 1) } else { const ax = X + 96; rc(g, '#e8eef2', ax, Y + 33, 22, 4); rc(g, '#cfd8de', ax + 16, Y + 31, 5, 3); rc(g, '#6aa0c8', ax + 18, Y + 33, 3, 1); rc(g, '#cfd8de', ax + 7, Y + 29, 3, 12); if (snow) rc(g, '#f4f6fa', X + 4, Y + 11, 52, 1); }
   } else if (b.type === 'datacentre') {          // v0.41: a windowless block with cooling units on the roof and a glowing server hall
     rc(g, '#aeb6bd', X + 3, Y + 14, Wd - 6, 32); rc(g, '#8c959c', X + 3, Y + 14, Wd - 6, 2); for (let k = 0; k < Wd - 8; k += 8) rc(g, '#98a1a8', X + 3 + k, Y + 16, 1, 30);
     for (let k = 0; k < 3; k++) { rc(g, '#6a7480', X + 8 + k * 16, Y + 6, 12, 8); rc(g, '#4a525a', X + 10 + k * 16, Y + 8, 8, 4); if ((now / 120 + k) % 4 < 3) rc(g, '#2a323a', X + 12 + k * 16, Y + 9, 4, 2) }
@@ -925,6 +933,16 @@ function outpostArt(g, w, o, now) {
   if (st >= 3) { for (let k = -4; k <= 4; k++) rc(g, '#6a5230', X + k * 8, Y - 26, 4, 8) }
   const f = ((now / 130) | 0) % 3; rc(g, '#5a5a56', X - 2, Y + 4, 6, 3); rc(g, '#e8672a', X, Y - 1 + (f === 1 ? 1 : 0), 3, 5);
   for (let k = 0; k < 2; k++) { const t = ((now / 900) + k / 2) % 1; g.fillStyle = `rgba(210,210,215,${0.5 * (1 - t)})`; g.fillRect(X + Math.sin(t * 4 + k) * 2, Y - 4 - t * 16, 3, 3) }
+}
+/* v0.53 (#335): hamlets (and the districts they became) get a faint dashed outline and a small name, so you can tell one is there; clicks still go to the buildings first */
+function hamletMarks(g, w, z) {
+  if (!w.city || !w.city.hamlets) return; const T = CFG.T, c = R.cam;
+  for (const h of w.city.hamlets) {
+    const X = (h.x + 0.5) * T, Y = (h.y + 0.5) * T; if (Math.abs(X - c.x) > R.vw / z + 120 || Math.abs(Y - c.y) > R.vh / z + 120) continue;
+    if (w.out && h.out != null && w.out.list.some(o => o.id === h.out && o.state === 'active')) continue;       // an outpost still draws its own label
+    if (z >= 1.2) { g.save(); g.setLineDash([3, 4]); g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1; g.beginPath(); g.ellipse(X, Y, 9 * T, 6.5 * T, 0, 0, 6.2832); g.stroke(); g.restore() }
+    g.save(); g.font = 'bold 8px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.7)'; g.fillStyle = 'rgba(235,240,245,.72)'; const t = h.name; g.strokeText(t, X, Y - 6.5 * T - 2); g.fillText(t, X, Y - 6.5 * T - 2); g.restore();
+  }
 }
 function outpostLabel(g, o) {
   const X = o.x * CFG.T + 8, Y = o.y * CFG.T + 8; g.font = 'bold 9px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.85)'; const t = o.name + ' · ' + o.pop; g.strokeText(t, X, Y - 44); g.fillStyle = '#c8f0b0'; g.fillText(t, X, Y - 44); g.textAlign = 'start';

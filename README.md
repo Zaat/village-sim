@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon-512.png" width="112" alt="Village Sim icon"></p>
 <h1 align="center">Village Sim</h1>
-<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.52 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
+<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.53 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
 
 <h2 align="center"><a href="https://zaat.github.io/village-sim/">▶&nbsp; Play it now in your browser</a></h2>
 <p align="center"><b>One click. No install, no account.</b> Works on a computer, a tablet or a phone.<br><sub>Start a world, then watch it live, or switch to Play and take the lead. <a href="https://zaat.github.io/village-sim/">zaat.github.io/village-sim</a></sub></p>
@@ -17,8 +17,9 @@
 Village Sim is still growing, and every report makes it better. You do not need to know how to code.
 - **Just play** and tell us what felt wrong, confusing or boring: an odd choice by the villagers, a screen that is hard to read on your phone, a number that does not add up, a town that stopped growing for no reason you can see.
 - **Try the awkward things:** a Harsh world, a tiny island, a very long run, two different phones. Tell us what you tried and what happened.
-- **Send what we need to see it too:** open **Diagnostics** and press **Copy report**, and copy the **world line** from Settings (it holds the seed, map and options in one paste). A save file (Menu, then Saves, then the download button) helps most of all.
+- **Send what we need to see it too:** open **Diagnostics** and press **Copy summary** (or **Copy full report** when asked), and copy the **world line** from Settings (it holds the seed, map and options in one paste). A save file (Menu, then Saves, then the download button) helps most of all.
 - **Where:** [open a bug report or an idea](https://github.com/Zaat/village-sim/issues/new/choose). Check the [known issues](docs/KNOWN-ISSUES.md) first.
+- Not sure where to start? [A playtest guide](docs/PLAYTEST.md) has ten short things to try and what to tell us about each.
 - Want to go further? [CONTRIBUTING](CONTRIBUTING.md) explains how reports are read and how the project is built.
 
 ## What you get
@@ -45,14 +46,22 @@ Village Sim is still growing, and every report makes it better. You do not need 
 <td width="50%"><img src="docs/screenshots/v0.33-feature.png" alt="City structure"><br><sub><b>City structure (0.33):</b> land value, density, hamlets and workshops.</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/v0.28-feature.png" alt="Expeditions"><br><sub><b>Expeditions (0.28):</b> ruins, caves, wrecks and fishing grounds to find.</sub></td>
-<td width="50%"><img src="docs/screenshots/v0.31-feature.png" alt="Culture"><br><sub><b>Culture (0.31):</b> weddings, funerals and winter story nights shape a village.</sub></td>
+<td width="50%"><img src="docs/screenshots/v0.50-colony.png" alt="The colony New Hope on Mars"><br><sub><b>The second world (0.50):</b> a colony on Mars, with a rival people's base across the plain.</sub></td>
+<td width="50%"><img src="docs/screenshots/v0.52-water-quarter.png" alt="Homes on piles over the shallows"><br><sub><b>Cities on every terrain (0.52):</b> homes on piles over the shallows, plank walks and a harbour fish market.</sub></td>
 </tr>
 </table>
 
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+<a href="docs/releases/v0.53.md"><img src="docs/screenshots/v0.53-feature.png" width="560" alt="A red-brick railway station with its platform, bench and lamps, and the train stopping on the track in front of it"></a>
+
+**[v0.53 Transport and the shape of the city](docs/releases/v0.53.md)**
+
+- **Ferries and trains**: towns split by water get a ferry, and larger towns a railway with stations and tunnels; both really carry people.
+- **A city that fits its ground**: hill works, hamlets that join the city, and services spread out.
+- **Easier to find things**: a Find popup, Locate on concerns, and a tidier menu.
+
 <a href="docs/releases/v0.52.md"><img src="docs/screenshots/v0.52-water-quarter.png" width="560" alt="Homes on piles over the shallows with plank walks, and the harbour fish market beside a quay standing out on piles"></a>
 
 **[v0.52 Cities on every terrain](docs/releases/v0.52.md)**
@@ -133,6 +142,7 @@ Off by default, and only available on the published page. When on, the council a
 ## Documentation
 | To find out | Read |
 |---|---|
+| [v0.53](docs/releases/v0.53.md) | Transport and the shape of the city |
 | [v0.52](docs/releases/v0.52.md) | Cities on every terrain |
 | [v0.51](docs/releases/v0.51.md) | City form |
 | [v0.50](docs/releases/v0.50.md) | The second world |
@@ -148,7 +158,7 @@ Off by default, and only available on the published page. When on, the council a
 | One page per release, with a screenshot | [docs/releases](docs/releases/) |
 
 ## If something goes wrong
-Open the **Diagnostics** panel and use **Copy report**. It holds timings, state counts and errors with stack traces. Send that report with the world line shown in Settings (it sets the seed, map and options in one paste). Check the [known issues](docs/KNOWN-ISSUES.md) first, then [open an issue](https://github.com/Zaat/village-sim/issues/new/choose).
+Open the **Diagnostics** panel and use **Copy summary**, or **Copy full report** for the long one. It holds timings, state counts and errors with stack traces. Send that report with the world line shown in Settings (it sets the seed, map and options in one paste). Check the [known issues](docs/KNOWN-ISSUES.md) first, then [open an issue](https://github.com/Zaat/village-sim/issues/new/choose).
 
 <details>
 <summary><b>Release history</b> (every version, one page each)</summary>

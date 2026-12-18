@@ -75,6 +75,8 @@ function outSeaRoute(w, x, y) {
   const d = docks.reduce((a, b) => (Math.hypot(a.x - x, a.y - y) < Math.hypot(b.x - x, b.y - y) ? a : b)), boat = { mx: d.x + 0.5 + d.dir[0], my: d.y + 0.5 + d.dir[1] };
   const p = seaPath(w, boat, { cx: x, cy: y, r: 2 }); return p ? { path: p, dock: d.id } : null;
 }
+/* v0.53 (#317, #318): how long a load takes counts any ferry or train on the way (the land route is looked at again, so a new line helps at once) */
+function outHaulLen(w, o) { if (o.mode !== 'sea' && w._fx) { const r = outLandRoute(w, o.x, o.y); if (r && r.length) { o._route = r; return lkRouteLen(w, r) } } return Array.isArray(o._route) && o._route.length ? o._route.length : outFar(w, o.x, o.y) }
 function routeDays(len, mode) { return Math.max(1, Math.ceil(len / OUT_SPEED[mode])) }
 
 /* v0.51 (#303): a far island counts for what it can hold, with no hard limit: from a practical floor of about 60 tiles up, the weight grows smoothly with size (a small island ranks low, so it is chosen only when nothing better is in reach or its resources are worth it). Home's own landmass is 1. */
@@ -103,7 +105,7 @@ function planOutpost(w) {
   const sites = findOutpostSites(w), n = clamp(Math.round(w.pop * 0.14), 4, 9); let best = null;
   for (const s of sites) {
     let mode = 'land', route = null, days = 0;
-    if (s.same) { route = outLandRoute(w, s.x, s.y); if (route) days = routeDays(route.length, 'land') }
+    if (s.same) { route = outLandRoute(w, s.x, s.y); if (route) days = routeDays(lkRouteLen(w, route), 'land') }
     if (!route) { const sr = outSeaRoute(w, s.x, s.y); if (sr) { mode = 'sea'; route = sr.path; days = routeDays(route.length, 'sea') } }
     if (!route) continue;
     const role = OUT_ROLES[s.role], workers = n * 0.65, horizon = 110, share = outShare(w, null), rate = role.rate * s.rich * (w.has('tools') ? 1.1 : 1);
@@ -209,7 +211,7 @@ function haul(w, o, share) {
   const S = OP(w), role = OUT_ROLES[o.role], key = role.key; o.nextHaul = w.day + 6 + (o.stage >= 2 ? 0 : 2);
   const surplus = key === 'food' ? o.food - o.pop * 6 : o[key], amt = Math.floor(Math.max(0, surplus) * share * (0.55 + 0.45 * o.loyalty)); if (amt < 4) return;
   o[key] -= key === 'food' ? amt : amt; o.hauled = (o.hauled || 0) + amt; S.hauls++;
-  const lostRisk = (o.mode === 'sea' ? 0.07 : 0.04) + (w.season === 3 ? 0.04 : 0), c = { at: w.day + routeDays(Array.isArray(o._route) && o._route.length ? o._route.length : outFar(w, o.x, o.y), o.mode), from: w.day, lost: w.r() < lostRisk }; c[key] = amt; o.cargo.push(c);
+  const lostRisk = (o.mode === 'sea' ? 0.07 : 0.04) + (w.season === 3 ? 0.04 : 0), c = { at: w.day + routeDays(outHaulLen(w, o), o.mode), from: w.day, lost: w.r() < lostRisk }; c[key] = amt; o.cargo.push(c);
 }
 function askAboutOutpost(w, o) {
   const options = [{ id: 'aid', text: `Send food and firewood to ${o.name} to show it has not been forgotten (about 12 food and 6 firewood)` }, { id: 'lighter', text: `Take a smaller share from ${o.name} for now` }, { id: 'ignore', text: 'Leave things as they are' }];

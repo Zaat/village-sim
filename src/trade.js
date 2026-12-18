@@ -7,8 +7,8 @@
    council policy) and the rest goes to the people who produced the goods. Each
    merchant visit is put to the council as a choice of deals (Claude can deliberate).
    ========================================================================== */
-const TRADE_KEYS = ['wood', 'stone', 'food'];
-const BASE_PRICE = { wood: 3, stone: 4, food: 2 };
+const TRADE_KEYS = ['wood', 'stone', 'food', 'metal'];       // v0.53 (#344): metal is bought only (never sold, never priced by scarcity): a town with no ore left can still get some from merchants and voyages
+const BASE_PRICE = { wood: 3, stone: 4, food: 2, metal: 9 };
 const FINE_PRICE = 40;
 const TRADER_NAMES = ['the Saltroad traders', 'the Dunmere merchants', 'the Highfen peddlers', 'the Greywater caravan', 'the Ember Coast traders', 'the Willowmere guild', 'the Stonebridge company'];
 
@@ -19,17 +19,18 @@ const money = w => w.has('coinage');
 /* scarce goods cost more, plentiful goods less */
 function updatePrices(w) {
   const { tgt, eff } = resourceTargets(w), E = w.econ;
-  for (const k of TRADE_KEYS) { const r = eff[k] / Math.max(1, tgt[k]), p = BASE_PRICE[k] * clamp(Math.pow(1 / Math.max(0.25, r), 0.6), 0.5, 2.5); E.trend[k] = Math.round((p - E.prices[k]) * 10) / 10; E.prices[k] = Math.round(p * 10) / 10 }
+  for (const k of TRADE_KEYS) { if (k === 'metal') { E.prices.metal = BASE_PRICE.metal; E.trend.metal = 0; continue } const r = eff[k] / Math.max(1, tgt[k]), p = BASE_PRICE[k] * clamp(Math.pow(1 / Math.max(0.25, r), 0.6), 0.5, 2.5); E.trend[k] = Math.round((p - E.prices[k]) * 10) / 10; E.prices[k] = Math.round(p * 10) / 10 }
 }
 
 /* what a given way of dealing with the visiting merchants would do right now */
 function dealPreview(w, mode, cc) {
   const E = w.econ, c = cc || E.caravan, { tgt } = resourceTargets(w), coin = money(w), pr = coin ? E.prices : BASE_PRICE;
-  const out = { mode, sell: {}, buy: {}, luxury: 0, revenue: 0, cost: 0, net: 0 };
+  const out = { mode, sell: {}, buy: {}, luxury: 0, revenue: 0, cost: 0, net: 0 }; if (E.prices && E.prices.metal === undefined) E.prices.metal = BASE_PRICE.metal;
   if (!c || mode === 'refuse') return out;
   /* v0.42: never sell what winter fuel or a waiting building has claimed */
-  for (const k of TRADE_KEYS) { const surplus = w.stock[k] - Math.max(tgt[k] * 1.1, claimedStock(w, k) + tgt[k] * 0.5); if (surplus >= 12) out.sell[k] = Math.min(Math.floor(surplus * 0.8), c.cap) }
-  if (mode !== 'sell') for (const k of TRADE_KEYS) { const need = tgt[k] * 0.9 - (w.stock[k] + w.inbound[k]); if (need >= 10 && !out.sell[k]) out.buy[k] = Math.min(Math.ceil(need), c.cap) }
+  for (const k of TRADE_KEYS) { if (k === 'metal') continue; const surplus = w.stock[k] - Math.max(tgt[k] * 1.1, claimedStock(w, k) + tgt[k] * 0.5); if (surplus >= 12) out.sell[k] = Math.min(Math.floor(surplus * 0.8), c.cap) }
+  if (mode !== 'sell') for (const k of TRADE_KEYS) { if (k === 'metal') continue; const need = tgt[k] * 0.9 - (w.stock[k] + w.inbound[k]); if (need >= 10 && !out.sell[k]) out.buy[k] = Math.min(Math.ceil(need), c.cap) }
+  if (mode !== 'sell' && w.has('ironwork')) { const mn = Math.ceil(waitingNeed(w, 'metal').need - (w.stock.metal || 0) - ((w.inbound && w.inbound.metal) || 0)); if (mn >= 4) out.buy.metal = Math.min(mn, Math.max(4, Math.floor(c.cap / 3))) }       // v0.53 (#344): what the buildings waiting for metal still lack
   const val = (o, f, side) => TRADE_KEYS.reduce((s, k) => s + (o[k] || 0) * pr[k] * f * tradeMod(w, c, side, k), 0);
   const scale = (o, f) => { for (const k of TRADE_KEYS) if (o[k]) { o[k] = Math.floor(o[k] * f); if (o[k] < 1) delete o[k] } };
   let rev = val(out.sell, 0.9, 'sell'), cost = val(out.buy, 1.1, 'buy');

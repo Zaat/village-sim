@@ -107,7 +107,10 @@ function puPanel() {
     };
     h = '<div class="ph">' + i18n('Build') + ' <span class="hint">' + i18n(PU.touch ? 'pick one, then tap the map. Drag the ghost, then press ✓.' : 'pick one, then click the map. Esc or right-click to stop.') + '</span></div>';
     h += `<div class="pstock">${i18n('You have')} <b>${have('wood')}</b> ${i18n('wood')} · <b>${have('stone')}</b> ${i18n('stone')}</div>`;
-    for (const [gname, list] of PU_GROUPS) { const ts = list.filter(t => PLACE[t]); if (ts.length) h += `<div class="pgroup">${i18n(gname)}</div><div class="pgrid">${ts.map(btn).join('')}</div>` }
+    /* v0.53 (#331): the groups fold, one open at a time. The open one is the group of the chosen building, else the one the player opened last, else the first. */
+    const gl = PU_GROUPS.map(([gname, list]) => [gname, list.filter(t => PLACE[t])]).filter(([, ts]) => ts.length), selG = PU.type ? gl.find(([, ts]) => ts.includes(PU.type)) : null;
+    const openG = PU.grpOpen && gl.some(([g]) => g === PU.grpOpen) ? PU.grpOpen : selG ? selG[0] : gl.length ? gl[0][0] : null;
+    for (const [gname, ts] of gl) { const op = gname === openG; h += `<div class="pgroup fold${op ? ' open' : ''}" data-pgrp="${escapeHtml(gname)}" role="button" tabindex="0" aria-expanded="${op}">${op ? '▾' : '▸'} ${i18n(gname)} <small>${ts.length}</small></div>` + (op ? `<div class="pgrid">${ts.map(btn).join('')}</div>` : '') }
     const sel = PU.type && PLACE[PU.type] ? PU.type : null;
     if (sel) { const [bw, bh] = CFG.SIZE[sel] || [2, 2]; h += `<div class="pinfo"><b>${escapeHtml(i18n(PU_NAMES[sel]))}</b> · ${bw}×${bh} · ${escapeHtml(i18n(PU_DESC[sel] || ''))}</div>` }
     if (PU.ok && PU.hover) h += `<div class="hint" style="margin-top:6px">${PU.ok.ok ? i18n(PU.touch ? 'Drag the ghost to move it, then press ✓.' : 'Click the green spot, or press Place.') : escapeHtml(PU.ok.why)}</div><div class="btnrow"><button id="pplace" ${PU.ok.ok ? '' : 'disabled'} class="on">${i18n('Place here')}</button></div>`;
@@ -127,6 +130,7 @@ function puPanel() {
   }
   el.innerHTML = h;
   el.querySelectorAll('[data-ptype]').forEach(b => b.onclick = () => { PU.type = b.dataset.ptype; PU.ok = null; if (PU.pend && PU.hover) puGhostCheck(); else puPendClear(); puRefresh() });
+  el.querySelectorAll('[data-pgrp]').forEach(g => { const go = () => { PU.grpOpen = g.dataset.pgrp; puRefresh() }; g.onclick = go; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } });
   el.querySelectorAll('[data-pzone]').forEach(b => b.onclick = () => { PU.zone = b.dataset.pzone; puRefresh() });
   el.querySelectorAll('[data-pbrush]').forEach(b => b.onclick = () => { PU.brush = +b.dataset.pbrush; puRefresh() });
   el.querySelectorAll('[data-pclear]').forEach(b => b.onclick = () => { const all = Object.keys(w.play.zones).map(i => [i % CFG.W, (i / CFG.W) | 0]); playZone(w, all, null); puRefresh() });

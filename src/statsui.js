@@ -59,7 +59,7 @@ function drawStatChart() {
   // hover crosshair
   const h = statUI.hover; if (h && h.x >= L && h.x <= L + pw) {
     g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(h.x, T); g.lineTo(h.x, T + ph); g.stroke();
-    const d = x0 + (h.x - L) / pw * (x1 - x0); let tip = `<b>Day ${Math.round(d)} · year ${yearOf(d)}</b>`;
+    const d = x0 + (h.x - L) / pw * (x1 - x0); let tip = `<b title="Day ${Math.round(d)} overall">Y${yearOf(d)} D${((Math.round(d) - 1) % (CFG.DPS * 4)) + 1}</b>`;
     for (const s of series) { let bi = -1, bd = 1e9; s.pts.forEach(([dd], i) => { const k = Math.abs(dd - d); if (k < bd) { bd = k; bi = i } }); if (bi >= 0) tip += `<div><i style="background:${s.color}"></i>${escapeHtml(s.def.label)} <b>${fmtStat(s.id, s.pts[bi][1])}</b></div>` }
     const near = marks.filter(m => Math.abs(m.day - d) <= (x1 - x0) / 40).slice(0, 3); for (const m of near) tip += `<div class="hint">D${m.day}: ${escapeHtml(m.text || m.key)}</div>`;
     const tt = $('statTip'); tt.innerHTML = tip; tt.style.display = 'block'; tt.style.left = Math.min(cw - 170, Math.max(0, h.x + 10)) + 'px'; tt.style.top = '4px';

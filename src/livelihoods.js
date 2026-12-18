@@ -252,6 +252,24 @@ function jobEffect(w, v, t, id) {
   if (!v.tskill) v.tskill = {}; v.tskill[id] = Math.min(1, (v.tskill[id] || 0) + 0.006); v.tj = (v.tj || 0) + 1; L.jobs[id] = (L.jobs[id] || 0) + 1; L.stats.jobs++;
 }
 /* the villager's job: go to the workplace, do one job. side = true for a side job. Returns true if a job was planned. */
+/* v0.53 (#336): who works at a building. Trades that work at a workshop, the market, the tavern or the plaza are tied to a building the same way planLivelihood picks it; camps use the villagers of their role within reach. */
+const CAMP_ROLE = { logcamp: ['woodcutter', 14], minecamp: ['miner', 14], lodge: ['hunter', 22] };
+function workersAt(w, b) {
+  const cr = CAMP_ROLE[b.type]; if (cr) return w.vills.filter(v => v.alive !== false && v.role === cr[0] && Math.hypot(v.x - (b.x + b.w / 2), v.y - (b.y + b.h / 2)) < cr[1] + 6);
+  if (b.type !== 'workshop' && b.type !== 'market' && b.type !== 'tavern' && b.type !== 'plaza') return [];
+  const ws = b.type === 'workshop' ? w.of('workshop') : null, first = b.type === 'workshop' ? null : w.of(b.type)[0], out = [];
+  for (const v of w.vills) {
+    if (v.alive === false || !v.isAdult()) continue; const id = v.trade; if (!id) continue; const t = tradeOf(w, id); if (!t || t.at !== b.type) continue;
+    if (b.type === 'workshop') { if (ws.length && ws[(v.id | 0) % ws.length] === b) out.push(v) } else if (first === b) out.push(v);
+  }
+  return out;
+}
+/* the one clean line: how many work here, and how they are (mood and tiredness only when they matter) */
+function workLine(w, b) {
+  const ws = workersAt(w, b); if (!ws.length && !CAMP_ROLE[b.type]) return null;
+  const mood = ws.length ? Math.round(ws.reduce((n, v) => n + v.mood, 0) / ws.length) : 0, tired = ws.length ? Math.round(100 - ws.reduce((n, v) => n + v.energy, 0) / ws.length) : 0;
+  return { n: ws.length, mood, tired, lowMood: ws.length > 0 && mood < 45, longHours: ws.length > 0 && tired > 55 };
+}
 function planLivelihood(w, v, side) {
   const id = side ? v.side : v.trade, t = tradeOf(w, id); if (!t) return false;
   const hb = v.home != null ? w.buildings.get(v.home) : null, pl = t.at === 'market' ? w.of('market')[0] : t.at === 'tavern' ? w.of('tavern')[0] : t.at === 'plaza' ? w.of('plaza')[0] : t.at === 'workshop' ? (w.of('workshop').length ? w.of('workshop')[(v.id | 0) % w.of('workshop').length] : null) : null;

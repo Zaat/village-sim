@@ -62,15 +62,20 @@ function terraDay(w) {
   }
   if (best) proposeTerra(w, best);
 }
+/* v0.53 (#342): the council also looks at the other road: leave the ground as it is and build on the slope (terraced or on stilts) over about twenty years. Words only: it changes no number the work is judged by. */
+function slopeVsLevel(w, K, tiles, v) {
+  const level = Math.round(v.gain - v.cost), slopeCost = Math.round(tiles.length * 14), slopeWin = Math.round(v.gain * 0.55), slope = slopeWin - slopeCost;
+  return { level, slope, slopeCost, slopeWin, better: level >= slope ? 'level' : 'slope' };
+}
 function proposeTerra(w, b) {
-  const T = TR(w), { k, K, tiles, v } = b;
+  const T = TR(w), { k, K, tiles, v } = b, sl = slopeVsLevel(w, K, tiles, v);
   ask(w, {
-    kind: 'terraform', topic: `${K.name}: ${K.what} (${tiles.length} tiles, about ${v.wood} timber and ${v.stone} stone, ${K.days} days of work). The new ground is worth about ${Math.round(v.gain)} coins' worth of homes and fields.`,
+    kind: 'terraform', topic: `${K.name}: ${K.what} (${tiles.length} tiles, about ${v.wood} timber and ${v.stone} stone, ${K.days} days of work). The new ground is worth about ${Math.round(v.gain)} coins' worth of homes and fields. Over about twenty years, ${sl.better === 'level' ? 'this comes out ahead of' : 'building on the slope comes out ahead of'} ${sl.better === 'level' ? 'building on the slope as it is (foundations and terraces would cost about ' + sl.slopeCost + ' more and win only about ' + sl.slopeWin + ')' : 'the work (the slope costs about ' + sl.slopeCost + ' more in foundations and wins about ' + sl.slopeWin + ')'}.`,
     options: [{ id: 'build', text: `Do the work (${tiles.length} tiles)` }, { id: 'wait', text: 'Not now: keep the timber and stone for other things' }], default: v.ratio >= 2 ? 'build' : 'wait',
     apply: (id, sp, reason, src) => {
-      if (id === 'wait') { T.skip[k] = w.day + 45; recordDecision(w, `not to ${K.name.toLowerCase()} for now.`, sp, src); return }
+      if (id === 'wait') { T.skip[k] = w.day + 45; recordDecision(w, `not to ${K.name.toLowerCase()} for now, and to build on the ground as it is.`, sp, src); return }
       if (w.stock.wood < v.wood || w.stock.stone < v.stone) return; w.stock.wood -= v.wood; w.stock.stone -= v.stone;
-      T.work = { kind: k, tiles, to: K.to, at: w.day + K.days }; recordDecision(w, `to ${K.name.toLowerCase()}.`, sp, src); w.say(`Workers begin to ${K.name.toLowerCase()}: ${K.what}.`); w.gov.nextMeeting = w.day + 3;
+      T.work = { kind: k, tiles, to: K.to, at: w.day + K.days }; recordDecision(w, `to ${K.name.toLowerCase()} rather than build on the slope as it is.`, sp, src); w.say(`Workers begin to ${K.name.toLowerCase()}: ${K.what}.`); w.gov.nextMeeting = w.day + 3;
     }
   });
 }

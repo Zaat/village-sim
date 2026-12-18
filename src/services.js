@@ -110,6 +110,20 @@ function svcFx(w) {
 function uncoveredHomes(w, type) {
   const out = []; for (const h of w.houses()) if (!svcAt(w, type, h.x + (h.w >> 1), h.y + (h.h >> 1))) out.push(h); return out;
 }
+/* v0.53 (#343, #337): where the next one goes. The town is cut into the 16 x 16 blocks of the districts; the block (with its eight neighbours) holding the most people out of reach is the weakest quarter, and the target is the middle of the uncovered homes there. The old target was the middle of all uncovered homes, which could lie in the covered centre between two outskirts. */
+const SVC_GAP = 0.8;       /* a second place of one kind never opens within this share of its reach of the first (a firm rule; the soft penalty in svcScore stays for the rest) */
+function svcWeakest(w, unc) {
+  const c = DIST.cell, m = new Map(), key = (x, y) => Math.floor(y / c) * 100 + Math.floor(x / c);
+  for (const h of unc) { const k = key(h.x, h.y), g = m.get(k) || m.set(k, { k, gx: Math.floor(h.x / c), gy: Math.floor(h.y / c), n: 0 }).get(k); g.n += Math.max(1, h.occ.length) }
+  let best = null, bn = -1; for (const g of m.values()) { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = m.get((g.gy + dy) * 100 + g.gx + dx); if (o) n += o.n } if (n > bn || (n === bn && g.k < best.k)) { bn = n; best = g } }
+  const near = unc.filter(h => Math.abs(Math.floor(h.x / c) - best.gx) <= 1 && Math.abs(Math.floor(h.y / c) - best.gy) <= 1);
+  return { x: near.reduce((s, h) => s + h.x, 0) / near.length, y: near.reduce((s, h) => s + h.y, 0) / near.length };
+}
+function svcTooClose(w, type, x, y, gap) {
+  for (const o of w.of(type)) if (Math.hypot(o.x - x, o.y - y) < gap) return true;
+  for (const o of w.bps) if (o.type === type && Math.hypot(o.x - x, o.y - y) < gap) return true;
+  return false;
+}
 function svcWanted(w, type, n) {
   const S = SERVICES[type], pop = w.pop; if (pop < S.minPop || !w.has(S.tech) || (S.need && !S.need(w))) return 0;
   if (S.dock) { const docks = w.of('dock').length; return docks ? Math.min(S.max, Math.ceil(docks / 2) + (pop > 200 ? 1 : 0)) : 0 }
@@ -146,8 +160,8 @@ function planServices(w) {
     if (w.stock.wood < S.cost.wood + 12 || w.stock.stone < S.cost.stone + 4) continue;
     let ats = [null];
     if (S.dock) { ats = w.of('dock').filter(d => !w.of(type).some(q => Math.hypot(q.x - d.x, q.y - d.y) < 14)); if (!ats.length) continue }       // v0.52: every dock without one is tried in turn (the first dock used to block the rest when it had no room)
-    w._svcTarget = null; if (n > 0) { const unc = uncoveredHomes(w, type); if (unc.length) w._svcTarget = { x: unc.reduce((s, h) => s + h.x, 0) / unc.length, y: unc.reduce((s, h) => s + h.y, 0) / unc.length } }
-    let bp = null; for (const at of ats) { bp = placeBuilding(w, type, w.pop >= 120 && !at, at); if (bp) break } w._svcTarget = null;
+    w._svcTarget = null; w._svcGap = 0; if (n > 0) { const unc = uncoveredHomes(w, type); if (unc.length) w._svcTarget = svcWeakest(w, unc); w._svcGap = S.dock ? 0 : (S.rad || 12) * SVC_GAP }       // v0.53 (#343, #337): the weakest quarter, and a firm gap to the others of its kind
+    let bp = null; for (const at of ats) { bp = placeBuilding(w, type, w.pop >= 120 && !at, at); if (bp) break } w._svcTarget = null; w._svcGap = 0;
     if (bp) break;
   }
 }

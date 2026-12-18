@@ -10,7 +10,7 @@ const DIST_RING = ['east', 'south-east', 'south', 'south-west', 'west', 'north-w
 const distKey = (gx, gy) => gy * 100 + gx;
 /* read the town into districts; crowd residents go where beds are free */
 function districtsBuild(w) {
-  const c = DIST.cell, map = new Map(), get = (x, y) => { const gx = Math.floor(x / c), gy = Math.floor(y / c), k = distKey(gx, gy); let d = map.get(k); if (!d) map.set(k, d = { key: k, gx, gy, homes: 0, beds: 0, focus: 0, tiers: [0, 0, 0, 0, 0, 0, 0], farms: 0, stores: 0, shops: 0, camps: 0, ind: 0, hb: 0, sx: 0, sy: 0 }); return d };
+  const c = DIST.cell, map = new Map(), get = (x, y) => { const gx = Math.floor(x / c), gy = Math.floor(y / c), k = distKey(gx, gy); let d = map.get(k); if (!d) map.set(k, d = { key: k, gx, gy, homes: 0, beds: 0, focus: 0, tiers: HOUSE_STYLES.map(() => 0), farms: 0, stores: 0, shops: 0, camps: 0, ind: 0, hb: 0, sx: 0, sy: 0 }); return d };
   for (const b of w.buildings.values()) {
     if (b.type === 'house') { const d = get(b.x, b.y); d.homes++; d.beds += bedsOf(b); d.focus += b.occ.length; d.tiers[b.style || 0]++; d.sx += b.x; d.sy += b.y }
     else if (HARBOUR_TYPES.includes(b.type)) get(b.x, b.y).hb++;       // v0.51: quays and docks make The Harbour
@@ -52,6 +52,8 @@ function districtsBuild(w) {
       comp.sort((a, b) => (b.pop || 0) - (a.pop || 0) || a.key - b.key).forEach((d, i) => { d.quarter = cn; d.name = comp.length > 1 ? `${cn} ${i + 1}` : cn })
     }
   }
+  /* v0.53 (#335): a hamlet the city has grown round keeps its own name as the district at its heart */
+  if (w.city && w.city.hamlets) for (const h of w.city.hamlets) { if (h.joined === undefined) continue; let best = null, bd = 12; for (const d of list) { const dd = Math.hypot(d.cx - h.x, d.cy - h.y); if (dd < bd) { bd = dd; best = d } } if (best && !best.ham) { best.name = h.name; best.ham = h.name } }
   const kinds = {}; for (const q in comps) kinds[q] = comps[q].length;
   return { day: w.day, list, others, quarters, kinds, total: list.reduce((a, d) => a + d.pop, 0) };
 }

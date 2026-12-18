@@ -2,19 +2,22 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.52** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.53** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
-## Left from v0.42
-(Transport ladder, stone, wood, metal and the Concerns panel shipped in v0.42; transport planning and zoning (#195) stay open.)
+## Next: v0.54, the colony (planned)
+Make the off-world colony something to play and to watch: inspect and select things there, colony concerns, a hub layout that makes sense (tubes that do not cross), growth from a basic colony, longer nights with moving lights, resources shown moving, colony science, and clickable colony notifications.
 
-The transport ladder and the sea, on the project engine that v0.40 and v0.41 built.
-- **Transport planning.** Roads, straightening and widening, rail, stations and later transit lines, using the same project engine. Needs a transport ladder first (carts, buses, rail, metro, cars, airports, aviation); see DESIGN.md entry 17.
-- **Distance and the sea.** Villagers can expand over water; resources across water are not available as if connected unless a bridge is built or a route opened, and goods can be carried.
+Issues: [#327](https://github.com/Zaat/village-sim/issues/327), [#243](https://github.com/Zaat/village-sim/issues/243), [#290](https://github.com/Zaat/village-sim/issues/290), [#338](https://github.com/Zaat/village-sim/issues/338)
+
+## Left from transport (v0.53 shipped ferries, a first railway, trains and planes)
+- **Goods across the water and visible trading voyages.** Ships and barges that carry resources, and a real look at how resources move (#349).
+- **More vehicles.** Cruise ships, buses and bus stops, trucks, barges (#350).
+- **Floating districts** (#348), and **achievement points** with an easier-to-find list (#351).
 - **Wildlife and daily life, what is left.** Child mortality tied to conditions and lessons, and resting at home. (Wildlife depth shipped in v0.41.)
 
-Issues: [#143](https://github.com/Zaat/village-sim/issues/143), [#144](https://github.com/Zaat/village-sim/issues/144)
+Issues: [#349](https://github.com/Zaat/village-sim/issues/349), [#350](https://github.com/Zaat/village-sim/issues/350), [#348](https://github.com/Zaat/village-sim/issues/348), [#351](https://github.com/Zaat/village-sim/issues/351), [#144](https://github.com/Zaat/village-sim/issues/144)
 
 ## v1.0
 After the content releases above, and one last task before it ships: a **full interface sweep** (every screen, in both languages, on a computer and a phone; the Play layout), together with the browser and web API review and the rest of the Spanish translation (the inspector panels, event texts, thoughts and technology names).
@@ -22,7 +25,7 @@ After the content releases above, and one last task before it ships: a **full in
 Issues: [#149](https://github.com/Zaat/village-sim/issues/149), [#151](https://github.com/Zaat/village-sim/issues/151), [#150](https://github.com/Zaat/village-sim/issues/150) · Milestone: [v1.0](https://github.com/Zaat/village-sim/milestone/57)
 
 ## Proposed, not scheduled
-- **Hill works for late cities (#230).** Telecom masts, reservoirs and quarry pits on the hills (v0.52 put parks with a lookout and wind turbines there), and age looks for civic buildings (#236).
+- **Age looks for civic buildings and docks (#236, #341).** Civic buildings and docks that change with the age (hill works shipped in v0.53).
 - **More building types (#232).** Age looks for farms and docks, harbour buildings, civic buildings that change with the age, variants by terrain and culture. Needs a design talk first.
 
 - **A moon mine and a playable colony (#243).** A mine on the Moon once the probe has surveyed it; a colony with its own rules, people and orders (v0.50 shows the colony and its record, but it cannot be played yet); colony factions.

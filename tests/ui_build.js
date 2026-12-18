@@ -8,7 +8,9 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { __sim.newWorld(777); __sim.setSpeed(0); __sim.run(300) });
   await p.evaluate(() => { document.querySelector('#modeSw [data-mode="play"]').click() }); await p.waitForTimeout(200);
   await p.evaluate(() => { world.stock.wood = 5; world.stock.stone = 1; puTool('build') }); await p.waitForTimeout(200);
-  const t = await p.evaluate(() => ({ groups: [...document.querySelectorAll('#ppanel .pgroup')].map(x => x.textContent), stock: (document.querySelector('#ppanel .pstock') || {}).textContent, lack: document.querySelectorAll('#ppanel .pgrid small i.lack').length, locked: [...document.querySelectorAll('#ppanel .pgrid button.locked small')].map(x => x.textContent), btns: document.querySelectorAll('#ppanel .pgrid button').length }));
+  // v0.53 (#331): the groups fold, one open at a time, so each is opened in turn and the buttons are counted over all of them
+  const t = await p.evaluate(() => { const names = () => [...document.querySelectorAll('#ppanel .pgroup')].map(x => x.dataset.pgrp), out = { groups: names(), open1: document.querySelectorAll('#ppanel .pgroup.open').length, lack: 0, locked: [], btns: 0, stock: (document.querySelector('#ppanel .pstock') || {}).textContent }; for (const g of names()) { document.querySelector(`#ppanel .pgroup[data-pgrp="${g}"]`).click(); out.lack += document.querySelectorAll('#ppanel .pgrid small i.lack').length; out.locked.push(...[...document.querySelectorAll('#ppanel .pgrid button.locked small')].map(x => x.textContent)); out.btns += document.querySelectorAll('#ppanel .pgrid button').length; if (document.querySelectorAll('#ppanel .pgroup.open').length !== 1) out.open1 = 0 } document.querySelector('#ppanel .pgroup').click(); return out });
+  ok(t.open1 === 1, 'one group is open at a time');
   ok(t.groups.join('|') === 'Homes and food|Work|Civic|Services', 'four groups: ' + t.groups.join('|'));
   ok(/You have 5 wood · 1 stone/.test(t.stock), 'the stock line: ' + t.stock);
   ok(t.lack > 0, 'costs the village cannot afford are marked: ' + t.lack);

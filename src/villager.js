@@ -137,6 +137,8 @@ class Villager {
   }
   move() {
     const w = this.w; let nxt = this.path[0]; if (nxt === undefined) return;
+    if (this.ride) { lkRide(this); return }       // v0.53: on a ferry or a train
+    if (w._fx) { const es = w._fx.get(this.ty * CFG.W + this.tx), e = es && es.find(q => q.to === nxt); if (e) { lkBoard(this, e); return } }       // the next step is a ride: wait at the landing for the boat or the train
     if (w.passable(nxt)) w.clearTile(nxt);      // cutting through thick brush
     if (!w.walkable(nxt)) {
       const st = this.cur; if (!st.goal) { this.abort(); return }
@@ -161,7 +163,7 @@ class Villager {
     for (let k = 0; k < 20; k++) { const x = Math.round(w.cx - 1 + (w.r() * 2 - 1) * 3), y = Math.round(w.cy + 1 + (w.r() * 2 - 1) * 3); if (w.walkable(y * CFG.W + x)) { this.x = x + 0.5; this.y = y + 0.5; this.path = []; this.story('Was stranded far from the village and struggled home half-starved.'); w.say(`${this.name} staggers back to the village, half-starved.`); return }
     }
   }
-  abort(wait = 30) { this.steps = []; this.cur = null; this.path = []; this.sleeping = false; this.fighting = false; this.carry = null; this.endJob(); this.wait = wait }
+  abort(wait = 30) { if (this.ride) lkAbort(this); this.steps = []; this.cur = null; this.path = []; this.sleeping = false; this.fighting = false; this.carry = null; this.endJob(); this.wait = wait }
   endJob() {
     const w = this.w;
     if (this.claim >= 0) { w.claim[this.claim] = -1; this.claim = -1 }

@@ -135,7 +135,8 @@ function flowText(w, k) {
 const SHORT = { days: 6, res: ['stone', 'metal'] };
 function waitingNeed(w, res) {
   let need = 0, sites = 0, first = null;
-  for (const b of w.bps) { if (!b.alive || !b.cost) continue; const n = (res === 'metal' ? (matOf(b.type, b.toStyle || b.style) === 'iron' ? matQty(b.type, b.toStyle || b.style) : 0) : (b.cost[res] || 0) - ((b.have && b.have[res]) || 0)); if (n > 0) { need += n; sites++; if (!first) first = b } }
+  for (const b of w.bps) { if (!b.alive || !b.cost || b.type === 'upgrade') continue;       /* v0.53 (#344): a home upgrade waits quietly; only new buildings, services and projects count as blocked */
+    const n = (res === 'metal' ? (matOf(b.type, b.toStyle || b.style) === 'iron' ? matQty(b.type, b.toStyle || b.style) : 0) : (b.cost[res] || 0) - ((b.have && b.have[res]) || 0)); if (n > 0) { need += n; sites++; if (!first) first = b } }
   return { need, sites, first };
 }
 function shortageRules(w, C, found) {
@@ -143,9 +144,12 @@ function shortageRules(w, C, found) {
   for (const res of SHORT.res) {
     const stock = w.stock[res] || 0, { need, sites, first } = waitingNeed(w, res);
     if (res === 'metal' && !w.has('ironwork')) { C.short[res] = 0; continue }
-    C.short[res] = need > stock + 1 && sites ? (C.short[res] || 0) + 1 : Math.max(0, (C.short[res] || 0) - 2);
+    C.short[res] = need > stock + 1 && sites ? (C.short[res] || 0) + 1 : 0;       // v0.53 (#344): the card closes the day nothing is waiting any more (it used to fall by two a day and could stand with 0 buildings waiting for 0 metal)
+    C.shortNote = C.shortNote || {};
     if (C.short[res] < SHORT.days) continue;
     const E = EN(w), s = res === 'stone' ? E.stone : E.iron, miners = w.vills.filter(v => v.role === 'miner').length, days = C.short[res];
+    /* v0.53 (#344): a concern needs a fix that can work. With every ore body mined out and no foundry able to smelt more, nothing the council orders can help; merchants and scrap are what is left, so it is a notice, at most once in 40 days */
+    if (res === 'metal' && !(E.iron && E.iron.left > 1)) { if (w.day - (C.shortNote[res] === undefined ? -99 : C.shortNote[res]) >= 40) { C.shortNote[res] = w.day; w.say(`${plural(sites, 'building is', 'buildings are')} waiting for ${Math.ceil(need)} metal and there is no ore left to mine. Merchants may bring some, and old towers pulled down for rebuilding give some back.`) } continue }
     const why = res === 'stone'
       ? `${miners} miners at work; ${s && s.start > 0 ? Math.round(100 * s.left / s.start) + '% of the near rock is left' : 'the near rock is thin'}${E.deepOut ? ', deep rock is being worked slowly' : ''}${w.has('boats') ? (E.runs ? '; boats are fetching stone from far shores' : E.runWhy ? '; no stone run now: ' + E.runWhy : '') : '; with no boats nothing comes from far shores'}.`
       : `${Math.round(E.iron.left)} ore is left in the ground, ${foundryCount(w)} foundr${foundryCount(w) === 1 ? 'y' : 'ies'} at work${E.smeltWhy ? '; smelting stopped: ' + E.smeltWhy : ''}.`;
@@ -270,8 +274,8 @@ function techAdvice(w, topic) {
 /* where to look on the map for a concern (the Locate button): the thing it is about, else nothing (v0.48.1: no button rather than a jump to the middle of town) */
 function concernSpot(w, key) {
   const k = key.split(':')[0]; try {
-    if (k === 'outpost' && w.out) { const o = w.out.list.find(x => x.id === key.split(':')[1] || String(x.id) === key.split(':')[1]); if (o) return { x: o.x, y: o.y } }
-    const of = t => { const l = w.of(t); return l.length ? { x: l[0].x, y: l[0].y } : null };
+    if (k === 'outpost' && w.out) { const o = w.out.list.find(x => x.id === key.split(':')[1] || String(x.id) === key.split(':')[1]); if (o) return { x: o.x, y: o.y, o: o.id } }
+    const of = t => { const l = w.of(t); return l.length ? { x: l[0].x, y: l[0].y, b: l[0].id } : null };       // v0.53 (#347): beside the spot, what is there: Locate selects it and opens the inspector
     if (k === 'food') return of('farm'); if (k === 'fuel') return of('logcamp') || of('store'); if (k === 'power') return of('power'); if (k === 'stone') return of('minecamp');
     if (k === 'housing') { const b = w.bps.find(x => x.alive && x.type === 'house'); if (b) return { x: b.x, y: b.y } }
   } catch (e) { }

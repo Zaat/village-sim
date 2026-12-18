@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const errs=[]; p.on('pageerror',e=>errs.push(e.message)); 
   await p.goto('file:///home/claude/village-sim/index.html'); await p.waitForTimeout(600);
   await p.evaluate(()=>{localStorage.clear();__sim.newWorld(777);__sim.setSpeed(10)}); await p.waitForTimeout(500);
-  await p.click('#gear'); await p.selectOption('#ttSel','32'); 
+  await p.click('#menuBtn'); await p.click('[data-mn=tt]'); await p.selectOption('#ttSel','32'); 
   const before=await p.evaluate(()=>({day:__sim.world.day,pop:__sim.world.vills.length}));
   await p.click('#ttGo'); await p.waitForTimeout(1500);
   console.log('mid:',await p.innerText('#ttInfo'),'| go disabled',await p.$eval('#ttGo',e=>e.disabled),'| stop enabled',!await p.$eval('#ttCancel',e=>e.disabled));

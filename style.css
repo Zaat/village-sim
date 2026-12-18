@@ -398,3 +398,10 @@ body.col #hint{visibility:hidden}
 #over.lost #over_rec{margin:4px 18px 6px!important}#over.lost #over_rec:empty{display:none}
 /* v0.52 (#325): after a win with a colony the restart buttons are quiet; the colony is the main button */
 #over.win #over_visit{order:1;flex:2 1 auto}#over.win #over_cont{order:2}#over.win #over_again,#over.win #over_new{order:3;background:none;border-color:transparent;color:var(--mut,#8d98a3);font-size:12px;flex:0 1 auto}#over.win #over_again:hover,#over.win #over_new:hover{color:#d9dfe5;border-color:#3a4654}
+
+/* v0.53: short-lived popups from the menu (Find, Time travel) */
+.pop{position:absolute;right:12px;top:56px;z-index:21;width:min(320px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:rgba(16,21,26,.98)}
+.pop .drawerhead{margin-bottom:6px}.frow{display:flex;justify-content:space-between;gap:8px;padding:5px 6px;border-radius:5px;cursor:pointer}.frow:hover{background:rgba(255,255,255,.07)}
+.cpico{background:none;border:0;color:var(--mut);cursor:pointer;font-size:13px;padding:0 4px}.cpico:hover{color:var(--ink)}
+.pgroup.fold{cursor:pointer;user-select:none}.pgroup.fold:hover{color:var(--ink)}.pgroup.fold small{opacity:.6;margin-left:4px}
+#over.win .wayrows{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin:6px 0;font-size:13px}#over.win .wayrows div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,.07);padding:2px 0}#over.win .wayrows b{color:#f0dca0;font-weight:600;text-align:right}
