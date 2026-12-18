@@ -35,7 +35,7 @@ const ACH = [
   { id: 'crew', g: 'Space', name: 'Out of the world', text: 'The first crew rides a rocket into orbit.', test: w => achMission(w, 'crew') },
   { id: 'colony', g: 'Space', name: 'A foothold in the sky', text: 'A colony ship lands on another world.', test: w => achColony(w, c => true) },
   { id: 'find', g: 'Space', name: 'Something out there', text: 'The colony finds something on its new world.', test: w => achColony(w, c => c.disc && c.disc.length > 0) },
-  { id: 'alone', g: 'Space', name: 'Standing alone', text: 'A colony feeds itself without help from home.', test: w => achColony(w, c => c.state === 'self-sufficient' || c.suff >= 1) },
+  { id: 'alone', g: 'Space', name: 'Standing alone', text: 'A colony runs all five of its systems without help from home.', test: w => achColony(w, c => c.ssEver || c.state === 'self-sufficient') },
   { id: 'first_stars', g: 'Space', tier: true, name: 'First to the stars', text: 'The village’s colony stood alone before any rival’s.', test: w => !!(w.space && w.space.mine && !w.space.mine.second) },
   { id: 'second_stars', g: 'Space', name: 'Second to the stars', text: 'The village’s colony stood alone, after a rival’s.', test: w => !!(w.space && w.space.mine && w.space.mine.second) },
   { id: 'all_knowledge', g: 'Knowledge', tier: true, name: 'All knowledge', text: 'Every craft and science there is to learn is known.', moment: w => 'A new record: the village knows every technology there is.', test: w => !!(w.tech && typeof TECHS !== 'undefined' && Object.keys(TECHS).every(id => w.tech.known[id])) }

@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
   // diagnostics: one card, version, loop numbers
   await p.click('#tabbar button[data-tab=world]'); await p.evaluate(() => { document.getElementById('diagCard').open = true }); await p.waitForTimeout(1300);
   ok(await p.evaluate(() => document.getElementById('diagCard').contains(document.getElementById('diagText')) && /ticks\/frame/.test(document.getElementById('diagText').textContent)), 'Diagnostics shows the village text with loop numbers');
-  ok(await p.evaluate(() => document.getElementById('diagVer').textContent.includes(APP_VERSION)), 'Diagnostics shows the version');
+  ok(await p.evaluate(() => !document.getElementById('diagVer') && /v\d/.test(document.getElementById('setVer').textContent)), 'the version is at the bottom of Settings, not in the Diagnostics header');
   ok(await p.evaluate(() => { const r = JSON.parse(JSON.stringify(dbgReport(world, 0))); return r.performance && 'ticksPerFrame' in r.performance && r.village }), 'the report carries loop numbers and the village text');
   // drawing is limited to what the village can afford, and the report says what limits the speed
   await p.evaluate(() => setSpeed(10)); await p.waitForTimeout(3500);

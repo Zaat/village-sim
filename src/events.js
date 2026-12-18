@@ -76,6 +76,7 @@ function evTrim(E) {
 function evRecord(w, text, type, data, at) {
   const E = evEnsure(w), [g, t] = evKind(type, text, data), pos = evPos(at, data);
   const e = { i: E.next++, d: w.day, g, t, s: text };
+  if (type === 'space' && data && data.cid != null) e.c = data.cid;       // a colony event: its pin opens the colony view
   if (pos) { e.x = pos[0]; e.y = pos[1] } else if (type === 'event' && data && EV_WIDE.has(data.kind)) e.v = 1       // v: the whole village, no single spot
   E.list.push(e); if (E.list.length > EV_TRIM_AT) evTrim(E);
   return e;

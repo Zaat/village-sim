@@ -2,6 +2,34 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.54 — The colony
+
+![A moonbase of white hubs joined by tubes, with a lander on its pad, a rover, solar panels, a water tank and a dome](docs/screenshots/v0.54-colony.png)
+
+**A colony to build up (#327).** the colony has five systems, air, water, food, power and a workshop. Each level carries 45 people, up to three levels. They wear out and break, and are mended with parts. A colony starts with air, water and power; food and the workshop have to be earned. Standing on its own is earned after 8 days with every system covering its people, and lost after 12 days below; the colony wins when it has 120 people and has stood on its own for 64 days. A well-run colony wins in about 40 game years; one that is neglected takes much longer or fails.
+
+**Supply ships carry parts (#327).** parts are paid from the village in coins and stone (or metal), with food and people. The order Send a supply ship now sends one early. A colony that is standing only asks for what it lacks.
+
+**Six colony technologies (#327).** hydroponics, fabrication, recycling, a grid, a biosphere and fission, learned by the council or picked by you in Play. Each opens a higher level of a system.
+
+**The rival keeps up (#327).** it runs on the same rules, so the race stays fair.
+
+**A base with life (#327).** a tree of hubs joined by tubes and airlocks, modules that follow the real systems with build stages, smoke on a broken one, a lander that comes down, is unloaded and lifts off while ships still come from home, a landing pad, rovers, people carrying crates, ice and metal, and a night with lit windows. The day is as long as the world's own, and it all holds still while the game is paused.
+
+**Hover and inspect (#327).** a module, the pad, a find or the rival's base shows its name, level and state; the rival's tip says whether it is ahead or behind yours. A new Systems tab shows each system's level, state and cover, the stores and the research.
+
+**Colony events are clickable (#338).** an event in the Feed has a pin that switches to the colony.
+
+**A plainer fuel warning (#357).** the village card no longer says "Fuel failing" with a mix of percentages. It says how many days of coal and peat are in store, and only when wood is not covering the heat.
+
+**A tidier Settings.** Diagnostics sits directly under Claude counsel; the version and the world line are at the bottom.
+
+**Old saves.** a colony from before this version is mapped once onto the new systems and keeps its standing.
+
+Not in this release: the launch and landing scene (#290), the second-world arc (#320), and difficulty that grows with the village (#358, a design talk first).
+
+Issues: #327, #338, #357
+
 ### v0.53 — Transport and the shape of the city
 
 ![A red-brick railway station with its platform, bench and lamps, and the train stopping on the track in front of it](docs/screenshots/v0.53-feature.png)

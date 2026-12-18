@@ -11,11 +11,14 @@
    No random numbers outside w.r(); everything is plain data, saved with the world.
    ========================================================================== */
 const SPACE = {
-  crew: 40, max: 3, cost: { coins: 6000, food: 2500, wood: 2500, stone: 1500 }, resupplyEvery: 16, supplyFood: 40, supplyFoodPer: 0.6,
-  win: { pop: 120, days: 64 },        // people, and days spent fully self-sufficient
-  grow: 0.0018, suff: 0.0016, starve: 0.004,         // daily growth of the colony's people, and of its self-sufficiency while supplied
-  hazardEvery: 32, hazard: 0.07, hazardLoss: [0.15, 0.35], failBelow: 8,
-  rivalDelay: 300, retryDays: 40, states: ['founding', 'growing', 'self-sufficient']
+  crew: 40, max: 3, cost: { coins: 6000, food: 2500, wood: 2500, stone: 1500 }, resupplyEvery: 16,
+  win: { pop: 120, days: 64 },        // people, and days spent standing on its own
+  grow: 0.003, starve: 0.004,         // daily growth of the colony's people (towards what its systems carry), and the daily share lost to hunger
+  hazardEvery: 32, hazard: 0.11, hazardLoss: [0.05, 0.15], failBelow: 8,
+  rivalDelay: 300, retryDays: 40, states: ['founding', 'growing', 'self-sufficient'],
+  /* v0.54: the systems */
+  cap: 45, foodUse: 0.1, partsPer: 0.12, wear: 0.0018, buildParts: [6, 11, 16], repairParts: 2, repairDays: 4, repairReserve: 4, shipParts: 12, shipFood: 200, partCoins: 25, partStone: 4,
+  standPop: 60, startParts: 10, startFood: 160, dieAir: 0.02, dieWater: 0.012, diePower: 0.006, standDays: 8, slipDays: 12, pickWait: 6
 };
 const SPACE_NAMES = ['New Hope', 'Tern', 'Landfall', 'Far Reach', 'Ember', 'Haven', 'Meridian', 'Wren Base', 'Second Home', 'Lantern'];
 const SP = w => {
@@ -105,40 +108,153 @@ function foundColony(w) {
   w.econ.treasury -= K.coins; for (const k of ['food', 'wood', 'stone']) w.stock[k] -= K[k];
   C.adults -= SPACE.crew; C.n -= SPACE.crew;
   const name = SPACE_NAMES[(S.next - 1) % SPACE_NAMES.length] + (S.next > SPACE_NAMES.length ? ' ' + Math.ceil(S.next / SPACE_NAMES.length) : '');
-  const c = { id: S.next++, name, day: w.day, year: w.year, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, state: 'founding', sup: 1, lastSupply: w.day, loyalty: 1, lost: 0, sent: 0, log: [], body: S.body || null, disc: [], hist: [] };
+  const c = { id: S.next++, name, day: w.day, year: w.year, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, state: 'founding', sup: 1, lastSupply: w.day, loyalty: 1, lost: 0, sent: 0, log: [], body: S.body || null, disc: [], hist: [] }; colFresh(c, w.day);
   S.colonies.push(c); S.launched++; { const spot = launchSpot(w); pushLaunch(w, 'colony', spot); c.at = { x: spot.x, y: spot.y } }
   w.emit('space', `A crew of ${SPACE.crew} lifts off from the launch site to found ${name} on ${S.body || 'another world'}.`, { cid: c.id, at: c.at, launch: true }); spaceLog(w, `${name} founded with ${SPACE.crew} people.`);
   if (typeof statCount === 'function') statCount(w, 'colony', 1, 'First off-world colony');
   return c;
 }
+/* ==========================================================================
+   v0.54 (#327): the colony runs on real systems. Five of them (air, water, food, power, workshop), each with a level (one level feeds, warms or supplies 45 people), a state (running, broken, being repaired)
+   and, now and then, a piece of work to raise the level. Building and mending cost parts: supply ships bring them from home (the village pays in coins and stone) until the workshop can make them. Each
+   level above the first needs a colony technology, which the council picks (in Play the player may pick). People are still a count, but they now follow the systems: they grow while every life system
+   covers them, and they die when air, water or power fails or the food runs out. Self-sufficiency is all five systems running and covering the people; it is a standing, not a finish line: a breakdown,
+   an accident or growth beyond the systems can take it away again, and the days toward the victory start over. The rival runs the same rules, fed by its neighbour instead of by a village.
+   ========================================================================== */
+const COLSYS = ['air', 'water', 'food', 'power', 'work'];
+const COLSYS_NAME = { air: 'Air', water: 'Water', food: 'Food', power: 'Power', work: 'Workshop' };
+const COLSYS_BASE = { air: 1, water: 1, food: 0, power: 1, work: 0 };       // what the first crew brings: air, water and power run; there is no food system and no workshop yet
+const COLTECH = [
+  { id: 'hydro', name: 'Hydroponics', days: 75, up: { food: 2 } },
+  { id: 'fab', name: 'Fabrication shop', days: 95, up: { work: 1 } },
+  { id: 'recycle', name: 'Closed-loop recycling', days: 155, up: { air: 2, water: 2 } },
+  { id: 'grid', name: 'Colony power grid', days: 175, up: { power: 2, work: 2 } },
+  { id: 'biosphere', name: 'Sealed biosphere', days: 275, up: { air: 3, water: 3, food: 3 } },
+  { id: 'fission', name: 'Fission reactor', days: 350, up: { power: 3, work: 3 } }
+];
+const COLTECH_BY = {}; for (const t of COLTECH) COLTECH_BY[t.id] = t;
+const colKnown = (c, id) => !!(c.tk && c.tk[id]);
+const colLvCap = (c, k) => { let m = COLSYS_BASE[k]; for (const t of COLTECH) if (colKnown(c, t.id) && t.up[k] > m) m = t.up[k]; return m };
+const colCap = (c, k) => { const s = c.sys[k]; return s.lv > 0 && !s.brk ? s.lv * SPACE.cap : 0 };
+const colCover = (c, k) => Math.min(1, colCap(c, k) / Math.max(1, c.pop));
+/* standing is judged against a town of at least stand people (60), so a crew of 40 on first-level systems is not yet standing on its own */
+const colStandCover = (c, k) => Math.min(1, colCap(c, k) / Math.max(c.pop, SPACE.standPop));
+function colSuff(c) { let m = 1; for (const k of COLSYS) m = Math.min(m, colStandCover(c, k)); return m }
+const colFxOn = (c, k) => typeof colFx === 'function' && colFx(c, k);
+const colCost = (c, k, to) => Math.ceil(SPACE.buildParts[to - 1] * ((k === 'air' || k === 'water') && colFxOn(c, 'ice') ? 0.75 : 1));
+const colLog = (c, w, text) => { c.log = c.log || []; c.log.unshift({ d: w.day, t: text }); if (c.log.length > 60) c.log.pop() };
+/* a crew's kit and the colony's working books */
+function colFresh(c, day) {
+  c.sys = {}; for (const k of COLSYS) c.sys[k] = { lv: COLSYS_BASE[k], brk: 0, rep: 0 };
+  c.mods = ['hab', 'air1', 'water1', 'power1']; c.parts = SPACE.startParts; c.fd = SPACE.startFood; c.tk = {}; c.tn = null; c.tp = null; c.tw = 0; c.bd = []; c.up = 0; c.dn = 0; c.ssEver = false; c.sentParts = 0; c.lastSupply = day; c.sup = 1; c.suff = 0;
+  return c;
+}
+/* the modules a base shows, in the order they were raised: habitats for its people, then each system's levels (the layout of the colony map follows this list, so nothing moves when something is added) */
+function colModsFrom(c) { const m = []; for (let i = 0; i < 1 + Math.floor((c.peak || c.pop || 0) / 32); i++) m.push('hab'); for (let lv = 1; lv <= 3; lv++) for (const k of COLSYS) if (c.sys[k].lv >= lv) m.push(k + lv); return m }
+/* a colony from before v0.54 (one number for self-sufficiency) is read once into systems: a colony that stood alone has every system at the level its people need; one on its way has the food system and the workshop it had earned */
+function colInit(w, c) {
+  if (c.sys) return c;
+  const s = c.suff || 0, L = clamp(Math.ceil((c.pop || SPACE.crew) / SPACE.cap), 1, 3); colFresh(c, w.day);
+  if (s >= 1) { for (const k of COLSYS) c.sys[k].lv = L; for (const t of COLTECH) c.tk[t.id] = 1; c.up = 8; c.ssEver = true; c.suff = 1 }
+  else { if (s >= 0.25) { c.sys.food.lv = 1; c.tk.hydro = 1 } if (s >= 0.5) { c.sys.work.lv = 1; c.tk.fab = 1 } }
+  c.mods = colModsFrom(c); c.parts = s >= 0.5 ? 12 : 6; c.fd = Math.round(SPACE.foodUse * (c.pop || SPACE.crew) * 20); c.lastSupply = Math.min(w.day, c.lastSupply || w.day);
+  return c;
+}
+/* the next piece of work the colony needs: the weakest system that is short of what its people need and may rise (a tech allows it, it is not broken or already under work) */
+function colNextBuild(c) {
+  const P = Math.max(c.pop * 1.12, SPACE.standPop); let best = null;
+  for (const k of COLSYS) {
+    const s = c.sys[k]; if (s.brk || c.bd.some(b => b.k === k)) continue; const to = s.lv + 1;
+    if (to > 3 || to > colLvCap(c, k) || s.lv * SPACE.cap >= P) continue;
+    if (!best || s.lv < best.lv) best = { k, to, lv: s.lv, cost: colCost(c, k, to) };
+  }
+  return best;
+}
+/* what the colony lacks, worst first, as plain reasons for its Concerns tab: [title, text] */
+function colWorst(c) {
+  let k0 = null, m = 2; for (const k of COLSYS) { const v = colStandCover(c, k); if (v < m) { m = v; k0 = k } } return m < 1 ? k0 : null;
+}
+/* the supply ship from home: food, and parts, as much as the village can pay for (coins and stone for parts) */
+function colShip(w, c, say) {
+  const K = SPACE, need = K.foodUse * c.pop, nb = colNextBuild(c), standing = c.state === 'self-sufficient';
+  const broken = COLSYS.filter(k => c.sys[k].brk === 1).length, wantP = Math.max(0, Math.ceil((nb ? nb.cost : 0) + K.repairParts * broken + K.repairReserve - c.parts)), wantF = Math.max(0, Math.round(need * 24 - c.fd));
+  if (standing && !wantP && wantF < need * 6) { c.lastSupply = w.day; return }
+  const treasury = w.econ ? w.econ.treasury : 0;
+  const parts = Math.max(0, Math.min(wantP, K.shipParts, Math.floor(treasury / K.partCoins), Math.floor(w.stock.stone / K.partStone))), food = Math.max(0, Math.min(wantF, K.shipFood, Math.floor(w.stock.food)));
+  if (parts <= 0 && food <= 0 && (wantP > 0 || wantF > 0)) { if (c.sup) { c.sup = 0; say(`The supply ship for ${c.name} cannot go: the village cannot pay for it.`, true) } return }
+  if (parts) { w.econ.treasury -= parts * K.partCoins; w.stock.stone -= parts * K.partStone }
+  w.stock.food -= food; c.parts += parts; c.fd += food; c.sent += food; c.sentParts = (c.sentParts || 0) + parts; c.lastSupply = w.day; if (!c.sup) say(`Supply ships reach ${c.name} again.`, true); c.sup = 1;
+}
+/* one day of a colony's systems and people; X says who runs it: { home: bool (supply from the village), power (the rival's neighbour), tf (research speed), say(text, loud) } */
+function colSim(w, c, X) {
+  if (!c.mods) c.mods = colModsFrom(c); const K = SPACE, sy = c.sys, say = X.say, tube = colFxOn(c, 'cave'), metal = colFxOn(c, 'metal'), ice = colFxOn(c, 'ice'), wkOn = sy.work.lv > 0 && !sy.work.brk;
+  // 1 the supply ship
+  if (w.day - c.lastSupply >= K.resupplyEvery * (metal ? 1.5 : 1)) {
+    if (X.home) colShip(w, c, say); else { c.parts += K.shipParts * 0.5 * X.power; c.fd = Math.max(c.fd, K.foodUse * c.pop * 24); c.lastSupply = w.day }
+  }
+  // 2 the workshop makes parts
+  if (wkOn) c.parts += K.partsPer * sy.work.lv * (metal ? 1.5 : 1);
+  // 3 mending: a broken system waits for parts, then a few days of work
+  for (const k of COLSYS) {
+    const s = sy[k];
+    if (s.brk === 1 && c.parts >= K.repairParts) { c.parts -= K.repairParts; s.brk = 2; s.rep = Math.round(K.repairDays * (wkOn ? 0.7 : 1)) }
+    else if (s.brk === 2 && --s.rep <= 0) { s.brk = 0; s.rep = 0; say(`${COLSYS_NAME[k]} is mended at ${c.name}.`, false) }
+  }
+  // 4 the work that raises a level
+  for (let i = c.bd.length - 1; i >= 0; i--) { const b = c.bd[i]; if (--b.left <= 0) { sy[b.k].lv = b.to; c.bd.splice(i, 1); c.mods.push(b.k + b.to); say(`${COLSYS_NAME[b.k]} at ${c.name} is raised to level ${b.to}.`, true) } }
+  const slots = 1 + (c.pop >= 70 ? 1 : 0) + (c.pop >= 105 ? 1 : 0);
+  while (c.bd.length < slots) {
+    const nb = colNextBuild(c); if (!nb || c.parts < nb.cost) break; c.parts -= nb.cost;
+    const dur = Math.round((24 + 14 * nb.to) * (wkOn ? 0.8 : 1)); c.bd.push({ k: nb.k, to: nb.to, left: dur, tot: dur }); say(`Work begins on ${COLSYS_NAME[nb.k].toLowerCase()} level ${nb.to} at ${c.name}.`, false);
+  }
+  // 5 research: the council picks the next technology (in Play, the player may pick; if nobody does for a few days the council does)
+  if (!c.tn) {
+    let id = c.tp && !colKnown(c, c.tp) ? c.tp : null;
+    if (!id) { const play = !!(w.play && w.play.on && X.home); if (!play || ++c.tw >= K.pickWait) { const t = COLTECH.find(t => !colKnown(c, t.id)); id = t ? t.id : null } }
+    if (id) { c.tn = { id, left: Math.round(COLTECH_BY[id].days * (id === 'recycle' && ice ? 0.7 : 1)) }; c.tp = null; c.tw = 0; say(`${c.name} begins to study ${COLTECH_BY[id].name.toLowerCase()}.`, false) }
+  }
+  if (c.tn && colCap(c, 'power') > 0) {
+    c.tn.left -= (0.6 + 0.4 * Math.min(1, c.pop / 60)) * (X.tf || 1);
+    if (c.tn.left <= 0) { c.tk[c.tn.id] = 1; say(`${c.name} learns ${COLTECH_BY[c.tn.id].name.toLowerCase()}.`, true); c.tn = null }
+  }
+  // 6 wear: any running system may break down; the people suffer until it is mended
+  for (const k of COLSYS) {
+    const s = sy[k]; if (s.lv > 0 && !s.brk && w.r() < K.wear * s.lv * ((k === 'air' || k === 'water') && ice ? 0.6 : 1)) { s.brk = 1; say(`${COLSYS_NAME[k]} breaks down at ${c.name}${k === 'work' || k === 'food' ? '.' : ': the people are at risk until it is mended.'}`, true) }
+  }
+  // 7 food: the system feeds people first, the store covers a shortfall, and nothing left means hunger
+  const need = K.foodUse * c.pop, out = colCap(c, 'food') * K.foodUse; let hungry = 0;
+  if (out >= need) c.fd = Math.min(c.fd + (out - need) * 0.5, need * 30); else { c.fd -= need - out; if (c.fd < 0) { c.fd = 0; hungry = (need - out) / Math.max(need, 1e-9) } }
+  // 8 people: they die when air, water or power fail, and starve when the food is gone; otherwise they grow towards what the weakest life system can carry
+  const capG = Math.min(colCap(c, 'air'), colCap(c, 'water'), colCap(c, 'power'), Math.max(colCap(c, 'food'), c.fd > 0 ? K.cap : 0));
+  const die = K.dieAir * (1 - colCover(c, 'air')) + K.dieWater * (1 - colCover(c, 'water')) + K.diePower * (1 - colCover(c, 'power')) + K.starve * hungry;
+  if (die > 0) { const n = c.pop * die; c.pop -= n; c.lost += n } else if (c.pop < capG) c.pop += c.pop * K.grow * clamp((capG - c.pop) / (0.3 * capG), 0, 1);       // full speed until it nears what the systems carry, then slower
+  c.peak = Math.max(c.peak, c.pop);
+  while (c.mods.filter(m => m === 'hab').length < 1 + Math.floor(c.peak / 32)) c.mods.push('hab');       // one more habitat for every 32 people at its largest
+  // 9 accidents: rarer once it stands, but never gone; they take people and may break or even destroy a part of the base
+  if (w.day % K.hazardEvery === 0 && w.r() < K.hazard * (1 - 0.5 * c.suff) * (c.sup > 0 ? 1 : 2) * (tube ? 0.55 : 1)) {
+    const loss = Math.max(1, Math.round(c.pop * (K.hazardLoss[0] + w.r() * (K.hazardLoss[1] - K.hazardLoss[0])))); c.pop = Math.max(0, c.pop - loss); c.lost += loss;
+    const run = COLSYS.filter(k => sy[k].lv > 0 && sy[k].brk === 0), hit = run.length && w.r() < 0.55 ? run[Math.floor(w.r() * run.length)] : null; let more = '';
+    if (hit) { sy[hit].brk = 1; more = `, and ${COLSYS_NAME[hit].toLowerCase()} is wrecked`; if (sy[hit].lv > 1 && w.r() < 0.25) { sy[hit].lv--; more += ' for good: it is a level lower' } }
+    say(`An accident at ${c.name} costs ${loss} lives${more}.`, true);
+  }
+  // 10 standing: all five systems covering the people, held for a while; lost again if it slips for longer
+  c.suff = colSuff(c); if (c.suff >= 1) { c.up++; c.dn = 0 } else { c.dn++; c.up = 0 }
+  if (c.state !== 'self-sufficient' && c.up >= K.standDays) { c.state = 'self-sufficient'; c.ssEver = true; say(`${c.name} can feed itself and keep itself breathing now: all five systems run, and no supply ships are needed.`, true) }
+  else if (c.state === 'self-sufficient' && c.dn >= K.slipDays) { c.state = 'growing'; c.full = 0; const k = colWorst(c); say(`${c.name} no longer stands on its own${k ? ': ' + COLSYS_NAME[k].toLowerCase() + ' falls short' : ''}.`, true) }
+  else if (c.state === 'founding' && c.pop >= K.crew + 10) c.state = 'growing';
+}
 /* one day of a colony */
 function colonyDay(w, c) {
-  const S = SP(w), metal = typeof colFx === 'function' && colFx(c, 'metal'), icy = typeof colFx === 'function' && colFx(c, 'ice'), tube = typeof colFx === 'function' && colFx(c, 'cave');
-  // v0.50: the colony's own finds (colony.js): metal-rich ground means fewer supply ships, ice a quicker road to feeding itself, a lava tube fewer accidents
-  if (typeof colonyDiscoverDay === 'function') colonyDiscoverDay(w, c);
+  const S = SP(w); colInit(w, c);
+  if (typeof colonyDiscoverDay === 'function') colonyDiscoverDay(w, c);       // v0.50: the colony's own finds (colony.js): metal-rich ground makes parts and means fewer ships, ice makes air and water cheaper, a lava tube means fewer accidents
+  const say = (t, loud) => { colLog(c, w, t); if (loud) w.emit('space', t, { cid: c.id }) };
+  colSim(w, c, { home: true, say, tf: 1 + 0.25 * techFx(w, 'health') + (w.has('ai') ? 0.25 : 0) + (w.has('fusion') ? 0.15 : 0) });
   if (w.day % 8 === 0) { c.hist = c.hist || []; c.hist.push({ d: w.day, p: Math.round(c.pop), s: Math.round(c.suff * 100) }); if (c.hist.length > 80) c.hist.splice(0, c.hist.length - 80) }
-  // resupply from home: food, and a little of everything, until the colony feeds itself
-  if (c.suff < 1 && w.day - c.lastSupply >= SPACE.resupplyEvery * (metal ? 1.5 : 1)) {
-    const need = Math.round((SPACE.supplyFood + SPACE.supplyFoodPer * c.pop) * (metal ? 0.8 : 1));
-    if (w.stock.food >= need) { w.stock.food -= need; c.lastSupply = w.day; c.sent += need; c.sup = 1 } else c.sup = Math.max(0, c.sup - 0.34);
-  }
-  const fed = c.suff >= 1 ? 1 : c.sup > 0 ? 1 : 0.15, tf = 1 + 0.25 * techFx(w, 'health') + (w.has('ai') ? 0.25 : 0) + (w.has('fusion') ? 0.15 : 0);
-  c.suff = Math.min(1, c.suff + SPACE.suff * fed * tf * (icy ? 1.25 : 1) * (0.6 + 0.4 * Math.min(1, c.pop / 60)));
-  const g = fed < 1 ? -SPACE.starve : SPACE.grow * (0.4 + 0.6 * c.suff); c.pop += c.pop * g; c.peak = Math.max(c.peak, c.pop);       // no supply ships and not yet self-sufficient: the colony starves
-  if (c.suff >= 1 && c.state !== 'self-sufficient') { c.state = 'self-sufficient'; w.emit('space', `${c.name} can feed itself now: no more supply ships are needed.`, { cid: c.id }); spaceLog(w, `${c.name} is self-sufficient.`) }
-  else if (c.state === 'founding' && c.pop >= SPACE.crew + 10) c.state = 'growing';
-  // accidents: until it stands alone a colony is fragile; losing people is part of the story
-  if (w.day % SPACE.hazardEvery === 0 && c.suff < 1) {
-    if (w.r() < SPACE.hazard * (1 - 0.6 * c.suff) * (c.sup > 0 ? 1 : 2.5) * (tube ? 0.55 : 1)) {
-      const loss = Math.max(1, Math.round(c.pop * (SPACE.hazardLoss[0] + w.r() * (SPACE.hazardLoss[1] - SPACE.hazardLoss[0])))); c.pop = Math.max(0, c.pop - loss); c.lost += loss;
-      w.emit('space', `An accident at ${c.name} costs ${loss} lives.`, { cid: c.id, loss }); spaceLog(w, `${loss} lost at ${c.name}.`);
-    }
-  }
   if (c.pop < SPACE.failBelow) {
     c.state = 'lost'; S.failed++; w.emit('space', `Contact with ${c.name} is lost. The colony has failed.`, { cid: c.id, failed: true }); spaceLog(w, `${c.name} failed.`); return;
   }
-  // the victory: enough people, fully self-sufficient, for long enough
-  if (c.suff >= 1 && c.pop >= SPACE.win.pop) { c.full = (c.full || 0) + 1; if (c.full >= SPACE.win.days && !w.over) victory(w, c) } else if (c.suff < 1) c.full = 0;
+  // the victory: enough people, standing on its own, for long enough (the days start over if it slips)
+  if (c.state === 'self-sufficient' && c.pop >= SPACE.win.pop) { c.full = (c.full || 0) + 1; if (c.full >= SPACE.win.days && !w.over) victory(w, c) } else c.full = 0;
 }
 function victory(w, c) {
   const S = SP(w), first = !S.title; if (first) S.title = { by: 'you', day: w.day, year: w.year };
@@ -156,36 +272,32 @@ function rivalDay(w) {
     if (n.spaceDay === undefined) { n.spaceDay = w.day; continue }
     if (w.day - n.spaceDay >= SPACE.rivalDelay) {
       const body = S.body || rivalBody(w, n);
-      S.rival = { name: n.name, day: w.day, year: w.year, nid: n.id, body, landed: true, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, lost: 0, tries: 1, state: 'founding' };
+      S.rival = colFresh({ name: n.name, day: w.day, year: w.year, nid: n.id, body, landed: true, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, lost: 0, sent: 0, tries: 1, state: 'founding' }, w.day);
       w.emit('space', `${n.name} has founded a colony on ${body}. The space race has a rival.`, { nid: n.id, rival: true }); spaceLog(w, `${n.name} founded a colony.`); break
     }
   }
 }
 /* the world a rival goes to when the village has not chosen one yet: from the world's own numbers, no random draw */
 function rivalBody(w, n) { const h = hash2(n.id * 131 + 7, (w.seed | 0) % 9973) % 100; return h < 55 ? BODIES[0] : h < 90 ? BODIES[1] : BODIES[2] }
-/* v0.50 (#283): one day of the rival colony. Same growth and win rule as the village's own, fed by the neighbour (so it never runs short of supplies); the neighbour's strength is what sets its pace.
+/* v0.50 (#283): one day of the rival colony. v0.54: the same rules as the village's own (systems, parts, technologies, breakdowns), fed by the neighbour instead of a village, so the neighbour's strength is what sets its pace.
    Accidents are drawn like anyone's. If it fails it tries once more after a while. When it stands alone first, the title is theirs and the village is second to the stars. */
 function rivalColonyDay(w) {
   const S = SP(w), R = S.rival; if (!R || R.state === 'won' || R.state === 'failed') return;
   if (R.pop === undefined) Object.assign(R, { body: R.body || S.body || BODIES[0], landed: true, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, lost: 0, tries: 1, state: 'founding' });       // a rival from an older save
   if (R.state === 'retry') {
     if (w.day < R.retryDay) return;
-    R.state = 'founding'; R.pop = R.peak = SPACE.crew; R.suff = 0; R.full = 0; R.tries = 2;
+    R.state = 'founding'; R.pop = R.peak = SPACE.crew; R.suff = 0; R.full = 0; R.tries = 2; R.lost = 0; colFresh(R, w.day);
     w.emit('space', `${R.name} has sent a second crew to found a colony on ${R.body}.`, { nid: R.nid, rival: true }); spaceLog(w, `${R.name} tried again.`); return;
   }
-  const n = (w.neigh || []).find(x => x.id === R.nid), power = clamp((n && n.strength != null ? n.strength : 20) / 40, 0.3, 1.5), tf = 1 + 0.45 * power;
-  R.suff = Math.min(1, R.suff + SPACE.suff * tf * (0.6 + 0.4 * Math.min(1, R.pop / 60)));
-  R.pop += R.pop * SPACE.grow * (0.4 + 0.6 * R.suff); R.peak = Math.max(R.peak, R.pop);
-  if (R.suff >= 1 && R.state !== 'self-sufficient') R.state = 'self-sufficient'; else if (R.state === 'founding' && R.pop >= SPACE.crew + 10) R.state = 'growing';
-  if (w.day % SPACE.hazardEvery === 0 && R.suff < 1 && w.r() < SPACE.hazard * (1 - 0.6 * R.suff)) {
-    const loss = Math.max(1, Math.round(R.pop * (SPACE.hazardLoss[0] + w.r() * (SPACE.hazardLoss[1] - SPACE.hazardLoss[0])))); R.pop = Math.max(0, R.pop - loss); R.lost += loss;
-  }
+  colInit(w, R); R.sent = R.sent || 0;
+  const n = (w.neigh || []).find(x => x.id === R.nid), power = clamp((n && n.strength != null ? n.strength : 20) / 40, 0.3, 1.5);
+  colSim(w, R, { home: false, power, tf: 1.4 * (0.5 + 0.5 * power), say: () => { } });       // the neighbour's learning stands in for the village's own late technologies (1.4), and its strength speeds or slows it
   if (R.pop < SPACE.failBelow) {
     if (R.tries < 2) { R.state = 'retry'; R.retryDay = w.day + 160; w.emit('space', `The colony of ${R.name} has failed. They are said to be preparing another.`, { nid: R.nid, rival: true }) }
     else { R.state = 'failed'; w.emit('space', `The colony of ${R.name} has failed for good.`, { nid: R.nid, rival: true }) }
     spaceLog(w, `${R.name}'s colony failed.`); return;
   }
-  if (R.suff >= 1 && R.pop >= SPACE.win.pop) { R.full = (R.full || 0) + 1; if (R.full >= SPACE.win.days) rivalWins(w, R) } else if (R.suff < 1) R.full = 0;
+  if (R.state === 'self-sufficient' && R.pop >= SPACE.win.pop) { R.full = (R.full || 0) + 1; if (R.full >= SPACE.win.days) rivalWins(w, R) } else R.full = 0;
 }
 function rivalWins(w, R) {
   const S = SP(w); R.state = 'won'; R.wonDay = w.day; R.wonYear = w.year;

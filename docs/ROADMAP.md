@@ -2,14 +2,14 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.53** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.54** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
-## Next: v0.54, the colony (planned)
-Make the off-world colony something to play and to watch: inspect and select things there, colony concerns, a hub layout that makes sense (tubes that do not cross), growth from a basic colony, longer nights with moving lights, resources shown moving, colony science, and clickable colony notifications.
-
-Issues: [#327](https://github.com/Zaat/village-sim/issues/327), [#243](https://github.com/Zaat/village-sim/issues/243), [#290](https://github.com/Zaat/village-sim/issues/290), [#338](https://github.com/Zaat/village-sim/issues/338)
+## Left from the colony (v0.54 shipped the colony as a place to build up)
+- **Launch and landing scenes (#290, #243).** A skippable scene for the first launch, the crewed flight and the victories, and visible rocket launches with a space-age town look.
+- **Second world, later arc (#320).** An independent colony, even at war with the home world, and late, eerie alien life.
+- **Difficulty that grows with the village (#358).** Harsh barely bites once a village is large; needs, upkeep and crowding should grow with size and time.
 
 ## Left from transport (v0.53 shipped ferries, a first railway, trains and planes)
 - **Goods across the water and visible trading voyages.** Ships and barges that carry resources, and a real look at how resources move (#349).

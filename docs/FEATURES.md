@@ -2,6 +2,16 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## The colony (new in 0.54)
+
+- **Five systems:** air, water, food, power and a workshop, each raised in levels of 45 people, up to three. They wear out, break and are mended with parts.
+- **Supply ships carry parts** (paid from the village in coins and stone, or metal), food and people; the order Send a supply ship now sends one early.
+- **Six colony technologies** (hydroponics, fabrication, recycling, a grid, a biosphere, fission) are learned by the council, or picked by you in Play.
+- **Standing on its own** is earned after 8 days of full cover and lost after 12 days below it. The colony wins when it has 120 people and has stood on its own for 64 days. The rival runs on the same rules.
+- **The base** is a tree of hubs joined by tubes and airlocks; modules follow the real systems, with build stages, smoke on a broken system, a lander that lands and lifts off while ships come from home, a pad, rovers, people carrying crates, ice and metal, and a night with lit windows. The day is as long as the world's own.
+- **Hover** a module, the pad, a find or the rival's base for its name, level and state. A Systems tab shows each system's level, state and cover. Colony events in the Feed have a pin that opens the colony.
+- **Plainer notices:** the fuel warning on the village card says how many days of coal and peat are in store and only shows when wood is not covering the heat. Diagnostics sits under Claude counsel and the version is at the bottom of Settings.
+
 ## Transport and the shape of the city (new in 0.53)
 
 - **Ferries:** once a town is large enough and water splits it, it opens a ferry between two piers (a ticket hut and a blue pennant on each). The boat looks like the age: sail, steam, motor, then something modern. It keeps a fixed timetable, villagers wait on the pier and really ride, and route-finding counts it as a way across.

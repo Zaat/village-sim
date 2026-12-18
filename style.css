@@ -379,6 +379,7 @@ body.col #side>#tabbar,body.col #side>.tab,body.col #ptool,body.col #pstack,body
 #colBody .colhead{display:flex;justify-content:space-between;align-items:baseline}
 #colBody .colhead .big{font-size:20px}
 .colspark{width:100%;height:70px;display:block;background:#10151a;border-radius:6px}
+.colsys{margin:7px 0}.colsys.bad b{color:#d0624f}.colsys .bar{margin-top:3px}.colpick{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.colpick button{font-size:12px;padding:3px 7px}.colpick button.on{outline:2px solid #e0a458}.colpick button:disabled{opacity:.6;cursor:default}
 .colfind{display:flex;gap:8px;align-items:flex-start;margin:6px 0}.colfind i{flex:none;width:10px;height:10px;border-radius:2px;margin-top:4px}
 .toast.colony{border-color:#e0a458;cursor:pointer}
 body.col #hint{visibility:hidden}

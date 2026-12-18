@@ -82,6 +82,7 @@
   "stuck_concerns",
   "settle_isle",
   "colony_map",
+  "colony_systems",
   "limit_card",
   "space_race",
   "achieve",
@@ -460,6 +461,7 @@
    "save",
    "golden",
    "colony_map",
+   "colony_systems",
    "space_race",
    "achieve"
   ],
@@ -482,6 +484,7 @@
   ],
   "colony": [
    "colony_map",
+   "colony_systems",
    "lastage_space",
    "space_missions",
    "space_race"
@@ -625,7 +628,8 @@
   "links": 20,
   "workers_line": 10,
   "hamlet_join": 10,
-  "ui_popups": 15
+  "ui_popups": 15,
+  "colony_systems": 15
  },
  "pfirst": [
   "ui_play",

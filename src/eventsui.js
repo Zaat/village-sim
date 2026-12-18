@@ -63,7 +63,7 @@ function renderEvNow() {
 
 /* ---- Feed ---- */
 function evRowHtml(e, dated) {
-  const gi = EV_GROUPS[e.g] ? EV_GROUPS[e.g].icon : '•', go = e.x !== undefined ? `<button class="evgo" data-x="${e.x}" data-y="${e.y}" title="${i18n('Show on the map')}" aria-label="${i18n('Show on the map')}">📍</button>` : e.v ? `<button class="evgo" data-v="1" title="${i18n('The whole village: go to the village')}" aria-label="${i18n('Go to the village')}">🏘️</button>` : '';
+  const gi = EV_GROUPS[e.g] ? EV_GROUPS[e.g].icon : '•', go = e.c != null ? `<button class="evgo" data-cid="${e.c}" title="${i18n('Show the colony')}" aria-label="${i18n('Show the colony')}">📍</button>` : e.x !== undefined ? `<button class="evgo" data-x="${e.x}" data-y="${e.y}" title="${i18n('Show on the map')}" aria-label="${i18n('Show on the map')}">📍</button>` : e.v ? `<button class="evgo" data-v="1" title="${i18n('The whole village: go to the village')}" aria-label="${i18n('Go to the village')}">🏘️</button>` : '';
   const dt = dated && e.d ? `<span class="evd" title="${ydTag(e.d).replace(/<[^>]+>/g, '')}">D${((e.d - 1) % (CFG.DPS * 4)) + 1}</span>` : '';
   return `<div class="evl t${e.t}">${dt}<span class="evic" title="${EV_GROUPS[e.g] ? i18n(EV_GROUPS[e.g].label) : ''}">${gi}</span><span class="evtx">${escapeHtml(e.text !== undefined ? e.text : e.s)}</span>${go}</div>`;
 }
@@ -142,13 +142,13 @@ function renderEvents() { if (!world) return; renderMoments(); renderEvNow(); re
 
 /* ---- clicks ---- */
 (function () {
-  const mc = document.getElementById('momCard'), sc = document.getElementById('sumCard'), goM = e => { const b = e.target.closest('.evgo'); if (b && world) { evShowAt(+b.dataset.x, +b.dataset.y); return true } return false };
+  const mc = document.getElementById('momCard'), sc = document.getElementById('sumCard'), goM = e => { const b = e.target.closest('.evgo'); if (b && world && b.dataset.cid != null) { evShowColony(+b.dataset.cid); return true } if (b && world) { evShowAt(+b.dataset.x, +b.dataset.y); return true } return false };
   if (mc) mc.addEventListener('click', e => { if (goM(e)) return; if (e.target.closest('#momMore')) { EVUI.moms = (EVUI.moms || 8) + 12; renderMoments() } });
   if (sc) sc.addEventListener('click', e => { if (goM(e)) return; if (e.target.closest('#sumUndo')) { sc.style.display = 'none'; undoTimeTravel(); return } if (e.target.closest('#sumClose')) sc.style.display = 'none' });
 })();
 (function () {
   const feed = document.getElementById('feedCard'), years = document.getElementById('yearsCard'), talk = document.getElementById('talkCard'); if (!feed) return;
-  const go = e => { const b = e.target.closest('.evgo'); if (!b || !world) return false; evShowAt(b.dataset.v ? null : +b.dataset.x, b.dataset.v ? null : +b.dataset.y); return true };
+  const go = e => { const b = e.target.closest('.evgo'); if (!b || !world) return false; if (b.dataset.cid != null) { evShowColony(+b.dataset.cid); return true } evShowAt(b.dataset.v ? null : +b.dataset.x, b.dataset.v ? null : +b.dataset.y); return true };
   feed.addEventListener('click', e => {
     if (go(e)) return; const c = e.target.closest('[data-chip]');
     if (c) { EVUI.chip = c.dataset.chip; EVUI.rows = 60; try { localStorage.setItem('villagesim.evchip', EVUI.chip) } catch (_) { } renderEvFeed(); return }

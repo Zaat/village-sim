@@ -78,8 +78,7 @@
       <div class="hint" id="vaiStatus"></div>
       <div id="mindLog"></div>
     </div>
-    <div class="hint wline" id="worldLine2" style="margin:2px 4px 6px"></div>
-    <details class="card" id="diagCard"><summary>Diagnostics <span class="hint" id="diagVer"></span> <span class="beta" id="diagBadge">ok</span></summary>
+    <details class="card" id="diagCard"><summary>Diagnostics <span class="beta" id="diagBadge">ok</span></summary>
       <div class="hint" style="margin:4px 0 2px">The village now <button id="diagIcon" class="cpico" title="Copy this summary" aria-label="Copy summary">⧉</button></div><pre class="wline" id="diagText" style="user-select:text;-webkit-user-select:text"></pre>
       <div class="hint" style="margin:6px 0 2px">The engine</div><div id="diagBody" class="hint">Collecting…</div>
       <div class="btnrow"><button id="diagTextCopy" title="Copies the text above">Copy summary</button><button id="diagCopy" title="Copies the full JSON report">Copy full report</button><button id="diagSave">Download report</button></div>
@@ -87,6 +86,7 @@
       <textarea id="diagBox" readonly style="display:none"></textarea>
     </details>
     <div class="hint" id="setVer" style="margin:6px 4px 10px;opacity:.6"></div>
+    <div class="hint wline" id="worldLine2" style="margin:0 4px 10px"></div>
     </div>
     <div id="tree" style="display:none"><div class="treebox"><div class="drawerhead"><b>Tree of knowledge</b><button id="treeClose" title="Close">✕</button></div><div id="treeSvg" class="treescroll"></div><div id="treeInfo" class="treeinfo"></div></div></div>
     <div id="fileTools" hidden><button id="saveNow">Save now</button><button id="loadSave">Saves…</button><button id="newWorldBtn">New world…</button><button id="exportBtn">Export file</button><button id="importBtn">Import file</button><button id="restart">New world…</button><input type="file" id="importFile" accept=".json,.gz,.json.gz,.zip,application/json,application/gzip,application/zip"></div>
@@ -181,7 +181,7 @@
     <div class="card" id="talkCard"></div>
     </section>
     <section id="colPanel">
-      <div class="tabbar" id="colTabs"><button data-ct="people" class="on">People</button><button data-ct="stats">Stats</button><button data-ct="events">Events</button><button data-ct="concerns">Concerns</button></div>
+      <div class="tabbar" id="colTabs"><button data-ct="people" class="on">People</button><button data-ct="systems">Systems</button><button data-ct="stats">Stats</button><button data-ct="events">Events</button><button data-ct="concerns">Concerns</button></div>
       <div id="colBody"></div>
     </section>
   </aside>

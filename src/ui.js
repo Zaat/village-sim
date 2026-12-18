@@ -336,7 +336,8 @@ function statGrid(w, an) {
 function noteLead(t) { t = String(t || ''); const m = t.match(/^(.+?[.!?])(\s|$)/); return m ? m[1] : t }
 function resNotice(w) {
   const now = performance.now(); let best = null;
-  for (const id of ['food', 'wood', 'stone', 'metal', 'fuel'].filter(k => resShown(w, k))) { const I = resourceInfo(w, id); if (I.state !== 'ok' && I.note && (!best || (I.state === 'short' && best.state !== 'short'))) best = { id, state: I.state, text: I.name + (I.state === 'short' ? ' failing' : ' low') + ': ' + noteLead(id === 'fuel' ? fuelShort(w) || I.note : I.note), full: I.name + ': ' + (id === 'fuel' ? fuelShort(w) || I.note : I.note) } }
+  for (const id of ['food', 'wood', 'stone', 'metal', 'fuel'].filter(k => resShown(w, k))) { const I = resourceInfo(w, id); if (id === 'fuel' && I.state !== 'ok' && resourceInfo(w, 'wood').state === 'ok') continue;       // v0.54 (#357): low coal and peat is no warning while wood covers the heat; the sheet has the mix
+    if (I.state !== 'ok' && I.note && (!best || (I.state === 'short' && best.state !== 'short'))) best = { id, state: I.state, text: id === 'fuel' ? i18n('Fuel low: about {n} days of coal and peat in store', { n: Math.max(0, Math.round(I.have * CFG.DPS / Math.max(1, I.want))) }) : I.name + (I.state === 'short' ? ' failing' : ' low') + ': ' + noteLead(I.note), full: I.name + ': ' + (id === 'fuel' ? fuelShort(w) || I.note : I.note) } }
   const k = R.resNote; if (best) { if (!k || k.text !== best.text) R.resNote = { text: best.text, full: best.full, state: best.state, until: now + 12000 } } else if (k && now > k.until) R.resNote = null;
   const n = R.resNote; if (!n) return ''; const t = n.text;       // v0.43 (#216): the red line shows only when something is short; otherwise the card is shorter
   return `<div class="resnote${n ? '' : ' calm'}" title="${escapeHtml(n.full || t)}"${n && n.state === 'short' ? ' style="color:#e07a5f"' : ''}>${escapeHtml(t)}</div>`;
@@ -969,6 +970,13 @@ $('sel').addEventListener('click', e => {
   if (o) { selected = o; const T = CFG.T; R.cam.x = (o.x + (o.w || 0) / 2) * T; R.cam.y = (o.y + (o.h || 0) / 2) * T; follow = o instanceof Villager; showTab('village'); updateUI() }
 });
 /* v0.39.3: the pin button on an event line: move the map to the place and ring it (a village-wide event goes to the middle of the village) */
+/* a colony event's pin: switch to the colony view and centre on its base */
+function evShowColony(cid) {
+  const S = world && world.space, c = S && S.colonies.find(q => q.id === cid); if (!c) return;
+  if (viewCol && R.col !== c) showWorld(false);
+  if (!viewCol && shownColony() === c) { showWorld(true); const M = colonyMap(world, c); R.cam.x = (M.spot.x + 0.5) * COL.T; R.cam.y = (M.spot.y + 1) * COL.T; clampCam(); updateUI() }
+  else if (!viewCol) { showWorld(true) }
+}
 function evShowAt(x, y) {
   if (!world) return; const T = CFG.T, wide = x == null, tx = wide ? world.cx + 1 : x, ty = wide ? world.cy + 1 : y;
   follow = false; R.cam.x = (tx + 0.5) * T; R.cam.y = (ty + 0.5) * T; if (R.cam.z < 1.2) R.cam.z = 1.2; clampCam(); if (!wide) pinAdd(tx, ty, 2, true); updateUI();
@@ -1077,29 +1085,46 @@ const colBodyLabel = c => COL_LOOK[colBody(world, c)].label;
 const colStateText = c => c.state === 'lost' ? 'Contact lost' : c.state === 'self-sufficient' ? 'Self-sufficient' : c.state === 'growing' ? 'Growing' : 'Founding';
 function colConcerns(c) {
   const out = [], K = SPACE; if (c.state === 'lost') return [['Contact is lost', 'The colony has failed. Your village is not defeated: it can try again once it is rich enough.']];
-  if (c.suff < 1 && c.sup <= 0) out.push(['Supplies have run out', `The colony needs food from home. Keep the village's stores well stocked: a ship goes every ${K.resupplyEvery} days.`]);
+  if (!c.sys) return out;
+  for (const k of COLSYS) { const s = c.sys[k];
+    if (s.brk === 1) out.push([`${COLSYS_NAME[k]} is broken`, c.parts >= K.repairParts ? 'The crew starts mending it today.' : `It waits for parts: ${K.repairParts} are needed and ${Math.floor(c.parts)} are in store. Supply ships bring them; a workshop makes them.`]);
+    else if (s.brk === 2) out.push([`${COLSYS_NAME[k]} is being mended`, `${s.rep} more ${s.rep === 1 ? 'day' : 'days'} of work.`]);
+  }
+  const air = colCover(c, 'air'), wat = colCover(c, 'water'), pow = colCover(c, 'power');
+  if (air < 1 || wat < 1) out.push([air < wat ? 'Air is short' : 'Water is short', 'The people are dying until it is mended or built up.']);
+  else if (pow < 1) out.push(['Power is short', 'Some people are suffering in the cold and dark until it is mended or built up.']);
+  if (c.fd <= 0 && colCover(c, 'food') < 1) out.push(['People are hungry', 'There is no food in store and the food system cannot feed everyone.']);
+  if (c.sup <= 0 && c.state !== 'self-sufficient') out.push(['Supply ships are not coming', `The village cannot pay for them. Keep the treasury and the stone stocked: a ship goes every ${K.resupplyEvery} days.`]);
+  if (c.parts < K.repairParts && !colCap(c, 'work') && c.state !== 'self-sufficient') out.push(['No parts', 'Nothing can be built or mended until parts arrive from home or a workshop is built.']);
+  if (c.ssEver && c.state !== 'self-sufficient' && c.suff < 1) { const k = colWorst(c); out.push(['No longer standing on its own', k ? `${COLSYS_NAME[k]} falls short of what the people need.` : 'Some system falls short.']) }
   if (c.pop < 25) out.push(['Very few people', 'Another accident could end the colony. It needs time, supplies and a good find to recover.']);
-  if (c.suff < 1 && !colFx(c, 'cave')) out.push(['Accidents are a risk', 'Until it feeds itself the colony is fragile. Shelter, such as a lava tube, would help.']);
-  if (c.suff >= 1 && c.pop < K.win.pop) out.push(['Still small', `Self-sufficient, but it needs ${K.win.pop} people to count as a civilization. It grows slowly.`]);
+  if (c.state === 'self-sufficient' && c.pop < K.win.pop) out.push(['Still small', `Standing on its own, but it needs ${K.win.pop} people to count as a civilization. It grows as its systems are raised.`]);
   return out;
 }
+const colSysState = (c, k) => { const s = c.sys[k], b = c.bd.find(x => x.k === k); return s.brk === 1 ? 'broken, waiting for parts' : s.brk === 2 ? `being mended (${s.rep} d)` : s.lv === 0 ? (colLvCap(c, k) ? 'not built yet' : 'needs a technology') : b ? `running · level ${b.to} in ${b.left} d` : 'running' };
 function colPanelRender() {
-  const c = shownColony(); if (!c) return; const S = world.space, K = SPACE; let h = '';
+  const c = shownColony(); if (!c) return; const S = world.space, K = SPACE; let h = ''; const play = !!(world.play && world.play.on);
   document.querySelectorAll('#colTabs button').forEach(b => b.classList.toggle('on', b.dataset.ct === colTab));
   if (colTab === 'people') {
-    const born = Math.max(0, Math.round(c.peak - K.crew)), days = world.day - c.day;
+    const born = Math.max(0, Math.round(c.peak - K.crew)), days = world.day - c.day, L = Math.ceil(Math.max(c.pop, K.standPop) / K.cap), short = c.sys ? COLSYS.filter(k => c.sys[k].lv < L || c.sys[k].brk) : [];
     h = `<div class="card"><div class="colhead"><div class="big">Population ${Math.round(c.pop)}</div><div class="hint">${colStateText(c)}</div></div><div class="hint">${escapeHtml(c.name)} on ${colBodyLabel(c)} · founded in year ${c.year}, ${days} days ago</div>
-      <div class="kvl" style="margin-top:8px"><div>The founding crew<b>${K.crew}</b></div><div>Highest so far<b>${Math.round(c.peak)}</b></div><div>Lost in accidents<b>${c.lost}</b></div><div>Born or joined since<b>${born}</b></div></div></div>
-      <div class="card"><h3>Standing on its own</h3><div class="hint">Self-sufficiency</div><div class="bar"><i style="background:#8fd18b;width:${Math.round(c.suff * 100)}%"></i></div>
+      <div class="kvl" style="margin-top:8px"><div>The founding crew<b>${K.crew}</b></div><div>Highest so far<b>${Math.round(c.peak)}</b></div><div>Lost to accidents and shortages<b>${Math.round(c.lost)}</b></div><div>Born or joined since<b>${born}</b></div></div></div>
+      <div class="card"><h3>${c.state === 'self-sufficient' ? 'Standing on its own' : 'The goal: stand on its own'}</h3>${c.state === 'self-sufficient' ? '' : `<div class="hint">All five systems running at level ${L} or more, for ${K.standDays} days.${short.length ? ' Still to do: ' + short.map(k => COLSYS_NAME[k].toLowerCase()).join(', ') + '.' : ''}</div>`}<div class="hint" style="margin-top:6px">Systems covering the people</div><div class="bar"><i style="background:#8fd18b;width:${Math.round(c.suff * 100)}%"></i></div>
       <div class="hint" style="margin-top:6px">People ${Math.round(c.pop)} of ${K.win.pop}</div><div class="bar"><i style="background:#6fb7e0;width:${Math.min(100, Math.round(c.pop / K.win.pop * 100))}%"></i></div>
       <div class="hint" style="margin-top:6px">Days on its own ${c.full || 0} of ${K.win.days}</div><div class="bar"><i style="background:#e0a458;width:${Math.min(100, Math.round((c.full || 0) / K.win.days * 100))}%"></i></div></div>`;
+  } else if (colTab === 'systems' && c.sys) {
+    const rows = COLSYS.map(k => { const s = c.sys[k], cap = s.lv * K.cap, bad = s.brk ? ' bad' : ''; return `<div class="colsys${bad}"><div><b>${COLSYS_NAME[k]}</b> <span class="hint">level ${s.lv} of ${colLvCap(c, k)} allowed · carries ${cap}</span></div><div class="hint">${colSysState(c, k)}</div><div class="bar"><i style="background:${s.brk ? '#d0624f' : '#8fd18b'};width:${Math.round(colStandCover(c, k) * 100)}%"></i></div></div>` }).join('');
+    const tn = c.tn ? `${COLTECH_BY[c.tn.id].name}: about ${Math.max(1, Math.round(c.tn.left))} days` : 'nothing at the moment', next = COLTECH.filter(t => !colKnown(c, t.id) && !(c.tn && c.tn.id === t.id));
+    h = `<div class="card"><h3>Systems</h3>${rows}</div>
+      <div class="card"><h3>Stores</h3><div class="kvl"><div>Parts<b>${Math.floor(c.parts)}</b></div><div>Food in store<b>${Math.floor(c.fd / Math.max(0.1, K.foodUse * c.pop))} days</b></div><div>From home<b>${Math.round(c.sentParts || 0)} parts, ${Math.round(c.sent || 0)} food</b></div><div>Last supply ship<b>day ${c.lastSupply}</b></div></div></div>
+      <div class="card"><h3>Research</h3><div class="hint">Studying: ${escapeHtml(tn)}</div>${COLTECH.filter(t => colKnown(c, t.id)).length ? `<div class="hint" style="margin-top:4px">Learned: ${COLTECH.filter(t => colKnown(c, t.id)).map(t => escapeHtml(t.name.toLowerCase())).join(', ')}</div>` : ''}${next.length ? `<div class="hint" style="margin-top:6px">${play ? 'Choose what to study next (the council picks if you do not):' : 'The council picks what comes next:'}</div><div class="colpick">${next.map(t => `<button data-colpick="${t.id}" ${play ? '' : 'disabled'} class="${c.tp === t.id ? 'on' : ''}" title="${escapeHtml(Object.keys(t.up).map(k => COLSYS_NAME[k] + ' up to level ' + t.up[k]).join(', '))}">${escapeHtml(t.name)}</button>`).join('')}</div>` : ''}</div>`;
   } else if (colTab === 'stats') {
-    h = `<div class="card"><h3>History</h3><canvas id="colSpark" class="colspark" width="300" height="70"></canvas><div class="leg"><span><i style="background:#8fd18b"></i>people</span><span><i style="background:#6fb7e0"></i>self-sufficiency</span></div></div>
-      <div class="card"><div class="kvl"><div>Food sent from home<b>${Math.round(c.sent || 0)}</b></div><div>Last supply ship<b>day ${c.lastSupply}</b></div><div>Supplies<b>${c.suff >= 1 ? 'not needed' : c.sup > 0 ? 'arriving' : 'run out'}</b></div><div>Finds<b>${(c.disc || []).length} of 5</b></div></div></div>`;
+    h = `<div class="card"><h3>History</h3><canvas id="colSpark" class="colspark" width="300" height="70"></canvas><div class="leg"><span><i style="background:#8fd18b"></i>people</span><span><i style="background:#6fb7e0"></i>systems covering them</span></div></div>
+      <div class="card"><div class="kvl"><div>Food sent from home<b>${Math.round(c.sent || 0)}</b></div><div>Last supply ship<b>day ${c.lastSupply}</b></div><div>Supplies<b>${c.state === 'self-sufficient' ? 'not needed' : c.sup > 0 ? 'arriving' : 'cannot be paid'}</b></div><div>Finds<b>${(c.disc || []).length} of 5</b></div></div></div>`;
   } else if (colTab === 'events') {
-    const ev = [{ d: c.day, t: `${c.name} is founded by ${K.crew} people, on ${colBodyLabel(c)}.` }]; for (const d of (c.disc || [])) { const s = colonyMap(world, c).sites[d.i]; ev.push({ d: d.day, t: ((colBody(world, c) === 'ice' ? COL_SITE_NAMES_ICE : COL_SITE_NAMES)[d.k]) + ' found.' }) }
-    for (const l of S.log) { const m = /^D(\d+): (.*)$/.exec(l); if (m && l.includes(c.name) && !/found at/.test(l) && !/founded with/.test(l)) ev.push({ d: +m[1], t: m[2] }) }
-    ev.sort((a, b) => b.d - a.d); h = `<div class="card"><h3>What has happened</h3>${ev.map(e => `<div class="colfind"><span class="hint" style="flex:none;width:52px">day ${e.d}</span><span>${escapeHtml(e.t)}</span></div>`).join('')}</div>`;
+    const ev = [{ d: c.day, t: `${c.name} is founded by ${K.crew} people, on ${colBodyLabel(c)}.` }]; for (const d of (c.disc || [])) ev.push({ d: d.day, t: ((colBody(world, c) === 'ice' ? COL_SITE_NAMES_ICE : COL_SITE_NAMES)[d.k]) + ' found.' });
+    for (const e of (c.log || [])) if (e && e.t) ev.push(e);
+    ev.sort((a, b) => b.d - a.d); h = `<div class="card"><h3>What has happened</h3>${ev.slice(0, 60).map(e => `<div class="colfind"><span class="hint" style="flex:none;width:52px">day ${e.d}</span><span>${escapeHtml(e.t)}</span></div>`).join('')}</div>`;
     const known = (c.disc || []).length; h += `<div class="card"><div class="hint">${known ? `${known} of 5 finds made. The rest are still out there.` : 'Nothing found yet. Surveys go on in the background.'}</div></div>`;
   } else {
     const cs = colConcerns(c); h = `<div class="card"><h3>Concerns</h3>${cs.length ? cs.map(([t, x]) => `<div class="colfind"><i style="background:#e0a458"></i><span><b>${escapeHtml(t)}</b><div class="hint">${escapeHtml(x)}</div></span></div>`).join('') : '<div class="hint">Nothing needs attention.</div>'}</div>`;
@@ -1112,6 +1137,7 @@ function colSpark(c) {
   const mx = Math.max(10, ...hs.map(x => x.p)), px = i => 4 + i / (hs.length - 1) * (W - 8); for (const [key, col, sc] of [['p', '#8fd18b', mx], ['s', '#6fb7e0', 100]]) { g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); hs.forEach((x, i) => { const y = H - 4 - (x[key] / sc) * (H - 8); i ? g.lineTo(px(i), y) : g.moveTo(px(i), y) }); g.stroke() }
 }
 $('worldChip').onclick = () => showWorld(!viewCol);
+$('colBody').addEventListener('click', e => { const b = e.target.closest('button[data-colpick]'); const c = shownColony(); if (!b || !c || !(world.play && world.play.on)) return; c.tp = c.tp === b.dataset.colpick ? null : b.dataset.colpick; colHtml = ''; colPanelRender() });
 $('colTabs').addEventListener('click', e => { const b = e.target.closest('button[data-ct]'); if (!b) return; colTab = b.dataset.ct; colHtml = ''; colPanelRender() });
 const SPEED_STEPS = [0.25, 0.5, 1, 3, 10, 30, 100, 999]; let lastSpeed = 10, pendingTicks = 0, runTarget = null;
 const speedText = s => s <= 0 ? 'Paused' : s >= 999 ? 'Max' : s === 0.25 ? '¼×' : s === 0.5 ? '½×' : s + '×';
@@ -1175,7 +1201,7 @@ let diagTimer = 0, lastDiag = { frames: 0, t: performance.now(), tick: 0 };
 function short(n) { if (!Number.isFinite(n)) return '–'; const a = Math.abs(n); if (a < 10000) return String(Math.round(n)); const u = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : [1e3, 'k'], v = a / u[0]; return (n < 0 ? '-' : '') + (v >= 100 ? Math.round(v) : v >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100) + u[1] }
 function fmt(x, d = 2) { return Number.isFinite(x) ? x.toFixed(d) : '–' }
 function updateDiag() {
-  $('diagVer').textContent = 'v' + APP_VERSION; if ($('setVer')) $('setVer').textContent = 'Village Sim v' + APP_VERSION;
+  if ($('setVer')) $('setVer').textContent = 'Village Sim v' + APP_VERSION;
   const w = world, d = w.dbg, secs = dbgSections(w), errs = dbgAllErrors(w), total = errs.reduce((s, r) => s + r.count, 0), want = CFG.TPS * speed, eff = DBG.tps / CFG.TPS;
   const limited = speed > 0 && speed < 100 && DBG.tps < want * 0.7 && want > 0;
   $('diagBadge').textContent = total ? total + ' error' + (total === 1 ? '' : 's') : limited ? 'slow' : 'ok'; $('diagBadge').classList.toggle('bad', total > 0);

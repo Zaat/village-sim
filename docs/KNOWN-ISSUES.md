@@ -18,7 +18,7 @@ What is known to be wrong, missing or deliberately limited, with the GitHub issu
 | Date display has no panel behind it | Backlog; needs a discussion first | [#3](https://github.com/Zaat/village-sim/issues/3) |
 | Farms, docks and civic buildings look the same in every age; workshops, taverns, stores and power stations keep the look of the age they were built in | Partly done in v0.41; the rest follows with the transport ladder | [#141](https://github.com/Zaat/village-sim/issues/141) |
 | Iron, clay and gas are seams that run down by use, not stocks the villagers dig; a spent seam raises stone costs by half | By design (entry 16) | [#184](https://github.com/Zaat/village-sim/issues/184) |
-| The colony can be watched but not played: no orders or building there, and no colony factions | Planned for v0.54 (colony arc) | [#243](https://github.com/Zaat/village-sim/issues/243) |
+| The colony has no factions yet, and no scene for the launch or the landing | Backlog | [#290](https://github.com/Zaat/village-sim/issues/290), [#320](https://github.com/Zaat/village-sim/issues/320) |
 | The colony panel, the manual and the keys overlay are in English only | Ongoing, with the interface sweep before 1.0 | [#150](https://github.com/Zaat/village-sim/issues/150) |
 | Cargo boats rarely make visible voyages, and ships do not carry goods across the water (v0.53 added ferries for people and ships that sail in from farther out) | Backlog; needs a design talk | [#349](https://github.com/Zaat/village-sim/issues/349) |
 | No cruise ships, buses or bus stops, trucks or barges yet (v0.53 added ferries, a first railway, trains, and planes that land and take off) | Backlog; needs a design talk | [#350](https://github.com/Zaat/village-sim/issues/350) |

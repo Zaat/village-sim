@@ -466,6 +466,10 @@ const RESPONSES = {
     dur: 24, label: 'Save for the colony', cd: 48, blurb: 'For 24 days the treasury puts nothing into public works, so the coins for the colony ship pile up faster.',
     can: w => ordersOf(w).save ? 'Already in force' : !(w.econ && w.econ.treasury < SPACE.cost.coins) ? 'The treasury already holds enough' : '',
     run: w => { CN(w).orders.save = w.day + 24; w.emit('council', 'The council holds back the public works: the coins are saved for the colony ship.', {}) } },
+  ship_now: {
+    label: 'Send a supply ship now', cd: 16, blurb: 'A ship leaves for the colony at once with the parts and food it needs, paid for as usual: coins and stone for the parts.',
+    can: w => { const cs = coloniesAlive(w); return !cs.length ? 'There is no colony yet' : cs.every(c => c.state === 'self-sufficient' && c.parts >= 8) ? 'The colony needs nothing' : '' },
+    run: w => { for (const c of coloniesAlive(w)) { if (!c.sys) continue; const a = (c.sentParts || 0) + (c.sent || 0); colShip(w, c, t => w.emit('space', t, { cid: c.id })); if ((c.sentParts || 0) + (c.sent || 0) > a) w.emit('space', `At your order, a supply ship leaves for ${c.name}.`, { cid: c.id }) } } },
   build_launch: {
     label: 'Build the launch site', cd: 24, blurb: 'Start the launch site at once, and clear ground for it if the town has none. It takes many hands and days of work.',
     cost: () => PROJECTS.launchsite.cost,
