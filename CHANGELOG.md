@@ -2,6 +2,34 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.55 — Spectacle and screens
+
+![The statistics window: key numbers and graphs of a village over a hundred years](docs/screenshots/v0.55-statistics.png)
+
+**A launch film (#290).** the first launch of each colony plays a short film in four scenes: the launch complex, the climb with a small flight display, the arrival on another world and the flag. The world pauses while it plays and goes on afterwards. Space skips it; clicks and taps never do, and there is no setting for it.
+
+**Rockets worth watching (#243).** launches are drawn as cartoon rockets in four sizes, with pixel-art smoke, flame, sparks, steam and a rolling cloud on the ground. Towns that know rocketry get solar roofs and dishes.
+
+**Sound for launches (#361).** a rocket that lifts off on screen at normal speed makes a hiss, a rumble and a roar, the colony touch-down has a soft thud, and the new-age and disaster swells get a small accent. It follows the music switch and volume; silent when off, at 30x and faster, and off screen.
+
+**A volcano on Mars (#305).** a flat-topped cone with a crater stands on open ground.
+
+**Looks that follow the age (#341, #232).** the market, the great hall, the warehouse quay (with cranes), schools, hospitals and theatres change with the age a building was raised in. Headlands get coastal lights: a fire basket, a stone light or a mast, with a sweeping beam at night.
+
+**The statistics window (#314).** opens from the History card. The Village tab has six key numbers with ten-year change and eleven graphs; the Game tab shows frame rate, frame time, memory, busy time and counts, with a Copy diagnostics button. Works on a phone: three, two or one columns, taps instead of hover.
+
+**The Stats tab (#329, #354, #355).** a small key replaces the sentence under the chart, policy lines are shown as a one-year average so they no longer jag, the first days show the live population, and Firsts is a short folded list of real firsts with dates like Y12 D9.
+
+**The win screen (#325).** its tales are the most telling moments of the whole run, in order.
+
+**Shift pans faster (#356).** hold Shift with W A S D or the arrows.
+
+**Art that matches (#362, #363).** ferries on north-south crossings are drawn from above and face the way they go; piers are timber before the motor age; ticket huts follow the age and light up at night; the quarry is a hard-edged stepped pit with a truck that drives down and back, stone blocks, dust and a work light.
+
+Not in this release: the Years card grouping (#205), a workers hover graph (#278), the moon mine and the win screen's timeline chart.
+
+Issues: #232, #258, #290, #305, #314, #329, #341, #354, #355, #356, #361, #362, #363
+
 ### v0.54 — The colony
 
 ![A moonbase of white hubs joined by tubes, with a lander on its pad, a rover, solar panels, a water tank and a dome](docs/screenshots/v0.54-colony.png)

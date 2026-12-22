@@ -24,9 +24,23 @@ function lampGlow(g, w, tlx, tly, z, dark, x0, x1, y0, y1) {
 }
 /* solar panels on the roofs of houses, once the village knows solar and wind power (about two homes in three) */
 function solarRoof(g, w, b, X, Y, st) {
-  if (!w.has('renewables') || (b.id * 7) % 3 === 0) return;
+  const sp = w.has('rocketry');                          // v0.55: in the space age every house carries panels
+  if (!(w.has('renewables') || sp) || (!sp && (b.id * 7) % 3 === 0)) return;
   const pan = (x, y, wd, ht) => { rc(g, '#27427a', X + x, Y + y, wd, ht); rc(g, '#4a6fb0', X + x, Y + y, wd, 1); for (let c = 3; c < wd; c += 3) rc(g, '#3a5a96', X + x + c, Y + y, 1, ht); rc(g, 'rgba(255,255,255,.35)', X + x + 1, Y + y + 1, 2, 1) };
   if (st === 3) pan(10, 5, 11, 4); else if (st === 4) { pan(5, 4, 6, 4); pan(21, 4, 6, 4) } else if (st === 5) { pan(14, 1, 7, 3); pan(7, 6, 0, 0) }
+}
+/* v0.55 (#243): the space-age look for houses, once the village has rocketry: a dark slate door, bright cyan windows by day, a small tilted dish on about one roof in three (solar panels come from solarRoof) */
+function spaceTown(g, w, b, X, Y, st, night) {
+  if (!w.has('rocketry') || st < 3 || st > 5) return;
+  const lit = b.occ.length > 0, glow = lit && night;
+  const win = (x, y, wd, ht) => { if (!glow) rc(g, '#9fe8ff', X + x, Y + y, wd, ht), rc(g, '#e8fbff', X + x, Y + y, 1, 1) };
+  if (st === 3) { rc(g, '#3b4452', X + 13, Y + 21, 6, 9); rc(g, '#9fe8ff', X + 17, Y + 25, 1, 1); win(5, 19, 5, 5); win(22, 19, 5, 5) }
+  else if (st === 4) { rc(g, '#3b4452', X + 13, Y + 21, 6, 9); rc(g, '#9fe8ff', X + 17, Y + 25, 1, 1); for (const wx of [6, 21]) for (const wy of [13, 22]) win(wx, wy, 5, 5) }
+  else { rc(g, '#3b4452', X + 12, Y + 23, 8, 7); rc(g, '#9fe8ff', X + 18, Y + 26, 1, 1); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) if (!(r === 2 && (c === 1 || c === 2))) win(5 + c * 6, 9 + r * 7, 3, 3) }
+  if (b.id % 3 === 0) {                                   // a small tilted dish at the roof's top
+    const dx = st === 3 ? 6 : st === 4 ? 24 : 24, dy = st === 5 ? -3 : 0;
+    rc(g, '#9aa4af', X + dx + 2, Y + dy + 3, 1, 4); rc(g, '#c9d0d8', X + dx + 1, Y + dy + 1, 4, 1); rc(g, '#eef1f4', X + dx, Y + dy + 2, 5, 1); rc(g, '#aab4be', X + dx + 1, Y + dy + 3, 3, 1); rc(g, '#dfe4e9', X + dx + 3, Y + dy, 2, 1); rc(g, '#d4332f', X + dx + 2, Y + dy + 1, 1, 1);
+  }
 }
 /* a tall tower: a beacon that blinks at night, and for towers raised in the Information Age teal glass, light strips and a spinning turbine on the roof */
 function towerFuture(g, w, b, X, Y, st, now, night) {

@@ -90,13 +90,39 @@ function sndPlaySwell(s) {
   const tri = minor ? [root, root + 3, root + 7] : [root, root + 4, root + 7];
   SND.swellUntil = t + (s.kind === 'over' ? 14 : 9);
   if (s.kind === 'founding') { vTimp(t, 0.7); vStrings(t, [...tri.map(m => m + 12), root + 19], 7, 1); vBrass(t + 2.5, [root + 7, root + 12], 3.5, 0.8) }
-  else if (s.kind === 'dawn') { vStrings(t, [...tri.map(m => m + 12), root + 24], 8, 1); vBrass(t + 3, [root + 12, root + 19], 4, 0.9); vTimp(t + 3, 0.6) }
+  else if (s.kind === 'dawn') { vStrings(t, [...tri.map(m => m + 12), root + 24], 8, 1); vBrass(t + 3, [root + 12, root + 19], 4, 0.9); vTimp(t + 3, 0.6); vBell(t + 3.1, root + 36, 0.5, 0.1); vBell(t + 3.5, root + 43, 0.35, -0.1) }
   else if (s.kind === 'festival') { vStrings(t, tri.map(m => m + 12), 5.5, 0.85); vBrass(t + 1.8, [root + 12, root + 16], 2.5, 0.7); vTimp(t, 0.35) }
   else if (s.kind === 'relief') { vStrings(t, [...tri.map(m => m + 12), root + 19], 7.5, 0.9); vBell(t + 4, root + 36, 0.7, 0) }
-  else if (s.kind === 'disaster') { vTimp(t, 0.9); vStrings(t, tri.map(m => m), 6.5, 0.9); vTimp(t + 2.6, 0.5) }
+  else if (s.kind === 'disaster') { vTimp(t, 0.9); vStrings(t, tri.map(m => m), 6.5, 0.9); vTimp(t + 2.6, 0.5); sndDeep(t, 4, 1) }
   else if (s.kind === 'battle') { vTimp(t, 0.85); vTimp(t + 0.5, 0.6); vStrings(t, [root - 12, root, root + 3, root + 7], 6, 0.9); vBrass(t + 1.2, [root + 3, root + 10], 2.5, 0.6) }
   else if (s.kind === 'over') { vTimp(t, 0.8); vStrings(t, [root - 12, root, root + 3, root + 10], 11, 1); vBell(t + 6, root + 24, 0.6, 0) }
 }
+
+
+/* ---- v0.55 (#361): sound effects. Short synthesized sounds from the same engine as the music, on the same bus and switch (off by default, same volume). Rare moments only: a rocket launch,
+   a colony landing, and small accents under the new-age and disaster swells. Silent at 30x and faster (like the swells), never when the sound is off, and display-only: nothing here touches the world or its random streams. ---- */
+const SND_SIZE = { small: 0.6, medium: 0.8, large: 1, huge: 1.15 };
+const sndFxOk = () => !!(SND.on && SND.ctx && SND.noise && SND.ctx.state !== 'closed' && !sndFast());
+function sndEnv(g, t, pts) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0, pts[0][1]), t + pts[0][0]); for (let i = 1; i < pts.length; i++) g.gain.linearRampToValueAtTime(Math.max(0, pts[i][1]), t + pts[i][0]) }
+function sndNz(t, d, out, type, f0, f1, q) {                    // filtered noise for d seconds, its cut-off gliding from f0 to f1
+  const c = SND.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(); s.buffer = SND.noise; s.loop = true; f.type = type; f.Q.value = q || 0.7; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
+  s.connect(f); f.connect(out); s.start(t, (t * 7.3) % 1.5); s.stop(t + d + 0.05); return s;
+}
+function sndLaunch(kind, durMs) {                                 // a rocket: steam hiss and a rumble that builds, the roar and crackle at lift-off, a thin whoosh as it climbs. The timing follows the picture (lift-off at 16% of its length).
+  if (!sndFxOk()) return; const c = SND.ctx, z = SND_SIZE[kind] || 0.8, d = Math.max(2, durMs / 1000), t = c.currentTime + 0.05, pre = 0.16 * d, end = d * 1.3, rr = sndRng((performance.now() | 0) ^ 0x51ED);
+  { const g = sndOut(-0.1, 0); sndEnv(g, t, [[0, 0], [pre * 0.4, 0.05 * z], [pre, 0.1 * z], [pre + 0.4, 0]]); sndNz(t, pre + 0.5, g, 'highpass', 2600, 3400, 0.5) }                       // pad steam
+  { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [pre, 0.3 * z], [pre + 0.6, 0.5 * z], [d * 0.7, 0.28 * z], [end, 0]]); sndNz(t, end, g, 'lowpass', 90, 260, 0.8); const o = sndOsc('sine', 54, t, end + 0.1, g); o.frequency.exponentialRampToValueAtTime(34, t + end) }       // the rumble
+  { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [pre - 0.02, 0], [pre + 0.15, 0.6 * z], [pre + 0.15 + d * 0.3, 0.32 * z], [d * 0.95, 0.04 * z], [end, 0]]); sndNz(t + pre - 0.02, end - pre, g, 'bandpass', 380, 1600, 0.6) }       // the roar
+  for (let i = 0; i < 16; i++) { const at = t + pre + rr() * d * 0.7, g = sndOut((rr() - 0.5) * 0.6, 0); sndEnv(g, at, [[0, 0], [0.004, (0.1 + rr() * 0.12) * z], [0.04, 0]]); sndNz(at, 0.05, g, 'highpass', 2200 + rr() * 2500, 6000, 0.7) }              // the crackle
+  { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [pre + 0.2, 0], [pre + d * 0.35, 0.16 * z], [end, 0]]); sndNz(t + pre, end - pre, g, 'bandpass', 500, 3600, 1.4) }                                                              // the whoosh as it climbs away
+}
+function sndLanding() {                                           // the colony ship touching down: a soft thud, a puff of wind and dust
+  if (!sndFxOk()) return; const c = SND.ctx, t = c.currentTime + 0.05;
+  { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.012, 0.55], [0.7, 0]]); const o = sndOsc('sine', 82, t, 0.8, g); o.frequency.exponentialRampToValueAtTime(36, t + 0.6) }
+  { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.05, 0.2], [2.8, 0]]); sndNz(t, 2.9, g, 'bandpass', 1100, 260, 0.8) }
+  { const g = sndOut(0.1, 0); sndEnv(g, t + 0.2, [[0, 0], [0.02, 0.07], [1.1, 0]]); sndNz(t + 0.2, 1.2, g, 'highpass', 3000, 5000, 0.5) }
+}
+function sndDeep(t, d, z) { if (!sndFxOk()) return; const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.4, 0.32 * z], [d * 0.6, 0.2 * z], [d, 0]]); sndNz(t, d, g, 'lowpass', 120, 55, 0.9) }       // a low rumble under a disaster
 
 /* control */
 function sndNext(skip) {

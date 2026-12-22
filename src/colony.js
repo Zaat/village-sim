@@ -137,7 +137,25 @@ function colonyGen(seed, key, id) {
     if (walkSeg(a, s)) { rover = [a, s]; break }
     if (canyon) for (const g of canyon.gaps) { const sa = Math.sign(a.y - colCanyonY(canyon, g)) || 1, p1 = { x: g, y: colCanyonY(canyon, g) + sa * 4.5 }, p2 = { x: g, y: colCanyonY(canyon, g) - sa * 4.5 }; if (walkSeg(a, p1) && walkSeg(p1, p2) && walkSeg(p2, s)) { rover = [a, p1, p2, s]; break } }
   }
-  return { ter, lev, zn, craters, canyon, sites, spot, slots, key, rivalSpot, F, geysers, rover, anchors };
+  // v0.55 (#305): the volcano, Mars's signature landmark. It is placed LAST, from its own stream, on open ground clear of everything above (bases, finds, build slots, the rover's road), and only if every find
+  // and both bases can still be reached on foot with it there. Nothing above reads it, so no other landmark moves; terPre keeps the ground as it was, for the scatter of small things, so those stay put too.
+  const terPre = Uint8Array.from(ter); let volcano = null;
+  if (key === 'mars') {
+    const q = st('volcano'), segs = rover ? rover.slice(1).map((p, i) => [rover[i], p]) : [];
+    const dSeg = (px, py, a, b) => { const vx = b.x - a.x, vy = b.y - a.y, L2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / L2)); return Math.hypot(px - (a.x + t * vx), py - (a.y + t * vy)) };
+    const flood = tr => { const seen = new Uint8Array(W * H), fq = [spot.y * W + spot.x]; seen[fq[0]] = 1; for (let i = 0; i < fq.length; i++) { const p = fq[i], x = p % W, y = (p / W) | 0; for (const [dx, dy] of NB) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx; if (!seen[j] && open(tr[j])) { seen[j] = 1; fq.push(j) } } } return seen };
+    const before = flood(ter);
+    for (let t = 0; t < 200 && !volcano; t++) {
+      const r = 4.6 + q() * 1.4 - (t > 100 ? 0.9 : 0), ry = r * 0.82, x = Math.round(r + 4 + q() * (W - 2 * r - 8)), y = Math.round(ry + 4 + q() * (H - 2 * ry - 8)), ell = (tx, ty, m) => Math.hypot((tx + 0.5 - x) / (r + m), (ty + 0.5 - y) / (ry + m));
+      if (!outside(x, y, r + 2) || sites.some(s => Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) < r + 2.5) || slots.some(s => Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) < r + 1.8) || segs.some(sg => dSeg(x, y, sg[0], sg[1]) < r + 1.5)) continue;
+      let clean = true; for (let ty = Math.floor(y - ry - 2); ty <= Math.ceil(y + ry + 2) && clean; ty++) for (let tx = Math.floor(x - r - 2); tx <= Math.ceil(x + r + 2); tx++) { if (tx < 0 || ty < 0 || tx >= W || ty >= H) { clean = false; break } if (ell(tx, ty, 1.2) <= 1 && (ter[ty * W + tx] !== T_PLAIN || lev[ty * W + tx] !== 0)) { clean = false; break } }
+      if (!clean) continue;
+      const tr = Uint8Array.from(ter); for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) if (ell(tx, ty, 0) <= 1) tr[ty * W + tx] = T_PEAK;
+      const after = flood(tr); if (!sites.every(s => after[s.y * W + s.x] || !before[s.y * W + s.x]) || (before[rivalSpot.y * W + rivalSpot.x] && !after[rivalSpot.y * W + rivalSpot.x])) continue;
+      volcano = { x, y, rx: r, ry }; ter.set(tr);
+    }
+  }
+  return { ter, terPre, lev, zn, craters, canyon, sites, spot, slots, key, rivalSpot, F, geysers, rover, anchors, volcano };
 }
 const _colMaps = [];       // v0.54: the last three maps are kept, so two colonies (the village's and a second) do not rebuild a map every day
 function colonyMap(w, c) { const key = colBody(w, c), id = c.id, k = (w.seed | 0) + ':' + key + ':' + id; let e = _colMaps.find(x => x.k === k); if (!e) { e = { k, m: colonyGen(w.seed | 0, key, id) }; _colMaps.unshift(e); if (_colMaps.length > 3) _colMaps.pop() } return e.m }
@@ -219,7 +237,7 @@ function colonyBuildTerrain(w, c) {
   // small things on open ground: boulders, spires, dunes, ice spikes; each from the scatter's own stream, clear of the bases, the craters and the finds
   const sq = mulberry32(hash2(ns, 4321)), put = [], limit = M.key === 'mars' ? 56 : 40;
   for (let n = 0; n < 2400 && put.length < limit; n++) {
-    const tx = Math.floor(sq() * W), ty = Math.floor(sq() * H), r = sq(), i = ty * W + tx; if (M.ter[i] !== T_PLAIN || M.lev[i] !== 0) continue;
+    const tx = Math.floor(sq() * W), ty = Math.floor(sq() * H), r = sq(), i = ty * W + tx; if (M.terPre[i] !== T_PLAIN || M.lev[i] !== 0) continue;       // terPre: the ground before the volcano, so the scatter stays exactly where it was
     if (!M.anchors.every(a => Math.hypot((tx + 0.5 - a.x) / (a.rx + 1), (ty + 0.5 - a.y) / (a.ry + 1)) >= 1) || M.craters.some(cr => Math.hypot(tx + 0.5 - cr.x, ty + 0.5 - cr.y) < cr.r * 1.4)) continue;
     if (M.sites.some(s => Math.hypot(tx - s.x, ty - s.y) < 3) || put.some(p => Math.hypot(p[0] - tx, p[1] - ty) < 3.5)) continue; put.push([tx, ty]);
     const [x, y] = P(tx + 0.5, ty + 0.5), z = COL_ZN[M.zn[i]];
@@ -228,7 +246,20 @@ function colonyBuildTerrain(w, c) {
     else if (r < 0.5) { colSpike(g, x, y, TA * 1.1); colSpike(g, x + TA * 0.4, y + 2, TA * 0.75); colSpike(g, x - TA * 0.35, y + 3, TA * 0.6) } else colBoulders(g, x, y, TA * 0.45, K.boulder, n);
   }
   for (const cr of M.craters) for (let k = 0; k < 3; k++) colBoulders(g, ...P(cr.x + (colHash(k, Math.round(cr.x * 3), ns) - 0.5) * cr.r * 0.9, cr.y + (colHash(k, Math.round(cr.y * 3), ns + 1) - 0.5) * cr.r * 0.5), 3, K.boulder, Math.round(cr.x * 3) + k);
+  if (M.volcano) colVolcano(g, M, K, TA, ns);
   return cv;
+}
+/* v0.55 (#305): the volcano, a broad shield with smooth flanks and a caldera, lit from the upper left like everything else. Pixel art on the terrain canvas: stacked scanline ellipses, no cliff faces. */
+function colEll(g, cx, cy, rx, ry, col, a) { g.fillStyle = col; if (a !== undefined) g.globalAlpha = a; for (let dy = -Math.floor(ry); dy <= Math.floor(ry); dy++) { const half = rx * Math.sqrt(Math.max(0, 1 - (dy / ry) * (dy / ry))); g.fillRect(Math.round(cx - half), Math.round(cy + dy), Math.max(1, Math.round(2 * half)), 1) } g.globalAlpha = 1 }
+function colVolcano(g, M, K, TA, ns) {
+  const V = M.volcano, cx = (V.x + 0.5) * TA, cy = (V.y + 0.5) * TA, rx = V.rx * TA, ry = V.ry * TA, bands = ['#74382c', '#82422f', '#904d35', '#9e593b', '#ac6642', '#b97449'], N = bands.length;
+  colEll(g, cx + rx * 0.1, cy + ry * 0.16, rx * 1.04, ry * 1.0, '#000', 0.24);                                                  // the shadow on the ground
+  for (let k = 0; k < N; k++) { const f = 1 - k * 0.15; colEll(g, cx, cy - ry * 0.34 * (k / (N - 1)), rx * f, ry * f * 0.95, bands[k]) }          // the flanks, one gentle band over the next
+  for (let k = 1; k < N; k++) { const f = 1 - k * 0.15; colEll(g, cx - rx * 0.07, cy - ry * 0.34 * (k / (N - 1)) - ry * 0.04, rx * f * 0.8, ry * f * 0.72, '#ffd9b0', 0.07); colEll(g, cx + rx * 0.12, cy - ry * 0.34 * (k / (N - 1)) + ry * 0.06, rx * f * 0.7, ry * f * 0.66, '#2a0d08', 0.09) }
+  for (let n = 0; n < 16; n++) { const a = colHash(n, 5, ns) * 6.283, r0 = 0.3 + colHash(n, 6, ns) * 0.2, r1 = r0 + 0.25 + colHash(n, 7, ns) * 0.3, sx = Math.cos(a), sy = Math.sin(a); g.strokeStyle = '#2a0d08'; g.globalAlpha = 0.14; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + sx * rx * r0, cy - ry * 0.34 + sy * ry * r0 * 0.8); g.lineTo(cx + sx * rx * r1, cy - ry * 0.34 + sy * ry * r1 * 0.8); g.stroke(); g.globalAlpha = 1 }          // old lava channels running down
+  const sy = cy - ry * 0.36;
+  colEll(g, cx, sy, rx * 0.3, ry * 0.2, '#c98258'); colEll(g, cx, sy + 1, rx * 0.24, ry * 0.155, '#3e1a12'); colEll(g, cx, sy - 1, rx * 0.22, ry * 0.1, '#241008');   // the lit rim, the dark caldera and its shadowed far wall
+  colEll(g, cx - rx * 0.14, sy - ry * 0.08, rx * 0.08, ry * 0.04, '#e8a878', 0.7);
 }
 function colBoulders(g, x, y, s, col, seed) { for (let k = 0; k < 3 + (seed % 3); k++) { const bx = x + (colHash(k, seed, 1) - 0.5) * s * 2.2, by = y + (colHash(k, seed, 2) - 0.5) * s, r = s * (0.35 + colHash(k, seed, 3) * 0.4);
   g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(bx + r * 0.4, by + r * 0.55, r, r * 0.45, 0, 0, 6.3); g.fill(); g.fillStyle = col; g.strokeStyle = 'rgba(30,15,10,.55)'; g.lineWidth = 1; g.beginPath(); g.ellipse(bx, by, r, r * 0.78, 0, 0, 6.3); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(bx - r * 0.3, by - r * 0.3, r * 0.4, r * 0.25, 0, 0, 6.3); g.fill() } }

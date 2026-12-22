@@ -2,12 +2,18 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.54** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.55** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
+## Planned releases after v0.55
+- **v0.56 Terrain v2, rewind and disasters** (planned; generation is versioned so old worlds stay as they are): better terrain (#248), a rolling rewind of the last years (#250), disasters (#239, #359).
+- **v0.57 Goods and the city's shape** (planned; one rebaseline): goods across the water and visible trading voyages (#349), more vehicles (#350), the transport parts left over (#348, #351), making room for civic buildings (#353) with the squares fix (#352), #333, #292, and extra real lighthouses with effects.
+- **v0.58 Growing pains** (planned; one calibration): difficulty that grows with the village (#358, a design talk first), #242, #262, #322, #319, and how often natural disasters strike.
+
 ## Left from the colony (v0.54 shipped the colony as a place to build up)
-- **Launch and landing scenes (#290, #243).** A skippable scene for the first launch, the crewed flight and the victories, and visible rocket launches with a space-age town look.
+- **Launch scenes for the crewed flight and the victories (#290).** v0.55 plays a film for each colony launch; the crewed flight and the victory screens do not have one yet.
+- **Moon mine (#243).** Not built.
 - **Second world, later arc (#320).** An independent colony, even at war with the home world, and late, eerie alien life.
 - **Difficulty that grows with the village (#358).** Harsh barely bites once a village is large; needs, upkeep and crowding should grow with size and time.
 

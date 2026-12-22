@@ -153,6 +153,10 @@
   "traffic_ui",
   "ui_space",
   "ui_launch",
+  "ui_statwin",
+  "ui_stats_e",
+  "ui_artmatch",
+  "ui_sfx",
   "ui_future",
   "ui_locate",
   "ui_decisions",
@@ -185,6 +189,9 @@
   "eventsui",
   "crowdui",
   "launchart",
+  "cutscene",
+  "agelooks",
+  "statwin",
   "futureart"
  ],
  "touch": {
@@ -607,6 +614,10 @@
   "ui_menu_saves": 25,
   "space_missions": 12,
   "ui_launch": 40,
+  "ui_statwin": 55,
+  "ui_stats_e": 25,
+  "ui_artmatch": 20,
+  "ui_sfx": 45,
   "records": 6,
   "ui_future": 35,
   "ui_ctlbar": 25,
@@ -717,6 +728,31 @@
    "saves",
    "index.html",
    "style.css"
+  ],
+  "ui_sfx": [
+   "sound",
+   "launchart",
+   "cutscene",
+   "index.html"
+  ],
+  "ui_artmatch": [
+   "linkart",
+   "links",
+   "render",
+   "index.html"
+  ],
+  "ui_stats_e": [
+   "statsui",
+   "overui",
+   "ui",
+   "moments",
+   "index.html"
+  ],
+  "ui_statwin": [
+   "statwin",
+   "stats",
+   "debug",
+   "index.html"
   ],
   "ui_launch": [
    "launchart",

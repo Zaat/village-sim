@@ -406,3 +406,6 @@ body.col #hint{visibility:hidden}
 .cpico{background:none;border:0;color:var(--mut);cursor:pointer;font-size:13px;padding:0 4px}.cpico:hover{color:var(--ink)}
 .pgroup.fold{cursor:pointer;user-select:none}.pgroup.fold:hover{color:var(--ink)}.pgroup.fold small{opacity:.6;margin-left:4px}
 #over.win .wayrows{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin:6px 0;font-size:13px}#over.win .wayrows div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,.07);padding:2px 0}#over.win .wayrows b{color:#f0dca0;font-weight:600;text-align:right}
+
+/* v0.55 (#329): a small visual key under the statistics chart in place of the sentence */
+.statkey{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;align-items:center}.statkey>span{display:inline-flex;align-items:center;gap:5px}.kTri{display:inline-block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #8fd18b}.kTri.r{border-bottom-color:#e07a5a}.kDash{display:inline-block;width:16px;height:0;border-top:1.5px dashed rgba(224,176,112,.8)}

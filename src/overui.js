@@ -34,6 +34,15 @@ function overInit() {
   $('over_line').onclick = cp; $('over_line').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cp() } };
 }
 function overHide() { overUp = false; cancelAnimationFrame(overAnim); $('over').style.display = 'none' }
+/* v0.55 (#325): the tales of a winning run, from the Moments: the most telling ones, spread over the whole run (no two within a twelfth of it), the closing one included, told in order. Falls back to the old tale list. Display only. */
+function winTales(w, n) {
+  try {
+    momentsUpdate(w); const all = momentsList(w).filter(m => m && m.c); if (all.length < 3) return null;
+    const gap = Math.max(8, Math.floor((all[0].d - all[all.length - 1].d) / 12)), pick = [all[0]];
+    for (const m of all.slice().sort((a, b) => (b.sig || 0) - (a.sig || 0))) { if (pick.length >= n) break; if (pick.every(q => Math.abs(q.d - m.d) >= gap)) pick.push(m) }
+    return pick.sort((a, b) => a.d - b.d).map(m => ({ d: m.d, year: Math.floor(m.d / (CFG.DPS * 4)) + 1, title: m.c, why: m.y || '' }));
+  } catch (e) { return null }
+}
 function overCheck() {
   { const mb = $('menuBtn'); if (mb) mb.classList.toggle('ended', !!(world && world.over && world.over.ack)) }       // v0.49 (#251): after 'Keep watching' the menu stays marked, so a new world is one click away
   if (!world || !world.over || world.over.ack || overUp) return;
@@ -48,7 +57,8 @@ function overCheck() {
   if (win) overHeroRun();
   const c = $('over_chart'), g = c.getContext('2d'), S = ST(w), a = S.s.pop || []; g.clearRect(0, 0, c.width, c.height);
   if (a.length > 1) { const mx = Math.max(10, ...a); g.strokeStyle = '#8fd18b'; g.lineWidth = 2; g.beginPath(); a.forEach((p, i) => { const X = 2 + i / (a.length - 1) * (c.width - 4), Y = c.height - 4 - p / mx * (c.height - 10); i ? g.lineTo(X, Y) : g.moveTo(X, Y) }); g.stroke(); g.fillStyle = '#c4ccd3'; g.font = '10px sans-serif'; g.fillText('population, peak ' + mx, 4, 11) }
-  { const tl = topTales(w, 6), el = $('over_tales'); if (el) el.innerHTML = tl.length ? (win ? '<div class="sech2">' + i18n('Tales from the village') + '</div>' : '<div class="hint" style="margin:8px 0 3px">Tales from the village</div>') + tl.map(t => `<div class="tale"><span class="hint">Y${t.year}</span> ${escapeHtml(t.text)}</div>`).join('') : '' }
+  { const wt = win ? winTales(w, 6) : null; if (wt) { const el = $('over_tales'); if (el) el.innerHTML = '<div class="sech2">' + i18n('Tales from the village') + '</div>' + wt.map(t => `<div class="tale"><span class="hint">Y${t.year}</span> <b>${escapeHtml(i18n(t.title))}</b>${t.why ? ' <span class="hint">' + escapeHtml(t.why) + '</span>' : ''}</div>`).join('') } }
+  if (!(win && winTales(w, 6))) { const tl = topTales(w, 6), el = $('over_tales'); if (el) el.innerHTML = tl.length ? (win ? '<div class="sech2">' + i18n('Tales from the village') + '</div>' : '<div class="hint" style="margin:8px 0 3px">Tales from the village</div>') + tl.map(t => `<div class="tale"><span class="hint">Y${t.year}</span> ${escapeHtml(t.text)}</div>`).join('') : '' }
   { const cr = typeof councilRecord === 'function' && w.concerns ? councilRecord(w) : null, el = $('over_rec'); if (el) el.textContent = cr && cr.total ? 'Council record: ' + cr.title + (cr.rating === null ? '' : ' (' + Math.round(100 * cr.rating) + '%)') + '. ' + cr.n.answered + ' concerns answered, ' + cr.n.eased + ' eased on their own, ' + cr.n.bad + ' ended badly.' : '' }
   { const el = $('over_why'); if (el && win) { const S = w.space, cs = S ? S.colonies.filter(c => c.state !== 'lost').map(c => `${escapeHtml(c.name)} ${Math.round(c.pop)}`) : [], Yt = n => i18n('Y{y}', { y: n }); /* v0.53 (#325 part 1): short rows, a label and a value, no full stops */
       const md = [[i18n('Founded'), Yt(o.founded)], [i18n('Stood alone after'), i18n('{n} years', { n: o.year - o.founded })]];

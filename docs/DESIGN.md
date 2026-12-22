@@ -256,3 +256,11 @@ Things we considered and chose not to build, so they are not re-proposed by acci
 
 *Run-to-run noise.* Links shift the random stream, so a city with links is a different run, not a worse one: on the late test save four perturbed runs spread about plus or minus 4% around the mean, and v0.53 sits 2 to 3% below v0.52 on average. No growth rule was changed to compensate.
 
+## 32. Spectacle and screens (v0.55)
+- **Display and interface only.** Nothing the simulation reads changed in this release; the golden hashes are exactly those of v0.54. New code does not use the world's random streams: variety comes from display-only hashes. The film, the statistics window, the age looks and the sound are browser-only files that the headless runner never loads.
+- **The launch film plays when the event happens.** Skipping is deliberate (the Space key); a stray click or touch must never skip it; there is no setting to turn it off, to keep Settings uncluttered.
+- **Looks follow the age a building was raised in** (not the village's age today), so an old market stays old; before the stone age the old drawings are untouched.
+- **Sound effects use the music's switch and volume**, are off by default, and are silent at fast speeds and off screen. Everyday sounds (steps, hammering, crowds) were left out on purpose.
+- **The statistics window is a curated best-of, not a second Stats tab.** Its graphs, sections and key numbers are data lists (`SW_KPIS`, `SW_SECTIONS`) so they can be reordered or changed. Nothing is hover-only: a tap shows the value. The Game tab shows only readings the game or browser really gives, and samples nothing while closed. A tidy that added extra key numbers was tried and removed: they repeated the graphs.
+- **Calmer lines are a display choice.** Policy lines on the Stats chart are drawn as a one-year average; the stored numbers are untouched.
+- **Art must match.** Ferries, piers, huts and the quarry were redrawn to the game's own pixel style; a ferry on a north-south crossing is seen from above and faces its heading.

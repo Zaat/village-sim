@@ -166,7 +166,7 @@
       <div id="statLegend" class="statlegend"></div>
       <select id="statAdd" style="width:100%;margin-top:6px"></select>
       <div class="statwin" id="statWin"></div>
-      <div class="hint" style="margin-top:4px">Each line is scaled to its own range. Triangles mark notable events (red: hard times); dashed lines mark new ages.</div>
+      <div class="statkey hint" id="statKey"><span><i class="kTri g"></i><span data-t>Notable event</span></span><span><i class="kTri r"></i><span data-t>Hard times</span></span><span><i class="kDash"></i><span data-t>New age</span></span></div>
     </div>
     <div class="card"><h3>What happens, and how often</h3><div id="statEvents"></div></div>
     <div class="card"><h3>Records &amp; firsts</h3><div id="statRecords"></div>
@@ -251,11 +251,14 @@
 <script src="src/world.js"></script>
 <script src="src/render.js"></script>
 <script src="src/launchart.js"></script>
+<script src="src/cutscene.js"></script>
 <script src="src/futureart.js"></script>
+<script src="src/agelooks.js"></script>
 <script src="src/crowdui.js"></script>
 <script src="src/linkart.js"></script>
 <script src="src/debug.js"></script>
 <script src="src/statsui.js"></script>
+<script src="src/statwin.js"></script>
 <script src="src/concernsui.js"></script>
 <script src="src/decisionsui.js"></script>
 <script src="src/voicesui.js"></script>

@@ -2,6 +2,16 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## Spectacle and screens (new in 0.55)
+
+- **A launch film:** the first launch of each colony plays four scenes (launch complex, the climb with a flight display, arrival, the flag). The world pauses; Space skips; clicks and taps never skip; no setting.
+- **Rockets:** cartoon rockets in four sizes with pixel-art smoke, flame, sparks, pad steam and a ground cloud; space-age towns get solar roofs and dishes; a volcano stands on Mars.
+- **Sound for launches:** hiss, rumble and roar at lift-off, a touch-down thud, small accents on the new-age and disaster swells; on the music switch and volume, silent at 30x and faster and off screen.
+- **Looks that follow the age:** market, great hall, warehouse quay with cranes, school, hospital and theatre; coastal lights with a sweeping beam at night; timber piers and age-aware ticket huts; ferries on north-south crossings face the way they go; a stepped quarry pit.
+- **The statistics window:** opens from the History card. Village tab: six key numbers with ten-year change, eleven graphs in four sections, range 5 years, 20 years or all. Game tab: frame rate, frame time, per tick, ticks per second, memory, busy, counts and a Copy diagnostics button. Three, two or one columns; no hover-only information.
+- **Stats tab:** a small key under the chart, policy lines as a one-year average, live numbers before the first sample, a folded Firsts list with dates like Y12 D9.
+- **Win screen:** tales picked from the whole run. **Keys:** Shift with W A S D or arrows pans faster.
+
 ## The colony (new in 0.54)
 
 - **Five systems:** air, water, food, power and a workshop, each raised in levels of 45 people, up to three. They wear out, break and are mended with parts.

@@ -34,6 +34,7 @@ function lkTrainAt(g, w, L, st, now) {
   }
 }
 /* ----- ferries ----- */
+const lkDark = w => { const t = w.tod; return t > 0.6 && t < 0.75 ? (t - 0.6) / 0.15 : t >= 0.75 && t < 0.95 ? 1 : t >= 0.95 ? (1 - t) / 0.05 : 0 };       // how dark it is, as render.js works it out
 function lkHull(x, y, len, h, c, low) {
   const g = LG; g.fillStyle = '#16202c'; g.beginPath(); g.moveTo(x - 1, y - 1); g.lineTo(x + len - 4, y - 1); g.lineTo(x + len + 3, y + h / 2); g.lineTo(x + len - 4, y + h + 1); g.lineTo(x - 1, y + h + 1); g.fill();
   g.fillStyle = low; g.beginPath(); g.moveTo(x, y); g.lineTo(x + len - 4, y); g.lineTo(x + len + 1, y + h / 2); g.lineTo(x + len - 4, y + h); g.lineTo(x, y + h); g.fill();
@@ -43,6 +44,22 @@ function lkWake(x, y, h) { for (let k = 1; k < 6; k++) { const a = 0.5 - k * 0.0
 const lkFolk = (x, y, c) => { lr(c, x, y + 2, 3, 3); lr('#e8c8a0', x, y, 3, 2) };
 const LK_FOLK = ['#c85a3a', '#3a7ac8', '#5aa04a', '#c8a03a'];
 const lkPennant = (x, y) => { lr('#3a2a1a', x, y, 1, 5); lr('#2a6fd0', x + 1, y, 4, 2); lr('#5a9af0', x + 1, y, 4, 1) };
+/* v0.55 (#362): a ferry on a north-south crossing, seen from above with the bow (down the screen for dir 1, up for -1) leading; the side-on drawing slid sideways on these runs */
+function lkFerryVert(kind, moving, riders, dir) {
+  const g = LG, nf = Math.min(4, riders), C = { sail: ['#7a5230', '#5a3a20', '#a07a4a'], steam: ['#4a4c52', '#8a2a22', '#eae4d6'], motor: ['#f2f4f6', '#2a3a58', '#c8ced6'], future: ['#f4f7fa', '#6f8aa4', '#b9cddd'] }[kind] || ['#f2f4f6', '#2a3a58', '#c8ced6'];
+  g.save(); g.scale(1, dir);
+  if (moving) for (let k = 1; k < 6; k++) { const a = 0.5 - k * 0.08; lr('rgba(255,255,255,' + a + ')', -3 - k, -21 - k * 6, 3, 2); lr('rgba(255,255,255,' + a + ')', 1 + k, -21 - k * 6, 3, 2); lr('rgba(255,255,255,' + a + ')', -1, -22 - k * 5, 2, 1) }
+  const hw = yy => yy <= 11 ? 6 : Math.max(1, 6 - (yy - 11) * 0.85);
+  for (let yy = -20; yy <= 20; yy++) { const h = hw(yy) + 1; lr('#16202c', -h, yy, 2 * h, 1) }
+  for (let yy = -19; yy <= 19; yy++) { const h = hw(yy); lr(C[1], -h, yy, 2 * h, 1); if (h > 3) lr(C[0], -h + 2, yy, 2 * h - 4, 1) }
+  lr("rgba(0,0,0,.2)", -4, 12, 8, 1); lr("rgba(255,255,255,.3)", -4, -18, 1, 28);
+  if (kind === 'sail') { lr('#4a3220', -1, -4, 2, 2); lr('#f6f2e6', 1, -14, 4, 20); lr('#e0dac8', 1, -14, 1, 20); lr('#8a6a40', -5, -8, 10, 1) }
+  else { lr('#16202c', -5, -9, 10, 15); lr(C[2], -4, -8, 8, 13); lr(kind === 'steam' ? '#eae4d6' : '#eef3f7', -4, -8, 8, 2); for (let k = 0; k < 3; k++) { lr('#3d5a78', -3, -4 + k * 3, 1, 2); lr('#3d5a78', 2, -4 + k * 3, 1, 2) }
+    lr('#16202c', -3, 7, 6, 6); lr(kind === 'steam' ? '#2a2a30' : '#c8302a', -2, 8, 4, 4); lr('#16202c', -2, 8, 4, 1) }
+  lr('#3a2a1a', 0, -19, 1, 4); lr('#2a6fd0', 1, -19, 3, 2); lr('#5a9af0', 1, -19, 3, 1);
+  for (let k = 0; k < nf; k++) lkFolk([-4, 2, -4, 2][k], [-16, -16, 14, 14][k] > 0 ? 13 : -16, LK_FOLK[k]);
+  g.restore();
+}
 /* a ferry: x,y is the top-left of the hull; riders = how many people are aboard (0 shows an empty deck) */
 function lkFerryArt(x, y, kind, moving, riders) {
   const g = LG, nf = Math.min(4, riders);
@@ -75,14 +92,30 @@ function lkPierArt(g, w, L, side, done) {
   const T = CFG.T, W = CFG.W, P = L.path, i0 = side === 0 ? P[0] : P[P.length - 1], i1 = side === 0 ? P[1] : P[P.length - 2];
   const cx = (i0 % W + 0.5) * T, cy = ((i0 / W | 0) + 0.5) * T, dx = Math.sign((i1 % W) - (i0 % W)), dy = Math.sign(((i1 / W) | 0) - ((i0 / W) | 0)), snow = w.season === 3;
   g.save(); if (!done) g.globalAlpha = 0.45; g.translate(cx, cy); g.rotate(Math.atan2(dy, dx));
-  lr('#16202c', -1, -4, 34, 8); lr(snow ? '#e4e8ec' : '#8d949c', 0, -3, 32, 6); lr(snow ? '#f4f6f8' : '#b7bec6', 0, -3, 32, 1); lr('#6d747c', 0, 2, 32, 1);
-  for (let k = 0; k < 3; k++) lr('#4a3a2a', 4 + k * 11, 3, 3, 4); lr('#e0b040', 29, -3, 2, 2); lr('#e0b040', 29, 1, 2, 2); lr('#3d6f98', 0, -3, 2, 6);
+  const age = villageAge(w), dk = lkDark(w);
+  if (age < 8) {       // v0.55 (#362): a timber pier before the motor age: planks, posts, a rope along the edges, a lamp at the end
+    lr('#16202c', -1, -4, 34, 8); lr(snow ? '#e4e8ec' : '#8a6a44', 0, -3, 32, 6);
+    for (let k = 0; k < 8; k++) lr(snow ? '#d0d6dc' : (k % 2 ? '#a07a4a' : '#7a5a38'), k * 4, -3, 3, 6), lr('rgba(0,0,0,.25)', k * 4 + 3, -3, 1, 6);
+    lr('rgba(255,255,255,.22)', 0, -3, 32, 1); for (let k = 0; k < 4; k++) { lr('#16202c', 2 + k * 9, -5, 3, 3); lr('#4a3220', 3 + k * 9, -5, 1, 3); lr('#16202c', 2 + k * 9, 3, 3, 3); lr('#4a3220', 3 + k * 9, 3, 1, 3) }
+    lr('#c8b080', 5, -4, 9, 1); lr('#c8b080', 14, -3, 9, 1); lr('#c8b080', 5, 4, 9, 1); lr('#c8b080', 14, 3, 9, 1);
+    lr('#2a2c32', 30, -6, 1, 4); lr(dk > 0.3 ? '#fff0b0' : '#e0b040', 29, -7, 3, 2); if (dk > 0.3) lr('rgba(255,214,140,.2)', 24, -12, 14, 12);
+  } else {
+    lr('#16202c', -1, -4, 34, 8); lr(snow ? '#e4e8ec' : '#8d949c', 0, -3, 32, 6); lr(snow ? '#f4f6f8' : '#b7bec6', 0, -3, 32, 1); lr('#6d747c', 0, 2, 32, 1);
+    for (let k = 0; k < 3; k++) lr('#4a3a2a', 4 + k * 11, 3, 3, 4); lr('#e0b040', 29, -3, 2, 2); lr('#e0b040', 29, 1, 2, 2); lr('#3d6f98', 0, -3, 2, 6);
+    if (dk > 0.3) lr('rgba(255,214,140,.18)', 22, -10, 14, 12);
+  }
   g.restore();
   /* the ticket hut stands on the shore beside the pier */
   const landE = w.terr[i0 + 1] > TERR.SHALLOW && w.terr[i0 - 1] <= TERR.SHALLOW, landN = w.terr[i0 - W] > TERR.SHALLOW && w.terr[i0 + W] <= TERR.SHALLOW;
   const px = dy === 0 ? cx - 9 : (landE || !(w.terr[i0 - 1] > TERR.SHALLOW) ? cx + 3 : cx - 21), py = dy === 0 ? (landN || w.terr[i0 + W] <= TERR.SHALLOW ? cy - 21 : cy + 5) : cy - 8;       // on the shore side of the pier
   g.save(); if (!done) g.globalAlpha = 0.45;
-  lr('#16202c', px - 1, py - 1, 20, 17); lr('#3d5f8a', px, py, 18, 4); lr('#e8e4dc', px + 1, py + 4, 16, 11); lr('#9ad0e8', px + 3, py + 6, 4, 3); lr('#9ad0e8', px + 11, py + 6, 4, 3); lr('#4a3a2a', px + 7, py + 9, 4, 6); lkPennant(px + 15, py - 5);
+  const lit = lkDark(w) > 0.3, win = lit ? '#ffe9a0' : '#9ad0e8';
+  lr('#16202c', px - 1, py - 1, 20, 17);
+  if (age < 3) { lr(snow ? '#e8ecf0' : '#7a5230', px, py, 18, 4); lr(snow ? '#f6f8fa' : '#9a6c3e', px, py, 18, 1); lr('#8a6238', px + 1, py + 4, 16, 11); for (let k = 0; k < 4; k++) lr('rgba(0,0,0,.18)', px + 1, py + 6 + k * 3, 16, 1); lr(win, px + 3, py + 6, 4, 3); lr(win, px + 11, py + 6, 4, 3); lr('#4a3220', px + 7, py + 9, 4, 6) }       // timber hut
+  else if (age < 8) { lr(snow ? '#e8ecf0' : '#6a4a3a', px, py, 18, 4); lr('#4a3228', px, py + 3, 18, 1); lr('#a8a398', px + 1, py + 4, 16, 11); lr('#c4bfb2', px + 1, py + 4, 16, 1); for (let k = 0; k < 3; k++) lr('rgba(0,0,0,.14)', px + 1, py + 7 + k * 3, 16, 1); lr('#4a5260', px + 3, py + 5, 5, 5); lr(win, px + 4, py + 6, 3, 3); lr('#4a5260', px + 10, py + 5, 5, 5); lr(win, px + 11, py + 6, 3, 3); lr('#4a3220', px + 7, py + 9, 4, 6) }       // stone hut
+  else { lr('#3d5f8a', px, py, 18, 4); lr('#e8e4dc', px + 1, py + 4, 16, 11); lr('#9ad0e8', px + 3, py + 6, 4, 3); lr('#9ad0e8', px + 11, py + 6, 4, 3); lr('#4a3a2a', px + 7, py + 9, 4, 6); if (lit) { lr('#ffe9a0', px + 3, py + 6, 4, 3); lr('#ffe9a0', px + 11, py + 6, 4, 3) } }       // modern terminal
+  if (lit) lr('rgba(255,214,140,.16)', px - 4, py - 2, 26, 22);
+  lkPennant(px + 15, py - 5);
   g.restore();
 }
 function lkStationArt(g, w, L, e, k, done) {
@@ -147,7 +180,7 @@ function linkRows(g, w, rows, x0, x1, y0, y1, now) {
         const dirx = (st.moving !== 0 ? st.moving : (st.s > 0.5 ? 1 : -1)) * (Math.abs(p.dx) > 0.01 ? Math.sign(p.dx) : 1), vert = Math.abs(p.dy) > Math.abs(p.dx);
         const px = p.x * T + (vert ? side : 0), py = p.y * T + (vert ? 0 : side), ty = Math.floor(py / T), bob = Math.round(Math.sin(now / 520 + L.id) * 1), nr = Math.round((riders.get(L.id) || 0) / n);
         const look = ferryLook(w), moving = st.moving !== 0 && edge > 0.2;
-        if (rows[ty]) rows[ty].push({ y: py, fn: () => { LG = g; g.save(); g.translate(px, py + bob); g.scale(dirx >= 0 ? 1 : -1, 1); lkFerryArt(look === 'sail' ? -16 : -19, -6, look, moving, nr); g.restore() } });
+        if (rows[ty]) rows[ty].push({ y: py, fn: () => { LG = g; g.save(); if (vert) { const dv = (st.moving !== 0 ? st.moving : (st.s > 0.5 ? 1 : -1)) * (p.dy < 0 ? -1 : 1); g.translate(px + bob, py); lkFerryVert(look, moving, nr, dv >= 0 ? 1 : -1) } else { g.translate(px, py + bob); g.scale(dirx >= 0 ? 1 : -1, 1); lkFerryArt(look === 'sail' ? -16 : -19, -6, look, moving, nr) } g.restore() } });
       } else {
         const u = len * st.s, p = lkAt(L, Math.min(1, Math.max(0, st.s))), ty = Math.floor(p.y);
         if (rows[ty]) rows[ty].push({ y: p.y * T + 2, fn: () => { LG = g; lkTrainAt(g, w, L, st, now) } });
@@ -190,17 +223,25 @@ function lkBlob(cx, cy, rx, ry, ph, c, dy) {
 function lkQuarryArt(g, w, q, now) {
   const T = CFG.T, qx = q.x * T, qy = q.y * T, QW = q.w * T - 8, QH = q.h * T - 8, cx0 = qx + 4 + QW / 2, cy0 = qy + 4 + QH / 2, snow = w.season === 3;
   const fills = ['#868a92', '#7c8088', '#72767e', '#686c74', '#5e626a'], lit = ['#9ea2aa', '#949aa0', '#8a8e96', '#80848c', '#767a82'];
-  lkBlob(cx0, cy0 + 2, QW / 2 + 2, QH / 2 + 2, 0.4, '#3a3c42', 0);
+  /* v0.55 (#363): a pit of hard-edged terraces in the game's own pixel style (chamfered steps, a dark outline, a lit rim on the far side, strata lines), a dark floor, a zigzag haul road */
+  const oct = (c, X, Y, hw, hh, ch) => { lr(c, X - hw + ch, Y - hh, 2 * hw - 2 * ch, 2 * hh); lr(c, X - hw, Y - hh + ch, 2 * hw, 2 * hh - 2 * ch) }, dark = lkDark(w);
+  oct('rgba(20,22,28,.35)', cx0 + 2, cy0 + 4, 46, 38, 10);
   const lv = [[0, 0, 44, 36], [-3, 2, 37, 30], [-6, 4, 30, 24], [-8, 6, 23, 18], [-10, 7, 15, 11]];
-  for (let k = 0; k < 5; k++) { const [ox, oy, rx, ry] = lv[k], ph = 0.4 + k * 0.7; lkBlob(cx0 + ox, cy0 + oy, rx, ry, ph, '#33353c', 2); lkBlob(cx0 + ox, cy0 + oy, rx, ry, ph, snow ? '#e4e8ec' : lit[k], 0); lkBlob(cx0 + ox, cy0 + oy + 1, rx - 1, ry - 1, ph, snow ? '#c8d0d8' : fills[k], 0) }
+  for (let k = 0; k < 5; k++) { const [ox, oy, rx, ry] = lv[k], X = cx0 + ox, Y = cy0 + oy, ch = 8 - k;
+    oct('#2a2c32', X, Y, rx + 1, ry + 1, ch + 1); oct(snow ? '#e8edf2' : lit[k], X, Y, rx, ry, ch); oct(snow ? '#9aa4b0' : fills[k], X + 1, Y + 2, rx - 2, ry - 3, ch);
+    for (let m = 0; m < 3; m++) lr('rgba(0,0,0,.16)', X - rx + 8 + (m * 13 + k * 5) % 12, Y - ry + 7 + m * Math.floor(ry / 2.4), 10 + (m * 7) % 9, 1) }
+  oct('#34363c', cx0 - 10, cy0 + 8, 11, 8, 3); lr('#44474e', cx0 - 18, cy0 + 4, 16, 1);
   lr('#3c5a6e', cx0 - 16, cy0 + 8, 12, 6); lr('#5a7a8e', cx0 - 15, cy0 + 9, 5, 1);
   for (let k = 0; k < 4; k++) lr('#9a958a', cx0 + 22 - k * 5, cy0 - 10 + k * 5, 6, 3);
-  const ph = (now / 3200 + q.id * 0.37) % 1, tx2 = cx0 + 22 - ph * 15 - 6, ty2 = cy0 - 10 + ph * 15 - 2;       // a dump truck creeping up the haul ramp
+  const cy = (now / 6400 + q.id * 0.37) % 1, ph = cy < 0.5 ? cy * 2 : 2 - cy * 2, tx2 = cx0 + 22 - ph * 15 - 6, ty2 = cy0 - 10 + ph * 15 - 2;       // a dump truck driving down the haul ramp and back up again (v0.55: it no longer jumps from the bottom to the top)
   lr('#16202c', tx2, ty2, 12, 8); lr('#e8b020', tx2 + 1, ty2 + 1, 10, 6); lr('#b07a10', tx2 + 1, ty2 + 1, 6, 4); lr('#9ad0e8', tx2 + 8, ty2 + 2, 2, 2); lr('#22242a', tx2 + 2, ty2 + 7, 2, 2); lr('#22242a', tx2 + 8, ty2 + 7, 2, 2);
   const sw = Math.sin(now / 1400 + q.id) * 2, ex = qx + 24, ey = qy + 36;       // the digger on a lower bench, its arm swinging a little
   lr('#16202c', ex - 1, ey - 1, 14, 9); lr('#f0b020', ex, ey, 12, 7); lr('#22242a', ex - 1, ey + 7, 14, 3); lr('#9ad0e8', ex + 8, ey + 1, 3, 3);
   lr('#16202c', ex - 10, ey - 7 + sw, 13, 3); lr('#f0b020', ex - 9, ey - 6 + sw, 11, 1); lr('#16202c', ex - 10, ey - 7 + sw, 3, 10); lr('#f0b020', ex - 9, ey - 6 + sw, 1, 8);
   for (let k = 0; k < 3; k++) lr(['#8e8a82', '#9a968e', '#a6a29a'][k], qx + q.w * T - 6 + k * 2, qy + q.h * T - 14 - k * 3, 14 - k * 4, 3);       // spoil heap
+  for (let k = 0; k < 3; k++) { const bx = qx + q.w * T - 22 + k * 7, by = qy + q.h * T - 8 - (k % 2) * 3; lr('#16202c', bx - 1, by - 1, 8, 7); lr('#c9c4b8', bx, by, 6, 5); lr('#e2ded2', bx, by, 6, 1); lr('#a8a398', bx + 5, by, 1, 5) }       // cut blocks
+  for (let k = 0; k < 4; k++) { const f = ((now / 900 + k * 0.25 + q.id * 0.13) % 1); lr('rgba(214,206,190,' + (0.45 * (1 - f)).toFixed(2) + ')', tx2 + 2 - f * 10 - k * 2, ty2 - 2 - f * 6, 3 + (k % 2) * 2, 2) }       // dust behind the truck
+  if (dark > 0.3) { lr('#2a2c32', ex + 14, ey - 12, 2, 14); lr('#ffe9a0', ex + 13, ey - 14, 4, 3); lr('rgba(255,214,140,' + (0.2 * dark).toFixed(2) + ')', ex - 14, ey - 26, 44, 34); lr('rgba(255,214,140,' + (0.16 * dark).toFixed(2) + ')', ex - 6, ey - 18, 28, 20) }       // a work light at night
 }
 function lkReservoirArt(g, w, q, now) {
   const T = CFG.T, X = q.x * T, Y = q.y * T, snow = w.season === 3, wv = Math.floor(now / 500) % 3;

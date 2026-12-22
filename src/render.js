@@ -194,7 +194,7 @@ function houseArtLate(g, w, b, night, now, st) {          // brick house, townho
     rc(g, '#4a4f54', X + 12, Y + 23, 8, 7); rc(g, '#d8b56a', X + 18, Y + 26, 1, 1); rc(g, '#6f747a', X + 22, Y, 4, 5); rc(g, '#4a4f54', X + 22, Y, 4, 1); rc(g, '#7e8388', X + 6, Y + 2, 7, 3);
     if (s === 3) rc(g, '#fff', X + 2, Y + 3, 28, 1);
   }
-  if (typeof solarRoof === 'function' && st >= 3 && st <= 5) solarRoof(g, w, b, X, Y, st); if (typeof towerFuture === 'function' && st >= 6) towerFuture(g, w, b, X, Y, st, now, night);       // v0.48
+  if (typeof spaceTown === 'function' && st >= 3 && st <= 5) spaceTown(g, w, b, X, Y, st, night); if (typeof solarRoof === 'function' && st >= 3 && st <= 5) solarRoof(g, w, b, X, Y, st); if (typeof towerFuture === 'function' && st >= 6) towerFuture(g, w, b, X, Y, st, now, night);       // v0.48
   if (st !== 6 && lit && (night || s === 3 || w.tod > 0.55)) for (let k = 0; k < 3; k++) { const t = ((now / 700) + k / 3) % 1; g.fillStyle = `rgba(210,210,215,${0.5 * (1 - t)})`; g.fillRect(X + 23 + Math.sin(t * 5 + k) * 2, Y - t * 10, 3 + t * 3, 3 + t * 3) }
 }
 /* v0.51 (#295): garden trees. A detached home in the suburbs may have a tree or a bush on the free ground beside it. Display only: the trees are not map features and cost nothing. */
@@ -339,7 +339,12 @@ function drawBoat(g, bt, w, now) {
   g.restore();
 }
 function marketArt(g, w, b, now) {
+  const mt = typeof lookTier === 'function' ? lookTier(w, b, 6) : 0; if (mt) marketLook(g, w, b, now, mt);       // v0.55 (#341): a stone or a modern market; the visiting merchant's wagon below is the same in every age
+  marketArtToday(g, w, b, now, !!mt);
+}
+function marketArtToday(g, w, b, now, newLook) {
   const X = b.x * CFG.T, Y = b.y * CFG.T, E = w.econ;
+  if (!newLook) {
   rc(g, w.season === 3 ? '#d8d4c8' : '#b9a47a', X, Y, 48, 32); for (let i = 0; i < 9; i++) rc(g, w.season === 3 ? '#c8c4b8' : '#a8935f', X + 3 + (i * 11) % 44, Y + 4 + (i * 7) % 26, 3, 2);
   const stalls = [['#c8443c', '#f0e6d0'], ['#3c6fb4', '#f0e6d0'], ['#4a9a4a', '#e8d878']];
   stalls.forEach(([c1, c2], i) => {
@@ -351,6 +356,7 @@ function marketArt(g, w, b, now) {
     rc(g, '#7a5232', sx + 2, Y + 22, 5, 5); rc(g, '#7a5232', sx + 8, Y + 23, 5, 4);
   });
   if (w.has('coinage')) { rc(g, '#5a3d22', X + 22, Y - 1, 1, 6); rc(g, '#ffd24a', X + 20, Y - 5, 5, 5); rc(g, '#c9a22a', X + 21, Y - 4, 3, 3) }
+  }
   if (E.caravan && !E.caravan.sea) {                           // a visiting merchant's wagon
     const wx = X + 34, wy = Y + 22; rc(g, 'rgba(0,0,0,.2)', wx - 1, wy + 8, 16, 2); rc(g, '#7a4a28', wx, wy + 2, 14, 5); rc(g, '#e8e0c8', wx + 1, wy - 3, 12, 5); rc(g, '#d8d0b8', wx + 2, wy - 4, 10, 1); rc(g, '#222', wx + 1, wy + 6, 3, 3); rc(g, '#222', wx + 10, wy + 6, 3, 3);
     rc(g, '#6a4a2a', wx - 6, wy + 3, 6, 4); rc(g, '#6a4a2a', wx - 7, wy + 1, 2, 3); rc(g, '#3a2a1a', wx - 6, wy + 7, 1, 2); rc(g, '#3a2a1a', wx - 2, wy + 7, 1, 2);
@@ -502,6 +508,7 @@ function render(w, sel, now) {
   const inView = (bx, by, bw, bh) => bx + bw >= x0 && bx <= x1 && by + bh >= y0 && by <= y1 + 3;
   for (const b of w.buildings.values()) { if (!inView(b.x, b.y, b.w, b.h)) continue; if (b.stilt) stiltBase(g, w, b, now); if (b.terrace) terraceBase(g, w, b); if (b.type === 'farm') farmArt(g, w, b, now); else if (b.type === 'dock') dockArt(g, w, b, now); else if (b.type === 'market') marketArt(g, w, b, now); else if (b.type === 'plaza') plazaArt(g, w, b, now, dark); else { const rr = rows[Math.max(y0, Math.min(y1 + 3, b.y + b.h - 1))]; if (rr) rr.push({ y: (b.y + b.h) * T, fn: () => { drawBuilding(g, w, b, now, dark); wearArt(g, b, now); abandonedArt(g, b) } }) } }
   for (const bp of w.bps) if (inView(bp.x, bp.y, bp.w, bp.h)) bpArt(g, w, bp, now);
+  if (typeof coastLightsArt === 'function') coastLightsArt(g, w, rows, x0, x1, y0, y1, now, dark);       // v0.55 (#341): lights on the headlands near the town and its quays
   if (w.crowd && w.crowd.n > 0) drawCrowd(g, w, inView, T, now);
   const vflag = visitorFlag(w); separateVillagers(w);
   if ((w.econ.caravan && w.econ.caravan.sea) || w.visit) for (const d of w.of('dock')) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const off = visitSail(w), run = visitRun(w, d), sx = bt.mx + d.dir[0] * (2.2 + run * off), sy = bt.my + d.dir[1] * (2.2 + run * off), ty = Math.floor(sy); if (rows[ty]) rows[ty].push({ y: sy * T - 1, fn: () => shipArt(g, sx * T, sy * T, d.dir[0] >= 0 ? 1 : -1, now, vflag) }) }
@@ -613,6 +620,7 @@ function drawMinimap(w, sel) {
 /* ---- great projects ---- */
 function projectArt(g, w, b, now, dark) {
   const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, Ht = b.h * CFG.T, snow = w.season === 3, lit = dark > 0.3;
+  if (b.type === 'hall' && typeof hallLook === 'function' && hallLook(g, w, b, now, dark)) return;       // v0.55 (#341): a stone or a modern hall
   rc(g, 'rgba(0,0,0,.22)', X + 1, Y + Ht - 3, Wd, 4);
   if (b.type === 'hall') {
     rc(g, '#8f8a80', X + 2, Y + 30, Wd - 4, 17); for (let k = 0; k < 6; k++) rc(g, '#7c776e', X + 2 + (k * 11) % (Wd - 6), Y + 32 + (k % 3) * 5, 8, 1);
@@ -702,7 +710,7 @@ function projectArt(g, w, b, now, dark) {
     rc(g, '#8a939b', X + Wd - 14, Y + 4, 2, 9); rc(g, '#cfd6dc', X + Wd - 19, Y + 2, 12, 3); rc(g, '#aeb6bd', X + Wd - 17, Y + 5, 8, 2); if (snow) rc(g, '#f4f6fa', X + 3, Y + 11, Wd - 6, 1);
   } else if (b.type === 'launchsite') {          // v0.44: a gantry with a rocket on its pad, a control room and fuel tanks; the rocket sits quietly
     rc(g, '#8f8a80', X + 2, Y + 40, Wd - 4, 6); rc(g, '#6f6a62', X + 2, Y + 40, Wd - 4, 1);
-    if (!(typeof launchLive === 'function' && launchLive(b.id))) { rc(g, '#f2f4f6', X + 22, Y + 6, 7, 34); rc(g, '#d8dde2', X + 22, Y + 6, 3, 34); rc(g, '#c4282c', X + 22, Y + 2, 7, 5); rc(g, '#c4282c', X + 20, Y + 34, 3, 6); rc(g, '#c4282c', X + 29, Y + 34, 3, 6) }
+    if (!(typeof launchLive === 'function' && launchLive(b.id))) { if (typeof padRocket === 'function') padRocket(g, X + 25, Y + 0, now); else { rc(g, '#f2f4f6', X + 22, Y + 6, 7, 34); rc(g, '#c4282c', X + 22, Y + 2, 7, 5) } }       // v0.55: the cartoon rocket, the same as in the cutscene
     rc(g, '#6a7480', X + 32, Y + 4, 3, 38); for (let k = 0; k < 5; k++) rc(g, '#6a7480', X + 29, Y + 8 + k * 7, 6, 1); rc(g, ((now / 500) | 0) % 2 ? '#ff4a3a' : '#7a2a24', X + 33, Y + 2, 2, 2); if (lit || w.tod > 0.6) { g.fillStyle = 'rgba(255,245,210,.14)'; g.fillRect(X + 12, Y + 2, 26, 40) }
     rc(g, '#aeb6bd', X + 4, Y + 28, 12, 12); rc(g, '#4a525a', X + 6, Y + 30, 8, 4); rc(g, ((now / 300) | 0) % 2 ? '#7fe6ff' : '#2a5a6a', X + 6, Y + 36, 2, 2);
     rc(g, '#d8d4c8', X + Wd - 16, Y + 30, 6, 10); rc(g, '#d8d4c8', X + Wd - 8, Y + 30, 6, 10); if (snow) rc(g, '#f4f6fa', X + 4, Y + 28, 12, 1);
@@ -796,6 +804,7 @@ function serviceArt(g, w, b, now, dark) {
   const wall = { school: stone ? '#c9b48a' : '#b08a5a', hospital: '#e8e6e0', theatre: '#d8cdb4', baths: '#d9dccf', firestation: stone ? '#a8613c' : '#9a5a38', police: stone ? '#8d97a6' : '#8a7a62', distrhall: stone ? '#c2b79f' : '#a88a5c', quay: stone ? '#8c8478' : '#7a6246' }[t];
   const roof = { school: '#8a3c30', hospital: e >= 7 ? '#c9cdd2' : '#6a8ab0', theatre: '#7a3a5c', baths: '#4a8aa0', firestation: '#a02820', police: '#2f4f86', distrhall: '#5a6a7a', quay: '#5a5148' }[t];
   const top = Y + Ht - 26 > Y ? Y + Ht - 26 : Y + 4;
+  if (t === 'quay' && e >= 3 && typeof quayLook === 'function') return quayLook(g, w, b, now, dark, e);       // v0.55 (#341): a stone warehouse with a wooden crane, or a container crane and stacks
   rc(g, 'rgba(0,0,0,.22)', X + 1, Y + Ht - 2, Wd, 4);
   rc(g, wall, X + 2, top + 12, Wd - 4, 16); rc(g, 'rgba(0,0,0,.12)', X + 2, top + 24, Wd - 4, 4);
   const lo = e >= 6 && t !== 'theatre';                                        // flat roofs from the age of steel and glass
@@ -812,6 +821,7 @@ function serviceArt(g, w, b, now, dark) {
   else if (t === 'distrhall') { const cx = X + Wd / 2; rc(g, '#efe8d6', cx - 4, top - 2, 8, 8); rc(g, '#3a3a3a', cx - 1, top, 1, 3); rc(g, '#3a3a3a', cx, top + 2, 3, 1); rc(g, roof, cx - 5, top - 4, 10, 2); rc(g, '#5a3d22', X + 5, top - 12, 1, 18); rc(g, ((now / 600) | 0) % 2 ? '#2f6fd0' : '#3f7fe0', X + 6, top - 12, 7, 4); rc(g, '#e8c84a', X + 6, top - 8, 7, 1) }
   else if (t === 'police') { rc(g, '#2a4a86', dx - 2, top + 11, 12, 4); g.fillStyle = (Math.floor(now / 500) % 2 && lit) ? '#6aa8ff' : '#2f6fd0'; g.fillRect(dx + 2, top + 8, 4, 3); rc(g, '#1e2f56', X + 4, top + 6, 8, 5) }
   else if (t === 'quay') { rc(g, '#6a5a44', X + 4, top + 18, Wd - 8, 2); if (e >= 7) { rc(g, '#d8a02a', X + Wd - 8, top - 10, 3, 24); rc(g, '#d8a02a', X + 4, top - 10, Wd - 8, 2); rc(g, '#222', X + 10, top - 8, 1, 10) } else { rc(g, '#8a6a3a', X + 6, top + 16, 6, 6); rc(g, '#a07a4a', X + Wd - 14, top + 18, 6, 4) } }
+  if (typeof publicPolish === 'function') publicPolish(g, w, b, X, Y, Wd, top, e, t, lit, dx);       // v0.55 (#232)
 }
 /* v0.51 (#295): a park (lawn, paths, a pond, trees), an office block (a plain block that grows into a glass tower with the age) and a stadium (stands round a pitch, floodlights at night). Display only. */
 function quarterArt(g, w, b, now, dark) {

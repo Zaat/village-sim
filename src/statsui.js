@@ -21,15 +21,22 @@ function achCardHtml(w) {
   const rows = ACH.map(a => { const g = got.get(a.id); return `<div class="evrow ach${g ? ' got' : ''}"><span>${g ? '★' : '☆'} ${escapeHtml(i18n(a.name))}</span><span class="hint evr" style="flex:1;text-align:right">${g ? escapeHtml(i18n('year {n}', { n: g.year })) : escapeHtml(i18n(a.text))}</span></div>` }).join('');
   return `<details class="wrec" id="achCard"${statUI.achOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">${i18n('Achievements')} · ${i18n('{a} of {b}', { a: got.size, b: ACH.length })}</summary>${rows}</details>`;
 }
+/* v0.55 (#355): the firsts worth telling, in the order of the village's own story; counters of the machinery (conceptions, "stopped: ...") stay in the events table */
+const STAT_FIRSTS = [['wedding', 'First wedding'], ['election', 'First election'], ['voyage', 'First people met'], ['discovery', 'First discovery'], ['invention', 'First new job invented'], ['died', 'First death'], ['funeral', 'First funeral'], ['wolves', 'First wolf attack'], ['coup', 'First coup'], ['expedition', 'First expedition home'], ['cabin', 'First cabin'], ['project', 'First great work'], ['sect', 'First sect'], ['outpost_founded', 'First outpost'], ['feud', 'First feud'], ['famine', 'First famine'], ['deal', 'First market deal'], ['terraform', 'First terraforming'], ['harbour_upgrade', 'First harbour upgrade'], ['ship_built', 'First ship'], ['trip', 'First trading trip'], ['guild', 'First guild'], ['tech_sold', 'First lesson sold abroad'], ['research_deal', 'First lesson bought'], ['purge', 'First purge'], ['rival_council', 'First rival council']];
 let statUI = { sel: ['pop', 'food', 'mood'], win: 0, renderedDay: -1, hover: null }; try { const s = JSON.parse(localStorage.getItem('villagesim.statui') || 'null'); if (s && Array.isArray(s.sel)) { statUI.sel = s.sel.filter(id => SERIES_BY_ID[id]).slice(0, 5); statUI.win = s.win || 0 } } catch (e) { }
 if (!statUI.sel.length) statUI.sel = ['pop'];
 const saveStatUI = () => { try { localStorage.setItem('villagesim.statui', JSON.stringify({ sel: statUI.sel, win: statUI.win })) } catch (e) { } };
 const fmtStat = (id, v) => { if (v === undefined || !Number.isFinite(v)) return '–'; const a = Math.abs(v); return a >= 10000 && typeof short === "function" ? short(v) : a >= 1000 ? Math.round(v).toLocaleString() : a >= 100 ? String(Math.round(v)) : a >= 10 ? v.toFixed(1) : v.toFixed(2) };
 const yearOf = d => Math.floor((d - 1) / (CFG.DPS * 4)) + 1;
 
+/* v0.55 (#329): a policy nudged a little every few days draws as a sawtooth that says nothing; show it as a one-year running average (display only, the stored numbers are untouched) */
+function statCalm(id, pts) {
+  if (!/^p_/.test(id) || pts.length < 4) return pts; const k = 8, out = []; let sum = 0;       // 8 samples of 4 days = one year
+  for (let i = 0; i < pts.length; i++) { sum += pts[i][1]; if (i >= k) sum -= pts[i - k][1]; out.push([pts[i][0], sum / Math.min(i + 1, k)]) } return out;
+}
 function chartData(w) {
   const S = w.stats, last = S.days.length ? S.days[S.days.length - 1] : w.day, from = statUI.win ? Math.max(0, last - statUI.win * CFG.DPS * 4) : 0;
-  return { S, from, last, series: statUI.sel.map((id, i) => ({ id, def: SERIES_BY_ID[id], color: STAT_COLORS[i % STAT_COLORS.length], pts: seriesPoints(w, id, from) })).filter(s => s.def) };
+  return { S, from, last, series: statUI.sel.map((id, i) => ({ id, def: SERIES_BY_ID[id], color: STAT_COLORS[i % STAT_COLORS.length], pts: statCalm(id, seriesPoints(w, id, from)) })).filter(s => s.def) };
 }
 function drawStatChart() {
   const w = world, cv = $('statChart'); if (!cv || !w || !w.stats) return; const dpr = window.devicePixelRatio || 1, cw = cv.clientWidth || 300, ch = 210;
@@ -81,6 +88,7 @@ function renderStats(force) {
   const w = world; if (!w || !w.stats || !$('statSummary')) return; const day = w.day;
   const nowMs = performance.now(); if (!force && !statUI.dirty && (statUI.renderedDay === day || nowMs - statLastRender < 400)) { drawStatChart(); return } statLastRender = nowMs; statUI.renderedDay = day; statUI.dirty = false;
   const S = w.stats, sm = statsSummary(w), yrs = Math.max(1, w.year);
+  if (!S.days.length) { sm.pop = w.pop; sm.peakPop = Math.max(sm.peakPop || 0, w.pop) }       // v0.55 (#354): before the first sample the card shows the live people, not 0
   // summary
   const cell = (k, v) => `<div><span class="hint">${k}</span><b>${v}</b></div>`;
   $('statSummary').innerHTML = `<div class="stats">${cell('Age of the village', `${(w.day / 32).toFixed(1)} years`)}${cell('Population', `${sm.pop} <span class="hint">peak ${sm.peakPop}</span>`)}${cell('Born / died', `${sm.born} / ${sm.died}`)}${cell('Technologies', sm.techs)}${cell('Great works', sm.projects)}${cell('Peoples known', (w.neigh || []).filter(n => n.found).length)}${cell('Outposts founded', sm.outposts)}${cell('Unrest events', sm.unrest)}</div>
@@ -100,11 +108,12 @@ function renderStats(force) {
   }).join('');
   $('statEvents').innerHTML = rows || '<div class="hint">Events are counted as they happen.</div>';
   // records and firsts
-  const recs = statsRecords(w), firsts = Object.entries(S.firsts).filter(([k]) => !/^died_|^born$|^couples$|^decision$|^deal$|^trial$/.test(k)).sort((a, b) => a[1].day - b[1].day).slice(0, 14);
+  const recs = statsRecords(w), firsts = STAT_FIRSTS.filter(([k]) => S.firsts[k]).map(([k, t]) => [t, S.firsts[k].day]).sort((a, b) => a[1] - b[1]);       // v0.55 (#355): real firsts only, one row each, folded
   const wr = typeof worldRecords === 'function' ? worldRecords(w) : [];
   $('statRecords').innerHTML = achCardHtml(w) + (wr.length ? `<details class="wrec"${statUI.recOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">World records · ${wr.length}</summary>` + wr.map(r => `<div class="evrow"><span>${escapeHtml(r.label)}</span><span class="evn">${escapeHtml(String(r.text))}</span></div>`).join('') + `</details>` : '') + (recs.length ? `<div class="hint" style="margin-bottom:2px">Records</div>` + recs.map(r => `<div class="evrow"><span>${escapeHtml(r.label)}</span><span class="evn">${r.text}</span><span class="hint evr">${r.year ? 'year ' + r.year : r.day ? 'day ' + r.day : ''}</span></div>`).join('') : '') +
-    (firsts.length ? `<div class="hint" style="margin:8px 0 2px">Firsts</div>` + firsts.map(([k, f]) => `<div class="evrow"><span>${escapeHtml(STAT_LABEL[k] || k)}</span><span class="hint evr" style="flex:1;text-align:right">day ${f.day}, year ${yearOf(f.day)}</span></div>`).join('') : '');
+    (firsts.length ? `<details class="wrec" id="firstsCard"${statUI.firstOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">Firsts · ${firsts.length}</summary>${firsts.map(([t, d]) => `<div class="evrow"><span>${escapeHtml(t)}</span><span class="hint evr" style="flex:1;text-align:right">${ydTag(d)}</span></div>`).join('')}</details>` : '');
   const dt = $('statRecords').querySelector('details.wrec:not(#achCard)'); if (dt) dt.addEventListener('toggle', () => { statUI.recOpen = dt.open });
+  const df = $('firstsCard'); if (df) df.addEventListener('toggle', () => { statUI.firstOpen = df.open });
   const da = $('achCard'); if (da) da.addEventListener('toggle', () => { statUI.achOpen = da.open })
 }
 function initStatsUI() {
