@@ -361,9 +361,9 @@ function resRow(name, val, cap, col) { return `<div class="res"><span class="hin
 function opBar(label, v) { const a = Math.abs(v) * 50; return `<div class="opr"><span>${label}</span><div class="opb"><i style="left:${v < 0 ? 50 - a : 50}%;width:${a}%;background:${v < 0 ? '#6a8fd0' : '#e0a458'}"></i></div></div>` }
 function skillWord(s) { return s > 0.7 ? 'expert' : s > 0.45 ? 'skilled' : s > 0.2 ? 'capable' : 'novice' }
 function moodWord(m) { return m > 80 ? 'joyful' : m > 62 ? 'content' : m > 42 ? 'uneasy' : m > 25 ? 'unhappy' : 'miserable' }
-/* v0.57 (#405): the food bar says how fed; a villager goes to eat under 18 */
+/* v0.57 (#405): the hunger bar says how fed (full bar = well fed); a villager goes to eat under 18 */
 function foodWord(h) { return h > 70 ? 'well fed' : h > 40 ? 'fed' : h > 15 ? 'hungry' : 'starving' }
-const foodBar = h => bar(i18n('Food') + ' (' + i18n(foodWord(h)) + ')', h, '#e0a458');
+const foodBar = h => bar(i18n('Hunger') + ' (' + i18n(foodWord(h)) + ')', h, '#e0a458');
 function nameOf(id) { const v = world.vills.find(x => x.id === id); return v ? v.name : null }
 function updateUI() {
   overCheck(); renderConcerns(); decisionsRender(); followRender();
@@ -1007,7 +1007,7 @@ function updateInspector() {
       <div style="margin-bottom:6px">${escapeHtml(s.label)}${s.carry ? ' · carrying ' + s.carry.amt + ' ' + s.carry.kind : ''}</div>
       ${thoughtBlock(w, s)}
       ${bar(i18n('Mood') + ' (' + i18n(moodWord(s.mood)) + ')', s.mood, '#c678dd')}${foodBar(s.hunger)}${bar('Energy', s.energy, '#6a8fd0')}${bar('Health', s.health, '#8fd18b')}
-      ${s.desire ? `<div class="hint" style="margin:4px 0"><b>${i18n('Life Goal:')}</b> ${escapeHtml(s.desireText())}</div>` : ''}
+      ${s.desire ? `<div class="hint" style="margin:4px 0"><b>${i18n('Life Goal:')}</b> ${escapeHtml(i18n(s.desireText()))}</div>` : ''}
       ${w.has('coinage') ? `<div class="hint">Coins: ${short(s.coins || 0)} (earned ${short(s.earned || 0)} in all)</div>` : ''}
       ${familyBlock(w, s, home)}
       <div class="hint">Skills: ${sk.length ? sk.map(([k, v]) => k + ' (' + skillWord(v) + ')').join(', ') : 'still learning'}</div>

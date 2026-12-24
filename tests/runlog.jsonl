@@ -342,3 +342,4 @@
 {"t":"2026-12-24T13:56:49.600Z","mode":"list","kind":"pages","n":1,"failed":1,"wall":10,"work":10,"jobs":2,"bad":["ui_popups"]}
 {"t":"2026-12-24T14:00:02.995Z","mode":"list","kind":"pages","n":3,"failed":0,"wall":63,"work":81,"jobs":2,"bad":[]}
 {"t":"2026-12-24T14:06:00.878Z","mode":"list","kind":"pages","n":2,"failed":0,"wall":63,"work":69,"jobs":2,"bad":[]}
+{"t":"2026-12-24T20:43:28.103Z","mode":"list","kind":"node","n":3,"failed":0,"wall":31,"work":44,"jobs":2,"bad":[]}
