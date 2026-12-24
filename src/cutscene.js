@@ -150,9 +150,10 @@ function csRender(g, T, info) {
   if (black > 0) { g.globalAlpha = black; g.fillStyle = '#000'; g.fillRect(0, 0, CS_W, CS_H); g.globalAlpha = 1 }
 }
 /* ---------- playing it in the game ---------- */
-function csBegin(w, L, now, which) {
+function csBegin(w, L, now, which, film) {
   const S = w.space, col = which || (S.colonies && S.colonies.length ? S.colonies[S.colonies.length - 1] : null);
   CS.info = { name: col ? col.name : 'The colony', body: col ? col.body || S.body : S.body };
+  CS.film = film || null; CS.total = film ? filmLen(film) : CS_TOTAL;
   CS.prev = speed; setSpeed(0);
   const el = document.createElement('div'); el.id = 'csOv';
   el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:default';
@@ -163,12 +164,13 @@ function csBegin(w, L, now, which) {
   document.body.appendChild(el); CS.el = el; CS.cv = cv; CS.g = cv.getContext('2d'); CS.g.imageSmoothingEnabled = false; CS.t0 = now; CS.on = true; CS.landed = false; CS.hold = false;
   /* v0.56 (#371): nobody at the game (tab hidden, or no input for two minutes): the film waits on a still with a play button */
   if (!which && (document.hidden || performance.now() - CS.lastInput > CS_AWAY)) {
-    CS.hold = true; csRender(CS.g, 1900, CS.info); const sk = el.children[1]; if (sk) sk.style.display = 'none';
+    CS.hold = true; csDraw(1900); const sk = el.children[1]; if (sk) sk.style.display = 'none';
     const v = CS.veil = document.createElement('div'); v.id = 'csHold'; v.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:18vh;gap:14px;cursor:pointer;background:rgba(0,0,0,.35);color:#ffe9a0;font:bold 26px sans-serif;text-align:center';
-    v.innerHTML = '<div></div><button aria-label="Play" style="width:72px;height:72px;border-radius:50%;font-size:28px;cursor:pointer">▶</button>'; v.firstChild.textContent = i18n('{name} sets off', { name: CS.info.name });
+    v.innerHTML = '<div></div><button aria-label="Play" style="width:72px;height:72px;border-radius:50%;font-size:28px;cursor:pointer">▶</button>'; v.firstChild.textContent = CS.film ? i18n(FILMS[CS.film].name) : i18n('{name} sets off', { name: CS.info.name });
     v.addEventListener('click', csPlay); el.appendChild(v); v.lastChild.focus();
   }
 }
+const csDraw = T => CS.film ? filmRender(CS.g, CS.film, T) : csRender(CS.g, T, CS.info);
 function csPlay() { if (!CS.on || !CS.hold) return; CS.hold = false; CS.t0 = performance.now(); if (CS.veil) CS.veil.remove(); CS.veil = null; const sk = CS.el.children[1]; if (sk) sk.style.display = '' }
 function csEnd(restore) {
   if (CS.el && CS.el.parentNode) CS.el.parentNode.removeChild(CS.el);
@@ -182,13 +184,13 @@ function csFrame(w, now) {
     const S = w.space; if (!S || !S.l || !S.l.length) return;
     for (const L of S.l) {
       const key = L.k + ':' + L.tick; if (CS.seen.has(key)) continue; CS.seen.add(key);
-      if (L.k === 'colony' && w.tick - L.tick <= CFG.TPD * (speed >= 100 ? 8 : 1.5)) { csBegin(w, L, now); break }
+      if ((L.k === 'colony' || FILMS[L.k]) && w.tick - L.tick <= CFG.TPD * (speed >= 100 ? 8 : 1.5)) { csBegin(w, L, now, null, FILMS[L.k] ? L.k : null); break }       /* v0.57: missions that have a film */
     }
   }
   if (!CS.on || CS.hold) return;
-  const T = Math.max(0, now - CS.t0); if (T >= CS_TOTAL) { csEnd(true); return }
-  if (!CS.landed && T >= CS_START[2]) { CS.landed = true; if (typeof sndLanding === 'function') { try { sndLanding() } catch (e) { } } }       // v0.55 (#361): the touch-down sound at the arrival scene
-  csRender(CS.g, T, CS.info);
+  const T = Math.max(0, now - CS.t0); if (T >= CS.total) { csEnd(true); return }
+  if (!CS.film && !CS.landed && T >= CS_START[2]) { CS.landed = true; if (typeof sndLanding === 'function') { try { sndLanding() } catch (e) { } } }       // v0.55 (#361): the touch-down sound at the arrival scene
+  csDraw(T);
 }
 /* Space skips; while it plays every other key is held back, and a held Space does not pause the game when the film ends under it */
 addEventListener('keydown', e => {

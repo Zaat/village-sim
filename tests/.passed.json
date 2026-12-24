@@ -141,7 +141,7 @@
  "workers_line": "cc8f03711edb:1253ad4bd64275c83d597d3812965ce5dfa656c5",
  "hamlet_join": "cc8f03711edb:8d7ffc1b1af0a1d79f294faa888e660ca9ccb851",
  "ui_popups": "fd4bd4a3f5be:f2d1cf3071646c4c0d63baebc232710d88cfc197",
- "ui_sfx": "c9c7e8eec57b:4ab5b09a4490c4e86e4b1897d098a957258efd7e",
+ "ui_sfx": "65b21761bea7:4ab5b09a4490c4e86e4b1897d098a957258efd7e",
  "ui_artmatch": "59636ebaab2a:caf3256377d857957d7114f8cb0894b6d677eac1",
  "ui_statwin": "59636ebaab2a:93c7686db0b12f0ee4c625d29f8ec12b08b5c3ab",
  "ui_stats_e": "59636ebaab2a:23983dc4fb1c077005e41fe92a54e25a20508906",
@@ -150,8 +150,7 @@
  "colony_systems": "cc8f03711edb:b0679d71784601466850bab722bba5b8d19265a0",
  "space_race": "cc8f03711edb:1d4bed19e20e6f10acc52b723e7305cfdb305d7a",
  "traffic_ui": "1c2d2185cdb3:c3ba4ed970c415b9ccd3e6251e97784a476ad76c",
- "ui_colony": "d8827a18944c:1bc5028b82005ebac2e147ef18c9692ee34671ff",
- "ui_space": "fd4bd4a3f5be:be66cb79e7529638d3d25f303e2edb279be2d2c4",
+ "ui_colony": "65b21761bea7:1bc5028b82005ebac2e147ef18c9692ee34671ff",
  "ui_growth_line": "fd4bd4a3f5be:f40e8d51653507b16257b668af1bc0e72b5f5ece",
  "tidy056": "cc8f03711edb:25813bb88f9257a532f02d5fca94e92f1bd7fa6c",
  "colony_plan": "d8827a18944c:990a30967c8b8e9e4a33138210e6c731762efdf8"
