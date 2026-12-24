@@ -314,6 +314,30 @@ function colonyHit(w, c, wx, wy) {
   }
   return '';
 }
+/* v0.57: who and what moves in a colony of the newer kind, in map pixels: rovers, the ship from home and people in suits. Display only, driven by the colony's clock. */
+const COL_BANDS = ['#e8873a', '#5fb75a', '#3f8fd0', '#b07ae0', '#e05a5a', '#f0c94a'], COL_SKIN = ['#f0cfa8', '#e0b48a', '#c8935f', '#a8714a', '#7a4f33'], COL_HAIR = ['#3d2b1f', '#1f1a18', '#8a5a2a', '#c98a4a', '#b9bdc2'];
+function colMovers(g, w, c, M, BL, now, wkLv, lost) {
+  if (lost) return; const T = COL.T, F = colFine, AP = COL_AP, at = p => [p[0] * AP, p[1] * AP], items = [];
+  const rover = (x, y, dx, dy, cargo) => items.push({ y, f: () => Math.abs(dy) > Math.abs(dx) * 1.5 ? F.roverFront(g, x, y) : F.roverSide(g, x, y, { dir: dx < 0 ? -1 : 1, cargo }) });
+  // the long-range rover goes out along its tracks and comes back; a second one shuttles between the pad and the workshop
+  if (M.rover && c.pop >= 20 && wkLv > 0) { let L0 = 0; const seg = []; for (let k = 1; k < M.rover.length; k++) { const a = M.rover[k - 1], b = M.rover[k], l = Math.hypot(b.x - a.x, b.y - a.y); seg.push([a, b, l]); L0 += l }
+    const u = (now / 16000) % 2, back = u > 1, f = (back ? 2 - u : u) * L0; let acc = 0, px = M.rover[0].x, py = M.rover[0].y, dx = 1, dy = 0;
+    for (const [a, b, l] of seg) { dx = b.x - a.x; dy = b.y - a.y; if (f <= acc + l) { const k = (f - acc) / l; px = a.x + dx * k; py = a.y + dy * k; break } acc += l; px = b.x; py = b.y }
+    rover(px * T, py * T + 8, back ? -dx : dx, back ? -dy : dy, back ? '#b6bec8' : null) }
+  if (BL.shop && wkLv > 0) { const a = at(BL.P), b = at(BL.shop), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = (now / 1000 * 18 / len) % 2, back = u > 1, f = back ? 2 - u : u, dx = b[0] - a[0], dy = b[1] - a[1];
+    rover(a[0] + dx * f + 40, a[1] + dy * f + 40, back ? -dx : dx, back ? -dy : dy, back ? '#b6bec8' : '#cfe9f8') }
+  // people in suits go between the joints, the pad and the workshop, some with crates, ice or metal
+  if (BL.hubs.length) { const n = Math.min(12, Math.floor(c.pop / 9)), end = BL.shop || BL.P;
+    for (let i = 0; i < n; i++) { const a = at(BL.hubs[i % BL.hubs.length]), b = at(i % 3 === 2 ? end : i % 3 === 1 ? BL.P : BL.hubs[(i + 1) % BL.hubs.length]), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = (now / 1000 * 16 / len + i * 0.37) % 2, back = u > 1, f = back ? 2 - u : u, moving = len > 2;
+      const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f + 30, h = hash2(i + 3, c.id * 31 + 5);
+      items.push({ y, f: () => F.colonist(g, x, y, { dir: (back ? a[0] - b[0] : b[0] - a[0]) < 0 ? -1 : 1, step: moving ? (now / 220 + i | 0) % 2 : 0, band: COL_BANDS[h % COL_BANDS.length], skin: COL_SKIN[(h >>> 4) % COL_SKIN.length], hair: COL_HAIR[(h >>> 8) % COL_HAIR.length], carry: !back && i % 3 ? (i % 3 === 1 ? '#e8873a' : '#b6bec8') : null }) }) } }
+  items.sort((p, q) => p.y - q.y); for (const it of items) it.f();
+  // the ship from home comes down onto the pad, is unloaded and lifts off again, for as long as supplies still come
+  if (c.state !== 'self-sufficient' && BL.P) { const ph = (now / 1000 + c.id * 11) % 70; let off = null, fl = 0;
+    if (ph < 6) { off = (1 - Math.sin(ph / 6 * Math.PI / 2)) * 300; fl = ph < 5 } else if (ph < 50) off = 0; else if (ph < 56) { off = (1 - Math.cos((ph - 50) / 6 * Math.PI / 2)) * 300; fl = ph > 51 }
+    if (off != null) { const [px, py] = at(BL.P), x = Math.round(px), y = Math.round(py + 2 - off); F.lander(g, x, y);
+      if (fl) { const k = (now / 90 | 0) % 2, len = 12 + (now / 70 % 3 | 0) * 4; g.fillStyle = k ? '#ffd36a' : '#ff9a3a'; g.fillRect(x - 4, y - 2, 8, len); g.fillStyle = '#fff6cf'; g.fillRect(x - 2, y - 2, 4, len - 6) } } }
+}
 /* the screen: terrain, the base as the record says it is, finds, people, then night and the colony's own lights */
 function colonyRender(w, c, now) {
   now = colClock(now); const { W, H, T } = COL, g = R.g, cam = R.cam, z = cam.z, d = R.dpr, M = colonyMap(w, c), L = COL_LOOK[M.key], st = colonyStage(c), lost = c.state === 'lost', rv = w.space && w.space.rival, ly = colonyLayout(c), PX = COL_AP, B = COL_BASE[M.key];
@@ -333,6 +357,8 @@ function colonyRender(w, c, now) {
   for (const ge of M.geysers) { const gx = ge.x * T, gy = ge.y * T; for (let k = 0; k < 9; k++) { const ph = (now / 1800 + k / 9) % 1, r = 3 + Math.round(ph * 4), yy = gy - 2 - ph * 46; const x0 = Math.round(gx + Math.sin(k * 1.7 + now / 900) * ph * 5 - r) & ~1, y0 = Math.round(yy) & ~1; const blob = (a, b, rr) => { g.fillRect(a + 2, b, rr * 2 - 4, rr * 2); g.fillRect(a, b + 2, rr * 2, rr * 2 - 4) }; g.fillStyle = `rgba(96,140,190,${0.45 * (1 - ph)})`; blob(x0 - 2, y0 - 2, r + 2); g.fillStyle = `rgba(250,253,255,${0.95 * (1 - ph * 0.6)})`; blob(x0, y0, r) } }
   // the long-range rover goes out along its tracks and comes back (once there is a workshop); a second one shuttles between the pad and the workshop
   const spr = colArt.sprites, wkLv = c.sys ? c.sys.work.lv : (c.pop >= 50 ? 1 : 0), draw = (cv, x, y, flip) => { const wd = cv.width * PX, ht = cv.height * PX, X = Math.round(x * PX / 2) * 2, Y = Math.round(y * PX / 2) * 2; if (flip) { g.save(); g.translate(X + wd, 0); g.scale(-1, 1); g.drawImage(cv, 0, Y, wd, ht); g.restore() } else g.drawImage(cv, X, Y, wd, ht) };
+  if (c.shape) colMovers(g, w, c, M, BL, now, wkLv, lost);
+  else {
   if (!lost && M.rover && c.pop >= 20 && wkLv > 0) { let L0 = 0; const seg = []; for (let k = 1; k < M.rover.length; k++) { const a = M.rover[k - 1], b = M.rover[k], l = Math.hypot(b.x - a.x, b.y - a.y); seg.push([a, b, l]); L0 += l } const u = (now / 16000) % 2, f = (u > 1 ? 2 - u : u) * L0; let acc = 0, px = M.rover[0].x, py = M.rover[0].y, dx = 1; for (const [a, b, l] of seg) { dx = b.x - a.x; if (f <= acc + l) { const k = (f - acc) / l; px = a.x + (b.x - a.x) * k; py = a.y + (b.y - a.y) * k; break } acc += l; px = b.x; py = b.y } draw(spr.rover(B, u > 1 ? '#b6bec8' : 0), px * T / PX - 3, py * T / PX - 12, (u > 1) !== (dx < 0)) }
   if (!lost && BL.shop && wkLv > 0) { const a = BL.P, b = BL.shop, len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = (now / 1000 * 9 / len) % 2, f = u > 1 ? 2 - u : u; draw(spr.rover(B, u > 1 ? '#b6bec8' : '#cfe9f8'), a[0] + (b[0] - a[0]) * f - 14 + 20, a[1] + (b[1] - a[1]) * f + 4, (u > 1) !== (b[0] < a[0])) }
   // the lander: while ships still come from home it comes down onto the pad, is unloaded, and lifts off again
@@ -340,6 +366,7 @@ function colonyRender(w, c, now) {
     if (off != null) { const lx = BL.P[0] + 1 - 13, ly0 = BL.P[1] + 1 - 30 - off; draw(spr.lander(B), lx, ly0); if (fl) { g.fillStyle = (now / 90 | 0) % 2 ? '#ffd36a' : '#ff9a3a'; g.fillRect(Math.round((lx + 13 - 2) * PX / 2) * 2, Math.round((ly0 + 31) * PX / 2) * 2, 4 * PX, (7 + (now / 70 % 3 | 0) * 2) * PX) } } }
   // people in suits go between the hubs, the pad and the workshop, some with crates, ice or metal
   if (!lost && BL.hubs.length) { const n = Math.min(12, Math.floor(c.pop / 9)), ends = BL.shop ? [BL.P, BL.shop] : [BL.P]; for (let i = 0; i < n; i++) { const a = BL.hubs[i % BL.hubs.length], b = i % 3 === 2 ? ends[ends.length - 1] : i % 3 === 1 ? BL.P : BL.hubs[(i + 1) % BL.hubs.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = (now / 1000 * 8 / len + i * 0.37) % 2, f = u > 1 ? 2 - u : u, carry = u <= 1 && i % 3 !== 0 ? (i % 3 === 1 ? '#e8873a' : '#b6bec8') : 0; draw(spr.person(B, carry), a[0] + (b[0] - a[0]) * f - 2, a[1] + (b[1] - a[1]) * f + 6) } }
+  }
   // the rival's name under its base
   if (rsig) { const rs = M.rivalSpot, rx = (rs.x + 0.5) * T, ry = (rs.y + 0.5) * T; g.font = '600 9px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = 'rgba(0,0,0,.45)'; const tt = i18n('{name} (rival)', { name: rv.name }), tw = g.measureText(tt).width; g.fillRect(rx - tw / 2 - 4, ry + 38, tw + 8, 13); g.fillStyle = '#f0b0a8'; g.fillText(tt, rx, ry + 40); g.textAlign = 'left' }
   // dust devils on Mars: a thin leaning column drifting across the plain

@@ -52,7 +52,7 @@ function landerF(g,x,y){const X=x-11,Y=y-48;DR(g,SHD,x-12,y,30,3);
 function crateF(g,x,y,c,hi,n){for(let i=n-1;i>=0;i--){}for(let i=0;i<n;i++){const r=i<3?0:1,k=r?i-3:i,X=x+k*13+(r?6:0),Y=y-r*10;if(!r)shad(g,X,Y+9,12);bx(g,X,Y,11,8,c,'rgba(0,0,0,.18)',hi);DR(g,hi,X+1,Y+1,1,6);DR(g,'rgba(0,0,0,.25)',X+3,Y+1,1,7);DR(g,'rgba(0,0,0,.25)',X+7,Y+1,1,7);DR(g,'rgba(255,255,255,.75)',X+4,Y+3,3,2)}}
 function jointF(g,x,y){for(let d=-13;d<=13;d++){const w=Math.round(Math.sqrt(169-d*d));DR(g,SHD,x-w+2,y+d+4,w*2,1)}const C=(r,f)=>{for(let d=-r;d<=r;d++){const w=Math.round(Math.sqrt(r*r-d*d));for(let i=-w;i<=w;i++)DR(g,f(i,d),x+i,y+d,1,1)}};C(12,()=>OUTC);C(11,(i,d)=>i+d>7?CRS:CR);C(8,()=>OUTC);C(7,(i,d)=>i+d>5?'#8d969f':i+d<-6?'#e3eaee':'#b9c3cb');C(3,()=>OUTC);C(2,()=>'#ff6a5a');DR(g,'#fff',x-1,y-1,1,1);for(const[a,b]of[[-10,0],[9,0],[0,-10],[0,9]])DR(g,GL,x+a-1,y+b-1,3,3)}
 
-function sleeveF(g,x,y,d,slim){if(d==='d'){for(const[w,Y,h]of slim?[[11,-7,3],[12,-4,3],[14,-1,6]]:[[12,-7,3],[14,-4,3],[18,-1,6]]){DR(g,OUTC,x-w/2-1,y+Y,w+2,h);DR(g,CR,x-w/2,y+Y,w,h);DR(g,CRS,x+w/2-4,y+Y,4,h)}DR(g,'#fff',x-6,y-4,1,3)}else{const s=d==='l'?-1:1;for(const[h,X,w]of slim?[[11,-8,3],[12,-5,3],[13,-2,7]]:[[12,-8,3],[14,-5,3],[16,-2,7]]){const L=s>0?x+X:x-X-w;DR(g,OUTC,L,y-h/2-1,w,h+2);DR(g,CR,L,y-h/2,w,h);DR(g,CRS,L,y+h/2-3,w,3);DR(g,'#fff',L,y-h/2,w,1)}}}
+function sleeveF(g,x,y,d,slim){if(d==='d'){for(const[w,Y,h]of slim?[[11,-7,3],[12,-4,3],[14,-1,6]]:[[12,-7,3],[14,-4,3],[18,-1,6]]){DR(g,OUTC,x-w/2-1,y+Y,w+2,h);DR(g,CR,x-w/2,y+Y,w,h);DR(g,CRS,x+w/2-4,y+Y,4,h)}DR(g,'#fff',x-6,y-4,1,3)}else{const s=d==='l'?-1:1;for(const[h,X,w]of slim?[[11,-4,3],[12,-1,3],[13,2,7]]:[[12,-8,3],[14,-5,3],[16,-2,7]]){const L=s>0?x+X:x-X-w;DR(g,OUTC,L,y-h/2-1,w,h+2);DR(g,CR,L,y-h/2,w,h);DR(g,CRS,L,y+h/2-3,w,3);DR(g,'#fff',L,y-h/2,w,1)}}}
 // fitted entrances (round 3): a patch of paved ground under each building, a low doorway where the front allows it, else the building's own door sits over the tube
 const FITX={food:0,dome:0,shop:0,air:3,water:15},FITW={food:[-31,31],dome:[-27,27],shop:[-32,32],air:[-29,33],water:[-28,30]};
 function patchF(g,x0,x1,y){const w=x1-x0,L='rgba(255,226,190,.34)';DR(g,L,x0+3,y-5,w-6,1);DR(g,L,x0+1,y-4,w-2,1);DR(g,L,x0,y-3,w,9);DR(g,L,x0+1,y+6,w-2,1);DR(g,'rgba(70,28,22,.34)',x0+1,y+7,w-2,1);for(let k=x0+9;k<x1-3;k+=9)DR(g,'rgba(110,55,35,.28)',k,y-3,1,9);DR(g,'rgba(110,55,35,.28)',x0,y+2,w,1)}
@@ -93,5 +93,37 @@ function paint(g, key, plan, o, pass) {
   const P = plan.pad; if (!o.noPad) list.push({ y: P.y, fn: () => { padF(g, P.x, P.y); if (o.stock.crate) crateF(g, P.x + 38, P.y + 6, '#e8873a', '#ffb877', Math.min(6, o.stock.crate)); if (o.stock.ice) crateF(g, P.x + 38, P.y + 30, '#cfe9f8', '#ffffff', Math.min(5, o.stock.ice)) } });
   list.sort((a, b) => a.y - b.y); for (const it of list) it.fn();
 }
-return { paint, FITX, FITW };
+// the people and the rovers (1 art px = 1 map px); x,y = the feet or the middle of the ground under the wheels
+function colonist(g,x,y,o={}){ // x,y = feet centre
+  const {dir=1,step=0,band='#e8873a',skin='#e0b48a',hair='#3d2b1f',carry=null,out=OUTC,sit=0}=o;g.save();g.translate(Math.round(x),Math.round(y));g.scale(dir,1);
+  DR(g,'rgba(0,0,0,.25)',-5,-1,11,2);
+  // legs
+  const a=step?1:0;DR(g,out,-4,-6,4,6);DR(g,out,0,-6,4,6);DR(g,'#e9e7df',-3,-6,2,4-a);DR(g,'#d3d1c8',1,-6,2,4-(1-a)*0);DR(g,'#6b6f78',-3,-2-a,3,2);DR(g,'#5a5e66',1,-2,3,2);
+  // pack
+  DR(g,out,-7,-13,3,8);DR(g,'#aab0b8',-6,-12,2,6);DR(g,'#c9ced4',-6,-12,2,1);
+  // body
+  DR(g,out,-5,-14,10,9);DR(g,'#f2f1ea',-4,-13,8,7);DR(g,'#d6d4cb',2,-13,2,7);DR(g,band,-4,-10,8,2);DR(g,'#8d939c',-4,-7,8,1);
+  // arms
+  if(carry){DR(g,out,3,-12,8,7);DR(g,carry,4,-11,6,5);DR(g,'rgba(255,255,255,.4)',4,-11,6,1);DR(g,out,1,-10,4,3);DR(g,'#f2f1ea',1,-10,3,2);DR(g,'#6b6f78',4,-10,1,2)}
+  else{DR(g,out,3,-13+a,3,6);DR(g,'#e6e4dc',3,-12+a,2,4);DR(g,'#6b6f78',3,-8+a,2,1)}
+  // helmet
+  DR(g,out,-4,-23,8,1);DR(g,out,-5,-22,10,8);DR(g,out,-4,-14,8,1);DR(g,'#f7f6f1',-4,-22,8,8);DR(g,'#d6d4cb',-4,-22,1,8);
+  DR(g,'#39424f',-2,-21,6,5);DR(g,skin,-1,-20,5,4);DR(g,hair,-1,-21,5,1);DR(g,hair,-2,-20,1,3);DR(g,'#222',2,-19,1,1);DR(g,'rgba(190,230,255,.55)',3,-21,1,2);
+  DR(g,'#ffffff',-3,-22,3,1);g.restore()}
+function roverSide(g,x,y,o={}){ // x,y = ground centre
+  const {dir=1,cargo='#e8873a',out=OUTC}=o;g.save();g.translate(Math.round(x),Math.round(y));g.scale(dir,1);
+  DR(g,'rgba(0,0,0,.25)',-21,-1,44,3);
+  // bed and cargo
+  if(cargo)for(let k=0;k<3;k++){DR(g,out,-19+k*8,-20,9,9);DR(g,cargo,-18+k*8,-19,7,7);DR(g,'rgba(255,255,255,.4)',-18+k*8,-19,7,1);DR(g,'rgba(0,0,0,.18)',-15+k*8,-18,1,6)}
+  DR(g,out,-21,-13,42,8);DR(g,'#f2ede0',-20,-12,40,6);DR(g,'#fff',-20,-12,40,1);DR(g,'#d9d2c0',-20,-8,40,2);DR(g,'#e8873a',-20,-10,26,1);
+  // cab
+  DR(g,out,6,-24,14,13);DR(g,out,20,-21,2,10);DR(g,'#f2ede0',7,-23,13,11);DR(g,'#fff',7,-23,13,1);DR(g,'#39424f',11,-21,10,7);DR(g,'#7fc2ec',12,-20,9,5);DR(g,'#f7f6f1',13,-19,5,4);DR(g,'#e0b48a',15,-18,3,2);DR(g,'rgba(255,255,255,.7)',18,-20,2,1);
+  DR(g,'#ffe9a0',21,-12,1,2);DR(g,'#8d919c',8,-30,1,6);DR(g,'#e8873a',9,-30,4,2);
+  for(const wx of[-15,-2,12]){DR(g,out,wx-5,-8,10,8);DR(g,out,wx-4,-9,8,10);DR(g,'#3a3f48',wx-4,-7,8,6);DR(g,'#3a3f48',wx-3,-8,6,8);DR(g,'#aab0b8',wx-2,-6,4,4);DR(g,'#5a5f68',wx-1,-5,2,2);DR(g,'#565c66',wx-3,-7,3,1)}
+  g.restore()}
+function roverFront(g,x,y,o={}){const {out=OUTC}=o;g.save();g.translate(Math.round(x),Math.round(y));DR(g,'rgba(0,0,0,.25)',-12,-1,26,3);
+  for(const s of[-1,1]){DR(g,out,s<0?-13:7,-10,6,11);DR(g,'#3a3f48',s<0?-12:8,-9,4,9);DR(g,'#565c66',s<0?-12:8,-7,4,1);DR(g,'#565c66',s<0?-12:8,-4,4,1)}
+  DR(g,out,-9,-13,18,9);DR(g,'#f2ede0',-8,-12,16,7);DR(g,'#d9d2c0',-8,-7,16,2);DR(g,'#e8873a',-8,-9,16,1);DR(g,'#ffe9a0',-7,-11,2,2);DR(g,'#ffe9a0',5,-11,2,2);
+  DR(g,out,-8,-25,16,13);DR(g,'#f2ede0',-7,-24,14,11);DR(g,'#fff',-7,-24,14,1);DR(g,'#39424f',-6,-22,12,7);DR(g,'#7fc2ec',-5,-21,10,5);DR(g,'#f7f6f1',-3,-20,5,4);DR(g,'#e0b48a',-2,-19,3,2);DR(g,'rgba(255,255,255,.7)',3,-21,1,2);DR(g,'#8d919c',-6,-31,1,6);DR(g,'#e8873a',-5,-31,4,2);g.restore()}
+return { paint, FITX, FITW, colonist, roverSide, roverFront, lander: landerF };
 })();
