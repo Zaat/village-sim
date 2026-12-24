@@ -312,3 +312,9 @@
 {"t":"2026-12-24T13:08:12.420Z","mode":"list","kind":"pages","n":1,"failed":0,"wall":10,"work":10,"jobs":2,"bad":[]}
 {"t":"2026-12-24T13:10:35.361Z","mode":"list","kind":"node","n":5,"failed":3,"wall":58,"work":110,"jobs":2,"bad":["ui_space_1400.png","ui_space_390.png","ui_space"]}
 {"t":"2026-12-24T13:11:52.554Z","mode":"list","kind":"pages","n":1,"failed":0,"wall":17,"work":17,"jobs":2,"bad":[]}
+{"t":"2026-12-24T13:16:57.865Z","mode":"list","kind":"pages","n":4,"failed":4,"wall":45,"work":87,"jobs":2,"bad":["ui_space","ui_popups","ui_ending","ui_over"]}
+{"t":"2026-12-24T13:18:13.137Z","mode":"list","kind":"pages","n":4,"failed":4,"wall":46,"work":91,"jobs":2,"bad":["ui_space","ui_popups","ui_ending","ui_over"]}
+{"t":"2026-12-24T13:19:11.417Z","mode":"list","kind":"pages","n":4,"failed":4,"wall":49,"work":93,"jobs":2,"bad":["ui_space","ui_popups","ui_ending","ui_over"]}
+{"t":"2026-12-24T13:20:13.193Z","mode":"list","kind":"pages","n":4,"failed":0,"wall":53,"work":102,"jobs":2,"bad":[]}
+{"t":"2026-12-24T13:22:28.421Z","mode":"full","kind":"node","n":99,"failed":0,"wall":1305,"work":2609,"jobs":2,"bad":[]}
+{"t":"2026-12-24T13:23:51.947Z","mode":"list","kind":"pages","n":2,"failed":1,"wall":50,"work":62,"jobs":2,"bad":["ui_sfx"]}

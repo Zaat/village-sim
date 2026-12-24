@@ -122,6 +122,16 @@ function sndLanding() {                                           // the colony 
   { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.05, 0.2], [2.8, 0]]); sndNz(t, 2.9, g, 'bandpass', 1100, 260, 0.8) }
   { const g = sndOut(0.1, 0); sndEnv(g, t + 0.2, [[0, 0], [0.02, 0.07], [1.1, 0]]); sndNz(t + 0.2, 1.2, g, 'highpass', 3000, 5000, 0.5) }
 }
+function sndChute() {                                            // v0.57: a parachute opening: a soft pop and the cloth filling
+  if (!sndFxOk()) return; const c = SND.ctx, t = c.currentTime + 0.05;
+  { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.008, 0.3], [0.12, 0]]); sndNz(t, 0.14, g, 'highpass', 900, 1500, 0.7) }
+  { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.25, 0.16], [1.3, 0]]); sndNz(t, 1.4, g, 'bandpass', 700, 240, 0.7) }
+}
+function sndThud() {                                             // v0.57: the package touching down: a light thump and a puff
+  if (!sndFxOk()) return; const c = SND.ctx, t = c.currentTime + 0.02;
+  { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.01, 0.32], [0.3, 0]]); const o = sndOsc('sine', 120, t, 0.35, g); o.frequency.exponentialRampToValueAtTime(55, t + 0.3) }
+  { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.03, 0.1], [0.8, 0]]); sndNz(t, 0.9, g, 'bandpass', 900, 300, 0.8) }
+}
 function sndDeep(t, d, z) { if (!sndFxOk()) return; const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.4, 0.32 * z], [d * 0.6, 0.2 * z], [d, 0]]); sndNz(t, d, g, 'lowpass', 120, 55, 0.9) }       // a low rumble under a disaster
 
 /* control */

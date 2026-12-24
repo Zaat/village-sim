@@ -153,7 +153,7 @@ function csRender(g, T, info) {
 function csBegin(w, L, now, which, film) {
   const S = w.space, col = which || (S.colonies && S.colonies.length ? S.colonies[S.colonies.length - 1] : null);
   CS.info = { name: col ? col.name : 'The colony', body: col ? col.body || S.body : S.body };
-  CS.film = film || null; CS.total = film ? filmLen(film) : CS_TOTAL;
+  CS.film = film || null; CS.cue = 0; CS.total = film ? filmLen(film) : CS_TOTAL;
   CS.prev = speed; setSpeed(0);
   const el = document.createElement('div'); el.id = 'csOv';
   el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:default';
@@ -190,6 +190,7 @@ function csFrame(w, now) {
   if (!CS.on || CS.hold) return;
   const T = Math.max(0, now - CS.t0); if (T >= CS.total) { csEnd(true); return }
   if (!CS.film && !CS.landed && T >= CS_START[2]) { CS.landed = true; if (typeof sndLanding === 'function') { try { sndLanding() } catch (e) { } } }       // v0.55 (#361): the touch-down sound at the arrival scene
+  if (CS.film) for (const [at, fn] of FILMS[CS.film].cues || []) if (T >= at && (CS.cue || 0) < at) { CS.cue = at; try { fn() } catch (e) { } }       // v0.57: a film's sounds
   csDraw(T);
 }
 /* Space skips; while it plays every other key is held back, and a held Space does not pause the game when the film ends under it */
