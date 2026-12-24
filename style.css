@@ -466,3 +466,10 @@ body.col #hint{visibility:hidden}
 #findPop input{width:100%;box-sizing:border-box;margin-bottom:6px;padding:6px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit;font:inherit}
 #findList{max-height:min(60vh,420px);overflow-y:auto}.fhead{margin:6px 0 2px}.fchips{display:flex;flex-wrap:wrap;gap:4px}.fchip{padding:3px 8px}.fmore{background:none;border:0;color:#7fb8e8;cursor:pointer;padding:2px 6px}
 .evdie{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.evdie:hover{text-decoration:underline}
+/* v0.57 (#378, #407): the space look, built from one set of shared colours: everything on the colony panel, and the card for the next colony ship */
+body.col #side{--bg:#0e151d;--panel:#16222e;--panel2:#1f2f3d;--line:#35536a;--ink:#e9f1f6;--mut:#93aabb;--acc:#7fe8c4;background:var(--bg);color:var(--ink)}
+body.col #colPanel .card,.launchcard{border-radius:2px;box-shadow:inset 0 2px 0 -1px #7fe8c466}
+body.col #colPanel .card h3,.launchcard .lc-title{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7fe8c4}
+body.col #colTabs button{border-radius:2px}body.col #colTabs button.on{color:#06231b}
+body.col #colPanel .hint{color:var(--mut)}body.col .colspark{background:#0e151d;border-radius:2px}
+.launchcard{--panel2:#1f2f3d;--line:#35536a;--mut:#93aabb;background:#16222e;border:1px solid #35536a;color:#e9f1f6;padding:10px 12px}.launchcard .hint{color:#93aabb}

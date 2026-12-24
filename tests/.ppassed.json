@@ -172,8 +172,8 @@
   "dep": "fed3e2bac550"
  },
  "ui_colony": {
-  "full": "d844ca41a569:07af8ef5ade1c9a67c741a41697d0293363ce9ad:3ce55b72755ceb09f60c56d416c5a7a3fb8839f9",
-  "dep": "4ae4af52ce40"
+  "full": "8c40cb4619f3:07af8ef5ade1c9a67c741a41697d0293363ce9ad:3ce55b72755ceb09f60c56d416c5a7a3fb8839f9",
+  "dep": "5a3134b1a04e"
  },
  "ui_ctlbar": {
   "full": "6a372a31d4a4:da7b9010a66945a6b5e872f109cb17f64f37abcd:7588498bfd938be6a593a6cf196058a0aaf679cc",
@@ -228,12 +228,8 @@
   "dep": "4c5c923600d9"
  },
  "ui_space": {
-  "full": "d844ca41a569:a00abc282c433d38a67a713dc30992b00997c705:3ce55b72755ceb09f60c56d416c5a7a3fb8839f9",
-  "dep": "a39a7b86c45b"
- },
- "ui_popups": {
-  "full": "d844ca41a569:fc1ceb8a556abe078bfd0bbfe879dcfbc2418298:3ce55b72755ceb09f60c56d416c5a7a3fb8839f9",
-  "dep": "92155c06453d"
+  "full": "8c40cb4619f3:a00abc282c433d38a67a713dc30992b00997c705:3ce55b72755ceb09f60c56d416c5a7a3fb8839f9",
+  "dep": "b38ffe8676b0"
  },
  "ui_ending": {
   "full": "d844ca41a569:70ab934f587b99ddf5e947c0199fd5534635f015:3ce55b72755ceb09f60c56d416c5a7a3fb8839f9",
