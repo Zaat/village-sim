@@ -85,5 +85,5 @@ function colonyPlan(M, c) {
       if (links.some(l => l[0].gy !== l[1].gy && Math.abs(l[0].gx - a.gx) < 2)) continue; if (!path(a.x, a.y + 16, b.x, b.y - 16, 6)) continue; link(a, b) }
   });
   const track = [[pad.x + 20, pad.y - 14], [(pad.x + O.x) / 2, (pad.y + O.y) / 2 + 26], [O.x, O.y + 4]];
-  return { joints: nodes.map(n => ({ x: n.x, y: n.y })), tubes, items, fields, cables, pad, track, loops: links.length - nodes.length + 1 };
+  return { joints: nodes.map(n => ({ x: n.x, y: n.y })), tubes, items, fields, cables, pad, track, streets: links.map(l => [l[0].x, l[0].y, l[1].x, l[1].y]), loops: links.length - nodes.length + 1 };
 }

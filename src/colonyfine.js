@@ -75,15 +75,18 @@ buildF=function(g,k,x,y,front,r){const q=x+FITX[k];if(k==='food')greenF(g,q,y-11
 function reactorF(g,x,y){shad(g,x-18,y+10,38);bx(g,x-18,y+2,36,10,CR,CRS,'#fff');for(let d=-16;d<=0;d++){const w=Math.round(14*Math.sqrt(1-d*d/289));DR(g,OUTC,x-w-1,y+d+2,w*2+2,1);DR(g,d<-10?'#e3eaee':'#b9c3cb',x-w,y+d+2,w*2,1);DR(g,'#8d969f',x+w-4,y+d+2,4,1)}DR(g,'#e8873a',x-13,y-4,26,2);DR(g,OUTC,x-6,y-22,12,9);DR(g,'#d9d0c2',x-5,y-21,10,7);DR(g,'#7fe0ff',x-9,y+5,18,3)}
 /* a building going up: a floor, the wall as far as it has come, scaffold and a small crane */
 function siteF(g,x,y,prog){const x0=x-24,H=24,hh=Math.max(3,Math.round(H*Math.min(1,prog*1.3))),y0=y+6-H;DR(g,OUTC,x0-1,y+4,50,6);DR(g,'#8d8f95',x0,y+5,48,4);if(prog>.35){const wy=Math.round(H*(prog-.35)/.65);bx(g,x0+4,y+4-wy,38,Math.max(2,wy),CR,CRS)}for(let k=0;k<=48;k+=8)DR(g,'#d6a34a',x0+k,y+5-hh,2,hh);for(let r=y+5-hh;r<y+5;r+=8)DR(g,'#d6a34a',x0,r,49,1);DR(g,OUTC,x0+47,y0-18,4,H+18);DR(g,'#d6a34a',x0+48,y0-17,2,H+16);DR(g,'#f0cf7a',x0+26,y0-17,22,2);DR(g,'#8d919c',x0+28,y0-15,1,8);DR(g,'#e08a3a',x0+25,y0-8,7,5)}
+/* a ramp over a tube where people and rovers cross it */
+function plateF(g,x,y,v){DR(g,SHD,x-8,y+9,20,3);DR(g,OUTC,x-9,y-10,18,20);DR(g,'#c9ced4',x-8,y-9,16,18);DR(g,'#e6e9ec',x-8,y-9,16,2);if(v){for(let k=0;k<4;k++)DR(g,'#9aa2ab',x-6+k*4,y-7,1,14);DR(g,'#f0c94a',x-8,y-9,16,2);DR(g,'#f0c94a',x-8,y+7,16,2)}else{for(let k=0;k<4;k++)DR(g,'#9aa2ab',x-6,y-5+k*4,12,1);DR(g,'#f0c94a',x-8,y-9,2,18);DR(g,'#f0c94a',x+6,y-9,2,18)}}
 const OUT = { mars: '#4a2a30', moon: '#33333f', ice: '#2c4258' };
 /* the whole base on a map-sized canvas. plan from colonyplan.js; o: { broken {sys}, stock {crate, ice, metal} }; pass 'day' or 'lights' */
 function paint(g, key, plan, o, pass) {
   OUTC = OUT[key] || OUT.mars;
   if (pass === 'lights') { for (const b of plan.items) { if (b.site) continue; const x = b.x + FITX[b.k], y = b.y; if (b.k === 'dome') { DR(g, 'rgba(255,224,150,.55)', x - b.r + 4, y - 6, b.r * 2 - 8, 9) } else if (b.k === 'food') DR(g, 'rgba(220,255,200,.55)', x - 22, y - 16, 44, 12); else { DR(g, '#ffe9a0', x - 14, y - 6, 4, 4); DR(g, '#ffe9a0', x + 2, y - 6, 4, 4) } } for (const j of plan.joints) DR(g, '#ff8a7a', j.x - 1, j.y - 1, 3, 3); return }
   const line = (pts, w, c) => { g.lineJoin = 'round'; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke() };
-  if (!o.noPad) for (const off of [-4, 4]) line(plan.track.map(q => [q[0] + off, q[1]]), 2, 'rgba(30,18,30,.38)');
+  if (!o.noPad && o.life) for (const tr of o.life.tracks) { g.beginPath(); for (const off of [-6, 6]) for (const [a, b] of tr) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * off, ny = (b[0] - a[0]) / L * off * 0.7; g.moveTo(a[0] + nx, a[1] + ny); g.lineTo(b[0] + nx, b[1] + ny) } g.lineWidth = 2; g.strokeStyle = 'rgba(30,18,30,.16)'; g.stroke() }
   for (const cb of plan.cables) { line(cb, 2.6, OUTC); line(cb, 1.1, '#f0c94a') }
   for (const t of plan.tubes) tubeF(g, t[0], t[1], t[2], t[3]);
+  if (o.life) for (const p of o.life.plates) plateF(g, p.x, p.y, p.v);
   for (const b of plan.items) if (b.side) sleeveF(g, b.ex, b.ey, b.side, b.k === 'dome' || b.k === 'food');
   for (const b of plan.items) { const r = (b.r || 18) - 18, w = FITW[b.k] || [-30, 30]; patchF(g, b.x + (FITX[b.k] || 0) + w[0] - r, b.x + (FITX[b.k] || 0) + w[1] + r, b.y) }
   const list = [];

@@ -71,7 +71,7 @@ function colonyBuildTerrain(w, c) {
   if (M.key === 'moon') for (const cr of M.craters) if (cr.sig) colRays(g, ...P(cr.x, cr.y), cr.r * TA * 0.5, 14, ns);
   if (M.key === 'ice') colLineae(g, PW, PH, ns, K, M.anchors, TA);
   for (const ge of M.geysers) { const [x, y] = P(ge.x, ge.y); g.fillStyle = 'rgba(70,110,140,.55)'; g.beginPath(); g.ellipse(x, y, 4, 2, 0, 0, 6.3); g.fill(); g.fillStyle = 'rgba(245,252,255,.7)'; g.fillRect(Math.round(x) - 2, Math.round(y), 4, 1) }
-  if (M.rover) { g.strokeStyle = 'rgba(70,40,50,.4)'; g.lineWidth = 1; g.setLineDash([1, 1]); for (const o of [-1, 1]) { g.beginPath(); M.rover.forEach((p, k) => { const [x, y] = P(p.x, p.y); k ? g.lineTo(x + o, y - o) : g.moveTo(x + o, y - o) }); g.stroke() } g.setLineDash([]) }
+  if (M.rover && !c.shape) { g.strokeStyle = 'rgba(70,40,50,.4)'; g.lineWidth = 1; g.setLineDash([1, 1]); for (const o of [-1, 1]) { g.beginPath(); M.rover.forEach((p, k) => { const [x, y] = P(p.x, p.y); k ? g.lineTo(x + o, y - o) : g.moveTo(x + o, y - o) }); g.stroke() } g.setLineDash([]) }
   // small things on open ground: boulders, spires, dunes, ice spikes; each from the scatter's own stream, clear of the bases, the craters and the finds
   const sq = mulberry32(hash2(ns, 4321)), put = [], limit = M.key === 'mars' ? 56 : 40;
   for (let n = 0; n < 2400 && put.length < limit; n++) {
@@ -105,12 +105,13 @@ function colSpire(g, x, y, h, col, cl) { g.fillStyle = 'rgba(0,0,0,.25)'; g.begi
 function colDune(g, x, y, s, col) { g.fillStyle = 'rgba(0,0,0,.14)'; g.beginPath(); g.ellipse(x + 2, y + s * 0.25, s, s * 0.32, 0, 0, Math.PI); g.fill(); g.fillStyle = col; g.beginPath(); g.moveTo(x - s, y); g.quadraticCurveTo(x, y - s * 0.75, x + s, y); g.quadraticCurveTo(x, y - s * 0.25, x - s, y); g.fill(); g.strokeStyle = 'rgba(255,240,210,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - s * 0.8, y - s * 0.08); g.quadraticCurveTo(x, y - s * 0.62, x + s * 0.8, y - s * 0.08); g.stroke() }
 function colSpike(g, x, y, h) { g.fillStyle = 'rgba(40,80,110,.25)'; g.fillRect(x, y, h * 0.5, 2); g.fillStyle = '#eef7fc'; g.strokeStyle = 'rgba(60,100,130,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - h * 0.15, y); g.lineTo(x, y - h); g.lineTo(x + h * 0.15, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#a9cbe0'; g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + h * 0.15, y); g.lineTo(x + h * 0.02, y); g.closePath(); g.fill() }
 function colRays(g, x, y, r, n, seed) { g.save(); for (let k = 0; k < n; k++) { const a = k / n * 6.28 + colHash(k, 5, seed) * 0.4, len = r * (2.2 + colHash(k, 6, seed) * 2.5); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3 + colHash(k, 7, seed) * 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke() } g.restore() }
+/* v0.57: long blue cracks in the ice: they run jagged, thicken and thin, have one light edge and throw off side branches */
 function colLineae(g, PW, PH, seed, K, anchors, TA) {
-  g.save(); g.beginPath(); g.rect(0, 0, PW, PH); for (const a of anchors) g.ellipse(a.x * TA, a.y * TA, a.rx * TA, a.ry * TA, 0, 0, 6.3); g.clip('evenodd');
-  for (let k = 0; k < 4; k++) { let x = colHash(k, 1, seed) * PW, y = k % 2 ? 0 : PH, a = (k % 2 ? 1.2 : -1.6) + colHash(k, 2, seed) * 0.8; const pts = [];
-    for (let i = 0; i < 60; i++) { pts.push([x, y]); a += (colVn(i / 6, k, seed) - 0.5) * 0.25; x += Math.cos(a) * 14; y += Math.sin(a) * 14 }
-    for (const [lw, cl] of [[3, 'rgba(255,255,255,.5)'], [1, K.accent]]) { g.strokeStyle = cl; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke() } }
-  g.restore();
+  const dry = (x, y) => anchors.some(a => Math.hypot((x - a.x * TA) / (a.rx * TA), (y - a.y * TA) / (a.ry * TA)) < 1), px = (x, y, w, c) => { g.fillStyle = c; g.fillRect(Math.round(x - w / 2), Math.round(y), w, 1) };
+  const run = (x, y, a, n, w0, k, deep) => { const pts = [], kids = []; let q = 0; while (q < n) { const l = 7 + Math.floor(colHash(k, q, seed + 5) * 14), t = a + (colHash(k, q, seed + 9) - 0.5) * 1.5; for (let i = 0; i < l; i++, q++) { x += Math.cos(t); y += Math.sin(t); pts.push([x, y, Math.max(1, Math.round(w0 * Math.sin(Math.PI * Math.min(0.96, q / n + 0.06))))]) } if (deep && colHash(k, q, seed + 13) < 0.2) kids.push([x, y, a + (colHash(k, q, seed + 17) < 0.5 ? -1 : 1) * (0.7 + colHash(k, q, seed + 19) * 0.6), 28 + colHash(k, q, seed + 23) * 60]) }
+    const on = pts.filter(p => p[0] > 0 && p[1] > 0 && p[0] < PW && p[1] < PH && !dry(p[0], p[1])); for (const p of on) px(p[0] + 1, p[1] + 1, p[2] + 2, 'rgba(255,255,255,.75)'); for (const p of on) px(p[0], p[1], p[2] + 1, '#6fa6cc'); for (const p of on) if (p[2] > 1) px(p[0], p[1], p[2] - 1, '#2f6a98');
+    kids.forEach((d, i) => run(d[0], d[1], d[2], d[3], 1, k * 31 + i + 7, false)) };
+  for (let k = 0; k < 4; k++) run(colHash(k, 1, seed) * PW, k % 2 ? 0 : PH, (k % 2 ? 1.2 : -1.6) + colHash(k, 2, seed) * 0.8, PH * (0.75 + colHash(k, 3, seed) * 0.4), 3, k + 1, true);
 }
 
 /* ---------- the base as pixel sprites (v0.54, H45: grounded shadows, airlocks, a cartoon lander and rover, plain panels). pass: 'day' draws everything; 'lights' draws only what glows at night. ---------- */
@@ -278,9 +279,9 @@ const colMods = c => c.mods && c.mods.length ? c.mods : ['hab', 'air1', 'water1'
 const COL_DAYLEN = { moon: 6, mars: 1.03, ice: 3 };         // village days in one day of the colony's world
 function colBaseOpts(c, st, rsig, rv) {
   const bds = (c.bd || []).map(b => ({ k: b.k, prog: Math.round((1 - b.left / b.tot) * 10) / 10 })), broken = {}; if (c.sys) for (const k of COLSYS) if (c.sys[k].brk) broken[k] = 1;
-  return { st, mods: colMods(c), ord: c.ord ? c.ord.length : 0, bds, broken, stock: { crate: clamp(Math.round((c.parts || 0) / 3), 0, 9), ice: c.sys ? 2 + c.sys.water.lv * 2 : 3, metal: c.sys ? c.sys.work.lv * 3 : 0 }, rival: rsig ? rv : null };
+  return { st, folk: Math.min(14, Math.floor(c.pop / 8)) + '/' + (c.disc || []).length, mods: colMods(c), ord: c.ord ? c.ord.length : 0, bds, broken, stock: { crate: clamp(Math.round((c.parts || 0) / 3), 0, 9), ice: c.sys ? 2 + c.sys.water.lv * 2 : 3, metal: c.sys ? c.sys.work.lv * 3 : 0 }, rival: rsig ? rv : null };
 }
-const colBaseSig = (key, o) => key + o.mods.join() + o.ord + o.bds.map(b => b.k + b.prog).join() + Object.keys(o.broken).join() + [o.stock.crate, o.stock.ice, o.stock.metal, o.st, o.rival ? [1 + (o.rival.pop >= 70) + (o.rival.pop >= 110), Math.max(1, Math.floor((o.rival.pop - 20) / 25)), o.rival.state].join() : ''].join();
+const colBaseSig = (key, o) => key + (o.folk || '') + o.mods.join() + o.ord + o.bds.map(b => b.k + b.prog).join() + Object.keys(o.broken).join() + [o.stock.crate, o.stock.ice, o.stock.metal, o.st, o.rival ? [1 + (o.rival.pop >= 70) + (o.rival.pop >= 110), Math.max(1, Math.floor((o.rival.pop - 20) / 25)), o.rival.state].join() : ''].join();
 function colBaseLayer(w, c, M, o, pass) { return c.shape ? colFineLayer(w, c, M, o, pass) : colArt.layer(w, c, M, o, pass) }
 /* v0.57: a colony with its own shape is planned (colonyplan.js) and drawn in the finer style (colonyfine.js); one from an older save keeps the old base. The fields returned are the ones the old layer gives, in art pixels. */
 function colFineLayer(w, c, M, o, pass) {
@@ -288,15 +289,15 @@ function colFineLayer(w, c, M, o, pass) {
   const half = p => [p.x / COL_AP, p.y / COL_AP]; let rival = [], rivalHub = null;
   if (o.rival) { const n = 1 + (o.rival.pop >= 70) + (o.rival.pop >= 110), mods = ['hab', 'air1', 'water1', 'power1', 'hab', 'food1', 'hab', 'work1', 'air2'].slice(0, 3 * n), R2 = colonyPlan(Object.assign({}, M, { spot: M.rivalSpot, sites: M.sites }), { shape: 'street', mods });
     colFine.paint(g, M.key, R2, { stock: {}, noPad: true }, pass); rival = R2.joints.map(half); rivalHub = rival[0] }
-  const PL = colonyPlan(M, c); colFine.paint(g, M.key, PL, o, pass);
+  const PL = colonyPlan(M, c), life = colLife(w, c, M, PL); colFine.paint(g, M.key, PL, Object.assign({ life }, o), pass);
   const hits = [], dome = [], KIND = { dome: ['habitat', null], air: ['air', 'air'], water: ['water', 'water'], food: ['food', 'food'], shop: ['workshop', 'work'], solar: ['power', 'power'], reactor: ['reactor', 'power'] };
   for (const b of PL.items.concat(PL.fields)) { const [k, sys] = KIND[b.k], field = b.k === 'solar' || b.k === 'reactor', x = field ? b.x : b.x + colFine.FITX[b.k], y = field ? b.y : b.y - 14, wd = field ? 56 : 62;
     hits.push({ x, y, w: wd, h: 40, k: b.site ? 'build' : k, sys: b.site ? null : sys, id: b.id }); if (!field && !b.site) dome.push({ p: [x / COL_AP, (b.y - 6) / COL_AP], green: b.k === 'food' && c.state !== 'lost' }) }
   const shop = PL.items.find(b => b.k === 'shop' && !b.site);
-  return { cv, hubAt: PL.joints.map(half), hubs: PL.joints.map(half), dome, hits, P: half(PL.pad), shop: shop ? half(shop) : null, rival, rivalHub, plan: PL };
+  return { cv, hubAt: PL.joints.map(half), hubs: PL.joints.map(half), dome, hits, P: half(PL.pad), shop: shop ? half(shop) : null, rival, rivalHub, plan: PL, life };
 }
 /* the colony's own clock: it stops while the game is paused, so the people, the rovers and the landers hold still */
-function colClock(now) { const paused = typeof speed !== 'undefined' && speed <= 0; if (R.colLast == null) R.colLast = now; if (!paused) R.colT = (R.colT || 0) + Math.min(100, Math.max(0, now - R.colLast)); R.colLast = now; return R.colT || 0 }
+function colClock(now) { const paused = typeof speed !== 'undefined' && speed <= 0; if (R.colLast == null) R.colLast = now; if (!paused) R.colT = (R.colT || 0) + Math.min(100, Math.max(0, now - R.colLast)) * (typeof speed === 'undefined' ? 1 : speed < 1 ? speed : Math.min(3, 1 + Math.log2(speed) * 0.4)); R.colLast = now; return R.colT || 0 }
 /* how far along a colony is, 0 to 1: levels raised and technologies learned (the same measure for the village's colony and the rival's, for the tip on a rival's base) */
 const colProgress = c => c && c.sys ? (COLSYS.reduce((a, k) => a + c.sys[k].lv, 0) + Object.keys(c.tk || {}).length) / (15 + COLTECH.length) : (c && c.suff) || 0;
 function colFindName(M, s) { return i18n((M.key === 'ice' ? COL_SITE_NAMES_ICE : COL_SITE_NAMES)[s.k]) }
@@ -313,30 +314,6 @@ function colonyHit(w, c, wx, wy) {
     if (BL.P && Math.hypot(wx - BL.P[0] * COL_AP, wy - BL.P[1] * COL_AP) < 30 * COL_AP) return i18n('Landing pad');
   }
   return '';
-}
-/* v0.57: who and what moves in a colony of the newer kind, in map pixels: rovers, the ship from home and people in suits. Display only, driven by the colony's clock. */
-const COL_BANDS = ['#e8873a', '#5fb75a', '#3f8fd0', '#b07ae0', '#e05a5a', '#f0c94a'], COL_SKIN = ['#f0cfa8', '#e0b48a', '#c8935f', '#a8714a', '#7a4f33'], COL_HAIR = ['#3d2b1f', '#1f1a18', '#8a5a2a', '#c98a4a', '#b9bdc2'];
-function colMovers(g, w, c, M, BL, now, wkLv, lost) {
-  if (lost) return; const T = COL.T, F = colFine, AP = COL_AP, at = p => [p[0] * AP, p[1] * AP], items = [];
-  const rover = (x, y, dx, dy, cargo) => items.push({ y, f: () => Math.abs(dy) > Math.abs(dx) * 1.5 ? F.roverFront(g, x, y) : F.roverSide(g, x, y, { dir: dx < 0 ? -1 : 1, cargo }) });
-  // the long-range rover goes out along its tracks and comes back; a second one shuttles between the pad and the workshop
-  if (M.rover && c.pop >= 20 && wkLv > 0) { let L0 = 0; const seg = []; for (let k = 1; k < M.rover.length; k++) { const a = M.rover[k - 1], b = M.rover[k], l = Math.hypot(b.x - a.x, b.y - a.y); seg.push([a, b, l]); L0 += l }
-    const u = (now / 16000) % 2, back = u > 1, f = (back ? 2 - u : u) * L0; let acc = 0, px = M.rover[0].x, py = M.rover[0].y, dx = 1, dy = 0;
-    for (const [a, b, l] of seg) { dx = b.x - a.x; dy = b.y - a.y; if (f <= acc + l) { const k = (f - acc) / l; px = a.x + dx * k; py = a.y + dy * k; break } acc += l; px = b.x; py = b.y }
-    rover(px * T, py * T + 8, back ? -dx : dx, back ? -dy : dy, back ? '#b6bec8' : null) }
-  if (BL.shop && wkLv > 0) { const a = at(BL.P), b = at(BL.shop), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = (now / 1000 * 18 / len) % 2, back = u > 1, f = back ? 2 - u : u, dx = b[0] - a[0], dy = b[1] - a[1];
-    rover(a[0] + dx * f + 40, a[1] + dy * f + 40, back ? -dx : dx, back ? -dy : dy, back ? '#b6bec8' : '#cfe9f8') }
-  // people in suits go between the joints, the pad and the workshop, some with crates, ice or metal
-  if (BL.hubs.length) { const n = Math.min(12, Math.floor(c.pop / 9)), end = BL.shop || BL.P;
-    for (let i = 0; i < n; i++) { const a = at(BL.hubs[i % BL.hubs.length]), b = at(i % 3 === 2 ? end : i % 3 === 1 ? BL.P : BL.hubs[(i + 1) % BL.hubs.length]), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = (now / 1000 * 16 / len + i * 0.37) % 2, back = u > 1, f = back ? 2 - u : u, moving = len > 2;
-      const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f + 30, h = hash2(i + 3, c.id * 31 + 5);
-      items.push({ y, f: () => F.colonist(g, x, y, { dir: (back ? a[0] - b[0] : b[0] - a[0]) < 0 ? -1 : 1, step: moving ? (now / 220 + i | 0) % 2 : 0, band: COL_BANDS[h % COL_BANDS.length], skin: COL_SKIN[(h >>> 4) % COL_SKIN.length], hair: COL_HAIR[(h >>> 8) % COL_HAIR.length], carry: !back && i % 3 ? (i % 3 === 1 ? '#e8873a' : '#b6bec8') : null }) }) } }
-  items.sort((p, q) => p.y - q.y); for (const it of items) it.f();
-  // the ship from home comes down onto the pad, is unloaded and lifts off again, for as long as supplies still come
-  if (c.state !== 'self-sufficient' && BL.P) { const ph = (now / 1000 + c.id * 11) % 70; let off = null, fl = 0;
-    if (ph < 6) { off = (1 - Math.sin(ph / 6 * Math.PI / 2)) * 300; fl = ph < 5 } else if (ph < 50) off = 0; else if (ph < 56) { off = (1 - Math.cos((ph - 50) / 6 * Math.PI / 2)) * 300; fl = ph > 51 }
-    if (off != null) { const [px, py] = at(BL.P), x = Math.round(px), y = Math.round(py + 2 - off); F.lander(g, x, y);
-      if (fl) { const k = (now / 90 | 0) % 2, len = 12 + (now / 70 % 3 | 0) * 4; g.fillStyle = k ? '#ffd36a' : '#ff9a3a'; g.fillRect(x - 4, y - 2, 8, len); g.fillStyle = '#fff6cf'; g.fillRect(x - 2, y - 2, 4, len - 6) } } }
 }
 /* the screen: terrain, the base as the record says it is, finds, people, then night and the colony's own lights */
 function colonyRender(w, c, now) {
@@ -357,7 +334,7 @@ function colonyRender(w, c, now) {
   for (const ge of M.geysers) { const gx = ge.x * T, gy = ge.y * T; for (let k = 0; k < 9; k++) { const ph = (now / 1800 + k / 9) % 1, r = 3 + Math.round(ph * 4), yy = gy - 2 - ph * 46; const x0 = Math.round(gx + Math.sin(k * 1.7 + now / 900) * ph * 5 - r) & ~1, y0 = Math.round(yy) & ~1; const blob = (a, b, rr) => { g.fillRect(a + 2, b, rr * 2 - 4, rr * 2); g.fillRect(a, b + 2, rr * 2, rr * 2 - 4) }; g.fillStyle = `rgba(96,140,190,${0.45 * (1 - ph)})`; blob(x0 - 2, y0 - 2, r + 2); g.fillStyle = `rgba(250,253,255,${0.95 * (1 - ph * 0.6)})`; blob(x0, y0, r) } }
   // the long-range rover goes out along its tracks and comes back (once there is a workshop); a second one shuttles between the pad and the workshop
   const spr = colArt.sprites, wkLv = c.sys ? c.sys.work.lv : (c.pop >= 50 ? 1 : 0), draw = (cv, x, y, flip) => { const wd = cv.width * PX, ht = cv.height * PX, X = Math.round(x * PX / 2) * 2, Y = Math.round(y * PX / 2) * 2; if (flip) { g.save(); g.translate(X + wd, 0); g.scale(-1, 1); g.drawImage(cv, 0, Y, wd, ht); g.restore() } else g.drawImage(cv, X, Y, wd, ht) };
-  if (c.shape) colMovers(g, w, c, M, BL, now, wkLv, lost);
+  if (c.shape) colMovers(g, c, BL, now, lost, R.colPick && R.colPick.q);
   else {
   if (!lost && M.rover && c.pop >= 20 && wkLv > 0) { let L0 = 0; const seg = []; for (let k = 1; k < M.rover.length; k++) { const a = M.rover[k - 1], b = M.rover[k], l = Math.hypot(b.x - a.x, b.y - a.y); seg.push([a, b, l]); L0 += l } const u = (now / 16000) % 2, f = (u > 1 ? 2 - u : u) * L0; let acc = 0, px = M.rover[0].x, py = M.rover[0].y, dx = 1; for (const [a, b, l] of seg) { dx = b.x - a.x; if (f <= acc + l) { const k = (f - acc) / l; px = a.x + (b.x - a.x) * k; py = a.y + (b.y - a.y) * k; break } acc += l; px = b.x; py = b.y } draw(spr.rover(B, u > 1 ? '#b6bec8' : 0), px * T / PX - 3, py * T / PX - 12, (u > 1) !== (dx < 0)) }
   if (!lost && BL.shop && wkLv > 0) { const a = BL.P, b = BL.shop, len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = (now / 1000 * 9 / len) % 2, f = u > 1 ? 2 - u : u; draw(spr.rover(B, u > 1 ? '#b6bec8' : '#cfe9f8'), a[0] + (b[0] - a[0]) * f - 14 + 20, a[1] + (b[1] - a[1]) * f + 4, (u > 1) !== (b[0] < a[0])) }
