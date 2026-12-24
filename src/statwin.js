@@ -76,6 +76,27 @@ function swTicks(y0, y1, room) {
   for (const s of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]) { step = s; if (span / s <= want) break }
   const out = []; for (let y = Math.ceil((y0 - 1) / step) * step; y <= y1 + 1e-9; y += step) if (y >= y0 - 1e-9) out.push(y); return out;
 }
+/* v0.57 (#398): lows and highs, shown only in the readout under a finger or the mouse. Session is since this village was loaded here; all time is its whole record. */
+function swExtent(a, from, to) { let lo = Infinity, hi = -Infinity; for (let j = Math.max(0, from); j < to; j++) if (Number.isFinite(a[j])) { lo = Math.min(lo, a[j]); hi = Math.max(hi, a[j]) } return lo <= hi ? [lo, hi] : null }
+const swSpan = x => x ? swFx(x[0]) + ' – ' + swFx(x[1]) : '–';
+function swRecords(c, D) {                                    // the rows: a header, then one low to high line for each line of the graph (the total of a pile)
+  const per = { growth: 1, dAge: 1, dIll: 1, dOth: 1 }, ser = c.stack ? [{ n: 'total', v: D.lines[c.stack[0].line].map((_, j) => c.stack.reduce((t, s) => t + D.lines[s.line][j], 0)) }] : c.lines.map(s => ({ n: s.n, c: s.c, v: D.lines[s.line] }));
+  let first = 0; if (per[(c.stack || c.lines)[0].line]) while (first < D.n - 1 && D.days[first] < D.days[0] + SW_YEAR) first++;       // a yearly rate means nothing before its first year
+  let now = 0; const since = (world && world.seenFrom) || 0; while (now < D.n && D.days[now] < since) now++;
+  const ses = now < D.n, rows = [[null, ['', ...(ses ? [i18n('this session')] : []), i18n('all time')], '#7d97ab']];
+  for (const s of ser) rows.push([s.c, [ser.length > 1 ? i18n(s.n) : i18n('low – high'), ...(ses ? [swSpan(swExtent(s.v, Math.max(now, first), D.n))] : []), swSpan(swExtent(s.v, first, D.n))]]);
+  return rows;
+}
+/* the readout box: rows of [colour, cells, colour of the other cells]; the first cell sits left, the rest line up on the right. A row with fewer cells puts its last one at the far right. */
+function swBox(g, rows, hx, cw, by) {
+  g.font = '11px ui-monospace,Menlo,Consolas,monospace';
+  const n = Math.max(...rows.map(r => r[1].length)), W = Array.from({ length: n }, (_, k) => Math.max(0, ...rows.map(r => { const at = k && r[1].length < n ? (k === n - 1 ? r[1].length - 1 : -1) : k; return at < 0 || r[1][at] === undefined ? 0 : g.measureText(r[1][at]).width })));
+  const bw = W.reduce((s, x) => s + x, 0) + (n - 1) * 14 + 16, bh = rows.length * 14 + 8;
+  let bx = hx + 10; if (bx + bw > cw - 2) bx = hx - 10 - bw; bx = Math.max(2, bx);
+  g.fillStyle = 'rgba(6,12,20,.94)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = '#2b5a6a'; g.strokeRect(bx + .5, by + .5, bw, bh);
+  rows.forEach((r, i) => { const ty = by + 15 + i * 14, cells = r[1]; g.fillStyle = r[0] || '#e8f4ff'; g.fillText(cells[0], bx + 8, ty); g.fillStyle = r[2] || '#e8f4ff';
+    let x = bx + bw - 8; for (let k = cells.length - 1; k > 0; k--) { g.fillText(cells[k], x - g.measureText(cells[k]).width, ty); x -= W[n - cells.length + k] + 14 } });
+}
 function swDrawCard(cv, c, D, i0, hov) {
   const dpr = window.devicePixelRatio || 1, cw = cv.parentElement.clientWidth - 24, h = c.h; if (cw < 40) return;
   if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px' }
@@ -103,11 +124,8 @@ function swDrawCard(cv, c, D, i0, hov) {
     const hx = X(hov); g.strokeStyle = 'rgba(200,230,245,.5)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(hx, padT); g.lineTo(hx, padT + ph); g.stroke(); g.setLineDash([]);
     const rows = []; let tot = 0; ser.forEach((s, k) => { const v = A[k][hov]; tot += v; rows.push([s.c, i18n(s.n), v]) });
     if (c.stack) { let base = 0; ser.forEach((s, k) => { base += A[k][hov]; g.fillStyle = s.c; g.beginPath(); g.arc(hx, V(base), 3, 0, 6.3); g.fill() }) } else ser.forEach((s, k) => { g.fillStyle = s.c; g.beginPath(); g.arc(hx, V(A[k][hov]), 3.2, 0, 6.3); g.fill() });
-    const yr = i18n('Year') + ' ' + Math.floor(swYear(D.days[hov])), lines = [[null, yr, null]].concat(rows); if (c.stack) lines.push([null, i18n('total'), tot]);
-    g.font = '11px ui-monospace,Menlo,Consolas,monospace'; const bw = Math.max(...lines.map(l => g.measureText(l[1]).width + (l[2] != null ? g.measureText(swFx(l[2])).width + 18 : 0))) + 16, bh = lines.length * 14 + 8;
-    let bx = hx + 10; if (bx + bw > cw - 2) bx = hx - 10 - bw; bx = Math.max(2, bx); const by = padT + 2;
-    g.fillStyle = 'rgba(6,12,20,.94)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = '#2b5a6a'; g.strokeRect(bx + .5, by + .5, bw, bh);
-    lines.forEach((l, i) => { const ty = by + 15 + i * 14; g.fillStyle = l[0] || '#e8f4ff'; g.fillText(l[1], bx + 8, ty); if (l[2] != null) { const t = swFx(l[2]); g.fillStyle = '#e8f4ff'; g.fillText(t, bx + bw - 8 - g.measureText(t).width, ty) } });
+    const out = [[null, [i18n('Year') + ' ' + Math.floor(swYear(D.days[hov]))]]].concat(rows.map(r => [r[0], [r[1], swFx(r[2])]])); if (c.stack) out.push([null, [i18n('total'), swFx(tot)]]);
+    swBox(g, out.concat(swRecords(c, D)), hx, cw, padT + 2);
   }
 }
 function swSpark(cv, arr, col) {
@@ -166,16 +184,23 @@ function swBuild() {
     const b = e.target.closest('[data-sw]'); if (!b) return; const k = b.dataset.sw;
     if (k === 'close') swClose(); else if (k === 'village' || k === 'game') { SW.tab = k; SW.day = -1; swRender(true) } else { SW.range = k; swSave(); SW.day = -1; swRender(true) }
   });
-  ov.addEventListener('pointermove', swPointer); ov.addEventListener('pointerdown', swPointer); ov.addEventListener('pointerleave', () => { if (SW.hover) { SW.hover = null; swDrawAll() } });
+  ov.addEventListener('pointermove', swPointer); ov.addEventListener('pointerdown', swPointer); ov.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return; if (SW.hover) { SW.hover = null; swDrawAll() } if (GM.hover) { GM.hover = null; swGameDraw() } });       // a tapped readout stays until the next tap
   document.addEventListener('keydown', e => { if (SW.open && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); swClose() } }, true);
   if (typeof ResizeObserver === 'function') { SW.ro = new ResizeObserver(() => { if (SW.open) { swDrawAll(); if (SW.tab === 'game') swGameDraw() } }); SW.ro.observe(ov.firstChild) }
 }
 function swPointer(e) {
+  if (SW.tab === 'game') { gmPointer(e); return }
   const cv = e.target.closest && e.target.closest('canvas.swG'); if (!cv || !SW.data) { if (SW.hover) { SW.hover = null; swDrawAll() } return }
   const D = SW.data, i0 = SW.i0, r = cv.getBoundingClientRect(), padL = 36, padR = 8, x = e.clientX - r.left, f = (x - padL) / (r.width - padL - padR);
   if (f < -0.02 || f > 1.02) { if (SW.hover) { SW.hover = null; swDrawAll() } return }
   const day = D.days[i0] + Math.min(1, Math.max(0, f)) * (D.days[D.n - 1] - D.days[i0]); let lo = i0, hi = D.n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (D.days[m] < day) lo = m + 1; else hi = m } if (lo > i0 && day - D.days[lo - 1] < D.days[lo] - day) lo--;
   if (!SW.hover || SW.hover.id !== cv.dataset.id || SW.hover.i !== lo) { SW.hover = { id: cv.dataset.id, i: lo }; swDrawAll() }
+}
+function gmPointer(e) {
+  const cv = e.target.closest && e.target.closest('canvas.gmG'), c = cv && GM.charts.find(x => x[0] === cv);
+  if (!c || !c[1].length) { if (GM.hover) { GM.hover = null; swGameDraw() } return }
+  const r = cv.getBoundingClientRect(), pw = r.width - 44, at = Math.round((e.clientX - r.left - 36) / pw * 59), ago = Math.min(c[1].length - 1, Math.max(0, 59 - at));
+  GM.hover = { id: cv.dataset.gid, ago }; swGameDraw();
 }
 function swDrawAll() {
   const D = SW.data; if (!D || SW.tab !== 'village' || !SW.win) return; SW.i0 = swStart(D);
@@ -222,7 +247,22 @@ function swHook() {
   if (h3) { const b = document.createElement('button'); b.className = 'swLink'; b.type = 'button'; b.textContent = i18n('Statistics') + ' ▸'; b.onclick = swOpen; h3.appendChild(b); if (!document.getElementById('swCssEarly')) { const st = document.createElement('style'); st.id = 'swCssEarly'; st.textContent = '.swLink{font:inherit;font-size:11px;float:right;background:none;border:1px solid #2f4a5a;color:#9fc4d8;border-radius:4px;padding:1px 8px;cursor:pointer}.swLink:hover{border-color:#7fe8c4;color:#cfeee4}#chart.swOpener{cursor:pointer}'; document.head.appendChild(st) } }
 }
 /* ---- The Game tab (D2): real readings of how the page is running. Only numbers the game already keeps (DBG, the world's tick timer) or the browser reports; memory only where the browser says. Built once when the tab opens, then updated in place every second; nothing is sampled while the window is closed or on the other tab. ---- */
-const GM = { mem: [], saveKB: null, built: false, win: null, charts: [] };
+const GM = { mem: [], saveKB: null, built: false, win: null, charts: [], hover: null };
+/* v0.57 (#398): each reading's low and high, this session and ever in this browser. Fed once a second by ui.js while the game runs on screen. */
+const GMR = { session: {}, all: {}, w: null, n: 0, saved: 0, dirty: false, key: 'villagesim.perfrec' };
+try { GMR.all = JSON.parse(localStorage.getItem(GMR.key) || '{}') || {} } catch (e) { }
+function gmRecord(h) {
+  if (!h || !(h.speed > 0) || document.visibilityState !== 'visible') return;
+  if (GMR.w !== world) { GMR.w = world; GMR.n = 0 }
+  if (++GMR.n < 4) return;                                   // the first seconds after a load are not typical
+  let fresh = false;
+  for (const c of GM_CARDS) {
+    const v = c.own === 'mem' ? gmMemNow() : c.get(h); if (v == null || !Number.isFinite(v) || v < 0) continue;
+    for (const R of [GMR.session, GMR.all]) { const x = R[c.id]; if (!x) { R[c.id] = [v, v]; fresh = true } else if (v < x[0] || v > x[1]) { x[0] = Math.min(x[0], v); x[1] = Math.max(x[1], v); fresh = true } }
+  }
+  if (fresh) GMR.dirty = true;
+  if (GMR.dirty && performance.now() - GMR.saved > 10000) { GMR.dirty = false; GMR.saved = performance.now(); try { localStorage.setItem(GMR.key, JSON.stringify(GMR.all)) } catch (e) { } }
+}
 const GM_CARDS = [                       // one list: id, title, unit, colour, where the 60 second series comes from, and how to say the number
   { id: 'fps', t: 'Frame rate', u: 'fps', c: '#7fe8c4', get: h => h.drawn, f: v => v.toFixed(0), min: 0 },
   { id: 'draw', t: 'Drawing time', u: 'ms', c: '#ffb86b', get: h => h.renderMs, f: v => v.toFixed(1), min: 0 },
@@ -245,6 +285,11 @@ function gmChart(cv, a, c) {
   if (a.length < 2) return; const x0 = padL + (60 - a.length) / 59 * pw, Xi = i => x0 + i / (a.length - 1) * (padL + pw - x0), Y = v => padT + ph - (v - mn) / (mx - mn) * ph;
   g.beginPath(); a.forEach((v, i) => i ? g.lineTo(Xi(i), Y(v)) : g.moveTo(Xi(i), Y(v))); g.lineTo(Xi(a.length - 1), padT + ph); g.lineTo(Xi(0), padT + ph); g.closePath(); const gr = g.createLinearGradient(0, padT, 0, padT + ph); gr.addColorStop(0, c.c + '55'); gr.addColorStop(1, c.c + '05'); g.fillStyle = gr; g.fill();
   g.beginPath(); a.forEach((v, i) => i ? g.lineTo(Xi(i), Y(v)) : g.moveTo(Xi(i), Y(v))); g.strokeStyle = c.c; g.lineWidth = 1.6; g.lineJoin = 'round'; g.stroke(); g.fillStyle = c.c; g.beginPath(); g.arc(Xi(a.length - 1), Y(a[a.length - 1]), 2.4, 0, 6.3); g.fill();
+  if (GM.hover && GM.hover.id === c.id) {                     // the readout: that second's value, then the session and all time records
+    const i = Math.max(0, a.length - 1 - GM.hover.ago), hx = Xi(i), span = x => x ? c.f(x[0]) + ' – ' + c.f(x[1]) : '–';
+    g.fillStyle = c.c; g.beginPath(); g.arc(hx, Y(a[i]), 3.2, 0, 6.3); g.fill();
+    swBox(g, [[null, [i < a.length - 1 ? i18n('{n} s ago', { n: a.length - 1 - i }) : i18n('now'), c.f(a[i]) + (c.u ? ' ' + c.u : '')]], [null, ['', i18n('this session'), i18n('all time')], '#7d97ab'], [c.c, [i18n('low – high'), span(GMR.session[c.id]), span(GMR.all[c.id])]]], hx, cw, padT);
+  }
 }
 function gmSeries(c) { return (c.own === 'mem' ? GM.mem.slice(-60) : (DBG.hist || []).slice(-60).map(c.get)).filter(Number.isFinite) }       // a world swap makes one impossible ticks-per-second sample; it is left out
 const gmRow = (k, v, id) => `<div class="gmRow"><span>${i18n(k)}</span><b class="swMono"${id ? ` data-gm="${id}"` : ''}>${v}</b></div>`;
@@ -284,5 +329,5 @@ function swGameTab(el, build) {
   }
 }
 function swGameDraw() { for (const [cv, a, c] of GM.charts) gmChart(cv, a, c) }
-function gmReset() { GM.mem = []; GM.saveKB = null; GM.built = false; GM.charts = [] }
+function gmReset() { GM.mem = []; GM.saveKB = null; GM.built = false; GM.charts = []; GM.hover = null }
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', swHook); else swHook(); window.addEventListener('load', swHook) }

@@ -124,7 +124,7 @@ $('set_open').addEventListener('change', e => {            // a sandbox switch: 
 function adoptWorld(w) {
   try { $('mapnow').textContent = MAP_TYPES[w.arch].label + ' · ' + CFG.W + '×' + CFG.H + ' · seed ' + w.seed + '. ' + MAP_TYPES[w.arch].blurb } catch (e) { }
   if (tt) { tt = null; $('ttGo').disabled = false; $('ttCancel').disabled = true; $('ttSel').disabled = false }
-  colGoHome(); world = w; world.spd = speed; world.mind = mindApi; selected = null; follow = false; R.terrKey = ''; renderWorldLine(); puWorld(); if (typeof sndWorld === 'function') sndWorld(w);
+  colGoHome(); world = w; world.seenFrom = w.day; world.spd = speed; world.mind = mindApi; selected = null; follow = false; R.terrKey = ''; renderWorldLine(); puWorld(); if (typeof sndWorld === 'function') sndWorld(w);
   world.listeners.push(followEvent);
   world.listeners.push(type => { if (type === 'season' && !tt && autosaveOn && $('autosave').checked) saveToStorage(false) });
   world.dbg.onFault = () => dbgPersist(world); world.profReset();
@@ -1433,7 +1433,7 @@ function frame(now) {
 let wd = { tick: 0, changedAt: performance.now(), stage: 0 };
 setInterval(() => {
   const nowT = performance.now(), dt = (nowT - lastDiag.t) / 1000; if (dt <= 0) return;
-  DBG.rafFps = (frames - lastDiag.frames) / dt; DBG.fps = (draws - (lastDiag.draws || 0)) / dt; DBG.tps = (world.tick - lastDiag.tick) / dt; lastDiag = { frames, draws, t: nowT, tick: world.tick }; (DBG.hist = DBG.hist || []).push({ speed, tps: +DBG.tps.toFixed(1), calls: +DBG.rafFps.toFixed(0), drawn: +DBG.fps.toFixed(0), renderMs: +DBG.renderMs.toFixed(1), stepMs: +(DBG.stepMs || 0).toFixed(1) }); if (DBG.hist.length > 60) DBG.hist.shift(); DBG.lastDtMax = DBG.dtMax || 0; DBG.dtMax = 0;
+  DBG.rafFps = (frames - lastDiag.frames) / dt; DBG.fps = (draws - (lastDiag.draws || 0)) / dt; DBG.tps = (world.tick - lastDiag.tick) / dt; lastDiag = { frames, draws, t: nowT, tick: world.tick }; (DBG.hist = DBG.hist || []).push({ speed, tps: +DBG.tps.toFixed(1), calls: +DBG.rafFps.toFixed(0), drawn: +DBG.fps.toFixed(0), renderMs: +DBG.renderMs.toFixed(1), stepMs: +(DBG.stepMs || 0).toFixed(1) }); if (DBG.hist.length > 60) DBG.hist.shift(); if (typeof gmRecord === 'function') gmRecord(DBG.hist[DBG.hist.length - 1]); DBG.lastDtMax = DBG.dtMax || 0; DBG.dtMax = 0;
   if (++diagTimer % 10 === 0) { world.profReset(); renderWorldLine() } else renderDiagText()
   try { updateDiag() } catch (e) { }
   try { if (typeof tagSparks === 'function') tagSparks() } catch (e) { }
