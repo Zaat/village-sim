@@ -60,6 +60,7 @@ tools/check.sh full            # every node suite, two at a time
 tools/check.sh pages           # browser page tests
 tools/check.sh name name       # named suites (node or page); logged in tests/runlog.jsonl, so prefer this to `node tests/x.js`
 tools/check.sh syntax          # does every file parse? (every run checks this first, in about a second)
+node tools/colonyshot.js moon ring night,broken,build shot.png   # photograph a ready-made colony
 tools/snapshot.sh full         # run on a copy while work goes on; the log and timings are written back
 node tests/golden.js --update  # accept a changed trajectory (after review)
 ```

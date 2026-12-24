@@ -133,7 +133,15 @@ function colPickPic(c) {
   g.clearRect(0, 0, 96, 72); F.portrait(g, colBodyKey(colBody(world, c)), kind, 48, 46);
 }
 /* the ring round what is chosen (the movers draw their own), and what a chosen person is thinking */
+/* a broken building smokes and blinks red, day and night */
+function colTrouble(g, c, BL) {
+  if (!c.sys) return; const now = R.colT || 0;
+  for (const h of BL.hits) { const s = h.sys && c.sys[h.sys]; if (!s || !s.brk) continue; const top = h.y - h.h / 2;
+    for (let k = 0; k < 5; k++) { const t = (now / 2600 + k / 5 + h.x * 0.013) % 1, r = 3 + t * 6; g.fillStyle = `rgba(60,62,74,${0.85 * (1 - t)})`; g.beginPath(); g.arc(h.x + 6 + Math.sin(t * 5 + k) * 4, top - t * 30, r, 0, 7); g.fill() }
+    if ((now / 450 | 0) % 2) { g.fillStyle = 'rgba(255,74,60,.35)'; g.fillRect(h.x - 9, top - 1, 8, 8); g.fillStyle = '#ff4a3c'; g.fillRect(h.x - 7, top + 1, 4, 4) } }
+}
 function colMarks(g, c, BL) {
+  colTrouble(g, c, BL);
   const p = colPicked(c); if (!p) return;
   if (p.k === 'mod') { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.strokeRect(Math.round(p.h.x - p.h.w / 2) - 2, Math.round(p.h.y - p.h.h / 2) - 6, p.h.w + 4, p.h.h + 14); g.setLineDash([]) }
   if (p.k === 'pad') colRing(g, BL.P[0] * COL_AP, BL.P[1] * COL_AP, 36, 20);
