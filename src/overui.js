@@ -17,7 +17,9 @@ function heroGround(g, W, H, t) {
 function heroDome(g, x, y, r, lit, glass) { g.fillStyle = '#2b3140'; g.beginPath(); g.arc(x, y, r + 2, Math.PI, 0); g.fill(); g.fillStyle = lit ? glass : '#8a93a2'; g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.fill(); g.fillStyle = lit ? '#ffe9a0' : '#4a5366'; for (let i = -r + 6; i < r - 4; i += 9) g.fillRect(x + i, y - 7, 4, 4) }
 function overHeroDraw(c, t) {
   const g = c.getContext('2d'), W = c.width, H = c.height, kind = STAGE.kind; g.clearRect(0, 0, W, H);
-  if (kind === 'alone' || kind === 'big') {
+  if (kind === 'big') { if (c.height !== 190) c.height = 190; endWinHero(c, t); return }
+  if (c.height !== 150) c.height = 150;
+  if (kind === 'alone') {
     heroGround(g, W, H, t); const y = H * 0.76, big = kind === 'big', on = big ? 9 : Math.floor(t / 450);
     if (big) for (let i = 0; i < 11; i++) { const x = 70 + i * 48, h = 20 + (i * 29) % 34; g.fillStyle = '#2b3140'; g.fillRect(x, y - h - 8, 18, h); for (let j = y - h - 3; j < y - 14; j += 8) { g.fillStyle = (i + Math.round(j)) % 3 ? '#ffe9a0' : '#6fb7e0'; g.fillRect(x + 4, j, 3, 3); g.fillRect(x + 11, j, 3, 3) } }
     heroDome(g, W * 0.3, y, 34, on > 0, '#bfe4f2'); heroDome(g, W * 0.46, y, 24, on > 1, '#8fd18b'); heroDome(g, W * 0.6, y, 30, on > 2, '#bfe4f2');
@@ -87,7 +89,7 @@ function stageCheck() {
   overUp = true; STAGE.speed = speed > 0 ? speed : 1; setSpeed(0); try { winShow(w, kind, kind === 'tech' ? 0 : n[kind]) } catch (e) { dbgNote('stage', e); overHide() }
 }
 /* the parts only a winning screen has */
-function winParts(on) { for (const id of ['over_time', 'over_tip2', 'over_prog', 'over_share']) { const el = $(id); if (el) el.style.display = on ? '' : 'none' } }
+function winParts(on) { $('over_score').style.display = 'none'; $('over_scorewin').style.display = 'none'; $('over_rib').innerHTML = ''; $('over_rib').className = ''; for (const id of ['over_road', 'over_next']) $(id).style.display = 'none'; for (const id of ['over_time', 'over_tip2', 'over_prog', 'over_share']) { const el = $(id); if (el) el.style.display = on ? '' : 'none' } }
 /* what a stage screen says about the colony: the three steps to victory, the bar for the next one, the five systems, and the rival */
 function stageCard(w, c) {
   const done = c.ind >= 1 ? 3 : c.ind !== undefined || c.state === 'self-sufficient' ? 2 : 1, step = (l, i) => `<span class="${i < done ? 'done' : i === done ? 'next' : ''}">${i < done ? '✓ ' : ''}${i18n(l)}</span>`;
@@ -106,7 +108,7 @@ function winShow(w, kind, cid) {
     tech: ['A milestone', 'All knowledge', () => [i18n('Every craft and science is known')]],
     big: [o && o.second ? 'Second to the stars' : 'First to the stars', 'A new world', () => [i18n('{name} is independent after {n} years', { name: o.colony, n: o.year - o.founded }), i18n("You've won. {name} is only getting started", { name: o.colony })].concat(o.second ? [i18n('{name} got there first', { name: o.rival })] : [])]
   }[kind];
-  $('over_kicker').textContent = i18n(T[0]); $('over_title').textContent = i18n(T[1]); $('over_cause').innerHTML = '';
+  $('over_kicker').textContent = big ? '' : i18n(T[0]); $('over_title').textContent = big ? i18n(T[0]) : i18n(T[1]); $('over_cause').innerHTML = '';
   $('over_text').innerHTML = T[2]().map(escapeHtml).join('<br>');
   const people = big ? o.pop : col ? Math.round(col.pop) : w.pop, ships = [i18n('Ships'), (S && S.launched) || 1];
   const rows = kind === 'tech' ? [[i18n('People'), people, 1], [i18n('Age'), i18n('{n} years', { n: Math.floor(s.years) })], [i18n('Technologies'), s.techs]]
@@ -114,15 +116,15 @@ function winShow(w, kind, cid) {
       : [[i18n('Colonists'), people, 1], [i18n('Since first rocket'), i18n('{n} years', { n: Math.max(0, w.year - ((S.m.rocket && S.m.rocket.year) || w.year)) })], ships];
   $('over_facts').innerHTML = rows.map(([k, v, gold]) => `<div${gold ? ' class="gold"' : ''}><b>${escapeHtml(String(v))}</b><span class="hint">${k}</span></div>`).join('');
   $('over_facts').style.setProperty('--n', rows.length); winParts(true); $('over_prog').innerHTML = !big && col ? stageCard(w, col) : ''; if (big || !col) $('over_prog').style.display = 'none';
-  $('over_time').style.display = big ? 'block' : 'none'; $('over_tip2').style.display = big ? '' : 'none'; if (big) winTimeline(w);
-  const tales = big ? winTales(w, 6) : null; $('over_tales').classList.add('two'); $('over_tales').innerHTML = tales ? tales.map(t => `<div class="tale"><span class="hint">Y${t.year}</span> <b>${escapeHtml(i18n(t.title))}</b></div>`).join('') : '';
-  $('over_why').innerHTML = ''; $('over_rec').textContent = '';
-  if (big && col) {       // v0.56 (#388): how the colony got there
-    const al = achGot(w).find(g => g.id === 'alone'), more = [[i18n('Years to stand alone'), al ? Math.max(0, al.year - col.year) : '–'], [i18n('Supply ships'), col.sent || 0], [i18n('People lost'), Math.round(col.lost || 0)], [i18n('Finds'), (col.disc || []).length], [i18n('Born in the village'), w.births]];
-    $('over_why').innerHTML = `<div class="morerow">${more.map(([k, v]) => `<span><b>${v}</b> ${k}</span>`).join('')}</div>`;
+  $('over_time').style.display = 'none'; $('over_tip2').style.display = 'none'; $('over_tales').innerHTML = ''; $('over_why').innerHTML = ''; $('over_rec').textContent = '';
+  if (big) {       /* v0.57 (#402): the ribbon, the score, four numbers, the road that led here and what comes next */
+    const four = [[i18n('Colonists'), people], [i18n('Years'), Math.floor(s.years)], [i18n('Most people'), OV_BIG(s.peakPop)], ships];
+    $('over_facts').innerHTML = four.map(([k, v]) => `<div><b>${escapeHtml(String(v))}</b><span class="hint">${k}</span></div>`).join(''); $('over_facts').style.setProperty('--n', 4);
+    $('over_text').textContent = col ? i18n('{name} on {where} now stands on its own.', { name: col.name, where }) : '';
+    endRibbon(true); endScore(w); endWin(w, col); $('over_road').style.display = 'grid'; $('over_next').style.display = 'flex';
   }
     $('over_visit').style.display = col ? '' : 'none'; $('over_again').style.display = 'none'; $('over_new').style.display = big ? '' : 'none';
-  $('over_cont').textContent = i18n(big ? 'Keep watching' : 'Continue'); $('over_cont').classList.toggle('on', !col); $('over_visit').classList.toggle('on', !!col); $('over_cont').classList.remove('quietbtn'); $('over_cont').title = '';
+  $('over_cont').textContent = i18n(big ? 'Keep playing' : 'Continue'); $('over_cont').classList.toggle('on', big || !col); $('over_visit').classList.toggle('on', !big && !!col); $('over_cont').classList.remove('quietbtn'); $('over_cont').title = '';
   overSeed(w); el.style.display = 'flex'; overHeroRun();
 }
 /* the timeline of the whole run: the village's people below, the colonies above, and up to eight turning points */
@@ -203,7 +205,7 @@ const OV_TABS = {
   deaths: { label: 'Deaths by cause', stack: [['d_age', 'Old age', '#9aa5ae'], ['d_hunger', 'Hunger', '#e0a458'], ['d_cold', 'Cold', '#6a8fd0'], ['d_illness', 'Illness', '#c678dd'], ['d_other', 'Fighting, wolves, sea', '#e07a6a']] },
   society: { label: 'Society', lines: [['mood', 'Mood', '#e5c07b'], ['unity', 'Unity', '#61afef'], ['soldiers', 'Soldiers', '#e06c75'], ['sick', 'Plague', '#c678dd']] }
 };
-let ovTab = 'people';
+let ovTab = 'deaths';
 /* the banner: one small scene per cause, drawn in code (the victory banner stays as it was) */
 function overCauseDraw(c, t, id) {
   const g = c.getContext('2d'), W = c.width, H = c.height, pal = { famine: ['#2b1f14', '#c8873a', '#4a3a22'], cold: ['#0d1a2b', '#6f93b8', '#2a3b52'], disease: ['#1b1626', '#8a6bb0', '#33284a'], war: ['#241313', '#c9552f', '#3a2420'], fire: ['#241313', '#e0782a', '#3a2420'], wild: ['#0f2024', '#4fa3c7', '#1d3a40'], exodus: ['#1a1d26', '#9aa5ae', '#2e3340'], strife: ['#241818', '#c96a6a', '#3a2c2c'], fading: ['#14181e', '#6c7682', '#262d36'], absorbed: ['#1c1424', '#b8484e', '#34253f'] }, P = pal[id] || pal.fading;
@@ -226,39 +228,32 @@ function overGraph(w, tab, mark) {
   const meta = { n, D, series: [], x: i => padL + (n > 1 ? i / (n - 1) : 0) * (W - padL - padR), W, H }; if (n < 2) { g.fillStyle = '#9fb0c0'; g.font = '11px sans-serif'; g.fillText(i18n('Not enough history to draw.'), 8, 20); return meta }
   const arr = id => { const a = S.s[id] || []; return a.length >= n ? a.slice(0, n) : a.concat(Array(n - a.length).fill(0)) }, sm = (a, k) => a.map((_, i) => { let s = 0, m = 0; for (let j = Math.max(0, i - k + 1); j <= i; j++) { s += a[j]; m++ } return s / m });
   g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; for (let k = 1; k < 4; k++) { const y = padT + (H - padT - padB) * k / 4; g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke() }
-  if (T.stack) {
-    const ser = T.stack.map(([id, name, col]) => ({ id, name, col, a: sm(arr(id), 6) })), tot = Array(n).fill(0); ser.forEach(s => s.a.forEach((v, i) => tot[i] += v)); const mx = Math.max(1, ...tot), y = v => H - padB - v / mx * (H - padT - padB), acc = Array(n).fill(0);
-    ser.forEach(s => { g.fillStyle = s.col; g.globalAlpha = 0.85; g.beginPath(); for (let i = 0; i < n; i++) { const X = meta.x(i), Y = y(acc[i] + s.a[i]); i ? g.lineTo(X, Y) : g.moveTo(X, Y) } for (let i = n - 1; i >= 0; i--) g.lineTo(meta.x(i), y(acc[i])); g.closePath(); g.fill(); s.a.forEach((v, i) => acc[i] += v); meta.series.push({ name: s.name, col: s.col, a: s.a.slice(), max: Math.max(...s.a) }) }); g.globalAlpha = 1;
-    meta.note = i18n('Deaths per 4 days, stacked (smoothed)')
-  } else for (const [id, name, col] of T.lines) {
+  if (T.stack) { endDeaths(w, meta, g, padT, padB) }
+  else for (const [id, name, col] of T.lines) {
     const a = sm(arr(id), id === 'births' || id === 'deaths' ? 6 : 1), mx = Math.max(1e-9, ...a); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); a.forEach((v, i) => { const X = meta.x(i), Y = H - padB - v / mx * (H - padT - padB); i ? g.lineTo(X, Y) : g.moveTo(X, Y) }); g.stroke(); meta.series.push({ name, col, a, max: Math.max(...a) })
   }
-  g.font = '10px sans-serif'; let lx = 6; for (const s of meta.series) { g.fillStyle = s.col; g.fillRect(lx, 4, 8, 8); g.fillStyle = '#c4ccd3'; const t = `${i18n(s.name)} (${i18n('max')} ${OV_BIG(s.max)})`; g.fillText(t, lx + 11, 12); lx += 22 + g.measureText(t).width }
-  if (mark && mark.day) { let bi = 0, bd = 1e9; D.forEach((d, i) => { const q = Math.abs(d - mark.day); if (q < bd) { bd = q; bi = i } }); const X = meta.x(bi); g.strokeStyle = 'rgba(255,214,120,.85)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X, padT); g.lineTo(X, H - padB); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffd678'; g.fillText(i18n('turning point'), Math.min(W - 80, X + 4), padT + 10) }
-  g.fillStyle = '#7f8c99'; g.fillText(i18n('Year') + ' 1', 6, H - 2); const ye = Math.floor((D[n - 1] - 1) / (CFG.DPS * 4)) + 1, tx = i18n('Year') + ' ' + ye; g.fillText(tx, W - 6 - g.measureText(tx).width, H - 2);
+  const Dm = meta.D, nm = meta.n; g.font = '10px sans-serif'; let lx = 6; for (const s of meta.series) { g.fillStyle = s.col; g.fillRect(lx, 4, 8, 8); g.fillStyle = '#c4ccd3'; const t = `${i18n(s.name)} (${i18n('max')} ${OV_BIG(s.max)})`; g.fillText(t, lx + 11, 12); lx += 22 + g.measureText(t).width }
+  if (mark && mark.day) { let bi = 0, bd = 1e9; Dm.forEach((d, i) => { const q = Math.abs(d - mark.day); if (q < bd) { bd = q; bi = i } }); const X = meta.x(bi); g.strokeStyle = 'rgba(255,214,120,.85)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X, padT); g.lineTo(X, H - padB); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffd678'; g.fillText(i18n('turning point'), Math.min(W - 80, X + 4), padT + 10) }
+  g.fillStyle = '#7f8c99'; g.fillText(i18n('Year') + ' 1', 6, H - 2); const ye = T.stack ? Math.max(w.over ? w.over.year : w.year, 1) : Math.floor((Dm[nm - 1] - 1) / (CFG.DPS * 4)) + 1, tx = i18n('Year') + ' ' + ye; g.fillText(tx, W - 6 - g.measureText(tx).width, H - 2);
   return meta;
 }
 /* v0.50 (#284): the victory tiers the village reached, one line each with the year, for the ending report (the stars lines are left out where the victory screen already says them) */
 const achTierUi = (w, noStars) => typeof achGot !== 'function' ? [] : achGot(w).filter(g => { const a = ACH_BY[g.id]; return a && (a.tier || g.id === 'second_stars') && !(noStars && /stars/.test(g.id)) }).map(g => i18n('{name}, year {n}.', { name: i18n(ACH_BY[g.id].name), n: g.year }));
 function overLossShow(w, o, s) {
   const ex = o.kind === 'extinct', ab = o.kind === 'absorbed', ec = endingCause(w), tx = endingText(ec), el = $('over'); el.classList.remove('win'); el.classList.add('lost');
-  $('over_kicker').textContent = i18n('Game over');
+  $('over_kicker').textContent = '';
   $('over_title').textContent = ab ? i18n('Absorbed by a rival') : ex ? i18n('The village is empty') : i18n('The village could not go on');
   $('over_text').textContent = (ex && o.last ? lastVillagerLine(o) + ' ' : '') + (ab ? i18n('{name} took the village.', { name: o.by }) + ' ' : '') + i18n('It lasted {y} years, with at most {p} people.', { y: s.years, p: OV_BIG(s.peakPop) });
   $('over_cont').title = i18n('Keep watching what is left');
   const turning = ec.turning ? i18n('The village peaked at {p} people in year {y}; from then on it shrank.', { p: OV_BIG(ec.turning.pop), y: ec.turning.year }) : '';
-  $('over_cause').innerHTML = `<div class="ovwhy"><div class="sech2">${i18n('Why it ended')}</div><div class="ovcause">${escapeHtml(tx.title)}</div><div>${escapeHtml(tx.what)}</div>${tx.also.length ? `<div class="hint" style="margin-top:4px">${i18n('Also')}: ${tx.also.map(escapeHtml).join(', ')}.</div>` : ''}${turning ? `<div class="hint" style="margin-top:4px">${escapeHtml(turning)}</div>` : ''}</div><div class="ovcould"><div class="sech2">${i18n('What could have been done')}</div><div>${escapeHtml(tx.could)}</div></div>`;
-  const cr0 = typeof councilRecord === 'function' && w.concerns ? councilRecord(w) : null;
-  const rows = [[i18n('Lived'), s.years + ' ' + i18n('years')], [i18n('Largest village'), OV_BIG(s.peakPop)], [i18n('Born'), OV_BIG(s.born)], [i18n('Died'), OV_BIG(s.died)], [i18n('Technologies'), s.techs]];
-  if (cr0 && cr0.total) rows.push([i18n('Council'), cr0.title + (cr0.rating === null ? '' : ' · ' + Math.round(100 * cr0.rating) + '%'), i18n('{a} concerns answered, {b} eased on their own, {c} ended badly.', { a: cr0.n.answered, b: cr0.n.eased, c: cr0.n.bad })]);       // v0.51 (#310): the Council record is one more fact, its counts in the tooltip
-  $('over_facts').innerHTML = rows.map(([k, v, tip]) => `<div${tip ? ` title="${escapeHtml(tip)}"` : ''}><b>${escapeHtml(String(v))}</b><span class="hint">${k}</span></div>`).join('');
+  $('over_cause').innerHTML = `<div class="ovwhy"><div class="ovcause">${escapeHtml(tx.title)}</div><div>${escapeHtml(tx.what)}</div><div class="hint">${escapeHtml(tx.could)}</div></div>`;
+  const rows = [[i18n('Years'), s.years], [i18n('Most people'), OV_BIG(s.peakPop)], [i18n('Born'), OV_BIG(s.born)], [i18n('Died'), OV_BIG(s.died)], [i18n('Technologies'), s.techs]];
+  $('over_facts').innerHTML = rows.map(([k, v]) => `<div><b>${escapeHtml(String(v))}</b><span class="hint">${k}</span></div>`).join('');
+  endRibbon(false); endScore(w); $('over_text').textContent = (ex && o.last ? lastVillagerLine(o) : '') + (ab ? i18n('{name} took the village.', { name: o.by }) : '');
   $('over_tabs').innerHTML = Object.keys(OV_TABS).map(k => `<button data-ovtab="${k}" class="${k === ovTab ? 'on' : ''}">${i18n(OV_TABS[k].label)}</button>`).join('');
   let meta = overGraph(w, ovTab, ec.turning); const draw = () => { meta = overGraph(w, ovTab, ec.turning); $('over_tip').textContent = meta.note || '' };
   $('over_tabs').onclick = e => { const b = e.target.closest('[data-ovtab]'); if (!b) return; ovTab = b.dataset.ovtab; for (const x of $('over_tabs').children) x.classList.toggle('on', x === b); draw() }; draw();
   const cv = $('over_chart'); cv.onmousemove = cv.ontouchmove = ev => { const r = cv.getBoundingClientRect(), pt = ev.touches ? ev.touches[0] : ev; if (!meta.n || meta.n < 2) return; const i = Math.max(0, Math.min(meta.n - 1, Math.round(((pt.clientX - r.left) / r.width * meta.W - 6) / (meta.W - 12) * (meta.n - 1)))), y = Math.floor((meta.D[i] - 1) / (CFG.DPS * 4)) + 1; $('over_tip').textContent = `${i18n('Year')} ${y}: ` + meta.series.map(q => `${i18n(q.name)} ${OV_BIG(q.a[i])}`).join(' · ') }; cv.onmouseleave = () => { $('over_tip').textContent = meta.note || '' };
-  momentsUpdate(w); const tl = topTales(w, 6), mo = momentsList(w).slice(0, 3), cr = typeof councilRecord === 'function' && w.concerns ? councilRecord(w) : null;
-  $('over_tales').innerHTML = (tl.length || mo.length) ? `<details class="cnsec"><summary class="cnsecsum">${i18n('Tales from the village')}</summary>${tl.map(t => `<div class="tale"><span class="hint">${i18n('Year')} ${t.year}</span> ${escapeHtml(t.text)}</div>`).join('')}${mo.map(m => `<div class="tale"><span class="hint">${ydTag(m.d)}</span> ${escapeHtml(m.c)}: ${escapeHtml(m.y || m.s)}</div>`).join('')}</details>` : '';
-  $('over_rec').innerHTML = '';
-  { const tl = achTierUi(w, false); if (tl.length) $('over_rec').innerHTML += `<div class="hint" style="margin-top:6px">${tl.map(escapeHtml).join(' ')}</div>` }
+  $('over_tales').innerHTML = endLastDays(w); $('over_rec').innerHTML = '';
   $('over_why').innerHTML = ''; overHeroRunCause(ec.primary.id); overCauseDraw($('over_hero'), 0, ec.primary.id);
 }

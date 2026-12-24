@@ -97,10 +97,11 @@
     <div id="menu" style="display:none"><button data-mn="new">New world…</button><button data-mn="scen">Scenarios…</button><button data-mn="ending" id="mn_end" style="display:none">The ending report…</button><hr><button data-mn="save">Save now</button><button data-mn="load" id="mn_load">Saves…</button><button data-mn="export">Export file</button><button data-mn="import">Import file</button><div class="hint msave" id="saveInfo">Nothing saved yet.</div><hr><button data-mn="find" title="Find a kind of building and jump to it (/)">Find…</button><button data-mn="tt" title="Skip ahead and see what the village becomes">Time travel…</button><button data-mn="settings">Settings</button><button data-mn="fullscreen" id="mn_fs">Full screen (X)</button><hr><button data-mn="help">How to play</button><button data-mn="about">About</button><div class="mver" id="menuVer"></div></div>
     <div id="modal" style="display:none"><div class="nwbox"><div class="drawerhead"><h3 id="modal_t"></h3><button id="modal_x" title="Close (Esc)">✕</button></div><div id="modal_b" class="mbody"></div></div></div>
     <div id="over" style="display:none"><div class="nwbox">
-      <canvas id="over_hero" width="640" height="150"></canvas><div id="over_kicker"></div>
-      <h3 id="over_title"></h3><div id="over_text" style="margin-bottom:10px"></div><div id="over_cause"></div>
+      <canvas id="over_hero" width="640" height="150"></canvas><div id="over_rib"></div><div id="over_kicker"></div>
+      <h3 id="over_title"></h3><div id="over_text" style="margin-bottom:10px"></div><button id="over_score" class="sbtn" style="display:none"></button><div id="over_cause"></div>
       <div id="over_tabs" class="ovtabs"></div><canvas id="over_chart" width="560" height="150" style="width:100%;height:150px;display:block;background:#10151a;border-radius:6px"></canvas><div id="over_tip" class="hint"></div>
-      <div id="over_facts" class="kvl" style="margin:10px 0"></div><div id="over_why"></div><div id="over_prog" style="display:none"></div><canvas id="over_time" width="580" height="112" style="display:none"></canvas><div id="over_tip2" class="hint" style="display:none"></div><div id="over_tales"></div><div class="hint" id="over_rec" style="margin:4px 0 8px"></div>
+      <div id="over_facts" class="kvl" style="margin:10px 0"></div><div id="over_why"></div><div id="over_prog" style="display:none"></div><canvas id="over_time" width="580" height="112" style="display:none"></canvas><div id="over_tip2" class="hint" style="display:none"></div><div id="over_tales"></div><div id="over_road" style="display:none"></div><div id="over_next" style="display:none"></div><div class="hint" id="over_rec" style="margin:4px 0 8px"></div>
+      <div id="over_scorewin" style="display:none"></div>
       <div class="hint" id="over_line" role="button" tabindex="0" style="margin-bottom:10px"></div>
       <div class="btnrow"><button id="over_visit" class="on" style="display:none" title="Go to the colony and keep playing there">Visit the colony</button><button id="over_share" style="display:none" title="Share or save a picture of this screen">Share</button><button id="over_again" class="on" title="The same seed and settings, from the start">Same world again</button><button id="over_new">New world…</button><button id="over_cont" title="Keep watching what is left">Keep watching</button></div>
     </div></div>
@@ -258,6 +259,7 @@
 <script src="src/launchart.js"></script>
 <script src="src/cutscene.js"></script>
 <script src="src/films.js"></script>
+<script src="src/endui.js"></script>
 <script src="src/futureart.js"></script>
 <script src="src/agelooks.js"></script>
 <script src="src/crowdui.js"></script>

@@ -32,9 +32,9 @@ const { chromium } = require('playwright');
   await p.keyboard.press('Escape');
   // the winning screen (v0.56): the result, that the game is won, and the way there in numbers, a chart and moments
   await p.evaluate(() => { const w = world; w.over = { kind: 'victory', colony: 'New Hope', cid: 1, pop: 134, founded: 20, year: 44, day: w.day, second: false, rival: 'Tern', ack: false }; w.space = w.space || { colonies: [], launched: 0, failed: 0 }; w.space.launched = 3; w.space.failed = 0; w.space.colonies = [{ id: 1, name: 'New Hope', state: 'ok', pop: 134, year: 20, sent: 40, lost: 2, disc: [], log: [], body: 'Mars' }]; overCheck() }); await p.waitForTimeout(500);
-  const won = await p.evaluate(() => ({ text: document.getElementById('over_text').innerText, more: [...document.querySelectorAll('#over_why .morerow span')].map(d => d.textContent.trim()), n: document.getElementById('over_facts').children.length }));
-  ok(/independent after 24 years/.test(won.text) && /You've won/.test(won.text), 'the screen says who won and that the game is won: ' + won.text);
-  ok(won.n === 4 && won.more.length === 5 && won.more.some(x => /40 Supply ships/.test(x)), 'four figures and a row of five more: ' + won.n + ' | ' + won.more.join(' | '));
+  const won = await p.evaluate(() => ({ text: document.getElementById('over_text').innerText, rib: (document.querySelector('#over_rib canvas') || { getAttribute: () => '' }).getAttribute('aria-label'), road: document.querySelectorAll('#over_road > div').length, next: document.getElementById('over_next').innerText, n: document.getElementById('over_facts').children.length }));
+  ok(won.rib === 'You won' && /New Hope on Mars/.test(won.text), 'the screen says who won and that the game is won: ' + won.rib + ' | ' + won.text);
+  ok(won.n === 4 && won.road >= 2 && /What is next/.test(won.next), 'four figures, the road so far and what is next: ' + won.n + ' | ' + won.road + ' | ' + won.next);
   // v0.53: the service vehicles' clock stops while the game is paused (a car used to drive about on a paused map)
   const ck = await p.evaluate(() => { CWK.t = 0; CWK.last = 0; const a = cwClock(1000, 1), b = cwClock(1100, 1), c = cwClock(1200, 0), d = cwClock(1300, 0), e = cwClock(1400, 1); return [a, b, c, d, e] });
   ok(ck[1] === 100 && ck[2] === 100 && ck[3] === 100 && ck[4] === 200, 'the vehicle clock runs, stops while paused and runs again: ' + ck.join(','));

@@ -130,5 +130,6 @@ function roverFront(g,x,y,o={}){const {out=OUTC}=o;g.save();g.translate(Math.rou
   DR(g,out,-8,-25,16,13);DR(g,'#f2ede0',-7,-24,14,11);DR(g,'#fff',-7,-24,14,1);DR(g,'#39424f',-6,-22,12,7);DR(g,'#7fc2ec',-5,-21,10,5);DR(g,'#f7f6f1',-3,-20,5,4);DR(g,'#e0b48a',-2,-19,3,2);DR(g,'rgba(255,255,255,.7)',3,-21,1,2);DR(g,'#8d919c',-6,-31,1,6);DR(g,'#e8873a',-5,-31,4,2);g.restore()}
 /* one building on its own, for its card: (x, y) is about the middle of its foot */
 function portrait(g,key,k,x,y){OUTC=OUT[key]||OUT.mars;if(k==='dome')domeF(g,x,y+8,18);else if(k==='air'){airF(g,x,y+4)}else if(k==='water')waterF(g,x,y+4);else if(k==='food')greenF(g,x,y+4);else if(k==='shop'){shopF(g,x,y+2);shutF(g,x,y+2)}else if(k==='solar')solarF(g,x,y);else if(k==='reactor')reactorF(g,x,y+6);else siteF(g,x,y+10,.6)}
-return { paint, portrait, FITX, FITW, colonist, roverSide, roverFront, lander: landerF };
+const parts = { use: key => { OUTC = OUT[key] || OUT.mars }, DR, dome: domeF, green: greenF, water: waterF, tube: tubeF };
+return { paint, portrait, parts, FITX, FITW, colonist, roverSide, roverFront, lander: landerF };
 })();
