@@ -2,6 +2,17 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## Colony and space age (new in 0.57)
+
+- **Films:** each space mission and each colony launch has its own short film with sound, played as one continuous shot; the colony film now follows the ship from boarding to landing (#364, #371).
+- **A colony to look into:** colonists have names, rounds and faces of their own, rovers are redrawn, buildings no longer overlap, each new colony gets its own world and shape, and you can click or tap people, rovers, buildings and finds.
+- **Space age look:** the colony panels change to a space look, and a second colony costs more and is riskier.
+- **Endings:** new game over and victory screens with a score, the real cause and readable graphs. A village now ends only with its last villager.
+- **Finding people and jobs:** one Find box for people, buildings and jobs, and a Jobs card with jobs named by the age.
+- **Clearer screens:** family names instead of numbers, population prominent on the cards, a tidier Saves list, hunger that says how fed, death messages that name council members and open the list, lows and highs in the statistics readout.
+- **Small fixes:** Spanish in the New world dialog and dates, and window buttons that fit on a phone.
+- **Colony limit:** each new colony goes to a different world.
+
 ## New land and a victory in stages (new in 0.56)
 
 - New land: new worlds get mountain ranges with foothills and passes, rivers that run from the heights to the sea, brooks, lakes, and more varied coasts and island sizes. Every start is checked for grass, rock, water and a shore. Old saves keep their land, and New world → Advanced → Land → Classic still makes the old one.

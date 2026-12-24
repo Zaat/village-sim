@@ -61,6 +61,8 @@
 | `src/playui.js` | the Play screen: toolbar, group orders, build panels |
 | `src/helpui.js` | the game menu, the manual, About and the first-visit welcome |
 | `src/overui.js` | the end screen |
+| `src/films.js`, `src/films_*.js` | the mission and colony films (standard: FILMS.md) |
+| `src/colonyart.js` | drawing of the colony, its people and rovers (display only) |
 | `src/sound.js` | music and effects generated in code; off until turned on |
 | `src/i18n.js` | the language layer: English text is the key, Spanish where translated |
 | `src/diag.js` | what is needed to look at a run without guessing (world line, diagnostics text) |

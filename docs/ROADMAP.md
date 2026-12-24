@@ -2,12 +2,11 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.56** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.57** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
-## Planned releases after v0.56
-- **v0.57 Colony and space age** (planned): new mission films and a longer colony film, supply-ship launches, a colony inspector (#373), less overlap (#374), better rover and worker art (#377), colonists as real villagers (#379), a different world for each colony, and a gradual space-age look (#378, a design talk first).
+## Planned releases after v0.57
 - **v0.58 Rewind and disasters** (planned): a rolling rewind of the last years (#250), disasters (#239, #359, #262) and difficulty that grows with the village (#358), after a design talk.
 
 ## Later, numbers to be agreed
@@ -15,7 +14,6 @@ Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 - **Growing pains** (planned; one calibration): #242, #322, #319, and how often natural disasters strike.
 
 ## Left from the colony (v0.54 shipped the colony as a place to build up)
-- **More mission films (#290).** Each colony launch has a film and the victory stages have their own screens; the other missions do not have films yet.
 - **Moon mine (#243).** Not built.
 - **Second world, later arc (#320).** An independent colony, even at war with the home world, and late, eerie alien life.
 - **Difficulty that grows with the village (#358).** Harsh barely bites once a village is large; needs, upkeep and crowding should grow with size and time.
@@ -54,7 +52,7 @@ Issues: [#3](https://github.com/Zaat/village-sim/issues/3), [#155](https://githu
 ## Won't do
 Things decided against, with the reason, so they are not proposed again by accident. A decision here can change; say so in [DESIGN.md](DESIGN.md) when it does.
 - **Simulating every townsperson as an individual.** Past about 160 people the rest are a crowd kept as numbers and drawn as figures. Individual minds for thousands would cost more than any phone can run and would add little the player can see (entry 1).
-- **A game server, accounts or multiplayer.** The game is one page that runs from files, with saves in the browser. The only server is the optional music-ratings tally, which the game never needs. A game server would bring cost, privacy duties and something that can go down.
+- **A game server or accounts.** The game is one page that runs from files, with saves in the browser. The only server is the optional music-ratings tally, which the game never needs. A game server would bring cost, privacy duties and something that can go down. Multiplayer is an open idea for a design talk (#367).
 - **A build step, a bundler or third-party code.** Plain script tags and code written for the project: anyone can open the folder and read it, and licences stay simple.
 - **Third-party art, fonts or audio.** Pixels are drawn in code and the music is generated live.
 - **Asking Claude, or any service, for lines during a run.** Generative minds (part 2, after v0.52) use lines written ahead and cached, so a village never waits for a network and a run never depends on a service being up.

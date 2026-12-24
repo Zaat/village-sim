@@ -73,7 +73,7 @@ if [ -n "$DRY" ]; then say "dry run: tests skipped"; else
 fi
 
 # ---- 4. commit and push, then PROVE it reached GitHub before touching issues ----
-TRAILER="Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+TRAILER="Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01EvsuWaMaRoMJQAB9iM4xPe"
 if [ -n "$DRY" ]; then SHA=$(git rev-parse --short HEAD); say "dry run: no commit, no push (using $SHA)"; else
   git add -A && git commit -q -m "$V: $MSG

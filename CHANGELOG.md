@@ -2,6 +2,26 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.57 — Colony and space age
+
+![A colony on Mars: hubs joined by tubes, with greenhouses, domes, water tanks, solar panels, a landing pad and people in suits](docs/screenshots/v0.57-colony.png)
+
+**Films.** Each space mission and each colony launch has its own short film with sound, played as one continuous shot; the colony film now follows the ship from boarding to landing (#364, #371).
+
+**A colony to look into (#373, #374, #377, #379).** Colonists have names, rounds and faces of their own, rovers are redrawn, buildings no longer overlap, each new colony gets its own world and shape, and you can click or tap people, rovers, buildings and finds.
+
+**Space age look (#378).** The colony panels change to a space look, and a second colony costs more and is riskier.
+
+**Endings (#402).** New game over and victory screens with a score, the real cause and readable graphs. A village now ends only with its last villager.
+
+**Finding people and jobs (#380, #404).** One Find box for people, buildings and jobs, and a Jobs card with jobs named by the age.
+
+**Clearer screens (#398, #399, #400, #401, #405, #406).** Family names instead of numbers, population prominent on the cards, a tidier Saves list, hunger that says how fed, death messages that name council members and open the list, lows and highs in the statistics readout.
+
+**Small fixes (#381, #382, #409).** Spanish in the New world dialog and dates, and window buttons that fit on a phone.
+
+Issues: #360, #364, #371, #373, #374, #377, #378, #379, #381, #382, #398, #399, #400, #401, #402, #404, #405, #406, #409
+
 ### v0.56 — New land and a victory in stages
 
 ![A river village on the new land, with bent mountain ranges, brooks and a wide lake](docs/screenshots/v0.56-land.png)

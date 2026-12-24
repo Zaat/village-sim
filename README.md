@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon-512.png" width="112" alt="Village Sim icon"></p>
 <h1 align="center">Village Sim</h1>
-<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.56 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
+<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.57 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
 
 <h2 align="center"><a href="https://zaat.github.io/village-sim/">▶&nbsp; Play it now in your browser</a></h2>
 <p align="center"><b>One click. No install, no account.</b> Works on a computer, a tablet or a phone.<br><sub>Start a world, then watch it live, or switch to Play and take the lead. <a href="https://zaat.github.io/village-sim/">zaat.github.io/village-sim</a></sub></p>
@@ -54,6 +54,14 @@ Village Sim is still growing, and every report makes it better. You do not need 
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+<a href="docs/releases/v0.57.md"><img src="docs/screenshots/v0.57-colony.png" width="560" alt="A colony on Mars: hubs joined by tubes, with greenhouses, domes, water tanks, solar panels, a landing pad and people in suits"></a>
+
+**[v0.57 Colony and space age](docs/releases/v0.57.md)**
+
+- **Films**: every mission and colony launch now has its own film with sound.
+- **A living colony**: named colonists, new art, and click to look closer.
+- **Find anything**: people, buildings and jobs from one box.
+
 <a href="docs/releases/v0.56.md"><img src="docs/screenshots/v0.56-land.png" width="560" alt="A river village on the new land, with bent mountain ranges, brooks and a wide lake"></a>
 
 **[v0.56 New land and a victory in stages](docs/releases/v0.56.md)**
@@ -166,6 +174,7 @@ Off by default, and only available on the published page. When on, the council a
 ## Documentation
 | To find out | Read |
 |---|---|
+| [v0.57](docs/releases/v0.57.md) | Colony and space age |
 | [v0.56](docs/releases/v0.56.md) | New land and a victory in stages |
 | [v0.55](docs/releases/v0.55.md) | Spectacle and screens |
 | [v0.54](docs/releases/v0.54.md) | The colony |
