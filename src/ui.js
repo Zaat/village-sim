@@ -740,7 +740,7 @@ function jobsData(w) {
   };
   const row = (name, field, id) => { let j = jobs.get(field + '|' + name); if (!j) jobs.set(field + '|' + name, j = { name, field, n: 0, who: [], state: stateOf(id) }); return j };
   for (const v of w.vills) { if (!v.isAdult() || v.isElder()) continue; adults++; const id = v.role || v.trade, job = id && jobNamed(w, id, v.id); if (!job) continue; working++; const j = row(job.name, job.field, id); j.n++; j.who.push(v) }
-  for (const r of S.rows) if (r.D > 0.5 && !w.vills.some(v => v.trade === r.id && !v.role)) { const job = jobNamed(w, r.id, 1); if (job) row(job.name, job.field, r.id) }       // wanted, and nobody does it yet
+  for (const r of S.rows) if (r.D > 0.5 && stateOf(r.id) === 'needed' && !w.vills.some(v => v.trade === r.id && !v.role)) { const job = jobNamed(w, r.id, 1); if (job) row(job.name, job.field, r.id) }       // wanted, and nobody does it yet
   const crowd = w.crowd ? w.crowd.adults : 0, k = adults ? (adults + crowd) / adults : 1;
   for (const j of jobs.values()) j.total = Math.round(j.n * k);
   return { S, adults: Math.round(adults * k), working: Math.round(working * k), jobs: [...jobs.values()] };
