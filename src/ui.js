@@ -355,7 +355,7 @@ function updateUI() {
     ${popRow(w.pop, growthChip(w), flowLine(w), ages)}</div>
     ${resRow2(w, 'food', w.capOf('food'))}${resRow2(w, 'wood', w.capOf('wood'))}${resRow2(w, 'stone', w.capOf('stone'))}${shown('fuel') ? resRow2(w, 'fuel', w.capOf('wood')) : ''}${shown('metal') ? resRow2(w, 'metal', w.capOf('metal')) : ''}`;
   $('sel').style.display = selected ? '' : 'none';
-  if (curTab === 'progress') { renderRanks(); renderTech(); renderEcon(); renderTreasury(); renderLiv(); renderHarbour(); renderDisc(); renderProjects() } else if (curTab === 'world') { renderChron(); renderOutposts(); renderNeigh(); renderWar(); renderCity() } else if (curTab === 'society') { renderRegime(); renderCouncil(); renderLives(); renderGroups(); renderCulture(); renderDeaths() }       // only the visible tab is redrawn
+  if (curTab === 'progress') { renderRanks(); renderTech(); renderEcon(); renderTreasury(); renderHarbour(); renderDisc(); renderProjects() } else if (curTab === 'world') { renderChron(); renderOutposts(); renderNeigh(); renderWar(); renderCity() } else if (curTab === 'society') { renderRegime(); renderCouncil(); renderLiv(); renderLives(); renderGroups(); renderCulture(); renderDeaths() }       // only the visible tab is redrawn
   if (curTab === 'stats') renderStats(); if (curTab === 'events') renderEvents();
   updateInspector(); drawChart();
 }
@@ -729,17 +729,48 @@ function renderTreasury() {
 function wireTreasury(card) {
   card.querySelectorAll('[data-tset]').forEach(el => { const go = () => { treasurySet(world, el.dataset.tset, el.dataset.tset === 'works' ? el.value / 100 : el.value); renderTreasury() }; if (el.type === 'range') el.onchange = go; else el.onchange = go });
 }
+/* v0.57 (#380): the Jobs card. Every adult's job by name, grouped in eight fields, counted for the whole town (the people followed one by one stand for everyone else);
+   needed / steady / crowded comes from the same numbers the village works by; a job opens to the people who do it */
+const jobsOpen = new Set(), ROLE_STORE = { woodcutter: 'wood', miner: 'stone', farmer: 'food', hunter: 'food', fisher: 'food' };
+function jobsData(w) {
+  const S = livelihoodSummary(w), L = LIV(w), rt = resourceTargets(w), jobs = new Map(); let adults = 0, working = 0;
+  const stateOf = id => {
+    const res = ROLE_STORE[id]; if (res) { const q = rt.eff[res] / Math.max(1, rt.tgt[res]); return q < 0.6 ? 'needed' : q > 1.6 ? 'crowded' : 'steady' }
+    if (id === 'builder') return w.bps.length > 3 ? 'needed' : 'steady'; const r = L.tdone[id]; return !r ? 'steady' : r.J < r.D * 0.6 ? 'needed' : r.J > r.D * 1.3 ? 'crowded' : 'steady';
+  };
+  const row = (name, field, id) => { let j = jobs.get(field + '|' + name); if (!j) jobs.set(field + '|' + name, j = { name, field, n: 0, who: [], state: stateOf(id) }); return j };
+  for (const v of w.vills) { if (!v.isAdult() || v.isElder()) continue; adults++; const id = v.role || v.trade, job = id && jobNamed(w, id, v.id); if (!job) continue; working++; const j = row(job.name, job.field, id); j.n++; j.who.push(v) }
+  for (const r of S.rows) if (r.D > 0.5 && !w.vills.some(v => v.trade === r.id && !v.role)) { const job = jobNamed(w, r.id, 1); if (job) row(job.name, job.field, r.id) }       // wanted, and nobody does it yet
+  const crowd = w.crowd ? w.crowd.adults : 0, k = adults ? (adults + crowd) / adults : 1;
+  for (const j of jobs.values()) j.total = Math.round(j.n * k);
+  return { S, adults: Math.round(adults * k), working: Math.round(working * k), jobs: [...jobs.values()] };
+}
+const JOB_STATE = { needed: '<em class="jneed">▲ needed</em>', crowded: '<em>▼ crowded</em>', steady: '<em>steady</em>' };
+const jobState = s => JOB_STATE[s].replace(s, i18n(s));
 function renderLiv() {
-  const w = world, el = $('livCard'); if (!el) return; const S = livelihoodSummary(w), L = LIV(w);
-  if (w.vills.length < 6 || !S.adults) { el.innerHTML = '<div class="hint">Too few people for trades yet.</div>'; return }
-  const work = S.roles + S.trades, pct = Math.round(100 * work / S.adults), goods = Object.entries(S.goods).filter(([, x]) => x >= 1).map(([k, x]) => k + ' ' + Math.round(x)).join(' · ');
-  const state = r => r.J < r.D * 0.6 ? 'in demand' : r.J > r.D * 1.3 ? 'crowded' : 'steady', shown = S.rows.slice(0, 9), same = shown.length > 2 && shown.every(r => state(r) === state(shown[0]));       // v0.56 (#396): a column that says the same on every row is left out
-  el.innerHTML = `<div class="era"><b>${pct}% of adults have work</b><span class="hint" title="${S.roles} in the heavy roles · ${S.trades} in trades · ${S.idle} without">${S.idle ? S.idle + ' without' : 'ⓘ'}</span></div>
-    ${S.ot ? `<div class="cnorders">${S.ot === 1 ? 'Volunteers are working longer hours.' : 'Longer hours have been ordered.'}</div>` : ''}
-    ${same && state(shown[0]) === 'in demand' ? '<div class="hint">Every trade needs more hands.</div>' : ''}
-    <table class="prices">${shown.map(r => `<tr><td>${escapeHtml(r.name)}${L.inv.some(i => i.id === r.id && !i.ok) ? ' <span class="hint">(new idea)</span>' : ''}</td><td>${r.w} ${r.w === 1 ? 'worker' : 'workers'}</td>${same ? '' : `<td class="tr ${r.J < r.D * 0.6 ? 'up' : r.J > r.D * 1.3 ? 'down' : ''}">${state(r)}</td>`}</tr>`).join('')}</table>
-    ${goods ? `<div class="hint" style="margin-top:4px">Goods in the village: ${goods}</div>` : ''}
-    <div class="hint">Dreams achieved: ${S.stats.dreams} · jobs invented: ${S.stats.invented}${S.stats.failed ? ' (' + S.stats.failed + ' failed)' : ''}</div>`;
+  const w = world, el = $('livCard'); if (!el) return;
+  if (w.vills.length < 6) { el.innerHTML = `<div class="hint">${i18n('Too few people for jobs yet.')}</div>`; return }
+  const D = jobsData(w), S = D.S, num = n => n.toLocaleString(I18N.lang === 'es' ? 'es' : 'en-US'), pct = D.adults ? Math.round(100 * D.working / D.adults) : 0;
+  const goods = Object.entries(S.goods).filter(([, x]) => x >= 1).map(([k, x]) => k + ' ' + Math.round(x)).join(' · '), without = D.adults - D.working;
+  const tip = [goods && `Goods in the village: ${goods}`, `Dreams achieved: ${S.stats.dreams} · jobs invented: ${S.stats.invented}`].filter(Boolean).join('\n');
+  let h = `<div class="era" title="${escapeHtml(tip)}"><b>${i18n('{n}% of adults have work', { n: pct })}</b><span class="hint">${without ? i18n('{n} without', { n: num(without) }) : ''}</span></div>${S.ot ? `<div class="cnorders">${S.ot === 1 ? 'Volunteers are working longer hours.' : 'Longer hours have been ordered.'}</div>` : ''}`;
+  for (const f of JOB_FIELDS) {
+    const list = D.jobs.filter(j => j.field === f).sort((a, b) => b.total - a.total); if (!list.length) continue;
+    const n = list.reduce((a, j) => a + j.total, 0), need = list.filter(j => j.state === 'needed'), full = list.filter(j => j.state === 'crowded').reduce((a, j) => a + j.total, 0), state = full > n / 2 ? 'crowded' : need.length ? 'needed' : 'steady', open = jobsOpen.has(f);
+    h += `<div class="jrow jf" data-jf="${f}" role="button" tabindex="0" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i><span>${i18n(f)}</span>${jobState(state)}<b>${num(n)}</b></div>`;
+    if (open) for (const j of list) {
+      const key = f + '|' + j.name, on = jobsOpen.has(key);
+      h += `<div class="jrow jj" data-jf="${escapeHtml(key)}" role="button" tabindex="0" aria-expanded="${on}"><i></i><span>${escapeHtml(i18n(j.name))}</span>${jobState(j.state)}<b>${num(j.total)}</b></div>`;
+      if (on) h += `<div class="jwho">${j.who.slice(0, 20).map(v => `<button class="plink" data-jv="${v.id}">${escapeHtml(fullName(v))}</button>`).join('') || `<span class="hint">${i18n('Nobody yet.')}</span>`}${j.total > Math.min(20, j.who.length) && j.who.length ? `<span class="hint">${i18n('and {n} more', { n: num(j.total - Math.min(20, j.who.length)) })}</span>` : ''}</div>`;
+    }
+  }
+  el.innerHTML = h;
+}
+function personGo(id) { const v = world.vills.find(x => x.id === id); if (!v) return; R.cam.x = v.x * CFG.T; R.cam.y = v.y * CFG.T; clampCam(); follow = false; selected = v; showTab('village'); updateUI() }
+{
+  const go = e => { const p = e.target.closest('[data-jv]'); if (p) return personGo(+p.dataset.jv); const r = e.target.closest('[data-jf]'); if (!r) return; const k = r.dataset.jf; if (jobsOpen.has(k)) jobsOpen.delete(k); else jobsOpen.add(k); renderLiv() };
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#livCard')) go(e) });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('#livCard .jrow')) { e.preventDefault(); e.stopPropagation(); go(e) } }, true);
 }
 function renderRegime() {
   const w = world, R = w.regime, el = $('regimeCard'); if (!R) return;

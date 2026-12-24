@@ -454,3 +454,6 @@ body.col #hint{visibility:hidden}
 /* v0.57 (#400): village and colony card heading */
 .vhead{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:8px;border-bottom:1px solid var(--line,#2a3440);padding-bottom:8px;margin-bottom:8px}.vhead .popline{grid-column:1/-1}.vmood{white-space:nowrap}
 .popline{display:flex;align-items:baseline;gap:7px}.popn{font-size:27px;line-height:1.15;cursor:default}.popw{color:var(--mut)}.popline .gchip{border:0!important;background:none!important;padding:0;font-size:13px}.popline .flow{margin:0 0 0 auto!important;text-align:right;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v0.57 (#380): jobs card */
+.jrow{display:grid;grid-template-columns:14px 1fr auto 52px;gap:6px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line,#2a3440);cursor:pointer}.jrow i{font-style:normal;color:var(--mut)}.jrow em{font-style:normal;color:var(--mut);font-size:12px}.jrow em.jneed{color:#e0a458}.jrow b{text-align:right}.jrow.jj{border-top:0;padding:2px 0;font-size:13px}.jrow.jj b{font-weight:400}.jrow.jj span{color:#8ab4f8}
+.jwho{display:flex;flex-wrap:wrap;gap:2px 10px;padding:2px 0 6px 20px;font-size:12.5px}.plink{background:none;border:0;padding:1px 0;color:var(--fg,#e6eaee);cursor:pointer;font:inherit}.plink:hover{text-decoration:underline}
