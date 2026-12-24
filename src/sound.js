@@ -132,6 +132,19 @@ function sndThud() {                                             // v0.57: the p
   { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.01, 0.32], [0.3, 0]]); const o = sndOsc('sine', 120, t, 0.35, g); o.frequency.exponentialRampToValueAtTime(55, t + 0.3) }
   { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.03, 0.1], [0.8, 0]]); sndNz(t, 0.9, g, 'bandpass', 900, 300, 0.8) }
 }
+/* v0.57: a small, friendly crowd cheering: a dozen voices going "yay" (each rises and falls on its own), a breath of crowd noise under them and a scatter of claps */
+function sndCheer(z, len) {
+  if (!sndFxOk()) return; const c = SND.ctx, t = c.currentTime + 0.03, rr = sndRng(77 + Math.round(len * 10)); z = z || 1;
+  const mouth = sndOut(0, 1), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(); f1.type = f2.type = 'bandpass'; f1.frequency.value = 820; f1.Q.value = 2.2; f2.frequency.value = 1850; f2.Q.value = 3; f1.connect(mouth); f2.connect(mouth);
+  for (let i = 0; i < 14; i++) {
+    const at = t + rr() * 0.35, d = len * (0.55 + rr() * 0.4), base = 220 + rr() * 260, g = c.createGain(), o = c.createOscillator(), vib = c.createOscillator(), vg = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(base * 0.85, at); o.frequency.linearRampToValueAtTime(base * 1.18, at + 0.25); o.frequency.linearRampToValueAtTime(base * 0.96, at + d);
+    vib.frequency.value = 4.5 + rr() * 2; vg.gain.value = base * 0.025; vib.connect(vg); vg.connect(o.frequency);
+    sndEnv(g, at, [[0, 0], [0.12, 0.05 * z], [d * 0.6, 0.035 * z], [d, 0]]); o.connect(g); g.connect(f1); g.connect(f2); o.start(at); vib.start(at); o.stop(at + d + 0.05); vib.stop(at + d + 0.05);
+  }
+  { const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.3, 0.07 * z], [len * 0.7, 0.04 * z], [len, 0]]); sndNz(t, len, g, 'bandpass', 1300, 1000, 0.8) }
+  for (let i = 0; i < len * 22; i++) { const at = t + 0.15 + rr() * len * 0.85, g = sndOut((rr() - 0.5) * 0.7, 0); sndEnv(g, at, [[0, 0], [0.003, (0.03 + rr() * 0.05) * z], [0.035, 0]]); sndNz(at, 0.04, g, 'bandpass', 1500 + rr() * 1400, 1500, 1.2) }
+}
 function sndDeep(t, d, z) { if (!sndFxOk()) return; const g = sndOut(0, 0); sndEnv(g, t, [[0, 0], [0.4, 0.32 * z], [d * 0.6, 0.2 * z], [d, 0]]); sndNz(t, d, g, 'lowpass', 120, 55, 0.9) }       // a low rumble under a disaster
 
 /* control */

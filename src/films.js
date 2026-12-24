@@ -83,7 +83,8 @@ function filmRocketDraw(g, p, T) {
 const FILM_SND = (f, ...a) => { try { if (typeof window[f] === 'function') window[f](...a) } catch (e) { } };
 const FILMS = {
   rocket: { name: 'Sounding rocket', sub: 'The first readings of the upper air', len: 16000, draw: filmRocketDraw,
-    cues: [[FILM_LIFT - 960, () => { if (typeof sndLaunch === 'function') sndLaunch('sounding', 6000) }], [FILM_DROP, () => { if (typeof sndChute === 'function') sndChute() }], [FILM_DOWN, () => { if (typeof sndThud === 'function') sndThud() }]] }
+    cues: [[FILM_LIFT - 960, () => { if (typeof sndLaunch === 'function') sndLaunch('sounding', 6000) }], [FILM_LIFT + 150, () => { if (typeof sndCheer === 'function') sndCheer(2, 1.8) }], [FILM_DROP, () => { if (typeof sndChute === 'function') sndChute() }],
+      [FILM_DOWN, () => { if (typeof sndThud === 'function') sndThud() }], [FILM_DOWN + 1500, () => { if (typeof sndCheer === 'function') sndCheer(3, 2) }]] }
 };
 const filmLen = id => FILMS[id].len;
 /* the film at T ms onto g (480x270): the name comes up once the package is down */
