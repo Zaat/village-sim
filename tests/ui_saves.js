@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
   await p.click('#modal_b [data-ov]'); await p.waitForTimeout(500);
   ok(await p.evaluate(async () => { const l = await savesList(), n = l.find(r => r.id[0] === 'n'); return n && n.meta.day >= 1 && (await savesGet(n.id)).text.includes('"tick":' + __sim.world.tick) }), 'overwrite replaced the saved village');
   // rename
-  await p.click('#modal_b [data-rn]'); await p.fill('#modal_b .saverow[data-id] input', 'Renamed'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+  await p.click('#modal_b [data-more]'); await p.click('#modal_b [data-rn]'); await p.fill('#modal_b .saverow[data-id] input', 'Renamed'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   ok(await p.evaluate(() => [...document.querySelectorAll('#modal_b .sv_label')].some(x => x.textContent === 'Renamed')), 'rename works');
   // load keeps the current village in the autosave
   const tickNow = await p.evaluate(() => { __sim.run(2400); return __sim.world.tick });

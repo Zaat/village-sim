@@ -138,7 +138,7 @@ function sizeChoice() { const m = lsGet('villagesim.mapsize', 'standard'); retur
 /* island and archipelago worlds need sea around them for neighbours, so the compact size is not used for them */
 function sizeFor(type, size) { return (size === 'compact' && (type === 'island' || type === 'archipelago')) ? 'standard' : size }
 function newWorld(seed, opts) {
-  if (world && world.day > 8 && !(opts && opts.noBackup)) { try { const w0 = world; savesPut('backup', 'Backup', saveMeta(w0), JSON.stringify(serializeWorld(w0))).catch(() => { }) } catch (e) { } }       // v0.47 (#253): the village left behind is always kept as the Backup
+  if (world && world.day > 8 && !(opts && opts.noBackup)) { try { const w0 = world; savesPut('backup', 'Backup', listMeta(w0), JSON.stringify(serializeWorld(w0))).catch(() => { }) } catch (e) { } }       // v0.47 (#253): the village left behind is always kept as the Backup
   seed = seed >>> 0; const mc = (opts && opts.type) || mapChoice(), type = mc === 'auto' ? pickMapType(seed) : mc, size = sizeFor(type, (opts && opts.size) || sizeChoice());
   adoptWorld(new World(seed, newSettings(type, opts), MAP_SIZES[size].dims));
 }
@@ -177,7 +177,7 @@ function nwRender() { if ($('nw_traits')) $('nw_traits').textContent = ''; if ($
   $('nw_land').innerHTML = [[LAND_MAX, 'New'], [1, 'Classic']].map(([v, l]) => `<button data-l="${v}" class="${nwLand === v ? 'sel' : ''}"><b>${l}</b></button>`).join('');
   const eff = sizeFor(nwType === 'auto' ? 'x' : nwType, nwSize); $('nw_note').textContent = eff !== nwSize ? 'Island and archipelago worlds need sea around them, so they use the Standard size.' : nwSize === 'large' ? 'Large maps take more memory and a little more time per step; they suit settlements and long games.' : '';
 }
-function nwOpen() { if (drawerOpen()) toggleDrawer(false); { const bk = $('nw_backup'), w0 = typeof world !== 'undefined' ? world : null; bk.textContent = w0 && w0.day > 8 && !w0.over ? i18n('Your current village is saved to Backup first (Saves…), replacing the older backup.') : ''; bk.style.display = bk.textContent ? '' : 'none' } /* v0.49 (#286) */ nwType = mapChoice(); nwSize = sizeChoice(); nwHard = +lsGet('villagesim.hardship', '1'); nwPhil = lsGet('villagesim.phil', 'balanced'); nwOpen_ = +lsGet('villagesim.open', '0'); nwLand = LAND_MAX; nwSw = null; $('nw_seed').value = (Math.random() * 1e9) | 0; nwRender(); $('nw').style.display = 'flex'; $('nw_seed').focus(); $('nw_seed').select() }
+function nwOpen() { if (drawerOpen()) toggleDrawer(false); { const bk = $('nw_backup'), w0 = typeof world !== 'undefined' ? world : null; bk.textContent = w0 && w0.day > 8 && !w0.over ? i18n('Your current village is kept first, under Saves… as Before this village.') : ''; bk.style.display = bk.textContent ? '' : 'none' } /* v0.49 (#286) */ nwType = mapChoice(); nwSize = sizeChoice(); nwHard = +lsGet('villagesim.hardship', '1'); nwPhil = lsGet('villagesim.phil', 'balanced'); nwOpen_ = +lsGet('villagesim.open', '0'); nwLand = LAND_MAX; nwSw = null; $('nw_seed').value = (Math.random() * 1e9) | 0; nwRender(); $('nw').style.display = 'flex'; $('nw_seed').focus(); $('nw_seed').select() }
 function nwClose() { $('nw').style.display = 'none' }
 $('restart').onclick = nwOpen; $('treeBtn').onclick = () => treeOpen(); $('nw_cancel').onclick = nwClose; $('nw').addEventListener('pointerdown', e => { if (e.target === $('nw')) nwClose() });
 $('nw_dice').onclick = () => { $('nw_seed').value = (Math.random() * 1e9) | 0; $('nw_seed').focus(); $('nw_seed').select() };
@@ -221,7 +221,7 @@ async function saveToStorage(manual) {
   if (!world || world.tick === 0 || _saveBusy) return false;
   _saveBusy = true;
   try {
-    const json = JSON.stringify(serializeWorld(world)), meta = { ...saveMeta(world), speed };
+    const json = JSON.stringify(serializeWorld(world)), meta = { ...listMeta(world), speed };
     const bytes = await savesPut('auto', 'Autosave', meta, json);
     saveInfo(`${manual ? 'Saved' : 'Autosaved'} at ${new Date().toLocaleTimeString()}: ${metaText(meta)} (${Math.max(1, Math.round(bytes / 1024))} KB).`); return true;
   } catch (e) { saveInfo('This browser would not store the save (' + ((e && (e.name || e.message)) || 'error') + '). Use "Export file" to keep your village.'); return false }
@@ -272,22 +272,45 @@ function importFileObj(file) {
 function hideResume() { $('resume').style.display = 'none' }
 /* Saves screen: the autosave, the backup and up to SAVES.MAX named saves */
 const escHtml = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/* v0.57 (#406): two groups, a small picture by the town's size, name, year and people, date; Load plus one menu */
+const listMeta = w => ({ ...saveMeta(w), ver: APP_VERSION });       // what the list shows; ver only tells which game version wrote it
+function saveWhen(t) {
+  if (!t) return ''; const d = new Date(t), loc = I18N.lang === 'es' ? 'es' : [], time = d.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' });
+  return (d.toDateString() === new Date().toDateString() ? i18n('Today') : d.toLocaleDateString(loc, { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })) + ', ' + time;
+}
+/* one house for a handful, three for a village, tall buildings for a city */
+function saveArt(cv, pop) {
+  const g = cv.getContext('2d'), R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h) }, lit = '#ffd96a';
+  R('#7fb4d8', 0, 0, 44, 36); R('#5f9a4a', 0, 22, 44, 14); R('#4d8a3c', 0, 28, 44, 8);
+  const house = (x, y) => { R('#6b4a2a', x, y, 8, 6); R('#c4543c', x - 1, y - 3, 10, 3); R(lit, x + 3, y + 2, 2, 2) };
+  if (pop < 8) house(18, 20); else if (pop < 300) { house(8, 20); house(20, 18); house(31, 21) }
+  else { [[3, 14, 12], [11, 8, 18], [20, 11, 15], [28, 5, 21], [36, 13, 13]].forEach(([x, y, h], i) => { R(i % 2 ? '#8fa3b5' : '#b9c3cb', x, y, 7, h); for (let j = y + 2; j < y + h - 2; j += 3) for (const k of [1, 4]) R((j + k + i) % 3 ? lit : '#4f6f8a', x + k, j, 2, 1) }); R('#6f767e', 0, 27, 44, 3) }
+}
 async function savesOpen() {
   let list = []; try { list = await savesList() } catch (e) { modal('Saves', `<div class="hint">${escHtml((e && e.message) || 'Saves are not available in this browser.')} Export file still works.</div>`); return }
   const named = list.filter(r => r.id[0] === 'n'), auto = list.find(r => r.id === 'auto'), back = list.find(r => r.id === 'backup'), full = named.length >= SAVES.MAX;
-  const when = t => t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   const kb = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
-  const ib = (k, id, kind) => `<button class="ib" data-${k}="${id}" title="${i18n(kind)}" aria-label="${i18n(kind)}">${icon({ dw: 'download', ov: 'overwrite', rn: 'rename', dl: 'trash' }[k], 15)}</button>`;       // v0.50 (#294): icon buttons with tooltips, one row
-  const row = (r, label, btns) => `<div class="saverow" data-id="${r.id}"><div><b class="sv_label">${label}</b> <span class="hint">${r.meta ? metaText(r.meta) : ''}</span><div class="hint">saved ${when(r.at)} · ${kb(r.bytes)}</div></div><div class="btnrow">${btns}</div></div>`;
+  const ib = (k, id, kind) => `<button class="ib" data-${k}="${id}" title="${i18n(kind)}" aria-label="${i18n(kind)}">${icon({ dw: 'download', ov: 'overwrite' }[k], 16)}</button>`;
+  const load = id => `<button data-ld="${id}">${i18n('Load')}</button>`;
+  const line = m => !m || m.pop === undefined ? '' : i18n(m.pop === 1 ? 'Y{y} · 1 person' : 'Y{y} · {p} people', { y: m.year, p: m.pop.toLocaleString('en') });
+  const row = (r, label, btns) => `<div class="saverow" data-id="${r.id}"><canvas class="svart" width="44" height="36" data-pop="${(r.meta && r.meta.pop) || 0}"></canvas><div class="svtext"><b class="sv_label"${r.id[0] === 'n' ? ' data-i18n="off"' : ''}>${label}</b><div class="hint">${line(r.meta)}</div><div class="hint">${saveWhen(r.at)}</div></div><div class="btnrow">${btns}</div></div>`;
+  const own = r => { const m = r.meta || {}, info = [['Seed', m.seed], ['Version', m.ver && 'v' + m.ver], ['Size', kb(r.bytes)]].filter(x => x[1] !== undefined && x[1] !== '');
+    return ib('ov', r.id, 'Save over this') + load(r.id) + `<button class="ib" data-more="${r.id}" title="${i18n('More')}" aria-label="${i18n('More')}" aria-haspopup="true" aria-expanded="false">⋯</button>
+      <div class="svmenu" hidden><button data-dw="${r.id}">${i18n('Download')}</button><button data-rn="${r.id}">${i18n('Rename')}</button><button class="del" data-dl="${r.id}">${i18n('Delete')}</button><div class="svinfo">${info.map(([k, v]) => `<span>${i18n(k)}</span><span>${escHtml(String(v))}</span>`).join('')}</div></div>` };
+  const fixed = [auto && row(auto, 'Autosave', load('auto') + ib('dw', 'auto', 'Download')), back && row(back, 'Before this village', load('backup') + ib('dw', 'backup', 'Download'))].filter(Boolean).join('');
   const dflt = world ? `Year ${world.year} ${SEASONS[world.season]}` : 'My village';
-  modal('Saves', `<div class="hint" style="margin-bottom:6px">Kept in this browser only, and clearing the browser's site data removes them. Use Export file for a copy you keep.</div>
-    <div class="saverow"><input id="sv_name" maxlength="40" value="${escHtml(dflt)}" aria-label="Name for the new save"><button id="sv_new" ${full ? 'disabled title="Delete a save first"' : ''}>Save</button></div>
+  modal('Saves', `<div class="saverow svnew"><input id="sv_name" maxlength="40" value="${escHtml(dflt)}" aria-label="Name for the new save"><button id="sv_new" ${full ? 'disabled title="Delete a save first"' : ''}>Save</button></div>
     <div class="hint" id="sv_err" style="color:#e07a5f"></div>
-    <div class="hint">${named.length} of ${SAVES.MAX} named saves${full ? ': delete one to make room' : ''}. Loading keeps your current village in the autosave.</div>
-    ${auto ? row(auto, 'Autosave', `<button data-ld="auto">${i18n('Load')}</button>${ib('dw', 'auto', 'Download')}`) : ''}${back ? row(back, 'Backup <span class="hint">(the village you left when starting a new one)</span>', `<button data-ld="backup">${i18n('Load')}</button>${ib('dw', 'backup', 'Download')}`) : ''}
-    ${named.map(r => row(r, escHtml(r.name || 'Save'), `<button data-ld="${r.id}">${i18n('Load')}</button>${ib('dw', r.id, 'Download')}${ib('ov', r.id, 'Overwrite')}${ib('rn', r.id, 'Rename')}${ib('dl', r.id, 'Delete')}`)).join('')}`);
-  const body = $('modal_b'), snap = () => JSON.stringify(serializeWorld(world)), meta = () => ({ ...saveMeta(world), speed });
-  const sure = (b, f) => { if (b.dataset.sure !== '1') { const t = b.innerHTML; b.dataset.sure = '1'; b.classList.add('ask'); b.textContent = 'Sure?'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.classList.remove('ask'); b.innerHTML = t } }, 3000); return } f() };
+    ${fixed ? `<div class="svhead">${i18n('Automatic')}</div>${fixed}` : ''}
+    <div class="svhead">${i18n('Yours')}<span>${i18n('{n} of {max}', { n: named.length, max: SAVES.MAX })}</span></div>
+    ${full ? `<div class="hint">${i18n('Delete one to make room.')}</div>` : ''}${named.length ? named.map(r => row(r, escHtml(r.name || 'Save'), own(r))).join('') : `<div class="hint">${i18n('No saves of your own yet.')}</div>`}
+    <div class="hint" style="margin-top:8px">${i18n('Kept in this browser only. Export file makes a copy you keep.')}</div>`);
+  const body = $('modal_b'), snap = () => JSON.stringify(serializeWorld(world)), meta = () => ({ ...listMeta(world), speed });
+  body.querySelectorAll('canvas.svart').forEach(c => saveArt(c, +c.dataset.pop));
+  const shut = () => body.querySelectorAll('.svmenu').forEach(m => { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', 'false') });
+  body.onclick = e => { if (!e.target.closest('.svmenu,[data-more]')) shut() };
+  body.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { const m = b.nextElementSibling, open = m.hidden; shut(); m.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (open) m.scrollIntoView({ block: 'nearest' }) });
+  const sure = (b, f) => { if (b.dataset.sure !== '1') { const t = b.innerHTML; b.dataset.sure = '1'; b.classList.add('ask'); b.textContent = i18n('Sure?'); setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.classList.remove('ask'); b.innerHTML = t } }, 3000); return } f() };
   const fail = e => { saveInfo('That did not work: ' + ((e && e.message) || e)); const x = $('sv_err'); if (x) x.textContent = $('saveInfo').textContent };
   $('sv_new').onclick = async () => { try { await savesPut('n' + Date.now(), $('sv_name').value.trim() || dflt, meta(), snap()); saveInfo('Saved ' + ($('sv_name').value.trim() || dflt) + '.'); savesOpen() } catch (e) { fail(e) } };
   body.querySelectorAll('[data-ld]').forEach(b => b.onclick = async () => { const id = b.dataset.ld; if (id !== 'auto' && world && world.tick > 0) await saveToStorage(false); if (await loadFromStorage(id)) { autosaveOn = true; hideResume(); modalClose() } else { const e = $('sv_err'); if (e) e.textContent = 'That save could not be loaded: ' + (loadErr || 'unknown error') + '. Download it and send it in a report.' } });
@@ -296,9 +319,10 @@ async function savesOpen() {
   body.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => sure(b, async () => { try { await savesDelete(b.dataset.dl); savesOpen() } catch (e) { fail(e) } }));
   body.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => {
     const rowEl = b.closest('.saverow'), r = named.find(x => x.id === b.dataset.rn), lab = rowEl.querySelector('.sv_label');
+    shut(); const more = rowEl.querySelector('[data-more]');
     const inp = document.createElement('input'); inp.maxLength = 40; inp.value = r.name || ''; lab.replaceWith(inp); inp.focus(); inp.select();
     const done = async () => { try { await savesRename(r.id, inp.value.trim() || r.name) } catch (e) { fail(e) } savesOpen() };
-    inp.onkeydown = e => { if (e.key === 'Enter') done(); e.stopPropagation() }; b.textContent = 'OK'; b.onclick = done;
+    inp.onkeydown = e => { if (e.key === 'Enter') done(); e.stopPropagation() }; more.textContent = 'OK'; more.onclick = done;
   });
 }
 $('saveNow').onclick = () => saveToStorage(true); $('newWorldBtn').onclick = () => nwOpen();
