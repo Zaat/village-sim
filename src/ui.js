@@ -361,6 +361,9 @@ function resRow(name, val, cap, col) { return `<div class="res"><span class="hin
 function opBar(label, v) { const a = Math.abs(v) * 50; return `<div class="opr"><span>${label}</span><div class="opb"><i style="left:${v < 0 ? 50 - a : 50}%;width:${a}%;background:${v < 0 ? '#6a8fd0' : '#e0a458'}"></i></div></div>` }
 function skillWord(s) { return s > 0.7 ? 'expert' : s > 0.45 ? 'skilled' : s > 0.2 ? 'capable' : 'novice' }
 function moodWord(m) { return m > 80 ? 'joyful' : m > 62 ? 'content' : m > 42 ? 'uneasy' : m > 25 ? 'unhappy' : 'miserable' }
+/* v0.57 (#405): the food bar says how fed; a villager goes to eat under 18 */
+function foodWord(h) { return h > 70 ? 'well fed' : h > 40 ? 'fed' : h > 15 ? 'hungry' : 'starving' }
+const foodBar = h => bar(i18n('Food') + ' (' + i18n(foodWord(h)) + ')', h, '#e0a458');
 function nameOf(id) { const v = world.vills.find(x => x.id === id); return v ? v.name : null }
 function updateUI() {
   overCheck(); renderConcerns(); decisionsRender(); followRender();
@@ -1004,8 +1007,8 @@ function updateInspector() {
       ${s.char ? `<div class="hint" style="margin:4px 0">Character: <b style="color:var(--ink)">${ruthWord(s.char)}</b>, ${faithWord(s.char)}, ${ambWord(s.char)}. ${escapeHtml(upbringingText(s))}</div>` : ''}
       <div style="margin-bottom:6px">${escapeHtml(s.label)}${s.carry ? ' · carrying ' + s.carry.amt + ' ' + s.carry.kind : ''}</div>
       ${thoughtBlock(w, s)}
-      ${bar('Mood (' + moodWord(s.mood) + ')', s.mood, '#c678dd')}${bar('Hunger (full)', s.hunger, '#e0a458')}${bar('Energy', s.energy, '#6a8fd0')}${bar('Health', s.health, '#8fd18b')}
-      ${s.desire ? `<div class="hint" style="margin:4px 0"><b>Dreams</b> ${escapeHtml(s.desireText())}</div>` : ''}
+      ${bar(i18n('Mood') + ' (' + i18n(moodWord(s.mood)) + ')', s.mood, '#c678dd')}${foodBar(s.hunger)}${bar('Energy', s.energy, '#6a8fd0')}${bar('Health', s.health, '#8fd18b')}
+      ${s.desire ? `<div class="hint" style="margin:4px 0"><b>${i18n('Life Goal:')}</b> ${escapeHtml(s.desireText())}</div>` : ''}
       ${w.has('coinage') ? `<div class="hint">Coins: ${short(s.coins || 0)} (earned ${short(s.earned || 0)} in all)</div>` : ''}
       ${familyBlock(w, s, home)}
       <div class="hint">Skills: ${sk.length ? sk.map(([k, v]) => k + ' (' + skillWord(v) + ')').join(', ') : 'still learning'}</div>
@@ -1015,7 +1018,7 @@ function updateInspector() {
   } else if (s instanceof Animal && s.alive) {
     const mx = s.kind === 'bear' ? 90 : s.kind === 'wolf' ? 40 : s.kind === 'deer' ? 20 : s.kind === 'fox' ? 8 : 5, near = w.vills.filter(v => !v.isChild() && Math.hypot(v.x - s.x, v.y - s.y) < 8), pack = s.kind === 'wolf' ? w.animals.filter(a => a.alive && a.kind === 'wolf' && Math.hypot(a.x - s.x, a.y - s.y) < 12).length : 0;
     el.innerHTML = `<h3>Animal</h3><div class="big">${s.kind === 'wolf' ? 'Wolf' : s.kind === 'bear' ? 'Bear' : s.kind === 'fox' ? 'Fox' : s.kind === 'deer' ? (s.sex === 'm' ? 'Stag' : 'Deer') : 'Rabbit'}</div><div class="hint">${s.kind === 'wolf' ? 'A predator. Hunters and brave villagers will fight it; others flee.' : s.kind === 'bear' ? 'A bear from the far woods. Dangerous, sleeps through the winter. A strong watch can drive it off.' : s.kind === 'fox' ? 'Lives on rabbits and keeps clear of people. Harmless to villagers.' : 'Wild game. Hunters track it for food.'}</div>
-      ${bar('Health', 100 * Math.max(0, s.hp) / mx, '#8fd18b')}${bar('Hunger (full)', s.hunger, '#e0a458')}
+      ${bar('Health', 100 * Math.max(0, s.hp) / mx, '#8fd18b')}${foodBar(s.hunger)}
       ${sec('Details', kvs([['Sex', s.sex === 'm' ? 'Male' : 'Female'], s.born !== undefined ? ['Age', ageYears(w.day - s.born)] : null, ['Doing', s.moving ? (s.target ? 'Hunting or fleeing' : 'Roaming') : 'Resting'], ['Position', `${Math.round(s.x)}, ${Math.round(s.y)}`], s.kind === 'wolf' ? ['Pack nearby', pack] : null, ['Villagers near', near.length]]))}`;
   } else if (s && s.role && s.loyalty !== undefined && s.state) {
     el.innerHTML = outpostPanel(w, s);

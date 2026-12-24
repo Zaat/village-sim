@@ -6,6 +6,9 @@
 const I18N = {
   lang: 'en', key: 'villagesim.lang', langs: { en: 'English', es: 'Español' },
   ES: {
+    /* v0.57 (#405): the villager card */
+    'Life Goal:': 'Meta en la vida:', 'well fed': 'bien alimentado', 'fed': 'alimentado', 'hungry': 'con hambre', 'starving': 'muerto de hambre',
+    'to have a family of their own': 'tener una familia propia', 'to belong to a close circle of friends': 'ser parte de un círculo de amigos cercanos', 'to understand the world and debate its great questions': 'entender el mundo y debatir sus grandes preguntas', 'to lead the village': 'dirigir la aldea', 'to win glory at the games': 'ganar gloria en los juegos',
     /* v0.57 (#406): the Saves list */
     'Before this village': 'Antes de esta aldea', 'Yours': 'Tuyas', 'Today': 'Hoy', 'Y{y} · 1 person': 'A{y} · 1 persona', 'Y{y} · {p} people': 'A{y} · {p} personas', 'Size': 'Tamaño', 'More': 'Más', 'Save over this': 'Guardar encima', 'Download': 'Descargar', 'Rename': 'Cambiar nombre', 'Delete': 'Eliminar', 'Sure?': '¿Seguro?', '{n} of {max}': '{n} de {max}', 'Delete one to make room.': 'Elimina una para hacer sitio.', 'No saves of your own yet.': 'Aún no tienes guardados propios.', 'Kept in this browser only. Export file makes a copy you keep.': 'Solo se guardan en este navegador. Exportar archivo crea una copia tuya.', 'Save': 'Guardar', 'Saves': 'Guardados',
     /* v0.57 (#380): job names and fields */
