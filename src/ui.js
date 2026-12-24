@@ -378,6 +378,21 @@ function skyStripHtml(w) {
   }).join('');
   return `<div class="skystrip" style="position:relative;height:34px;margin:2px 0 4px;border-radius:5px;background:linear-gradient(#0a1430,#1d2b57 70%,#3b3f6b);overflow:hidden">${pips}<style>.skystrip i{position:absolute;top:12px;width:7px;height:7px;border-radius:50%}</style><span class="hint" style="position:absolute;left:6px;bottom:2px;font-size:10px;color:#aab6d8">${i18n('{a} of {b} missions flown', { a: flown, b: MISSIONS.length })}${S && S.body ? ' · ' + i18n('surveyed: {b}', { b: S.body }) : ''}</span></div>`;
 }
+/* v0.57 (#378): the next colony ship at a glance: where it goes, what it takes and what is still missing. The plain reasons stay in the lines underneath. */
+function planetSvg(body) {
+  const m = body === 'Mars' ? ['#f0a066', '#a8452f', '<path d="M8 26q9-6 18-2t20-4" stroke="#8f3f34" stroke-width="3" fill="none"/><ellipse cx="32" cy="12" rx="9" ry="3" fill="#f6d9c0"/>'] : body === 'the Moon' ? ['#e6e4de', '#77767e', '<g fill="#9b9aa0"><circle cx="20" cy="20" r="6"/><circle cx="36" cy="32" r="4"/><circle cx="33" cy="14" r="2.5"/><circle cx="18" cy="37" r="2.5"/></g>'] : ['#f4fbff', '#7fa8d8', '<path d="M6 22l12 4 8-7 10 6 12-3M20 26l3 12M34 25l-2 16" stroke="#3f7fc0" stroke-width="1.6" fill="none"/>'];
+  const id = 'pl' + m[1].slice(1);
+  return `<svg class="planet" viewBox="0 0 52 52" width="52" height="52" aria-hidden="true"><defs><radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${m[0]}"/><stop offset="1" stop-color="${m[1]}"/></radialGradient><clipPath id="${id}c"><circle cx="26" cy="26" r="23"/></clipPath></defs><circle cx="26" cy="26" r="23" fill="url(#${id})"/><g clip-path="url(#${id}c)">${m[2]}</g></svg>`;
+}
+function launchCardHtml(w) {
+  if (!w.has('offworld') || coloniesAlive(w).length >= SPACE.max) return '';
+  const K = colonyCost(w), body = colonyTarget(w), gaps = colonyGaps(w), C = w.crowd, S = SP(w), known = !!S.m.probe;
+  const rows = [['Crew', C ? Math.min(SPACE.crew, Math.floor(C.adults / 2)) : 0, SPACE.crew], ['Coins', w.econ ? Math.floor(w.econ.treasury) : 0, K.coins], ['Food', Math.floor(w.stock.food), K.food], ['Wood', Math.floor(w.stock.wood), K.wood], ['Stone', Math.floor(w.stock.stone), K.stone]];
+  const share = Math.min(1, rows.reduce((a, r) => a + Math.min(1, r[1] / r[2]), 0) / rows.length), wait = gaps.length ? gaps[0].text : '';
+  return `<div class="launchcard"><div class="lc-title">${i18n('Next colony ship')}</div><div class="lc-head">${planetSvg(body)}<div><b>${known ? escapeHtml(i18n(body)) : i18n('Not surveyed yet')}</b><div class="hint">${['', i18n('farther and harder than the first'), i18n('the farthest and hardest')][colTier(w)] || i18n('the first colony')}</div></div></div>` +
+    rows.map(r => `<div class="lc-row"><span>${i18n(r[0])}</span><span class="${r[1] >= r[2] ? 'ok' : 'no'}">${i18n('{n} of {m}', { n: Math.min(r[1], r[2]).toLocaleString(), m: r[2].toLocaleString() })}</span></div>`).join('') +
+    `<div class="tprog"><i style="width:${Math.round(share * 100)}%"></i></div><div class="hint">${gaps.length ? i18n('Waiting: {why}.', { why: escapeHtml(wait) }) : i18n('Ready to found a colony.')}</div></div>`;
+}
 function spaceCardHtml(w) {
   const S = w.space; if (!w.has('rocketry') && !w.has('spaceflight') && !(S && S.colonies.length)) return '';
   let h = `<div class="hint" style="margin:8px 0 3px">${i18n('Space')}</div>` + skyStripHtml(w);
@@ -385,9 +400,9 @@ function spaceCardHtml(w) {
     const st = { founding: i18n('just landed'), growing: i18n('growing'), 'self-sufficient': i18n('feeds itself'), lost: i18n('lost') }[c.state] || c.state, alive = c.state !== 'lost';
     h += `<div class="spc ${c.state}" data-cid="${c.id}" role="button" tabindex="0" title="${i18n('Open this colony')}"><button class="filmbtn" data-film="${c.id}" title="${i18n('Watch the film')}" aria-label="${i18n('Watch the film')}">▶</button><b>${escapeHtml(c.name)}</b> <span class="hint">${st} · ${i18n('founded year {n}', { n: c.year })}</span><div class="hint">${i18n('{n} people', { n: Math.round(c.pop) })}${Math.round(c.lost) ? ' · ' + i18n('{n} lost', { n: Math.round(c.lost) }) : ''}${alive && c.sup <= 0 && c.suff < 1 ? ' · ' + i18n('NOT supplied') : ''}</div>${alive ? colProgressHtml(c) : ''}</div>`;
   }
-  const why = w.has('offworld') ? colonyBlockers(w) : [], F = FINAL_IDS.filter(id => w.tech.known[id]).length, list = why.map(escapeHtml).join('; ');
-  if (!S || !S.colonies.length) h += `<div class="hint">${i18n('{a} of {b} final technologies learned.', { a: F, b: FINAL_IDS.length })}${w.has('offworld') ? (why.length ? ' ' + i18n('A colony waits: {why}.', { why: list }) : ' ' + i18n('Ready to found a colony.')) : ''}</div>`;
-  else if (why.length && S.colonies.every(c => c.state === 'self-sufficient')) h += `<div class="hint">${i18n('Another colony waits: {why}.', { why: list })}</div>`;
+  const F = FINAL_IDS.filter(id => w.tech.known[id]).length;
+  if (w.has('offworld')) h += launchCardHtml(w);
+  else if (!S || !S.colonies.length) h += `<div class="hint">${i18n('{a} of {b} final technologies learned.', { a: F, b: FINAL_IDS.length })}</div>`;
   if (S && S.rival) {
     const R = S.rival, rst = { founding: i18n('just landed'), growing: i18n('growing'), 'self-sufficient': i18n('feeds itself'), retry: i18n('trying again'), failed: i18n('failed'), won: i18n('independent') }[R.state];
     h += `<div class="hint">${i18n('{name} founded a colony on another world in year {n}.', { name: escapeHtml(R.name), n: R.year })}${R.pop > 0 && rst ? ' ' + i18n('{n} people, {st}.', { n: Math.round(R.state === 'retry' || R.state === 'failed' ? 0 : R.pop), st: rst }) : ''}</div>`;       /* v0.50 (#283): the rival is a real colony */
