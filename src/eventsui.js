@@ -118,10 +118,10 @@ function renderEvYears() {
 
 /* ---- Moments: the album of big scenes (v0.43) ---- */
 function momGoHtml(m) { return m.x !== undefined ? `<button class="evgo" data-x="${m.x}" data-y="${m.y2}" title="${i18n('Show on the map')}" aria-label="${i18n('Show on the map')}">📍</button>` : m.v ? '' : '' }
-/* v0.52 (#312): one Moment row. The date sits small and muted on the left ("Y12 · Spring 3", the exact day in the hover), then the name, one line on why it matters, at most one quote */
+/* v0.52 (#312): one Moment row. The date sits small and muted on the left (as Y12 D11, the exact day in the hover), then the name, one line on why it matters, at most one quote */
 function momHtml(m, quote) {
   const L = CFG.DPS * 4, y = Math.floor((m.d - 1) / L) + 1, dd = ((m.d - 1) % L) + 1;
-  return `<div class="mom"><div class="md" title="${escapeHtml(i18n('Year') + ' ' + y + ', ' + i18n('day') + ' ' + dd + ' / ' + L + ' (' + i18n('day') + ' ' + m.d + ')')}">${seasonDay(m.d)}</div><div class="mb"><div class="mc" title="${escapeHtml(m.s)}">${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div>${m.y ? `<div class="ms">${escapeHtml(i18n(m.y))}</div>` : ''}${quote === false ? '' : (m.lines || []).slice(0, 1).map(l => `<div class="mq"><b>${escapeHtml(l.who)}:</b> “${escapeHtml(l.say)}”</div>`).join('')}</div></div>`;
+  return `<div class="mom"><div class="md" title="${escapeHtml(i18n('Year') + ' ' + y + ', ' + i18n('day') + ' ' + dd + ' / ' + L + ' (' + i18n('day') + ' ' + m.d + ')')}">Y${y} D${dd}</div><div class="mb"><div class="mc" title="${escapeHtml(m.s)}">${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div>${m.y ? `<div class="ms">${escapeHtml(i18n(m.y))}</div>` : ''}${quote === false ? '' : (m.lines || []).slice(0, 1).map(l => `<div class="mq"><b>${escapeHtml(l.who)}:</b> “${escapeHtml(l.say)}”</div>`).join('')}</div></div>`;
 }
 /* ---- the report shown when a "Run to…" arrives ---- */
 function renderRunSummary(a, b, undo) {

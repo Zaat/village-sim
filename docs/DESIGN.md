@@ -283,3 +283,11 @@ The first land took its mountains straight from the high ground of one smooth no
 - **Films never need attention.** A film can be watched again from the colony's card.
 - **Remove what is not useful** rather than moving it elsewhere. Cards fit their contents and have no inner scroll boxes; details go to a hover or a fold.
 
+
+## 35. Colony and space age (v0.57)
+- **Every mission and launch has its own film** with its own story and ending; they share the look of the rocket film, not one script.
+- **Films are sound and picture only:** they never change the world, and Space skips them.
+- **A colony has named people and buildings you can open**, and each new colony gets its own world and layout.
+- **One Find box** (key /) covers people, buildings and jobs.
+- **The top bar keeps the date with the season,** one of the few places a player can read it without looking at the land.
+- **The bar is called Hunger:** a state reads better than "food", which is a thing.
