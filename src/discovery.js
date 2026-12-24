@@ -318,18 +318,19 @@ function worldTraits(w) {
   for (let i = 0; i < N; i++) { const t = w.terr[i]; if (t > TERR.SHALLOW) { land++; if (reg.label[i] === home) homeSize++; else if (reg.label[i] > 0) big[reg.label[i]] = (big[reg.label[i]] || 0) + 1 } }
   for (let y = Math.max(1, w.cy - 40); y < Math.min(H - 1, w.cy + 40); y++) for (let x = Math.max(1, w.cx - 40); x < Math.min(W - 1, w.cx + 40); x++) { const t = w.terr[y * W + x]; if (t === TERR.SHALLOW) shal++; else if (t === TERR.ROCK) rock++ }
   const isl = Object.values(big).filter(n => n >= 150).length, ns = (w.neigh || []);
-  T.push(['Land', `${Math.round(100 * land / N)}% of the map; the home land is ${homeSize > 9000 ? 'large' : homeSize > 4000 ? 'medium' : 'small'}${isl ? `, with ${isl} other ${isl === 1 ? 'landmass' : 'landmasses'}` : ''}`]);
-  T.push(['Fishing', shal > 1800 ? 'rich shallows near home' : shal > 600 ? 'some shallows near home' : 'little shallow water: fish are scarce']);
-  T.push(['Stone', rock > 900 ? 'plenty of rock near home' : rock > 250 ? 'some rock near home' : 'little bare rock']);
+  const homeLine = homeSize > 9000 ? '{p}% of the map; the home land is large' : homeSize > 4000 ? '{p}% of the map; the home land is medium' : '{p}% of the map; the home land is small';       // v0.57 (#382): whole lines, so they can be translated
+  T.push(['Land', i18n(homeLine, { p: Math.round(100 * land / N) }) + (isl ? i18n(isl === 1 ? ', with {n} other landmass' : ', with {n} other landmasses', { n: isl }) : '')]);
+  T.push(['Fishing', i18n(shal > 1800 ? 'rich shallows near home' : shal > 600 ? 'some shallows near home' : 'little shallow water: fish are scarce')]);
+  T.push(['Stone', i18n(rock > 900 ? 'plenty of rock near home' : rock > 250 ? 'some rock near home' : 'little bare rock')]);
   const by = { land: 0, sea: 0 }; for (const n of ns) by[n.reach === 'land' ? 'land' : 'sea']++;
-  T.push(['Neighbours', ns.length ? `${ns.length} ${ns.length === 1 ? 'people' : 'peoples'}: ${by.land} by land, ${by.sea} across water (found by exploring${by.sea ? '; the sea ones need boats or navigation' : ''})` : 'no other peoples on this map']);
+  T.push(['Neighbours', ns.length ? i18n(ns.length === 1 ? '{n} people: {land} by land, {sea} across water' : '{n} peoples: {land} by land, {sea} across water', { n: ns.length, land: by.land, sea: by.sea }) + ' ' + i18n(by.sea ? '(found by exploring; the sea ones need boats or navigation)' : '(found by exploring)') : i18n('no other peoples on this map')]);
   /* barges: a land neighbour with water within reach of it that connects to the water near home */
   const water = i => w.terr[i] <= TERR.SHALLOW, seen = new Uint8Array(N), q = []; let barge = 0;
   for (let y = Math.max(2, w.cy - 14); y < Math.min(H - 2, w.cy + 14); y++) for (let x = Math.max(2, w.cx - 14); x < Math.min(W - 2, w.cx + 14); x++) { const i = y * W + x; if (water(i)) { seen[i] = 1; q.push(i) } }
   for (let h = 0; h < q.length; h++) { const u = q[h], x = u % W, y = (u / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1) continue; const v = ny * W + nx; if (!seen[v] && water(v)) { seen[v] = 1; q.push(v) } } }
   for (const n of ns) if (n.reach === 'land') { let f = false; for (let y = Math.floor(n.y - n.r - 5); y <= n.y + n.r + 5 && !f; y++) for (let x = Math.floor(n.x - n.r - 5); x <= n.x + n.r + 5; x++) { const i = y * W + x; if (i > 0 && i < N && seen[i] && Math.hypot(x - n.x, y - n.y) <= n.r + 5) { f = true; break } } if (f) barge++ }
-  T.push(['Barges', barge ? `${barge} walkable neighbour${barge > 1 ? 's' : ''} also reachable by water: river barges are possible` : 'no neighbour reachable by river: barges are unlikely']);
+  T.push(['Barges', barge ? i18n(barge > 1 ? '{n} walkable neighbours also reachable by water: river barges are possible' : '{n} walkable neighbour also reachable by water: river barges are possible', { n: barge }) : i18n('no neighbour reachable by river: barges are unlikely')]);
   const D = w.disc; if (D && !D.gen) { D.gen = true; genSites(w) }
-  if (D) { const land = D.sites.filter(s => !SITE_KINDS[s.kind].sea).length, sea = D.sites.length - land, dep = D.sites.filter(s => s.mat).map(s => s.mat); T.push(['Hidden places', `${land} on land, ${sea} at sea`]); T.push(['Deposits', dep.length ? [...new Set(dep)].join(', ') + ' (find them to unlock later technologies)' : 'none seeded: later materials only by trade']) }
+  if (D) { const land = D.sites.filter(s => !SITE_KINDS[s.kind].sea).length, sea = D.sites.length - land, dep = D.sites.filter(s => s.mat).map(s => s.mat); T.push(['Hidden places', i18n('{land} on land, {sea} at sea', { land, sea })]); T.push(['Deposits', dep.length ? [...new Set(dep)].map(m => i18n(m)).join(', ') + ' ' + i18n('(find them to unlock later technologies)') : i18n('none seeded: later materials only by trade')]) }
   return T;
 }

@@ -122,7 +122,7 @@ $('set_open').addEventListener('change', e => {            // a sandbox switch: 
 
 /* ---------- world lifecycle ---------- */
 function adoptWorld(w) {
-  try { $('mapnow').textContent = MAP_TYPES[w.arch].label + ' · ' + CFG.W + '×' + CFG.H + ' · seed ' + w.seed + '. ' + MAP_TYPES[w.arch].blurb } catch (e) { }
+  try { $('mapnow').innerHTML = `<span>${MAP_TYPES[w.arch].label}</span> · ${CFG.W}×${CFG.H} · <span>seed</span> ${w.seed}. <span>${MAP_TYPES[w.arch].blurb}</span>` } catch (e) { }       // v0.57 (#382): each part on its own, so Spanish finds it
   if (tt) { tt = null; $('ttGo').disabled = false; $('ttCancel').disabled = true; $('ttSel').disabled = false }
   colGoHome(); world = w; world.seenFrom = w.day; world.spd = speed; world.mind = mindApi; selected = null; follow = false; R.terrKey = ''; renderWorldLine(); puWorld(); if (typeof sndWorld === 'function') sndWorld(w);
   world.listeners.push(followEvent);
@@ -191,7 +191,7 @@ $('nw_check').onclick = () => {
   const el = $('nw_traits'); el.textContent = 'Generating this world…'; setTimeout(() => {
     const keepW = CFG.W, keepH = CFG.H;       // v0.40: building a World sets the map size for everybody; the village on screen must keep its own
     try { const v = $('nw_seed').value.trim(), seed = (v === '' || isNaN(+v) ? 1 : +v) >>> 0, type = nwType === 'auto' ? pickMapType(seed) : nwType, size = sizeFor(type, nwSize), w = new World(seed, { ...newSettings(type, { hardship: nwHard, phil: nwPhil, open: nwOpen_, genV: nwLand }), ...(nwSw || {}) }, MAP_SIZES[size].dims);
-      el.innerHTML = `<b>${MAP_TYPES[type].label}, ${MAP_SIZES[size].label}, seed ${seed}</b>` + worldTraits(w).map(([k, t]) => `<div><span style="color:#9fb4c8">${k}:</span> ${escapeHtml(t)}</div>`).join('') } catch (e) { el.textContent = 'Could not check this world: ' + e.message }
+      el.innerHTML = `<b><span>${MAP_TYPES[type].label}</span>, <span>${MAP_SIZES[size].label}</span>, <span>seed</span> ${seed}</b>` + worldTraits(w).map(([k, t]) => `<div><span style="color:#9fb4c8">${i18n(k)}:</span> ${escapeHtml(t)}</div>`).join('') } catch (e) { el.textContent = i18n('Could not check this world:') + ' ' + e.message }
     finally { CFG.W = keepW; CFG.H = keepH; R.terrKey = '' }
   }, 30) };
 let nwSw = null;      // switches taken from a pasted world line, applied at Go
