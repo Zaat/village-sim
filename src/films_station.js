@@ -15,14 +15,14 @@ function filmModule(g, p, cx, cy, band, lit) {
 /* the ship that rides up in the nose: a short body with a red docking collar on top, one window, an engine under it */
 function filmStnShip(g, p, cx, cy, flame, lit, t) {
   const x = cx - 5, y = cy - 8;
-  p.r(CS_OUT, x + 2, y - 3, 6, 3); p.r('#d4332f', x + 3, y - 2, 4, 2); p.r(CS_OUT, x - 1, y - 1, 12, 18); p.r('#e6eaee', x, y, 10, 16); p.r('#ffffff', x, y, 2, 16); p.r('#b8c0c9', x + 8, y, 2, 16); p.r('#3f78a8', x, y + 11, 10, 2); p.r('#6a7480', x + 2, y + 16, 6, 2);
-  filmStnWindow(g, p, cx - 2, y + 4, lit);
-  if (flame > 0) { const w = Math.round(Math.sin(t / 40)); p.r('#8fd0ff', cx - 2, y + 18, 4, Math.max(1, Math.round(5 * flame) + w)); p.r('#e8f8ff', cx - 1, y + 18, 2, Math.round(3 * flame)) }
+  p.r(CS_OUT, x + 3, y - 3, 5, 3); p.r('#d4332f', x + 4, y - 2, 3, 2); p.r(CS_OUT, x - 1, y - 1, 13, 18); p.r('#e6eaee', x, y, 11, 16); p.r('#ffffff', x, y, 2, 16); p.r('#b8c0c9', x + 9, y, 2, 16); p.r('#3f78a8', x, y + 11, 11, 2); p.r('#6a7480', x + 3, y + 16, 5, 2);
+  filmStnWindow(g, p, cx - 1, y + 4, lit);
+  if (flame > 0) { const w = Math.round(Math.sin(t / 40)); p.r('#8fd0ff', cx - 1, y + 18, 3, Math.max(1, Math.round(5 * flame) + w)); p.r('#e8f8ff', cx, y + 18, 1, Math.round(3 * flame)) }
 }
 /* the truss and its four pairs of gold panels, u 0..1: they unroll up and down from the truss */
 function filmPanels(p, cx, cy, u) {
-  p.r(CS_OUT, cx - 54, cy - 2, 108, 3); p.r('#8d939c', cx - 54, cy - 1, 108, 1);
-  for (const dx of [-53, -40, 30, 43]) for (const s of [-1, 1]) {
+  p.r(CS_OUT, cx - 54, cy - 2, 109, 3); p.r('#8d939c', cx - 54, cy - 1, 109, 1);
+  for (const dx of [-53, -40, 31, 44]) for (const s of [-1, 1]) {
     const h = Math.round(4 + 18 * filmSm(u)), y = s < 0 ? cy - 3 - h : cy + 3;
     p.r(CS_OUT, cx + dx - 1, y - 1, 12, h + 2); p.r('#c9a85a', cx + dx, y, 10, h); for (let j = 1; j < h - 1; j += 5) { p.r('#a07a34', cx + dx + 1, y + j, 8, Math.min(4, h - 1 - j)); p.r('#e8cc84', cx + dx + 1, y + j, 8, 1) } p.r('#8a6a2a', cx + dx + 5, y, 1, h);
   }
@@ -30,16 +30,16 @@ function filmPanels(p, cx, cy, u) {
 /* the whole station round (cx, cy). s: u 0..1 the panels, lit 0..1 the windows, docked the ship is part of it */
 function filmStation(g, p, cx, cy, s, T) {
   filmPanels(p, cx, cy, s.u);
-  filmModule(g, p, cx - 16, cy, '#d4332f', csClamp(s.lit * 3, 0, 1)); filmModule(g, p, cx + 16, cy, '#3f78a8', csClamp(s.lit * 3 - 1.4, 0, 1));
+  filmModule(g, p, cx - 16, cy, '#d4332f', csClamp(s.lit * 3, 0, 1)); filmModule(g, p, cx + 17, cy, '#3f78a8', csClamp(s.lit * 3 - 1.4, 0, 1));
   if (s.docked) filmStnShip(g, p, cx, cy + FSTN_PORT - FSTN_C[1], 0, csClamp(s.lit * 3 - 2, 0, 1), T);
   p.r(CS_OUT, cx - 6, cy - 9, 13, 18); p.r('#e6eaee', cx - 5, cy - 8, 11, 16); p.r('#ffffff', cx - 5, cy - 8, 11, 2); p.r('#b8c0c9', cx - 5, cy + 6, 11, 2); filmStnWindow(g, p, cx - 1, cy - 2, csClamp(s.lit * 3 - 0.7, 0, 1));
   p.r('#8d939c', cx, cy - 16, 1, 8); p.r((T / 300 | 0) % 2 ? '#ff6a5a' : '#7a2a24', cx - 1, cy - 18, 3, 2);
 }
 /* the night side below: a dark world with a blue rim and the lights of its towns, turning slowly */
 const FSTN_TOWNS = [[20, 5], [44, 14], [70, 7], [96, 18], [128, 9], [150, 6], [176, 15], [205, 8], [232, 17], [258, 10]];
-function filmStnNight(g, p, k, T) {
-  if (k <= 0) return; const base = 104 + (1 - k) * 40; g.globalAlpha = Math.min(1, k * 1.6);
-  const rim = x => base + Math.pow((x - 120) / 120, 2) * 15;
+function filmStnNight(g, p, k, cam, T) {
+  const r0 = filmSm((cam - 520) / 330); if (k <= 0 || r0 <= 0) return; const base = 152 - 44 * r0; g.globalAlpha = k;
+  const rim = x => base + Math.pow((x - 120) / 120, 2) * 16;          // the same edge as the day world in filmSky, so one darkens into the other
   for (let x = 0; x < 240; x++) { const h = Math.round(rim(x)); p.r('#16233f', x, h, 1, 135 - h); p.r('#5b9ad8', x, h, 1, 2); p.r('#24406e', x, h + 2, 1, 2) }
   const r = csLcg(77), drift = T / 260;
   FSTN_TOWNS.forEach(([tx, ty]) => { for (let i = 0; i < 16; i++) { const x = Math.round(((tx + (r() - 0.5) * (i < 9 ? 12 : 34) - drift) % 270 + 270) % 270 - 15), y = Math.round(rim(x) + 6 + ty + (r() - 0.5) * (i < 9 ? 6 : 16)), tw = r();
@@ -51,7 +51,7 @@ function filmStnDraw(g, p, T) {
   const back = filmSm((T - FSTN_BACK) / (FSTN_HOME - FSTN_BACK)), cam = filmStnCamUp(T) * (1 - back);
   const feet = a => 108 - (a - cam), dusk = filmSm((T - FSTN_BACK) / 2400), night = filmSm((T - FSTN_HOME + 400) / 2600);
   filmSky(p, cam, T);
-  filmStnNight(g, p, filmSm((T - FSTN_APEX + 900) / 1100) * (1 - filmSm((T - FSTN_BACK) / 700)), T);
+  filmStnNight(g, p, filmSm((T - FSTN_APEX + 900) / 1100) * (1 - filmSm((T - FSTN_BACK) / 900)), cam, T);
   filmDuskSky(g, p, 0.85 * dusk);
   if (night > 0 && cam < 60) { g.globalAlpha = 0.8 * night; csDrawStars(p, csStars(p, 45, 55, csLcg(31)), 0, 55); g.globalAlpha = 1 }
   filmGround(p, cam);
@@ -59,7 +59,7 @@ function filmStnDraw(g, p, T) {
   /* the station waits up there: it comes into view from the upper right, is joined by the ship, and on the way down stays high and then crosses the sky */
   const far = filmSm((T - FSTN_BACK) / (FSTN_HOME - FSTN_BACK - 200)), come = filmSm((T - FSTN_OPEN) / 1500), docked = T >= FSTN_DOCK;
   const cross = csClamp((T - FSTN_HOME + 200) / 3400, 0, 1), bob = Math.sin(T / 700) * (1 - far);
-  const sx = FSTN_C[0] + (1 - come) * 150 + (46 - FSTN_C[0]) * far + 156 * cross * cross * (1.6 - 0.6 * cross), sy = FSTN_C[1] - (1 - come) * 60 + (40 - FSTN_C[1]) * far - 12 * Math.sin(cross * Math.PI * 0.8) + bob, size = 1 - (1 - FSTN_SMALL) * far;
+  const sx = FSTN_C[0] + (1 - come) * 150 + (46 - FSTN_C[0]) * far + 156 * cross * cross * (1.6 - 0.6 * cross), sy = FSTN_C[1] - (1 - come) * 60 + (55 - FSTN_C[1]) * far - 11 * Math.sin(cross * Math.PI * 0.8) + bob, size = 1 - (1 - FSTN_SMALL) * far;
   const state = { u: csClamp((T - FSTN_PANELS) / 1300, 0, 1), lit: csClamp((T - FSTN_LIGHTS) / 900, 0, 1), docked };
   if (T > FSTN_OPEN) {
     if (far <= 0) filmStation(g, p, Math.round(sx), Math.round(sy), state, T);
@@ -78,10 +78,10 @@ function filmStnDraw(g, p, T) {
     const y = 52 + (FSTN_HOLD - 52) * out + (FSTN_PORT - FSTN_HOLD) * up;
     const flame = T > FSTN_MOVE && T < FSTN_DOCK - 300 ? 1 - up * 0.7 : 0;
     filmStnShip(g, p, 122, Math.round(y), flame, 1, T);
-    if (up > 0.45 && up < 0.97) { g.globalAlpha = 0.35; for (let y2 = FSTN_PORT - 8; y2 > FSTN_PORT - 14; y2--) p.r('#7fe8c4', 122, y2, 1, 1); g.globalAlpha = 1; if ((T / 110 | 0) % 2) { p.r('#bfe6ff', 112, Math.round(y) - 3, 3, 2); p.r('#bfe6ff', 130, Math.round(y) + 4, 3, 2) } }
+    if (up > 0.45 && up < 0.97) { g.globalAlpha = 0.35; for (let y2 = FSTN_PORT - 8; y2 > FSTN_PORT - 14; y2--) p.r('#7fe8c4', 122, y2, 1, 1); g.globalAlpha = 1; if ((T / 110 | 0) % 2) { p.r('#bfe6ff', 113, Math.round(y) - 3, 3, 2); p.r('#bfe6ff', 129, Math.round(y) + 4, 3, 2) } }
   }
   /* a flash as the ship latches on */
-  const hit = (T - FSTN_DOCK) / 500; if (hit >= 0 && hit < 1) { g.globalAlpha = 1 - hit; for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + 0.4; p.r('#fff4c8', 122 + Math.cos(a) * (6 + hit * 12), 52 + Math.sin(a) * hit * 9, 2, 2) } g.globalAlpha = 1 }
+  const hit = (T - FSTN_DOCK) / 500; if (hit >= 0 && hit < 1) { g.globalAlpha = 1 - hit; for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + 0.4; p.r('#fff4c8', 122.5 + Math.cos(a) * (6 + hit * 12), 52 + Math.sin(a) * hit * 9, 2, 2) } g.globalAlpha = 1 }
   if (T < FSTN_OPEN) { filmShell(p, 122, top, FSTN_NOSE, -1); filmShell(p, 122, top, FSTN_NOSE, 1) } else if (T < FSTN_OPEN + 3000) filmShellsOpen(g, p, 122, top, FSTN_NOSE, (T - FSTN_OPEN) / 1000);
   filmGlint(g, p, sx, sy, filmSm((far - 0.6) / 0.4) * (0.75 + 0.25 * Math.sin(T / 210)), T);
   /* the watchers: the same seven; they wave, jump at lift-off, and in the evening come together to cheer the light going over */
