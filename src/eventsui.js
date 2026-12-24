@@ -65,8 +65,11 @@ function renderEvNow() {
 function evRowHtml(e, dated) {
   const gi = EV_GROUPS[e.g] ? EV_GROUPS[e.g].icon : '•', go = e.c != null ? `<button class="evgo" data-cid="${e.c}" title="${i18n('Show the colony')}" aria-label="${i18n('Show the colony')}">📍</button>` : e.x !== undefined ? `<button class="evgo" data-x="${e.x}" data-y="${e.y}" title="${i18n('Show on the map')}" aria-label="${i18n('Show on the map')}">📍</button>` : e.v ? `<button class="evgo" data-v="1" title="${i18n('The whole village: go to the village')}" aria-label="${i18n('Go to the village')}">🏘️</button>` : '';
   const dt = dated && e.d ? `<span class="evd" title="${ydTag(e.d).replace(/<[^>]+>/g, '')}">D${((e.d - 1) % (CFG.DPS * 4)) + 1}</span>` : '';
-  return `<div class="evl t${e.t}">${dt}<span class="evic" title="${EV_GROUPS[e.g] ? i18n(EV_GROUPS[e.g].label) : ''}">${gi}</span><span class="evtx">${evLine(e.text !== undefined ? e.text : e.s)}</span>${go}</div>`;
+  return `<div class="evl t${e.t}">${dt}<span class="evic" title="${EV_GROUPS[e.g] ? i18n(EV_GROUPS[e.g].label) : ''}">${gi}</span><span class="evtx">${evDeathLine(e) ? `<button class="evdie" title="${i18n('Recent deaths')}">${evLine(e.text !== undefined ? e.text : e.s)}</button>` : evLine(e.text !== undefined ? e.text : e.s)}</span>${go}</div>`;
 }
+/* v0.57 (#401): a death in the feed opens the list of recent deaths */
+const evDeathLine = e => e.g === 'people' && /\b(died|starved|froze to death|was killed|succumbed|passed away|drowned|perished)\b/i.test(e.s || '');
+function evShowDeaths() { world.deathOpen = true; showTab('society'); renderDeaths(); const el = document.getElementById('deathCard'); if (el) el.scrollIntoView({ block: 'nearest' }) }
 function renderEvFeed() {
   const w = world, el = $('feedCard'); if (!el || !w) return; const sp = typeof speed === 'number' ? speed : 1, chip = EVUI.chip;
   if (chip === 'mom') {       // v0.43: the Moments album as a feed view: every scene, newest first, with the voices
@@ -141,6 +144,7 @@ function renderEvents() { if (!world) return; renderEvNow(); renderEvFeed(); ren
   const feed = document.getElementById('feedCard'), years = document.getElementById('yearsCard'), talk = document.getElementById('talkCard'); if (!feed) return;
   const go = e => { const b = e.target.closest('.evgo'); if (!b || !world) return false; if (b.dataset.cid != null) { evShowColony(+b.dataset.cid); return true } evShowAt(b.dataset.v ? null : +b.dataset.x, b.dataset.v ? null : +b.dataset.y); return true };
   feed.addEventListener('click', e => {
+    if (e.target.closest('.evdie')) { evShowDeaths(); return }
     if (go(e)) return; const c = e.target.closest('[data-chip]');
     if (c) { EVUI.chip = c.dataset.chip; EVUI.rows = 60; try { localStorage.setItem('villagesim.evchip', EVUI.chip) } catch (_) { } renderEvFeed(); return }
     if (e.target.closest('#evMore')) { EVUI.rows += 60; renderEvFeed() }
