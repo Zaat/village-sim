@@ -1,5 +1,5 @@
 /* v0.57 (#371, #364): the mission films. Display only: no dice from the world, nothing saved. A film is one continuous picture on the 240x135 grid of the colony film (cutscene.js): the camera follows, nothing cuts or cross-fades, and each thing keeps its look from start to end.
-   First finished film: the sounding rocket. The other four follow once it has been looked at. */
+   The standard every film follows is docs/FILMS.md; this one is the reference. */
 /* the small rocket of the first flight: (x, y) is the top of its body */
 function filmSmallRocket(p, x, y, flame, t) {
   const O = CS_SOFT; p.r(O, x - 2, y - 3, 5, 24); p.r(O, x - 1, y - 6, 3, 3); p.r('#f2f4f6', x - 1, y, 3, 19); p.r('#c9d0d8', x + 1, y, 1, 19); p.r('#d4332f', x - 1, y - 3, 3, 5); p.r('#d4332f', x - 1, y + 11, 3, 2);
@@ -81,7 +81,7 @@ function filmRocketDraw(g, p, T) {
   if (hud > 0) { g.globalAlpha = 0.45 * hud; p.r('#05101c', 8, 8, 56, 14); g.globalAlpha = hud; g.fillStyle = '#7fe8c4'; g.font = 'bold 12px monospace'; g.fillText('ALT ' + Math.round(capA / 10) + ' km', 24, 35); g.globalAlpha = 1 }
 }
 const FILM_SND = (f, ...a) => { try { if (typeof window[f] === 'function') window[f](...a) } catch (e) { } };
-const FILMS = {
+const FILMS = {          // the standard for every film is docs/FILMS.md
   rocket: { name: 'Sounding rocket', sub: 'The first readings of the upper air', len: 16000, draw: filmRocketDraw,
     cues: [[FILM_LIFT - 960, () => { if (typeof sndLaunch === 'function') sndLaunch('sounding', 6000) }], [FILM_LIFT + 150, () => { if (typeof sndCheer === 'function') sndCheer(2, 1.8) }], [FILM_DROP, () => { if (typeof sndChute === 'function') sndChute() }],
       [FILM_DOWN, () => { if (typeof sndThud === 'function') sndThud() }], [FILM_DOWN + 1500, () => { if (typeof sndCheer === 'function') sndCheer(3, 2) }]] }
