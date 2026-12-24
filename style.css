@@ -29,7 +29,7 @@ canvas#mini{position:absolute;right:12px;bottom:12px;width:224px;height:157px;bo
 #log,#chron{max-height:230px;overflow:auto;font-size:12.5px;color:#c4ccd3}
 #log div{padding:2px 0;border-bottom:1px solid #20282f}#log b{color:var(--mut);font-weight:500;margin-right:6px}
 #chron div{padding:5px 0;border-bottom:1px solid #20282f;font-style:italic;color:#d8dfe5}#chron small{display:block;color:var(--mut);font-style:normal;font-size:11px}
-canvas#chart{width:100%;height:84px;display:block}.leg{font-size:11px;color:var(--mut);display:flex;gap:12px;margin-top:2px}.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+canvas#chart{width:100%;height:140px;display:block}.leg{font-size:11px;color:var(--mut);display:flex;gap:12px;margin-top:2px}.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
 input#seed{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:4px 8px;width:100px;font:inherit}
 .tog{display:flex;align-items:center;gap:8px;cursor:pointer}.tog input{display:none}.sw{width:34px;height:18px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);position:relative;flex:none}
 .sw:after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--mut);transition:.15s}.tog input:checked+.sw{background:var(--acc)}.tog input:checked+.sw:after{left:18px;background:#0d1a0d}
@@ -44,7 +44,7 @@ input#seed{background:var(--panel2);color:var(--ink);border:1px solid var(--line
 .declog{margin-top:8px;font-size:12.5px;color:#c4ccd3}.declog div{padding:3px 0;border-bottom:1px solid #20282f}.declog b{color:var(--mut);font-weight:500;margin-right:6px}.cl{font-size:10px;background:#2c3a52;color:#9cc4ff;border-radius:6px;padding:0 5px}
 .grp{padding:5px 0;border-bottom:1px solid #20282f}.grp .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .opinions{margin-top:6px}.opr{display:grid;grid-template-columns:62px 1fr;gap:6px;align-items:center;font-size:11.5px;color:var(--mut);margin:2px 0}.opb{position:relative;height:6px;background:var(--panel2);border-radius:3px}.opb:after{content:"";position:absolute;left:50%;top:-1px;width:1px;height:8px;background:var(--mut)}.opb i{position:absolute;top:0;height:100%;border-radius:3px}
-.story{margin-top:8px;font-size:12.5px;max-height:170px;overflow:auto}.story div{padding:2px 0;border-bottom:1px solid #20282f;color:#c4ccd3}.story b{color:var(--mut);font-weight:500;margin-right:6px}
+.story{margin-top:8px;font-size:12.5px}.story div{padding:2px 0;border-bottom:1px solid #20282f;color:#c4ccd3}.story b{color:var(--mut);font-weight:500;margin-right:6px}
 .polh{gap:10px;align-items:baseline}.polh span:last-child{text-align:right;font-size:11px;flex:1}
 
 .btnrow{display:flex;gap:6px;margin-top:6px}.btnrow button{flex:1}
@@ -69,8 +69,8 @@ table.prices{width:100%;border-collapse:collapse;margin:4px 0;font-size:12.5px}t
 .tr.up{color:#e07a6a}.tr.down{color:#8fd18b}
 
 /* fixed-size live panels so nothing shifts while the simulation redraws them */
-#statCard{min-height:280px}#sel{max-height:560px;overflow-y:auto}#techCard{max-height:460px;overflow-y:auto}#rankCard{max-height:420px;overflow-y:auto}#econCard{max-height:236px;overflow-y:auto}#treasuryCard{max-height:520px;overflow-y:auto}#councilCard{max-height:430px;overflow-y:auto}#groupCard{max-height:150px;overflow-y:auto}
-#log{height:230px;max-height:none}#chart{height:84px}
+/* v0.56 (#396): the side panel scrolls; cards do not scroll inside it */
+#log{height:230px;max-height:none}#chart{height:140px}
 /* settings drawer: lives over the map, outside the scrolling side panel, so it never moves */
 #drawer{position:absolute;right:12px;top:62px;width:350px;max-height:calc(100% - 262px);overflow-y:auto;background:rgba(16,21,26,.97);border:1px solid var(--line);border-radius:10px;padding:10px;display:none;flex-direction:column;gap:10px;z-index:6;box-shadow:0 10px 34px rgba(0,0,0,.55)}
 #drawer.open{display:flex}.drawerhead{display:flex;justify-content:space-between;align-items:center}.drawerhead button{padding:1px 8px}
@@ -78,16 +78,16 @@ table.prices{width:100%;border-collapse:collapse;margin:4px 0;font-size:12.5px}t
 @media (max-width:820px){#drawer{max-height:calc(100% - 100px)}}
 #saveInfo{min-height:3.4em}
 #drawer>.card,#drawer>details{flex:none}
-#projCard{height:215px;overflow-y:auto}
+
 /* narrow windows: the control bar drops below the date HUD instead of covering it */
 #stage{container-type:inline-size}
 #hud{max-width:calc(100% - 24px);flex-wrap:wrap}
 @container (max-width:900px){#hud{flex-wrap:nowrap;white-space:nowrap;padding:5px 9px;gap:6px}#hudTime{font-size:12px;white-space:nowrap}#hudTime .hudAge,#hudTime .hudClk,#hudTime .hudSt{display:none}#hud{gap:4px}#hudTime .hudNight{margin-left:0}#hudTime .hudIc{display:inline}#hudDate{font-size:13px;min-width:0}#hudWarn{max-width:120px;overflow:hidden;text-overflow:ellipsis}#ctl{padding:3px;gap:3px}#ctl button{min-width:28px;padding:3px 6px}#ctl .sep{margin:0 1px}#spLabel{min-width:40px}.stepper button{padding:3px 5px}}
 @container (max-width:560px){#ctl{top:54px;right:auto;left:12px}#drawer{top:48px;max-height:calc(100% - 58px);z-index:25}}
 @container (max-width:420px){#drawer{width:calc(100% - 24px)}}
-#chronCard{max-height:470px;overflow-y:auto}
+
 #ttGo{white-space:nowrap}#ttSel{min-width:0;flex:1}#ttSel{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit}
-#harbourCard{min-height:60px;max-height:420px;overflow-y:auto}#neighCard{max-height:560px;overflow-y:auto}
+#harbourCard{min-height:60px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px}.stats div{display:flex;flex-direction:column}.stats b{font-weight:600;font-size:12.5px}
 
 /* tabbed side panel */
@@ -112,8 +112,9 @@ table.prices{width:100%;border-collapse:collapse;margin:4px 0;font-size:12.5px}t
 .powkey{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:4px;font-size:11px;color:var(--mut)}.powkey i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
 
 .stattip{position:absolute;top:4px;background:rgba(10,14,18,.94);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:11px;pointer-events:none;min-width:150px;z-index:4}.stattip i,.statchip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
-.statlegend{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:6px}.statchip{font-size:11px;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:2px 6px}.statchip:hover{border-color:var(--mut)}.statchip b{margin-right:5px}
+.statlegend{display:flex;flex-direction:column;gap:3px;margin-top:6px}.statchip{display:flex;align-items:center;gap:8px;font-size:11px;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:2px 6px}.statchip i{flex:none;margin-right:-3px}.statchip .sn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.statchip b,.statchip .hint{white-space:nowrap}.statchip em{font-style:normal;color:var(--mut)}.statchip:hover{border-color:var(--mut)}
 #statViews button,#statWin button{padding:2px 8px;font-size:11px}#statViews button.on,#statWin button.on{background:var(--acc);color:#0d1a0d;border-color:var(--acc)}
+#statViews{container-type:inline-size}@container (max-width:380px){#statViews button{padding:2px 5px;font-size:10.5px;margin:0}}
 .evrow{display:flex;gap:8px;align-items:baseline;font-size:12px;padding:1px 0}.evrow>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}.evn{font-weight:600;min-width:34px;text-align:right}.evr{min-width:62px;text-align:right}.up{color:#e0a070}.dn{color:#7ad07a}
 
 .statwin{display:flex;gap:4px;margin-top:6px}.statwin button{flex:1}.statlegend{flex-direction:column}
@@ -266,8 +267,8 @@ body[data-layout=clean] #hudConcern{bottom:12px}
 /* v0.43: Moments album and the run-to summary */
 #runTo{background:var(--panel2,#1c242b);color:inherit;border:1px solid #2b343c;border-radius:6px;padding:3px 4px;font-size:12px;max-width:92px}
 .mom{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #20282f}.mom:last-child{border:0}.mom .md{flex:0 0 78px;font-size:11px;color:var(--mut);padding-top:2px;white-space:nowrap}.mom .mb{flex:1;min-width:0}.mom .mc{font-weight:600;font-size:13px}.mom .ms{font-size:12.5px;line-height:1.4;margin:2px 0}.mom .evgo{display:inline;background:none;border:0;cursor:pointer;font-size:12px;padding:0 3px;opacity:.75;vertical-align:baseline;width:auto;height:auto}.mom .evgo:hover{opacity:1}.mom .mq{font-size:12px;color:var(--mut);font-style:italic}.mom .mq b{font-style:normal;color:inherit}
-#momCard .mc{font-weight:600;font-size:13px}#momCard .ms{font-size:12.5px;line-height:1.4;margin:2px 0}
-#momCard .mq{font-size:12px;color:var(--mut);font-style:italic;margin-left:8px}#momCard .mq b{font-style:normal;color:inherit}
+.mom .mc{font-weight:600;font-size:13px}.mom .ms{font-size:12.5px;line-height:1.4;margin:2px 0}
+.mom .mq{font-size:12px;color:var(--mut);font-style:italic;margin-left:8px}.mom .mq b{font-style:normal;color:inherit}
 #sumCard{border-color:#5b7a52}#sumCard .sumday{margin:6px 0 1px;font-size:11.5px;color:var(--mut)}
 #sumCard #sumClose{width:auto;padding:1px 8px;margin:0}
 #ttUndo:disabled{opacity:.45}#ttUndo:not(:disabled){background:#4a4020;border-color:#c9b04a;color:#ffe9a0}
@@ -279,6 +280,9 @@ body.photo #side,body.photo #ctl,body.photo #ptool,body.photo #hud,body.photo #h
 .evleft{color:#e8a87c;font-weight:600}
 
 .spc{margin:4px 0 6px;padding:5px 7px;border-radius:6px;background:#1b232b}.spc.lost{opacity:.6}.spc.self-sufficient{box-shadow:inset 3px 0 #8fd18b}
+.spc .filmbtn{font-size:9px;padding:1px 6px;margin-right:6px;vertical-align:1px}.spc[data-cid]{cursor:pointer}.spc[data-cid]:hover{background:#222c36}.colprog{margin-top:4px}.colprog>div:first-child{display:flex;justify-content:space-between;font-size:12px}.colprog .tprog{margin:2px 0}
+#worldMenu{position:absolute;top:calc(100% + 4px);flex-direction:column;gap:2px;min-width:150px;padding:5px;background:rgba(16,21,26,.96);border:1px solid var(--line);border-radius:8px;z-index:30}#worldMenu button{display:flex;gap:8px;text-align:left;border-color:transparent;background:none}#worldMenu button:hover{background:#222c36}#worldMenu button.on{border-color:var(--acc);color:#fff;background:#222c36}#worldMenu span{width:20px;text-align:center}
+#over.win #over_cont{white-space:nowrap}
 
 /* v0.44: the victory screen: a banner of two worlds, gold header, tiles for the numbers, the way here as a row of medals */
 #over_hero,#over_kicker{display:none}
@@ -300,6 +304,7 @@ body.photo #side,body.photo #ctl,body.photo #ptool,body.photo #hud,body.photo #h
 #over.win #over_tales .tale{font-size:12px}
 @media (max-width:520px){#over.win h3{font-size:25px}#over.win #over_hero{height:110px}#over.win #over_facts{grid-template-columns:repeat(2,1fr)}#over.win #over_facts b{font-size:17px}}
 #over.win #over_chart{display:none!important}
+#over.win #over_time{width:calc(100% - 36px);height:auto;margin:6px 18px 0;background:#10151a;border-radius:6px;touch-action:manipulation}#over.win #over_tip2,#over.win #over_prog{margin:3px 18px 6px;font-size:11.5px;text-align:center}#over.win #over_prog .colprog{text-align:left}#over.win #over_facts{grid-template-columns:repeat(4,1fr)!important}
 #over.win #over_facts{margin:6px 18px!important}
 #over.win #over_rec{margin:4px 18px!important}
 /* decisions (v0.45): the question card sits with the notices */
@@ -323,7 +328,7 @@ body.photo #side,body.photo #ctl,body.photo #ptool,body.photo #hud,body.photo #h
 .cnsecsum{cursor:pointer;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:4px 0;list-style:none}.cnsecsum::-webkit-details-marker{display:none}.cnsecsum::after{content:"▾";margin-left:auto;opacity:.6}.cnsec[open]>.cnsecsum::after{content:"▴"}.cnsecsum small{font-weight:400;opacity:.7}
 .cnrow{display:grid;grid-template-columns:16px 1fr auto;gap:8px;align-items:start;padding:5px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12px}.cnrow:first-of-type{border-top:0}
 .cnrow .ic{margin-top:2px}.cnrow.good .ic{color:#8fd18b}.cnrow.bad .ic{color:#e07a5a}.cnrt{display:flex;flex-direction:column;min-width:0}.cnrt small{opacity:.7}.cnrm{text-align:right;font-size:11px;opacity:.7;white-space:nowrap}
-.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:3px 10px;margin-top:6px}.stt span{color:var(--mut)}
+
 .cndet{margin:4px 0}.cndet>summary{cursor:pointer}.cndet>div{margin-top:2px}
 
 /* v0.47: the ending report of a village that ended: a banner themed by the cause, the cause and what could have been done, tiles, graph tabs */
@@ -398,7 +403,10 @@ body.col #hint{visibility:hidden}
 #over_line{font-size:11px;color:#7f8b97;cursor:pointer;user-select:none;width:fit-content}#over_line:hover,#over_line:focus-visible{color:#c4ccd3;text-decoration:underline}
 #over.lost #over_rec{margin:4px 18px 6px!important}#over.lost #over_rec:empty{display:none}
 /* v0.52 (#325): after a win with a colony the restart buttons are quiet; the colony is the main button */
-#over.win #over_visit{order:1;flex:2 1 auto}#over.win #over_cont{order:2}#over.win #over_again,#over.win #over_new{order:3;background:none;border-color:transparent;color:var(--mut,#8d98a3);font-size:12px;flex:0 1 auto}#over.win #over_again:hover,#over.win #over_new:hover{color:#d9dfe5;border-color:#3a4654}
+#over.win .btnrow{flex-wrap:wrap}#over.win #over_visit{order:1;flex:2 1 auto}#over.win #over_cont{order:2;flex:1 1 auto;white-space:nowrap}#over.win #over_share{order:3;flex:0 1 auto}#over.win #over_new{order:4;flex:1 0 100%;background:none;border-color:transparent;color:var(--mut,#8d98a3);font-size:12px;padding:2px}#over.win #over_new:hover{color:#d9dfe5}
+#over.win #over_facts{grid-template-columns:repeat(var(--n,4),1fr)!important}
+.steps{display:flex;align-items:center;gap:6px;justify-content:center;margin:2px 0 8px;color:var(--mut)}.steps i{flex:0 0 22px;height:1px;background:#3a4654}.steps .done{color:#f2cf6b}.steps .next{color:#fff;font-weight:600}
+.sysrow{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:8px 0 4px}.sysrow span{border:1px solid #2c3742;border-radius:12px;padding:2px 8px;opacity:.45}.sysrow .lit{opacity:1;border-color:#8fd18b}.sysrow .down{opacity:1;border-color:#e58f6a;color:#e58f6a}
 
 /* v0.53: short-lived popups from the menu (Find, Time travel) */
 .pop{position:absolute;right:12px;top:56px;z-index:21;width:min(320px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:rgba(16,21,26,.98)}
@@ -409,3 +417,17 @@ body.col #hint{visibility:hidden}
 
 /* v0.55 (#329): a small visual key under the statistics chart in place of the sentence */
 .statkey{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;align-items:center}.statkey>span{display:inline-flex;align-items:center;gap:5px}.kTri{display:inline-block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #8fd18b}.kTri.r{border-bottom-color:#e07a5a}.kDash{display:inline-block;width:16px;height:0;border-top:1.5px dashed rgba(224,176,112,.8)}
+
+@media (max-width:520px){#over.win #over_facts{grid-template-columns:repeat(2,1fr)!important}}
+
+#over.win #over_tales.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media (max-width:520px){#over.win #over_tales.two{grid-template-columns:1fr}}
+.morerow{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:11.5px;color:var(--mut);margin:2px 0 6px}.morerow b{color:#d9dfe5}
+/* v0.56 (#390): the two main cards share one shape: name, people, then what keeps them going */
+#statCard .res{margin:5px 0}#statCard .cardtop,.colcard .cardtop{margin-bottom:8px}#statCard .flow{margin:5px 0 0}
+.colcard .poprow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sysline{display:grid;grid-template-columns:76px 1fr auto;gap:8px;align-items:center;margin:5px 0;font-size:12.5px}.sysline>span{color:var(--mut)}.sysline .pips{display:flex;gap:4px}.sysline .pips i{flex:1;height:6px;border-radius:3px;background:var(--line)}.sysline .pips i.on{background:#8fd18b}.sysline.bad .pips i.on{background:#d0624f}.sysline em{font-style:normal;min-width:62px;text-align:right}.sysline.bad em{color:#e07a5f}
+
+/* v0.56 (#396): tidier cards */
+.mapbtns{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px}.mapbtns .hint{flex-basis:100%}.mapbtns .btn{padding:3px 8px}.mapbtns .btn.on{background:var(--acc);color:#0d1a0d;border-color:var(--acc)}
+.circ{display:flex;gap:6px;align-items:baseline;font-size:12px;padding:2px 0;cursor:help}.circ b{white-space:nowrap}.circ .hint{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+#econCard:not(:empty){margin-top:10px;border-top:1px solid var(--line);padding-top:8px}

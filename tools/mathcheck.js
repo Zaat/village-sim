@@ -36,7 +36,8 @@ const WORLD_PROBE = `(days, seeds) => {
   const out = {}, w = new World(777);
   out.terr = h(w.terr); out.feat = h(w.feat);
   for (let d = 1; d <= days; d++) { for (let t = 0; t < 1200; t++) w.step(); out['day' + String(d).padStart(2, '0')] = h(w.vills.flatMap(v => [v.x, v.y, v.mood])) + ':' + w.vills.length + ':' + h(w.animals.flatMap(a => [a.x, a.y])) }
-  for (const t of MAP_ORDER) for (const s of seeds) { const m = new World(s, { type: t, size: 'standard' }); for (let k = 0; k < 40; k++) m.step(); out[t + s] = h(m.terr) + ':' + h(m.feat) + ':' + h(m.vills.flatMap(v => [v.x, v.y])) }
+  for (const t of MAP_ORDER) for (const s of seeds) { const m = new World(s, { map: t }); for (let k = 0; k < 40; k++) m.step(); out[t + s] = h(m.terr) + ':' + h(m.feat) + ':' + h(m.vills.flatMap(v => [v.x, v.y])) }
+  for (const t of MAP_ORDER) for (const s of seeds) { const m = new World(s, { map: t, genV: 2, fade: true }); out['v2 ' + t + s] = h(m.terr) + ':' + h(m.feat) + ':' + h(m.E) + ':' + m.cx + ':' + m.cy }
   return out;
 }`;
 const bits = new DataView(new ArrayBuffer(8));

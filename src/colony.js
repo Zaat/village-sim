@@ -161,7 +161,7 @@ const _colMaps = [];       // v0.54: the last three maps are kept, so two coloni
 function colonyMap(w, c) { const key = colBody(w, c), id = c.id, k = (w.seed | 0) + ':' + key + ':' + id; let e = _colMaps.find(x => x.k === k); if (!e) { e = { k, m: colonyGen(w.seed | 0, key, id) }; _colMaps.unshift(e); if (_colMaps.length > 3) _colMaps.pop() } return e.m }
 
 /* ---------- what stands there, from the record ---------- */
-function colonyStage(c) { return c.state === 'lost' ? 0 : c.pop >= SPACE.win.pop ? 3 : c.suff >= 1 ? 2 : c.suff >= 0.34 ? 1 : 0 }
+function colonyStage(c) { return c.state === 'lost' ? 0 : c.pop >= SPACE.big ? 3 : c.suff >= 1 ? 2 : c.suff >= 0.34 ? 1 : 0 }
 function colonyLayout(c) {
   const pk = Math.max(c.peak || c.pop, c.pop), hubs = clamp(1 + Math.floor(pk / 45), 1, 6), domes = clamp(Math.floor(pk / 9), 2, 30), solar = c.suff > 0.2 ? clamp(Math.floor(pk / 25) + 1, 1, 8) : 0,
     green = c.suff > 0.3 ? clamp(Math.floor(c.suff * 6), 1, 6) : 0, mast = c.suff > 0.5 || pk >= 90 ? 1 : 0, found = k => (c.disc || []).some(d => d.k === k);

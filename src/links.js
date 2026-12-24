@@ -250,7 +250,7 @@ function linksPlanDay(w) {
 
 /* ----- v0.53 (#340): hill works for late cities: quarry pits, reservoirs and telecom masts, on the hills the city looks at. Mostly scenery with a purpose: a quarry pit is a rail target, a reservoir sits at a hill's foot. No effect on growth. ----- */
 const HILL = { quarry: { w: 6, h: 5, age: 7, pop: 600, per: 2500, max: 2, min: 12, far: 46 }, reservoir: { w: 5, h: 3, age: 7, pop: 900, per: 3000, max: 2, min: 10, far: 42 }, mast: { w: 1, h: 1, age: 8, pop: 700, per: 2500, max: 2, min: 12, far: 50 } };
-function hillTileOk(w, i, kinds) { const t = w.terr[i]; if (!kinds.includes(t)) return false; return w.feat[i] === 0 && !w.bmap[i] && !w.bpAt.has(i) && w.claim[i] < 0 && !w.blk[i] && !(w._lkT && w._lkT.has(i)) }
+function hillTileOk(w, i, kinds) { const t = w.terr[i]; if (!kinds.includes(t)) return false; return w.feat[i] === 0 && !w.road[i] && !w.bmap[i] && !w.bpAt.has(i) && w.claim[i] < 0 && !w.blk[i] && !(w._lkT && w._lkT.has(i)) }
 function hillFind(w, kind) {
   const H = HILL[kind], W = CFG.W, HH = CFG.H, mine = ((w.hill && w.hill.works) || []).filter(q => q.kind === kind);
   const ground = kind === 'reservoir' ? [TERR.GRASS, TERR.SAND] : kind === 'mast' ? [TERR.PEAK, TERR.ROCK] : [TERR.ROCK, TERR.PEAK];
@@ -258,7 +258,7 @@ function hillFind(w, kind) {
   for (let y = 3; y < HH - H.h - 3; y += 2) for (let x = 3; x < W - H.w - 3; x += 2) {
     const d = Math.hypot(x + H.w / 2 - w.cx, y + H.h / 2 - w.cy); if (d < H.min || d > H.far) continue; if (best && d >= best.d) continue;
     if (mine.some(q => Math.hypot(q.x - x, q.y - y) < (kind === 'mast' ? 24 : 16))) continue;
-    let ok = true, rock = 0; for (let dy = -1; dy <= H.h && ok; dy++) for (let dx = -1; dx <= H.w; dx++) { const i = (y + dy) * W + x + dx, inside = dx >= 0 && dy >= 0 && dx < H.w && dy < H.h, t = w.terr[i]; if (inside) { if (!hillTileOk(w, i, ground)) { ok = false; break } } else if (t === TERR.ROCK || t === TERR.PEAK) rock++; else if (t <= TERR.SHALLOW || w.bmap[i]) { if (kind !== 'reservoir' || w.bmap[i]) { ok = false; break } } }
+    let ok = true, rock = 0; for (let dy = -1; dy <= H.h && ok; dy++) for (let dx = -1; dx <= H.w; dx++) { const i = (y + dy) * W + x + dx, inside = dx >= 0 && dy >= 0 && dx < H.w && dy < H.h, t = w.terr[i]; if (inside) { if (!hillTileOk(w, i, ground)) { ok = false; break } } else if (t === TERR.ROCK || t === TERR.PEAK) rock++; else if (w.road[i] && kind === 'quarry') { ok = false; break } else if (t <= TERR.SHALLOW || w.bmap[i]) { if (kind !== 'reservoir' || w.bmap[i]) { ok = false; break } } }
     if (!ok) continue; if (kind === 'reservoir' && rock < 3) continue; if (kind === 'quarry' && !(w.terr[(y + 2) * W + x + 3] >= TERR.ROCK)) continue;
     best = { d, x, y };
   }
@@ -266,6 +266,7 @@ function hillFind(w, kind) {
 }
 function hillDay(w) {
   const age = villageAge(w), W = w.hill || (w.hill = { works: [], next: 0 }); if (w.day < W.next) return; W.next = w.day + 18;
+  for (const q of W.works) if (q.kind === 'quarry') for (let dy = 0; dy < q.h; dy++) for (let dx = 0; dx < q.w; dx++) w.road[(q.y + dy) * CFG.W + q.x + dx] = 0;       // v0.56 (#393): a pit from an older save gives up the road that ran across it
   for (const kind of ['quarry', 'reservoir', 'mast']) {
     const H = HILL[kind]; if (age < H.age || w.pop < H.pop) continue; const n = W.works.filter(q => q.kind === kind).length; if (n >= Math.min(H.max, 1 + Math.floor(w.pop / H.per))) continue;
     const at = hillFind(w, kind); if (!at) continue; W.works.push({ kind, x: at.x, y: at.y, w: H.w, h: H.h, day: w.day, id: (W.id = (W.id || 0) + 1) }); lkIndex(w);

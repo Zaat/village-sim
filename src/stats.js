@@ -201,12 +201,13 @@ function seriesPoints(w, id, fromDay) {
 function statsRecords(w) {
   const S = ST(w), rec = [], ser = id => S.s[id] || [], at = (id, f) => { const a = ser(id); if (!a.length) return null; let bi = 0; for (let i = 1; i < a.length; i++) if (f(a[i], a[bi])) bi = i; return { v: a[bi], day: S.days[bi] } };
   const add = (label, r, fmt) => { if (r) rec.push({ label, text: (fmt || (x => Math.round(x * 100) / 100))(r.v), day: r.day }) };
-  add('Largest population', at('pop', (a, b) => a > b)); add('Smallest population since day 40', (() => { const a = ser('pop'); let bi = -1; for (let i = 0; i < a.length; i++) if (S.days[i] >= 40 && (bi < 0 || a[i] < a[bi])) bi = i; return bi >= 0 ? { v: a[bi], day: S.days[bi] } : null })());
-  add('Most unequal', at('gini', (a, b) => a > b), x => x.toFixed(2)); add('Most united', at('unity', (a, b) => a > b), x => x.toFixed(2)); add('Most divided', at('unity', (a, b) => a < b), x => x.toFixed(2)); add('Happiest', at('mood', (a, b) => a > b), x => Math.round(x) + '/100'); add('Gloomiest', at('mood', (a, b) => a < b), x => Math.round(x) + '/100');
-  add('Most feuds at once', at('feuds', (a, b) => a > b)); add('Most outposts at once', at('outposts', (a, b) => a > b)); add('Biggest food stock', at('food', (a, b) => a > b));
+  /* v0.56 (#395): six records that mean something; big numbers are shortened */
+  const big = x => x >= 10000 ? (x / 1000).toFixed(1) + 'k' : Math.round(x);
+  add('Largest population', at('pop', (a, b) => a > b), big);
   const yrs = (k) => { const e = S.ev[k]; if (!e) return null; let bi = 0; e.y.forEach((n, i) => { if (n > e.y[bi]) bi = i }); return e.y[bi] > 0 ? { v: e.y[bi], day: bi * 32 + 1, year: bi + 1 } : null };
-  for (const [k, l] of [['born', 'Most births in a year'], ['died', 'Most deaths in a year'], ['trial', 'Most trials in a year'], ['discovery', 'Most discoveries in a year']]) { const r = yrs(k); if (r) rec.push({ label: l, text: r.v, day: r.day, year: r.year }) }
-  const R = w.regime; if (R && R.history) rec.push({ label: 'Regime changes', text: R.history.length + (R.history.length >= 8 ? '+' : ''), day: null });
+  for (const [k, l] of [['born', 'Most births in a year'], ['died', 'Most deaths in a year']]) { const r = yrs(k); if (r) rec.push({ label: l, text: big(r.v), day: r.day, year: r.year }) }
+  add('Happiest', at('mood', (a, b) => a > b), x => Math.round(x) + '/100'); add('Gloomiest', at('mood', (a, b) => a < b), x => Math.round(x) + '/100');
+  add('Biggest food stock', at('food', (a, b) => a > b), big);
   return rec;
 }
 /* a handful of numbers to compare whole worlds in a sweep */

@@ -4,16 +4,16 @@
 const { loadSim } = require('../tests/lib');
 const S = loadSim('World,CFG,TERR,FEAT');
 const args = process.argv.slice(2).filter(a => !a.startsWith('--')), SEED0 = +((process.argv.find(a => a.startsWith('--seed0=')) || '--seed0=1000').slice(8)); const types = (args[0] || 'island,archipelago,continent,river,lakeland,peninsula').split(','), N0 = +args[1] || 40, dims = [340, 236];
-const T = S.TERR;
+const T = S.TERR, GENV = +((process.argv.find(a => a.startsWith('--genv=')) || '--genv=1').slice(7));          // --genv=2: the second land (v0.56)
 for (const type of types) {
   const rows = [];
   for (let k = 0; k < N0; k++) {
     const seed = SEED0 + k * 7919 + 275211679 % 1000;
-    let w; try { w = new S.World(seed, { map: type, hardship: 0 }, dims) } catch (e) { continue }
+    let w; try { w = new S.World(seed, { map: type, hardship: 0, ...(GENV > 1 ? { genV: GENV, fade: true } : {}) }, dims) } catch (e) { continue }
     const { W, H } = S.CFG, N = W * H; let land = 0, mt = 0, grass = 0;
     // restrict to the home window for island/archipelago, whole map otherwise
     const full = !(type === 'island' || type === 'archipelago');
-    const x0 = full ? 0 : w.ox, y0 = full ? 0 : w.oy, x1 = full ? W : w.ox + 160, y1 = full ? H : w.oy + 112;
+    const x0 = full ? 0 : w.ox, y0 = full ? 0 : w.oy, x1 = full ? W : GENV > 1 ? W - w.ox : w.ox + 160, y1 = full ? H : GENV > 1 ? H - w.oy : w.oy + 112;
     let g40 = 0, m40 = 0, l40 = 0;
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const t = w.terr[y * W + x]; if (t >= T.SAND) { land++; if (t >= T.ROCK && t <= T.PEAK) mt++; if (t === T.GRASS) grass++ } const d = Math.hypot(x - w.cx, y - w.cy); if (d <= 40 && t >= T.SAND) { l40++; if (t === T.GRASS) g40++; if (t === T.ROCK || t === T.PEAK) m40++ } }
     // biggest rock/peak blob

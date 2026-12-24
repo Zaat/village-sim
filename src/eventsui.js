@@ -65,7 +65,7 @@ function renderEvNow() {
 function evRowHtml(e, dated) {
   const gi = EV_GROUPS[e.g] ? EV_GROUPS[e.g].icon : '•', go = e.c != null ? `<button class="evgo" data-cid="${e.c}" title="${i18n('Show the colony')}" aria-label="${i18n('Show the colony')}">📍</button>` : e.x !== undefined ? `<button class="evgo" data-x="${e.x}" data-y="${e.y}" title="${i18n('Show on the map')}" aria-label="${i18n('Show on the map')}">📍</button>` : e.v ? `<button class="evgo" data-v="1" title="${i18n('The whole village: go to the village')}" aria-label="${i18n('Go to the village')}">🏘️</button>` : '';
   const dt = dated && e.d ? `<span class="evd" title="${ydTag(e.d).replace(/<[^>]+>/g, '')}">D${((e.d - 1) % (CFG.DPS * 4)) + 1}</span>` : '';
-  return `<div class="evl t${e.t}">${dt}<span class="evic" title="${EV_GROUPS[e.g] ? i18n(EV_GROUPS[e.g].label) : ''}">${gi}</span><span class="evtx">${escapeHtml(e.text !== undefined ? e.text : e.s)}</span>${go}</div>`;
+  return `<div class="evl t${e.t}">${dt}<span class="evic" title="${EV_GROUPS[e.g] ? i18n(EV_GROUPS[e.g].label) : ''}">${gi}</span><span class="evtx">${evLine(e.text !== undefined ? e.text : e.s)}</span>${go}</div>`;
 }
 function renderEvFeed() {
   const w = world, el = $('feedCard'); if (!el || !w) return; const sp = typeof speed === 'number' ? speed : 1, chip = EVUI.chip;
@@ -120,14 +120,6 @@ function momHtml(m, quote) {
   const L = CFG.DPS * 4, y = Math.floor((m.d - 1) / L) + 1, dd = ((m.d - 1) % L) + 1;
   return `<div class="mom"><div class="md" title="${escapeHtml(i18n('Year') + ' ' + y + ', ' + i18n('day') + ' ' + dd + ' / ' + L + ' (' + i18n('day') + ' ' + m.d + ')')}">${seasonDay(m.d)}</div><div class="mb"><div class="mc" title="${escapeHtml(m.s)}">${escapeHtml(i18n(m.c))} ${momGoHtml(m)}</div>${m.y ? `<div class="ms">${escapeHtml(i18n(m.y))}</div>` : ''}${quote === false ? '' : (m.lines || []).slice(0, 1).map(l => `<div class="mq"><b>${escapeHtml(l.who)}:</b> “${escapeHtml(l.say)}”</div>`).join('')}</div></div>`;
 }
-function renderMoments() {
-  const w = world, el = $('momCard'); if (!el || !w) return; momentsUpdate(w); const all = momentsList(w), list = all.slice(0, EVUI.moms || 8);
-  let h = `<h3>${i18n('Moments')}</h3>`;
-  if (!list.length) h += `<div class="hint">${i18n('The big scenes of this village will be kept here.')}</div>`;
-  for (const m of list) h += momHtml(m);
-  if (all.length > list.length) h += `<button class="evmore" id="momMore">${i18n('Show older moments')}</button>`;
-  el.innerHTML = h;
-}
 /* ---- the report shown when a "Run to…" arrives ---- */
 function renderRunSummary(a, b, undo) {
   const w = world, el = $('sumCard'); if (!el || !w) return; momentsUpdate(w); const P = periodSummary(w, a, b), dg = evDigest(w, Math.max(a, b - 12), b, 6);
@@ -138,12 +130,11 @@ function renderRunSummary(a, b, undo) {
   if (dg.length) { h += `<div class="sumday">${i18n('The last days:')}</div>`; for (const d of dg.slice(-5)) { h += `<div class="evday">${ydTag(d.day)}</div>` + d.lines.map(e => evRowHtml(e)).join('') + (d.folded ? `<div class="hint">${i18n('{n} smaller things', { n: d.folded })}</div>` : '') } }
   el.innerHTML = h; el.style.display = ''; showTab('events');
 }
-function renderEvents() { if (!world) return; renderMoments(); renderEvNow(); renderEvFeed(); renderEvYears(); renderTalk() }
+function renderEvents() { if (!world) return; renderEvNow(); renderEvFeed(); renderEvYears(); renderTalk() }
 
 /* ---- clicks ---- */
 (function () {
-  const mc = document.getElementById('momCard'), sc = document.getElementById('sumCard'), goM = e => { const b = e.target.closest('.evgo'); if (b && world && b.dataset.cid != null) { evShowColony(+b.dataset.cid); return true } if (b && world) { evShowAt(+b.dataset.x, +b.dataset.y); return true } return false };
-  if (mc) mc.addEventListener('click', e => { if (goM(e)) return; if (e.target.closest('#momMore')) { EVUI.moms = (EVUI.moms || 8) + 12; renderMoments() } });
+  const sc = document.getElementById('sumCard'), goM = e => { const b = e.target.closest('.evgo'); if (b && world && b.dataset.cid != null) { evShowColony(+b.dataset.cid); return true } if (b && world) { evShowAt(+b.dataset.x, +b.dataset.y); return true } return false };
   if (sc) sc.addEventListener('click', e => { if (goM(e)) return; if (e.target.closest('#sumUndo')) { sc.style.display = 'none'; undoTimeTravel(); return } if (e.target.closest('#sumClose')) sc.style.display = 'none' });
 })();
 (function () {
@@ -158,3 +149,13 @@ function renderEvents() { if (!world) return; renderMoments(); renderEvNow(); re
   years.addEventListener('click', e => { const s = e.target.closest('summary'); if (!s) return; setTimeout(() => { const d = s.parentElement; if (!d || !d.dataset || !d.dataset.k) return; if (d.open) EVUI.open.add(d.dataset.k); else { EVUI.open.delete(d.dataset.k); if (d.dataset.cur) EVUI.open.delete('y') } }, 0) });       // the click is the player's choice; redraws keep it
   if (talk) talk.addEventListener('click', e => { if (!e.target.closest('summary')) return; setTimeout(() => { const d = document.getElementById('talkDet'); if (d) EVUI.talkOpen = d.open }, 0) });       // only the player's own click counts, not the open attribute a redraw sets
 })();
+
+/* v0.56 (#395): a council vote reads "Quill 145 is chosen Chief with 46 of 154 votes"; the whole tally is in the hover text (display only, the stored event is unchanged) */
+function evLine(t, cut) {
+  const m = /^The (?:villagers gather to choose their first council|council term ends and the villagers vote)\. (.+?) is chosen Chief\. Votes: (.+?)\.?$/.exec(t);
+  if (m) {
+    const v = m[2].split(', ').map(p => /^(.*) (\d+)$/.exec(p)).filter(Boolean), own = v.find(x => x[1] === m[1]);
+    if (own) return `<span title="${escapeHtml(t)}">${escapeHtml(`${m[1]} is chosen Chief with ${own[2]} of ${v.reduce((a, x) => a + +x[2], 0)} votes`)}</span>`;
+  }
+  return escapeHtml(cut && t.length > cut ? t.slice(0, cut - 3) + '…' : t);
+}

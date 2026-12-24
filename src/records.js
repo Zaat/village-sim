@@ -21,9 +21,9 @@ function recordsDay(w) {
 /* the list the card shows: [{ label, text, year }] in the order a reader would want it */
 function worldRecords(w) {
   const out = [], R = (w.stats && w.stats.rec) || {}, S = w.space, ys = d => d ? Math.floor((d - 1) / (CFG.DPS * 4)) + 1 : 0, YD = CFG.DPS * 4;
-  if (typeof MISSIONS !== 'undefined' && S && S.m) for (const m of MISSIONS) { const r = S.m[m.id]; if (r) out.push({ label: m.name, text: r.year ? 'year ' + r.year : 'day ' + r.day, year: r.year || ys(r.day) }) }
-  if (S && S.colonies && S.colonies.length) { const c = S.colonies[0]; out.push({ label: 'First colony', text: c.name + ', year ' + c.year, year: c.year }) }
+  if (typeof MISSIONS !== 'undefined' && S && S.m) for (const m of MISSIONS) { const r = S.m[m.id]; if (r) out.push({ label: m.name, text: 'Y' + (r.year || ys(r.day)), year: r.year || ys(r.day) }) }
+  if (S && S.colonies && S.colonies.length) { const c = S.colonies[0]; out.push({ label: 'First colony', text: c.name + ', Y' + c.year, year: c.year }) }
   if (R.tall >= 6) out.push({ label: 'Tallest building', text: REC_TALL[R.tall], year: R.tallYear || ys(R.tallDay) });
-  if (R.oldest) out.push({ label: 'Oldest villager', text: R.oldest.name + ', ' + Math.floor(R.oldest.age / YD) + ' years', year: R.oldest.year });
+  if (R.oldest) out.push({ label: 'Oldest villager', text: R.oldest.name + ', ' + Math.floor(R.oldest.age * CFG.LIFE_BASE / YD) + ' years', year: R.oldest.year });
   return out;
 }

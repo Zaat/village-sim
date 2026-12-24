@@ -140,7 +140,13 @@ function sizeFor(type, size) { return (size === 'compact' && (type === 'island' 
 function newWorld(seed, opts) {
   if (world && world.day > 8 && !(opts && opts.noBackup)) { try { const w0 = world; savesPut('backup', 'Backup', saveMeta(w0), JSON.stringify(serializeWorld(w0))).catch(() => { }) } catch (e) { } }       // v0.47 (#253): the village left behind is always kept as the Backup
   seed = seed >>> 0; const mc = (opts && opts.type) || mapChoice(), type = mc === 'auto' ? pickMapType(seed) : mc, size = sizeFor(type, (opts && opts.size) || sizeChoice());
-  adoptWorld(new World(seed, { ...loadSettings(), hardship: (opts && opts.hardship != null) ? opts.hardship : +lsGet('villagesim.hardship', '1'), philosophy: (opts && opts.phil) || lsGet('villagesim.phil', 'balanced'), openKnowledge: (opts && opts.open != null) ? opts.open : +lsGet('villagesim.open', '0'), fade: true, map: type }, MAP_SIZES[size].dims));
+  adoptWorld(new World(seed, newSettings(type, opts), MAP_SIZES[size].dims));
+}
+/* the settings a new world gets; "Check this world" uses the same, so that it describes the world Go makes (#366). a new world gets the newest land unless the caller asks for an older one; genV is never taken from the remembered settings (they hold whatever the last open world had) */
+function newSettings(type, opts) {
+  const set = { ...loadSettings(), hardship: (opts && opts.hardship != null) ? opts.hardship : +lsGet('villagesim.hardship', '1'), philosophy: (opts && opts.phil) || lsGet('villagesim.phil', 'balanced'), openKnowledge: (opts && opts.open != null) ? opts.open : +lsGet('villagesim.open', '0'), fade: true, map: type };
+  const gv = opts && opts.genV != null ? +opts.genV || 1 : LAND_MAX; delete set.genV; if (gv > 1) set.genV = gv;       // no genV in the settings means Classic land
+  return set;
 }
 /* ---- the new-world dialog ---- */
 /* v0.44 (#217): a first estimate of how hard a world will be, from its settings and map (a rule of thumb, not a fitted model; the pace figures are from tools/probe_pace.js and probe_finals.js) */
@@ -161,16 +167,17 @@ function worldDifficultyHtml(type, hard, open) {
 function researchPaceHtml() {
   return `<div class="hint" style="margin-top:10px">${i18n('Research pace: the first ages by about year 60, the Information Age by about year 108 and the last technologies about a century later with trade (about 160 years alone) for a town of 4,000. A town of 1,500 is about a third slower in the late ages.')}</div>`;
 }
-let nwType = 'auto', nwSize = 'standard', nwHard = 1, nwPhil = 'balanced', nwOpen_ = 0;
+let nwType = 'auto', nwSize = 'standard', nwHard = 1, nwPhil = 'balanced', nwOpen_ = 0, nwLand = LAND_MAX;       // nwLand is not remembered: Classic is a choice for one old seed
 function nwRender() { if ($('nw_traits')) $('nw_traits').textContent = ''; if ($('nw_diff')) $('nw_diff').innerHTML = worldDifficultyHtml(nwType, nwHard, nwOpen_); if ($('nw_pace')) $('nw_pace').innerHTML = researchPaceHtml();
   $('nw_types').innerHTML = [['auto', 'Auto', 'Chosen by the seed'], ...Object.keys(MAP_TYPES).map(k => [k, MAP_TYPES[k].label, MAP_TYPES[k].blurb])].map(([k, l, b]) => `<button data-t="${k}" class="${nwType === k ? 'sel' : ''}"><b>${l}</b><span>${b}</span></button>`).join('');
   $('nw_sizes').innerHTML = Object.keys(MAP_SIZES).map(k => `<button data-s="${k}" class="${nwSize === k ? 'sel' : ''}"><b>${MAP_SIZES[k].label}</b><span>${MAP_SIZES[k].note}</span></button>`).join('');
   $('nw_hard').innerHTML = HARDSHIP.map((h, i) => `<button data-h="${i}" class="${nwHard === i ? 'sel' : ''}"><b>${h.name}</b><span>${h.note}</span></button>`).join('');
   $('nw_phil').innerHTML = Object.keys(PHILOSOPHIES).map(k => `<button data-p="${k}" class="${nwPhil === k ? 'sel' : ''}"><b>${PHILOSOPHIES[k].name}</b><span>${PHILOSOPHIES[k].hint}</span></button>`).join('');
   $('nw_open').innerHTML = OPEN_LEVELS.map((h, i) => `<button data-o="${i}" class="${nwOpen_ === i ? 'sel' : ''}"><b>${h.name}</b><span>${h.note}</span></button>`).join('');
+  $('nw_land').innerHTML = [[LAND_MAX, 'New'], [1, 'Classic']].map(([v, l]) => `<button data-l="${v}" class="${nwLand === v ? 'sel' : ''}"><b>${l}</b></button>`).join('');
   const eff = sizeFor(nwType === 'auto' ? 'x' : nwType, nwSize); $('nw_note').textContent = eff !== nwSize ? 'Island and archipelago worlds need sea around them, so they use the Standard size.' : nwSize === 'large' ? 'Large maps take more memory and a little more time per step; they suit settlements and long games.' : '';
 }
-function nwOpen() { if (drawerOpen()) toggleDrawer(false); { const bk = $('nw_backup'), w0 = typeof world !== 'undefined' ? world : null; bk.textContent = w0 && w0.day > 8 && !w0.over ? i18n('Your current village is saved to Backup first (Saves…), replacing the older backup.') : ''; bk.style.display = bk.textContent ? '' : 'none' } /* v0.49 (#286) */ nwType = mapChoice(); nwSize = sizeChoice(); nwHard = +lsGet('villagesim.hardship', '1'); nwPhil = lsGet('villagesim.phil', 'balanced'); nwOpen_ = +lsGet('villagesim.open', '0'); $('nw_seed').value = (Math.random() * 1e9) | 0; nwRender(); $('nw').style.display = 'flex'; $('nw_seed').focus(); $('nw_seed').select() }
+function nwOpen() { if (drawerOpen()) toggleDrawer(false); { const bk = $('nw_backup'), w0 = typeof world !== 'undefined' ? world : null; bk.textContent = w0 && w0.day > 8 && !w0.over ? i18n('Your current village is saved to Backup first (Saves…), replacing the older backup.') : ''; bk.style.display = bk.textContent ? '' : 'none' } /* v0.49 (#286) */ nwType = mapChoice(); nwSize = sizeChoice(); nwHard = +lsGet('villagesim.hardship', '1'); nwPhil = lsGet('villagesim.phil', 'balanced'); nwOpen_ = +lsGet('villagesim.open', '0'); nwLand = LAND_MAX; nwSw = null; $('nw_seed').value = (Math.random() * 1e9) | 0; nwRender(); $('nw').style.display = 'flex'; $('nw_seed').focus(); $('nw_seed').select() }
 function nwClose() { $('nw').style.display = 'none' }
 $('restart').onclick = nwOpen; $('treeBtn').onclick = () => treeOpen(); $('nw_cancel').onclick = nwClose; $('nw').addEventListener('pointerdown', e => { if (e.target === $('nw')) nwClose() });
 $('nw_dice').onclick = () => { $('nw_seed').value = (Math.random() * 1e9) | 0; $('nw_seed').focus(); $('nw_seed').select() };
@@ -178,11 +185,12 @@ $('nw_types').addEventListener('click', e => { const b = e.target.closest('butto
 $('nw_hard').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { nwHard = +b.dataset.h; nwRender() } });
 $('nw_phil').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { nwPhil = b.dataset.p; nwRender() } });
 $('nw_open').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { nwOpen_ = +b.dataset.o; nwRender() } });
+$('nw_land').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { nwLand = +b.dataset.l; nwRender() } });
 $('nw_sizes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { nwSize = b.dataset.s; nwRender() } });
 $('nw_check').onclick = () => {
   const el = $('nw_traits'); el.textContent = 'Generating this world…'; setTimeout(() => {
     const keepW = CFG.W, keepH = CFG.H;       // v0.40: building a World sets the map size for everybody; the village on screen must keep its own
-    try { const v = $('nw_seed').value.trim(), seed = (v === '' || isNaN(+v) ? 1 : +v) >>> 0, type = nwType === 'auto' ? pickMapType(seed) : nwType, size = sizeFor(type, nwSize), w = new World(seed, { map: type }, MAP_SIZES[size].dims);
+    try { const v = $('nw_seed').value.trim(), seed = (v === '' || isNaN(+v) ? 1 : +v) >>> 0, type = nwType === 'auto' ? pickMapType(seed) : nwType, size = sizeFor(type, nwSize), w = new World(seed, { ...newSettings(type, { hardship: nwHard, phil: nwPhil, open: nwOpen_, genV: nwLand }), ...(nwSw || {}) }, MAP_SIZES[size].dims);
       el.innerHTML = `<b>${MAP_TYPES[type].label}, ${MAP_SIZES[size].label}, seed ${seed}</b>` + worldTraits(w).map(([k, t]) => `<div><span style="color:#9fb4c8">${k}:</span> ${escapeHtml(t)}</div>`).join('') } catch (e) { el.textContent = 'Could not check this world: ' + e.message }
     finally { CFG.W = keepW; CFG.H = keepH; R.terrKey = '' }
   }, 30) };
@@ -191,9 +199,10 @@ $('nw_seed').addEventListener('input', () => {
   $('nw_traits').textContent = ''; const raw = $('nw_seed').value; if (!/seed/i.test(raw)) return;       // a whole world line pasted into the seed box sets everything it names
   const p = parseWorldLine(raw); if (!p) return; $('nw_seed').value = String(p.seed); nwSw = p.switches || null;
   if (p.map && MAP_TYPES[p.map]) nwType = p.map; if (p.size && MAP_SIZES[p.size]) nwSize = p.size; if (p.hardship != null && p.hardship >= 0) nwHard = p.hardship; if (p.phil && PHILOSOPHIES[p.phil]) nwPhil = p.phil; if (p.open != null && p.open >= 0) nwOpen_ = p.open;
+  nwLand = Math.min(p.genV || 1, LAND_MAX); if (nwLand === 1) $('nw_land').closest('details').open = true;       // a line without "terrain" is a Classic world; show the choice it set
   nwRender(); $('nw_traits').textContent = 'Taken from the pasted world line: seed, map, size and settings.';
 });
-$('nw_go').onclick = () => { const v = $('nw_seed').value.trim(); lsSet('villagesim.maptype', nwType); lsSet('villagesim.mapsize', nwSize); lsSet('villagesim.hardship', String(nwHard)); lsSet('villagesim.phil', nwPhil); lsSet('villagesim.open', String(nwOpen_)); if (nwSw) { try { localStorage.setItem('villagesim.settings', JSON.stringify({ ...loadSettings(), ...nwSw })) } catch (e) { } nwSw = null } nwClose(); replaceAsk(() => { newWorld(v === '' || isNaN(+v) ? (Math.random() * 1e9) | 0 : +v, { type: nwType, size: nwSize, hardship: nwHard, phil: nwPhil, open: nwOpen_ }) }) };
+$('nw_go').onclick = () => { const v = $('nw_seed').value.trim(); lsSet('villagesim.maptype', nwType); lsSet('villagesim.mapsize', nwSize); lsSet('villagesim.hardship', String(nwHard)); lsSet('villagesim.phil', nwPhil); lsSet('villagesim.open', String(nwOpen_)); if (nwSw) { try { localStorage.setItem('villagesim.settings', JSON.stringify({ ...loadSettings(), ...nwSw })) } catch (e) { } nwSw = null } nwClose(); replaceAsk(() => { newWorld(v === '' || isNaN(+v) ? (Math.random() * 1e9) | 0 : +v, { type: nwType, size: nwSize, hardship: nwHard, phil: nwPhil, open: nwOpen_, genV: nwLand }) }) };
 $('nw_seed').addEventListener('keydown', e => { if (e.key === 'Enter') $('nw_go').click(); e.stopPropagation() });
 
 /* ---------- save & load ----------
@@ -312,7 +321,7 @@ function bar(label, val, col) { return `<div class="hint">${label} ${Math.round(
 function resRow2(w, id, cap) {
   const I = resourceInfo(w, id), sc = I.want > 0 ? Math.min(cap, Math.max(I.want * 2, I.have * 1.05, 1)) : cap, pct = v => clamp(v / sc * 100, 0, 100),       // v0.49 (#288): a bar is full at twice what the village needs (never past the storage), so a small need no longer looks empty beside a big store
      arrow = I.trend > 0.5 ? '▲' : I.trend < -0.5 ? '▼' : '▬', tc = I.state === 'short' ? '#e07a5f' : I.state === 'watch' ? '#e0a458' : '#8fd18b';
-  return `<div class="res" data-rid="${id}" style="cursor:pointer" data-spark="${id}" data-tip="${escapeHtml(I.name + ' ' + Math.floor(I.have) + ' of ' + cap + (I.state === 'ok' ? ', healthy' : I.state === 'watch' ? ', getting low' : ', short') + (I.days != null && I.days < 40 ? ', about ' + Math.max(1, Math.round(I.days)) + ' days left' : '') + '. Click for what it is for and how to get more.')}"><span class="hint">${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b title="${Math.floor(I.have)} / ${cap}">${short(Math.floor(I.have))} / ${short(cap)} <span style="color:${tc}">${arrow}</span>${I.days != null && I.days < 40 ? `<small style="color:${tc}"> ${Math.max(1, Math.round(I.days))}d</small>` : ''}</b></div>`;
+  return `<div class="res" data-rid="${id}" style="cursor:pointer" data-spark="${id}" data-tip="${escapeHtml(I.name + ' ' + Math.floor(I.have) + ' of ' + cap + (I.state === 'ok' ? ', healthy' : I.state === 'watch' ? ', getting low' : ', short') + (I.days != null && I.days < 40 ? ', about ' + Math.max(1, Math.round(I.days)) + ' days left' : '') + '. ' + (I.state !== 'ok' && I.note ? ((id === 'fuel' && fuelShort(w)) || I.note) + ' ' : '') + 'Click for what it is for and how to get more.')}"><span class="hint"${I.state === 'ok' || (id === 'fuel' && resourceInfo(w, 'wood').state === 'ok') ? '' : ` style="color:${tc}"`}>${I.name}</span><div class="bar"><i style="width:${pct(I.have)}%;background:${I.col}"></i><u style="left:${pct(I.want)}%"></u></div><b title="${Math.floor(I.have)} / ${cap}">${short(Math.floor(I.have))} / ${short(cap)} <span style="color:${tc}">${arrow}</span>${I.days != null && I.days < 40 ? `<small style="color:${tc}"> ${Math.max(1, Math.round(I.days))}d</small>` : ''}</b></div>`;
 }
 /* v0.42 (#196): the reference sheet for a resource opens on a click, so the hover tip stays short and does not fight the trend graph */
 function resSheet(id) {
@@ -320,28 +329,10 @@ function resSheet(id) {
   modal(I.name, `<p><b>Used for:</b> ${escapeHtml(I.use)}.</p><p><b>Instead of it, or to get more:</b> ${escapeHtml(I.subs)}.</p>${I.note ? `<p>${escapeHtml(I.note)}</p>` : ''}<p class="hint">In store: ${Math.floor(I.have)}. The mark on the bar is where the village wants it to be (${Math.round(I.want)}).</p>`);
 }
 document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('.res[data-rid]'); if (r) resSheet(r.dataset.rid) });
-/* one fixed-height notice under the three bars (v0.38.1): the worst short or low store explains itself, held for a few seconds so it does not flicker, and a quiet line fills the slot when all is well, so the card below never moves */
-/* v0.47 (#241): the small counts under the bars flow as compact tiles instead of a fixed two-column grid; empty ones (no wolves, no docks) are left out, beds sit in the tooltip, and the camps are one short value with the split in the tooltip */
-function statGrid(w, an) {
-  const n = k => w.of(k).length, t = [], add = (label, val, tip) => { if (val) t.push(`<div class="stt"${tip ? ` title="${escapeHtml(tip)}"` : ''}><span>${label}</span> ${val}</div>`) };
-  add('Homes', n('house')); { const bd = w.beds(); add('Beds', bd.toLocaleString('en-US'), i18n('{b} beds for {p} people', { b: bd, p: w.pop })) }       /* v0.51 (#311): beds are a tile of their own again (they were only in a hover tip since v0.47, and touch screens have no hover) */
-  add('Fields', n('farm')); add('Stores', n('store'), i18n('Storehouses')); add('Roads', w.road.reduce((a, b) => a + b, 0));
-  add('Deer', an.deer || 0); add('Wolves', an.wolf || 0);
-  if (n('dock')) { add('Docks', n('dock')); add('Boats', w.boats.length) }
-  const lc = n('logcamp'), mc = n('minecamp'), lg = n('lodge');
-  if (lc + mc + lg) add('Camps', lc + mc + lg, `${lc} logging, ${mc} mining, ${lg} hunting lodge`);
-  return `<div class="stgrid">${t.join('')}</div>`;
-}
-/* v0.47 (#241): the red line under the bars is the first sentence only (short and stable, two lines at most); the whole text is its tooltip */
-function noteLead(t) { t = String(t || ''); const m = t.match(/^(.+?[.!?])(\s|$)/); return m ? m[1] : t }
-function resNotice(w) {
-  const now = performance.now(); let best = null;
-  for (const id of ['food', 'wood', 'stone', 'metal', 'fuel'].filter(k => resShown(w, k))) { const I = resourceInfo(w, id); if (id === 'fuel' && I.state !== 'ok' && resourceInfo(w, 'wood').state === 'ok') continue;       // v0.54 (#357): low coal and peat is no warning while wood covers the heat; the sheet has the mix
-    if (I.state !== 'ok' && I.note && (!best || (I.state === 'short' && best.state !== 'short'))) best = { id, state: I.state, text: id === 'fuel' ? i18n('Fuel low: about {n} days of coal and peat in store', { n: Math.max(0, Math.round(I.have * CFG.DPS / Math.max(1, I.want))) }) : I.name + (I.state === 'short' ? ' failing' : ' low') + ': ' + noteLead(I.note), full: I.name + ': ' + (id === 'fuel' ? fuelShort(w) || I.note : I.note) } }
-  const k = R.resNote; if (best) { if (!k || k.text !== best.text) R.resNote = { text: best.text, full: best.full, state: best.state, until: now + 12000 } } else if (k && now > k.until) R.resNote = null;
-  const n = R.resNote; if (!n) return ''; const t = n.text;       // v0.43 (#216): the red line shows only when something is short; otherwise the card is shorter
-  return `<div class="resnote${n ? '' : ' calm'}" title="${escapeHtml(n.full || t)}"${n && n.state === 'short' ? ' style="color:#e07a5f"' : ''}>${escapeHtml(t)}</div>`;
-}
+/* v0.56 (#383): every village has a name, made from its seed (nothing stored, no random numbers drawn) */
+const VNAME_A = ['Alder', 'Birch', 'Elder', 'Fern', 'Hazel', 'Oak', 'Rowan', 'Thorn', 'Willow', 'Ash', 'Bram', 'Clover', 'Heather', 'Juniper', 'Maple', 'Linden'];
+const VNAME_B = ['brook', 'field', 'mere', 'vale', 'wold', 'combe', 'ridge', 'hollow', 'bury', 'leigh', 'den', 'cross'];
+function villageName(w) { const h = Math.imul((w.seed >>> 0) ^ 0x5bd1e995, 2654435761) >>> 0; return VNAME_A[h % VNAME_A.length] + VNAME_B[(h >>> 8) % VNAME_B.length] }
 function resRow(name, val, cap, col) { return `<div class="res"><span class="hint">${name}</span><div class="bar"><i style="background:var(--acc);width:${clamp(val / cap * 100, 0, 100)}%;background:${col}"></i></div><b title="${Math.floor(val)} / ${cap}">${short(Math.floor(val))} / ${short(cap)}</b></div>` }
 function opBar(label, v) { const a = Math.abs(v) * 50; return `<div class="opr"><span>${label}</span><div class="opb"><i style="left:${v < 0 ? 50 - a : 50}%;width:${a}%;background:${v < 0 ? '#6a8fd0' : '#e0a458'}"></i></div></div>` }
 function skillWord(s) { return s > 0.7 ? 'expert' : s > 0.45 ? 'skilled' : s > 0.2 ? 'capable' : 'novice' }
@@ -356,16 +347,15 @@ function updateUI() {
   { const st = w.cold ? 'freezing' : w.festival ? w.holiday : w.harsh && s === 3 ? 'harsh winter' : w.drought && s === 1 ? 'drought' : '', ht = $('hudTime'), night = w.isNight(), clk = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, ic = w.cold || (w.harsh && s === 3) ? '❄' : w.festival ? '🎉' : w.drought && s === 1 ? '☀' : '', key = clk + '|' + night + '|' + AGES[techEra(w)] + '|' + st;
     if (ht._k !== key) { ht._k = key; ht.textContent = ''; const part = (t, cls) => { const e = document.createElement('span'); e.textContent = t; if (cls) e.className = cls; ht.appendChild(e) };
       part(clk, 'hudClk'); if (night) part(' ☾', 'hudNight'); part(' · ' + AGES[techEra(w)], 'hudAge'); if (st) part(' · ' + st, 'hudSt'); if (ic) part(' ' + ic, 'hudIc'); $('hud').title = clk + (night ? ' ☾' : '') + ' · ' + AGES[techEra(w)] + (st ? ' · ' + st : '') } }       // v0.41: each piece is its own span, so a narrow bar keeps only the night mark and a status icon (the whole line is the tooltip) and does not grow
-  const cap = w.cap(), an = {}; for (const a of w.animals) if (a.alive) an[a.kind] = (an[a.kind] || 0) + 1;
   const stg = {}; for (const v of w.vills) stg[v.stage()] = (stg[v.stage()] || 0) + 1; if (w.crowd) { stg.child = (stg.child || 0) + w.crowd.kids; stg.adult = (stg.adult || 0) + w.crowd.adults; stg.elder = (stg.elder || 0) + w.crowd.elders }
-  const roles = {}; for (const v of w.vills) if (v.age >= CFG.CHILD_DAYS && !v.isElder()) roles[v.role || 'forager'] = (roles[v.role || 'forager'] || 0) + 1;
   const ad = w.vills.filter(v => v.isAdult()), mood = ad.length ? ad.reduce((a, v) => a + v.mood, 0) / ad.length : 0;
-  $('statCard').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">Population ${w.pop}</div><div class="hint" style="display:flex;align-items:center;gap:8px">${growthChip(w)}<span>mood ${moodWord(mood)}</span></div></div>
-    ${flowLine(w)}
-    <div class="hint" style="margin-bottom:4px">${stg.infant || 0} infants · ${stg.child || 0} children · ${stg.youth || 0} youths · ${stg.adult || 0} adults · ${stg.elder || 0} elders</div>
-    ${resRow2(w, 'food', w.capOf('food'))}${resRow2(w, 'wood', w.capOf('wood'))}${resRow2(w, 'stone', w.capOf('stone'))}${resShown(w, 'fuel') ? resRow2(w, 'fuel', w.capOf('wood')) : ''}${resShown(w, 'metal') ? resRow2(w, 'metal', w.capOf('metal')) : ''}${resNotice(w)}
-    ${statGrid(w, an)}
-    <div class="chips">${Object.entries(roles).map(([r, n]) => `<span class="chip"><i style="background:${ROLE_COL[r] || '#888'}"></i>${r} ${n}</span>`).join('')}</div>`;
+  const ages = `${stg.infant || 0} infants · ${stg.child || 0} children · ${stg.youth || 0} youths · ${stg.adult || 0} adults · ${stg.elder || 0} elders`;       // v0.56 (#385): a hover, not a line
+  const shown = id => stockOf(w, id) >= 1 || (id === 'metal' && w.has('ironwork') && resourceInfo(w, 'metal').state !== 'ok');
+  $('statCard').innerHTML = `<div class="big">${escapeHtml(villageName(w))}</div>
+    <div class="cardtop"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b title="${escapeHtml(ages)}">Population ${w.pop}</b><div class="hint" style="display:flex;align-items:center;gap:8px">${growthChip(w)}<span>mood ${moodWord(mood)}</span></div></div>
+    <div>${flowLine(w)}</div></div>
+    ${resRow2(w, 'food', w.capOf('food'))}${resRow2(w, 'wood', w.capOf('wood'))}${resRow2(w, 'stone', w.capOf('stone'))}${shown('fuel') ? resRow2(w, 'fuel', w.capOf('wood')) : ''}${shown('metal') ? resRow2(w, 'metal', w.capOf('metal')) : ''}`;
+  $('sel').style.display = selected ? '' : 'none';
   if (curTab === 'progress') { renderRanks(); renderTech(); renderEcon(); renderTreasury(); renderLiv(); renderHarbour(); renderDisc(); renderProjects() } else if (curTab === 'world') { renderChron(); renderOutposts(); renderNeigh(); renderWar(); renderCity() } else if (curTab === 'society') { renderRegime(); renderCouncil(); renderLives(); renderGroups(); renderCulture(); renderDeaths() }       // only the visible tab is redrawn
   if (curTab === 'stats') renderStats(); if (curTab === 'events') renderEvents();
   updateInspector(); drawChart();
@@ -392,14 +382,14 @@ function spaceCardHtml(w) {
   const S = w.space; if (!w.has('rocketry') && !w.has('spaceflight') && !(S && S.colonies.length)) return '';
   let h = `<div class="hint" style="margin:8px 0 3px">${i18n('Space')}</div>` + skyStripHtml(w);
   if (S) for (const c of S.colonies) {
-    const st = { founding: i18n('just landed'), growing: i18n('growing'), 'self-sufficient': i18n('feeds itself'), lost: i18n('lost') }[c.state] || c.state, sup = c.sup > 0 ? i18n('supplied') : i18n('NOT supplied'), alive = c.state !== 'lost';
-    h += `<div class="spc ${c.state}"><b>${escapeHtml(c.name)}</b> <span class="hint">${st} · ${i18n('founded year {n}', { n: c.year })}</span><div class="hint">${i18n('{n} people', { n: Math.round(c.pop) })}${c.lost ? ' · ' + i18n('{n} lost', { n: c.lost }) : ''}${alive ? ' · ' + i18n('self-sufficiency {n}%', { n: Math.round(c.suff * 100) }) : ''}${alive && c.suff < 1 ? ' · ' + sup : ''}</div>${alive ? `<div class="tprog"><i style="width:${Math.round(c.suff * 100)}%"></i></div>` : ''}${alive ? `<div class="hint">${c.suff >= 1 && c.pop >= SPACE.win.pop ? i18n('Standing alone for {a} of {b} days.', { a: c.full || 0, b: SPACE.win.days }) : i18n('Victory: {a} people, fully self-sufficient for {b} days.', { a: SPACE.win.pop, b: SPACE.win.days })}</div>` : ''}</div>`;
+    const st = { founding: i18n('just landed'), growing: i18n('growing'), 'self-sufficient': i18n('feeds itself'), lost: i18n('lost') }[c.state] || c.state, alive = c.state !== 'lost';
+    h += `<div class="spc ${c.state}" data-cid="${c.id}" role="button" tabindex="0" title="${i18n('Open this colony')}"><button class="filmbtn" data-film="${c.id}" title="${i18n('Watch the film')}" aria-label="${i18n('Watch the film')}">▶</button><b>${escapeHtml(c.name)}</b> <span class="hint">${st} · ${i18n('founded year {n}', { n: c.year })}</span><div class="hint">${i18n('{n} people', { n: Math.round(c.pop) })}${Math.round(c.lost) ? ' · ' + i18n('{n} lost', { n: Math.round(c.lost) }) : ''}${alive && c.sup <= 0 && c.suff < 1 ? ' · ' + i18n('NOT supplied') : ''}</div>${alive ? colProgressHtml(c) : ''}</div>`;
   }
   const why = w.has('offworld') ? colonyBlockers(w) : [], F = FINAL_IDS.filter(id => w.tech.known[id]).length, list = why.map(escapeHtml).join('; ');
   if (!S || !S.colonies.length) h += `<div class="hint">${i18n('{a} of {b} final technologies learned.', { a: F, b: FINAL_IDS.length })}${w.has('offworld') ? (why.length ? ' ' + i18n('A colony waits: {why}.', { why: list }) : ' ' + i18n('Ready to found a colony.')) : ''}</div>`;
   else if (why.length && S.colonies.every(c => c.state === 'self-sufficient')) h += `<div class="hint">${i18n('Another colony waits: {why}.', { why: list })}</div>`;
   if (S && S.rival) {
-    const R = S.rival, rst = { founding: i18n('just landed'), growing: i18n('growing'), 'self-sufficient': i18n('feeds itself'), retry: i18n('trying again'), failed: i18n('failed'), won: i18n('stands alone') }[R.state];
+    const R = S.rival, rst = { founding: i18n('just landed'), growing: i18n('growing'), 'self-sufficient': i18n('feeds itself'), retry: i18n('trying again'), failed: i18n('failed'), won: i18n('independent') }[R.state];
     h += `<div class="hint">${i18n('{name} founded a colony on another world in year {n}.', { name: escapeHtml(R.name), n: R.year })}${R.pop > 0 && rst ? ' ' + i18n('{n} people, {st}.', { n: Math.round(R.state === 'retry' || R.state === 'failed' ? 0 : R.pop), st: rst }) : ''}</div>`;       /* v0.50 (#283): the rival is a real colony */
   }
   if (S && S.title) h += `<div class="hint"><b>${S.title.by === 'you' ? i18n('The village was first to the stars, in year {n}.', { n: S.title.year }) : i18n('{name} was first to the stars, in year {n}.', { name: escapeHtml(S.title.name), n: S.title.year })}</b></div>`;
@@ -418,18 +408,19 @@ function techRowHtml(w, id, avail) {
 let techOpen = null;                    // the branch whose list is open in the Ages panel
 function renderTech() {
   const w = world, t = w.tech, el = $('techCard'), era = techEra(w), known = Object.keys(t.known), avail = techAvailable(w), total = Object.keys(TECHS).length;
+  const all = known.length >= total;       // v0.56 (#396): with everything discovered, the full bars say nothing
   const focus = t.focus ? TECHS[t.focus] : null, pct = focus ? Math.min(100, t.points / techCost(w, t.focus) * 100) : 0;
   const nextAge = era < AGES.length - 1 ? era + 1 : null, have = AGE_IDS[era].filter(id => t.known[id]).length, need = AGE_NEED[era];
   const ageBar = AGES.map((a, i) => `<i title="${a}" style="background:${i < era ? '#8fd18b' : i === era ? '#e0b070' : '#2b333b'}"></i>`).join('');
   let h = `<div class="era"><b>${AGES[era]}</b><span class="hint">${known.length} of ${total} discoveries</span></div><div class="agebar">${ageBar}</div>
-    <div class="hint" style="margin:4px 0 6px">${nextAge !== null ? `${have} of the ${need} needed in the ${AGES[era]} to reach the ${AGES[nextAge]}.` : 'The last age. Everything else is still to be discovered.'}</div>`;
-  h += focus ? `<div class="hint">Studying <b style="color:var(--ink)">${focus.name}</b> <span style="color:${BRANCHES[focus.branch].col}">· ${BRANCHES[focus.branch].name.toLowerCase()}</span> · ${Math.round(t.points)} / ${techCost(w, t.focus)}</div><div class="tprog"><i style="width:${pct}%"></i></div><div class="hint">${focus.desc}</div>${techWaitHtml(w, t.focus)}` : avail.length ? `<div class="hint">The council will choose what to study next.</div>` : `<div class="hint">Nothing to study until the next age begins.</div>`;
+    <div class="hint" style="margin:4px 0 6px">${nextAge !== null ? `${have} of the ${need} needed in the ${AGES[era]} to reach the ${AGES[nextAge]}.` : all ? 'Everything is discovered.' : `The last age. ${total - known.length} still to discover.`}</div>`;
+  h += focus ? `<div class="hint">Studying <b style="color:var(--ink)">${focus.name}</b> <span style="color:${BRANCHES[focus.branch].col}">· ${BRANCHES[focus.branch].name.toLowerCase()}</span> · ${Math.round(t.points)} / ${techCost(w, t.focus)}</div><div class="tprog"><i style="width:${pct}%"></i></div><div class="hint">${focus.desc}</div>${techWaitHtml(w, t.focus)}` : avail.length ? `<div class="hint">The council will choose what to study next.</div>` : all ? '' : `<div class="hint">Nothing to study until the next age begins.</div>`;
   h += spaceCardHtml(w);
-  h += `<div class="hint" style="margin:8px 0 3px">Branches of knowledge</div>` + Object.keys(BRANCHES).map(b => {
+  if (!all) h += `<div class="hint" style="margin:8px 0 3px">Branches of knowledge</div>` + Object.keys(BRANCHES).map(b => {
     const ids = TECH_BY_BRANCH[b], k = ids.filter(id => t.known[id]).length, nowOpen = techOpen === b, open = ids.filter(id => avail.includes(id));
     return `<div class="brrow" data-br="${b}"><span class="brn" style="color:${BRANCHES[b].col}">${BRANCHES[b].name}</span><span class="brbar"><i style="width:${Math.round(100 * k / ids.length)}%;background:${BRANCHES[b].col}"></i></span><span class="hint brk">${k}/${ids.length}${open.length ? ' · ' + open.length + ' open' : ''}</span></div>${nowOpen ? `<div class="brlist">${ids.slice().sort((x, y) => TECHS[x].age - TECHS[y].age).map(id => techRowHtml(w, id, avail)).join('')}</div>` : ''}`;
   }).join('');
-  h += t.log.slice(0, 3).map(l => `<div class="techrow"><b>${TECHS[l.id].name}</b> <span class="hint">day ${l.day}${l.by ? ' · led by ' + escapeHtml(l.by) : ''}</span></div>`).join('');
+  if (!all) h += t.log.slice(0, 3).map(l => `<div class="techrow"><b>${TECHS[l.id].name}</b> <span class="hint">${ydTag(l.day)}${l.by ? ' · led by ' + escapeHtml(l.by) : ''}</span></div>`).join('');
   if (t.lost) h += `<div class="hint" style="margin-top:4px">Knowledge lost to hard times: ${t.lost}.</div>`;
   el.innerHTML = h;
 }
@@ -438,11 +429,11 @@ $('techCard').addEventListener('click', e => { const gb = e.target.closest('[dat
 function renderDisc() {
   const w = world, el = $('discCard'), box = $('discBox'), D = w.disc; const show = !!(D && (D.sites.some(s => s.known) || D.exped.length || D.log.length)); box.style.display = show ? '' : 'none'; if (!show) return;
   const mats = MAT_LIST.map(m => { const src = matSource(w, m); return `<span class="chip" title="${src === 'found' ? 'found by an expedition' : src === 'trade' ? 'bought from a neighbour' : 'not yet found: look in the far places once we know the craft, or buy it from a friendly neighbour'}" style="margin-right:6px;color:${src ? '#8fd18b' : '#6c7782'}">${src ? '✓' : '·'} ${MATS[m].name}</span>` }).join('');
-  let h = `<div class="hint" style="margin-bottom:3px">Materials the later technologies need</div><div>${mats}</div>`;
+  let h = MAT_LIST.every(m => matSource(w, m)) ? '' : `<div class="hint" style="margin-bottom:3px">Materials the later technologies need</div><div>${mats}</div>`;
   const run = D.exped.filter(e => e.state === 'running' || e.state === 'pending');
   if (run.length) h += `<div class="hint" style="margin:6px 0 2px">On the road</div>` + run.map(e => { const s = D.sites.find(x => x.id === e.site), K = s && SITE_KINDS[s.kind], l = e.leader ? w.vills.find(v => v.id === e.leader) : null; return `<div class="techrow"><b${K ? ` class="sitelink" data-site="${s.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show on the map"` : ''}>${K ? K.name : 'An expedition'}</b> <span class="hint">${e.state === 'pending' ? 'waiting for someone to lead it' : (l ? escapeHtml(l.name) + ' leads, ' : '') + (e.mode === 'sea' ? 'by boat' : 'on foot')}</span></div>` }).join('');
-  const sites = D.sites.filter(s => s.known && !s.done); if (sites.length) h += `<div class="hint" style="margin:6px 0 2px">Heard of, not yet visited (${sites.length})</div>` + sites.slice(0, 5).map(s => `<div class="techrow"><b class="sitelink" data-site="${s.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show on the map">${SITE_KINDS[s.kind].name}</b> <span class="hint">${Math.round(Math.hypot(s.x - w.cx, s.y - w.cy))} tiles ${compass(w, s.x, s.y)}${s.mat && w.has(SURVEY[s.mat]) ? ', may hold ' + MATS[s.mat].name : ''}</span></div>`).join('');
-  if (D.log.length) h += `<div class="hint" style="margin:6px 0 2px">Returned</div>` + compactList('disclog', D.log.map(l => `<div class="techrow"><span class="hint">${ydTag(l.day)}</span> ${escapeHtml(l.text)}</div>`), 4, 8);
+  const sites = D.sites.filter(s => s.known && !s.done); if (sites.length) h += `<div class="hint" style="margin:6px 0 2px">Heard of, not yet visited (${sites.length})</div>` + sites.slice(0, 3).map(s => `<div class="techrow"><b class="sitelink" data-site="${s.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show on the map">${SITE_KINDS[s.kind].name}</b> <span class="hint">${Math.round(Math.hypot(s.x - w.cx, s.y - w.cy))} tiles ${compass(w, s.x, s.y)}${s.mat && w.has(SURVEY[s.mat]) ? ', may hold ' + MATS[s.mat].name : ''}</span></div>`).join('');
+  if (D.log.length) h += `<div class="hint" style="margin:6px 0 2px">Returned</div>` + compactList('disclog', D.log.map(l => `<div class="techrow"><span class="hint">${ydTag(l.day)}</span> ${escapeHtml(l.text)}</div>`), 2, 8);
   h += `<div class="hint" style="margin-top:6px">${D.done} expeditions returned · ${D.lost} lost · ${D.lore} old writings found${D.deals ? ' · ' + D.deals + ' lessons bought' : ''}</div>`; el.innerHTML = h; el.onclick = e => { const b = e.target.closest('[data-site]'); if (!b || !world.disc) return; const st = world.disc.sites.find(x => String(x.id) === b.dataset.site); if (st) evShowAt(st.x, st.y) };
 }
 function renderHarbour() {
@@ -477,7 +468,7 @@ function renderOutposts() {
   if (!live.length) h += `<div class="hint">${S.lastPlan && S.lastPlan.none ? 'The council has looked for good land to settle and found none yet.' : app < 0.6 ? 'The village is wary of leaving home.' : 'No outposts yet. When the village feels cramped or short of timber, stone or food, the council may send settlers.'}</div>`;
   const back = S.back.food + S.back.wood + S.back.stone;
   if (S.founded) h += `<div class="stats" style="margin-top:6px"><div><span class="hint">Founded</span><b>${S.founded}</b></div><div><span class="hint">Sent out</span><b>${S.sent.food + S.sent.wood}</b></div><div><span class="hint">Came home</span><b>${back}</b></div>${S.broke + S.freed ? `<div><span class="hint">Broke away</span><b>${S.broke + S.freed}</b></div>` : ''}${S.failed ? `<div><span class="hint">Failed</span><b>${S.failed}</b></div>` : ''}</div>`;
-  if (S.log.length) h += `<div class="story" style="margin-top:6px"><div class="hint">Recent</div>${S.log.slice(0, 4).map(x => `<div>${escapeHtml(x)}</div>`).join('')}</div>`;
+  if (S.log.length) h += `<div class="story" style="margin-top:6px"><div class="hint">Recent</div>${S.log.slice(0, 3).map(x => `<div>${logLine(x)}</div>`).join('')}</div>`;
   el.innerHTML = h;
 }
 function neighPanel(w, n) {
@@ -489,11 +480,11 @@ function neighPanel(w, n) {
   const temper = n.temper == null ? '—' : n.temper > 0.6 ? 'fierce' : n.temper > 0.35 ? 'proud' : 'peaceable';
   const rows = [['People', 'about ' + n.pop + (n.pop > w.pop ? ' (more than us)' : n.pop < w.pop * 0.6 ? ' (fewer than us)' : ' (about as many as us)')], ['Kind', NEIGH_KINDS[n.kind].label], ['Temper', temper], ['Strength', n.strength != null ? Math.round(n.strength) + (w.war && w.settings.raids ? ' fighters, roughly' : '') : '—'], ['Found', 'day ' + (n.foundDay != null ? n.foundDay : '?')], ['Distance', compass(w, n.x, n.y) + ', ' + trav]];
   const dips = [['Treaty', PACT_NAMES[n.pact || 0]], ['Trades done', n.tradeCount || 0], ['Gifts and aid', n.gifts || 0], ['Favours owed to us', n.owes || 0], ['Raids on us', n.raids || 0]];
-  if (n.grudge > 0.05) dips.push(['Grudge', n.grudge > 0.5 ? 'deep' : 'some']); if (n.tribute > w.day) dips.push(['Paid for peace until', 'day ' + n.tribute]);
+  if (n.grudge > 0.05) dips.push(['Grudge', n.grudge > 0.5 ? 'deep' : 'some']); if (n.tribute > w.day) dips.push(['Paid for peace until', ydText(n.tribute)]);
   const knowHtml = kn ? `<div class="hint">Knows ${kn.length} crafts${ageOf != null ? ', as far as the ' + AGES[ageOf] : ''}.</div>${theyOnly.length ? `<div class="hint"><b>They know, we do not:</b> ${names(theyOnly)}</div>` : ''}${weOnly.length ? `<div class="hint"><b>We know, they do not:</b> ${names(weOnly)}</div>` : ''}${(n.space || 0) ? `<div class="hint">${i18n('Space programme: {a} of {b} final technologies', { a: n.space, b: FINAL_IDS.length })}${w.space && w.space.rival && w.space.rival.nid === n.id ? ' · ' + i18n('has a colony on another world') : ''}.</div>` : ''}` : '<div class="hint">What they know is a mystery to us so far.</div>';
   return `<h3>Settlement</h3><div class="big">${escapeHtml(n.name)}</div><div class="hint">${escapeHtml(NEIGH_KINDS[n.kind].blurb)} Offers ${escapeHtml(NEIGH_PROFILE[n.kind].goods)}.</div>
     <div class="polh" style="margin-top:6px"><span class="hint">${relLabel(r)} toward us (${r > 0 ? '+' : ''}${r})</span><span class="hint">${PACT_NAMES[n.pact || 0]}</span></div><div class="bar"><i style="background:${col};width:${Math.round((r + 100) / 2)}%"></i></div>
-    ${sec('About', kvs(rows))}${sec('Dealings', kvs(dips))}${sec('Knowledge', knowHtml)}${n.colony ? sec('Origin', `<div class="hint">Founded on day ${n.colony.day} by ${escapeHtml(n.colony.circle)}, who left ${n.colony.mode === 'peace' ? 'in peace' : 'in bitterness'}.</div>`) : ''}${n.hist && n.hist.length ? sec('Recent history', n.hist.slice(0, 8).map(h => `<div class="hint">${escapeHtml(h)}</div>`).join('')) : ''}`;
+    ${sec('About', kvs(rows))}${sec('Dealings', kvs(dips))}${sec('Knowledge', knowHtml)}${n.colony ? sec('Origin', `<div class="hint">Founded on ${ydTag(n.colony.day)} by ${escapeHtml(n.colony.circle)}, who left ${n.colony.mode === 'peace' ? 'in peace' : 'in bitterness'}.</div>`) : ''}${n.hist && n.hist.length ? sec('Recent history', n.hist.slice(0, 8).map(h => `<div class="hint">${logLine(h)}</div>`).join('')) : ''}`;
 }
 function outpostPanel(w, o) {
   const role = OUT_ROLES[o.role], travelling = o.state === 'travelling', share = Math.round(outShare(w, o) * 100);
@@ -522,7 +513,7 @@ function renderNeigh() {
     return `<div class="grp"><b class="nblink" data-nb="${n.id}" style="cursor:pointer;text-decoration:underline dotted" title="Show details">${escapeHtml(n.name)}</b> <span class="hint">${NEIGH_KINDS[n.kind].label} · about ${short(n.pop)} people</span>
       <div class="polh" style="margin-top:3px"><span class="hint">${relLabel(r)} (${r > 0 ? '+' : ''}${r})</span><span class="hint">${PACT_NAMES[n.pact || 0]}</span></div><div class="bar"><i style="background:${col};width:${pct}%"></i></div>
       <div class="hint">${compass(w, n.x, n.y)} · ${n.reach === 'land' ? Math.max(1, Math.round(n.dist / 108 * 10) / 10) + ' day' + (n.dist > 140 ? 's' : '') + ' on foot' : Math.max(1, Math.round(n.dist / 84 * 10) / 10) + ' day' + (n.dist > 100 ? 's' : '') + ' by boat'} · offers ${escapeHtml(NEIGH_PROFILE[n.kind].goods)}</div>
-      ${moveButtons(w, n)}${n.colony ? `<div class="hint">Founded on day ${n.colony.day} by ${escapeHtml(n.colony.circle)}, who left ${n.colony.mode === 'peace' ? 'in peace' : 'in bitterness'}.</div>` : ''}${n.tribute > w.day ? `<div class="hint">Paid for peace until day ${n.tribute}</div>` : ''}${n.hist && n.hist[0] ? `<div class="hint">${escapeHtml(n.hist[0])}</div>` : ''}</div>`;
+      ${moveButtons(w, n)}${n.colony ? `<div class="hint">Founded on ${ydTag(n.colony.day)} by ${escapeHtml(n.colony.circle)}, who left ${n.colony.mode === 'peace' ? 'in peace' : 'in bitterness'}.</div>` : ''}${n.tribute > w.day ? `<div class="hint">Paid for peace until ${ydTag(n.tribute)}</div>` : ''}${n.hist && n.hist[0] ? `<div class="hint">${logLine(n.hist[0])}</div>` : ''}</div>`;
   }).join('');
   html += left ? `<div class="hint" style="margin-top:6px">${left} more land${left > 1 ? 's' : ''} may lie in the mist.${w.neigh.some(n => !n.found && n.reach === 'navigation') && !w.has('navigation') ? ' The farthest need better navigation.' : ''}</div>` : '';
   el.innerHTML = html; el.onclick = e => { const mv = e.target.closest('[data-move]'); if (mv && !mv.disabled) { const nb = w.neigh.find(x => String(x.id) === mv.dataset.nid); if (nb) { doMove(w, nb, mv.dataset.move, 'player'); renderNeigh() } return } const b = e.target.closest('[data-nb]'); if (!b) return; const nb = w.neigh.find(x => String(x.id) === b.dataset.nb); if (nb) { selected = nb; showTab('village'); evShowAt(nb.x, nb.y) } };
@@ -561,7 +552,7 @@ function designCard(w) {
   const view = districtsView(w), rows = view.list.filter(d => D.beauty[d.key] !== undefined).sort((a, b) => D.beauty[a.key] - D.beauty[b.key]);
   let h = `<div style="border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:6px"><div class="hint">${designText(w)}</div>${w.renew && renewText(w) ? `<div class="hint" style="margin-top:3px">${escapeHtml(renewText(w))}</div>` : ''}`;
   h += rows.slice(0, 6).map(d => `<div class="hint" style="display:flex;gap:6px;align-items:center"><span title="${escapeHtml(d.name)}" style="width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.name)}</span><span style="flex:1;height:6px;background:var(--line);border-radius:3px"><i style="display:block;height:6px;border-radius:3px;width:${D.beauty[d.key]}%;background:#9bbf7a"></i></span><b style="width:24px;text-align:right">${D.beauty[d.key]}</b></div>`).join('');
-  const play = typeof puOn === 'function' && puOn(), wait = D.ledger.filter(e => e.state === 'proposed'), L = D.ledger.filter(e => e.state !== 'proposed').slice(0, 5), STATE = { done: i18n('finished'), lapsed: i18n('lapsed'), rejected: i18n('turned down'), taken: i18n('approved') };
+  const play = typeof puOn === 'function' && puOn(), wait = D.ledger.filter(e => e.state === 'proposed'), L = D.ledger.filter(e => e.state !== 'proposed').slice(0, 3), STATE = { done: i18n('finished'), lapsed: i18n('lapsed'), rejected: i18n('turned down'), taken: i18n('approved') };
   for (const e of wait) h += `<div class="proj" style="margin-top:6px;padding:5px 6px;border:1px solid var(--acc);border-radius:5px"><div class="hint"><b>${i18n('Waiting for you:')}</b> ${escapeHtml(e.text)}</div>${e.options.map(o => `<button class="btn" style="display:block;width:100%;text-align:left;margin-top:3px;${o.id === e.def ? 'border-color:var(--acc)' : ''}" data-ddec="${e.id}" data-dopt="${o.id}">${o.id === e.def ? i18n('Approve: ') : i18n('Change to: ')}${escapeHtml(o.text)}</button>`).join('')}<button class="btn" style="display:block;margin-top:3px" data-ddec="${e.id}" data-dopt="reject">${i18n('Turn it down')}</button></div>`;
   if (L.length) h += `<div class="hint" style="margin-top:4px">${i18n('Projects')}</div>` + L.map(e => `<div class="hint">${escapeHtml(e.text)} · ${STATE[e.state] || i18n('under way')} · ${cnYear(e.day)}</div>`).join('');
   if (play) h += `<div class="hint" style="margin-top:6px">${i18n('Approve automatically:')}</div><div class="hint">${Object.keys(DESIGN_KINDS).map(k => `<label style="margin-right:8px;white-space:nowrap"><input type="checkbox" data-drule="${k}"${D.rules && D.rules[k] ? ' checked' : ''}> ${escapeHtml(i18n(DESIGN_KINDS[k]))}</label>`).join('')}</div>`;
@@ -571,20 +562,23 @@ function renderCity() {
   const w = world, el = $('cityCard'); if (!el) return; if (!w._lv) { el.innerHTML = '<div class="hint">The town is still too small to map.</div>'; return }
   const s = cityStats(w), b = s.bias, tot = s.beds.reduce((a, c) => a + c, 0) || 1, lay = b.compact > 0.75 ? 'tight and orderly' : b.compact > 0.5 ? 'fairly compact' : b.compact > 0.3 ? 'loose' : 'spread out';
   const why = []; if (w.rx && w.rx.A > 0.6) why.push('strong authority'); if (w.rx && w.rx.A < 0.25) why.push('little central authority'); if (w.settings.philosophy === 'martial') why.push('a martial outlook'); if (w.settings.philosophy === 'mercantile') why.push('a love of the shore and market'); if (typeof threatLevel === 'function' && threatLevel(w) > 0.35) why.push('danger from outside');
-  let html = `<div class="hint" style="margin-bottom:4px">The town is laid out <b>${lay}</b>${why.length ? ' (' + why.join(', ') + ')' : ''}.</div>`;
+  const bits = []; if (s.cleared.farm) bits.push(`${s.cleared.farm} field${s.cleared.farm === 1 ? '' : 's'} given up to building`); if (s.cleared.ruin) bits.push(`${s.cleared.ruin} ruin${s.cleared.ruin === 1 ? '' : 's'} cleared`); if (s.paved) bits.push(`${s.paved} path tiles paved where people walk`); if (s.surfaced) bits.push(`${s.surfaced} busy road tiles improved`);
+  let html = `<div class="hint" style="margin-bottom:4px"${bits.length ? ` title="So far: ${bits.join(', ')}."` : ''}>The town is laid out <b>${lay}</b>${why.length ? ' (' + why.join(', ') + ')' : ''}.</div>`;
   html += `<div class="hint">Homes by style (beds)</div><div style="display:flex;height:9px;border-radius:3px;overflow:hidden;margin:2px 0 3px">${s.beds.map((n, i) => n ? `<i title="${HOUSE_STYLES[i]}: ${s.byStyle[i]} homes, ${n} beds" style="width:${(100 * n / tot).toFixed(1)}%;background:${STYLE_COL[i]}"></i>` : '').join('')}</div>`;
   html += `<div class="hint">${s.byStyle.map((n, i) => n ? `<span style="color:${STYLE_COL[i]}">■</span> ${n} ${HOUSE_STYLES[i].toLowerCase()}${n === 1 ? '' : 's'}` : '').filter(Boolean).join(' · ') || 'No homes yet.'}</div>`;
   html += `<div class="hint" style="margin-top:4px">Homes in the old core <b>${s.core}</b> · inner ring <b>${s.inner}</b> · outer ring <b>${s.outer}</b>${s.hamlets.length ? ' · hamlets <b>' + s.hamlet + '</b>' : ''}. Land value at homes <b>${s.avgLv}</b> of ${s.vmax} at the dearest ground.</div>`;
-  if (s.hamlets.length) html += `<div class="grp">${s.hamlets.map(h => `<div class="hint"><b>${escapeHtml(h.name)}</b> · ${h.n} homes, ${h.p} people · founded ${cnYear(h.day)}${h.joined !== undefined ? ' · joined the city ' + cnYear(h.joined) : ''}</div>`).join('')}</div>`;
-  const bits = []; if (s.cleared.farm) bits.push(`${s.cleared.farm} field${s.cleared.farm === 1 ? '' : 's'} given up to building`); if (s.cleared.ruin) bits.push(`${s.cleared.ruin} ruin${s.cleared.ruin === 1 ? '' : 's'} cleared`); if (s.paved) bits.push(`${s.paved} path tiles paved where people walk`); if (s.surfaced) bits.push(`${s.surfaced} busy road tiles improved`);
-  if (bits.length) html += `<div class="hint" style="margin-top:4px">So far: ${bits.join(', ')}.</div>`;
+  if (s.hamlets.length) {       // v0.56 (#396): one line that folds open
+    const j = s.hamlets.filter(h => h.joined !== undefined).length;
+    html += `<details class="earlier"${_clOpen.ham ? ' open' : ''} ontoggle="_clOpen.ham=this.open"><summary class="hint">${s.hamlets.length} hamlet${s.hamlets.length === 1 ? '' : 's'}${j ? ' · ' + j + ' joined the city' : ''}</summary>${s.hamlets.map(h => `<div class="hint"><b>${escapeHtml(h.name)}</b> · ${h.n} home${h.n === 1 ? '' : 's'} · founded ${cnYear(h.day)}${h.joined !== undefined ? ' · joined ' + cnYear(h.joined) : ''}</div>`).join('')}</details>`;
+  }
   if (typeof designText === 'function') html += designCard(w);
   const hd = w.hdiag; if (hd && hd.why.length && w.beds() < w.pop + 2) html += `<div class="hint" style="margin-top:4px;color:#e0b86a">Housing is held up: ${escapeHtml(hd.why.join('; '))}.</div>`;
   if (typeof svcFx === 'function' && SVC_TYPES.some(t => w.of(t).length)) {            // v0.46: what the town services reach (share of people within range of each kind)
     const fx = svcFx(w), rows = SVC_TYPES.filter(t => w.of(t).length).map(t => { const bs = w.of(t), pc = Math.round(100 * fx[t]), burning = bs.filter(b => b.fire).length; return `<div class="polh" title="${escapeHtml(i18n(SERVICES[t].gives))}"><span class="hint">${escapeHtml(i18n(svcName(bs[0])))}${bs.length > 1 ? ' ×' + bs.length : ''}${burning ? ' 🔥' : ''}</span><span class="hint">${i18n('{n}% of people covered', { n: pc })}</span></div><div class="bar"><i style="background:${pc >= 70 ? '#7ad07a' : pc >= 40 ? '#d9c26a' : '#e07a5a'};width:${pc}%"></i></div>` });
     html += `<div class="hint" style="margin-top:6px"><b>${i18n('Town services')}</b></div>${rows.join('')}`;
   }
-  html += `<div style="margin-top:6px"><button id="lvBtn" class="btn">${i18n('{a} land value on the map', { a: i18n(R.lvShow ? 'Hide' : 'Show') })}</button> <button id="distBtn" class="btn">${i18n('{a} districts on the map', { a: i18n(R.distShow ? 'Hide' : 'Show') })}</button>${w.design && w.design.style ? ` <button id="beautyBtn" class="btn">${i18n('{a} beauty on the map', { a: i18n(R.beautyShow ? 'Hide' : 'Show') })}</button>` : ''}</div>`;
+  const mb = (id, on, t) => `<button id="${id}" class="btn${on ? ' on' : ''}" aria-pressed="${!!on}">${i18n(t)}</button>`;
+  html += `<div class="mapbtns"><span class="hint">${i18n('On the map:')}</span>${mb('lvBtn', R.lvShow, 'Land value')}${mb('distBtn', R.distShow, 'Districts')}${w.design && w.design.style ? mb('beautyBtn', R.beautyShow, 'Beauty') : ''}</div>`;
   if (R.distShow) html += districtCard(w);
   if (R.beautyShow) html += `<div class="hint" style="margin-top:4px">${i18n('Each district block is tinted by its looks: red is plain or spoilt, green is well kept. The number is the score out of 100.')}</div>`;
   if (R.lvShow) html += `<div class="hint" style="margin-top:4px">${i18n('Green is cheap ground, red is dear. Value comes from the centre, services, roads and the shore, so early on only the ground around the camp is tinted.')}</div>`;
@@ -599,6 +593,7 @@ function renderCity() {
 function renderWar() {
   const w = world, el = $('warCard'), box = el.parentElement; if (!w.neigh) { box.style.display = 'none'; return } box.style.display = '';
   const W = w.war, on = w.settings.raids, rolls = W ? W.rolls : {}, ids = Object.keys(rolls), t = threatLevel(w), tgt = targetSize(w);
+  if (on && !ids.length && !(W && (W.battles.length || W.campaign || W.repelled || W.won || W.lost || W.drawn || W.fallen)) && t < 0.05) { el.innerHTML = '<div class="hint">No danger felt and no soldiers.</div>'; return }
   if (!on && !ids.length && !(W && W.battles.length)) { el.innerHTML = '<div class="hint">Peace holds. Turn on <b>Raids and war</b> in Settings and hostile neighbours may attack the dock and the outposts, and the council may answer with soldiers.</div>'; return }
   const byT = {}; for (const id of ids) { const r = rolls[id]; byT[r.t] = (byT[r.t] || 0) + 1 }
   const away = W ? W.away.length : 0, mor = W ? Math.round(W.morale * 100) : 70, col = mor >= 60 ? '#7ad07a' : mor >= 35 ? '#d9c26a' : '#e07a5a';
@@ -607,8 +602,8 @@ function renderWar() {
     <div class="hint">${UNIT_ORDER.filter(k => byT[k]).map(k => `${UNIT_ICON[k]} ${byT[k]} ${byT[k] === 1 ? UNITS[k].one : UNITS[k].name.toLowerCase()}`).join(' · ')}</div>
     <div class="polh" style="margin-top:3px"><span class="hint">Morale</span><span class="hint">${mor}%</span></div><div class="bar"><i style="background:${col};width:${mor}%"></i></div></div>`;
   else html += '<div class="hint">No standing soldiers.</div>';
-  if (W && W.campaign) { const n = w.neigh.find(x => x.id === W.campaign.n); html += `<div class="hint" style="margin-top:4px">⚔️ The army is marching on ${escapeHtml(n ? n.name : 'a neighbour')}; it is due back around day ${W.campaign.back}.</div>` }
-  if (W) {
+  if (W && W.campaign) { const n = w.neigh.find(x => x.id === W.campaign.n); html += `<div class="hint" style="margin-top:4px">⚔️ The army is marching on ${escapeHtml(n ? n.name : 'a neighbour')}; it is due back around ${ydTag(W.campaign.back)}.</div>` }
+  if (W && (W.repelled || W.won || W.lost || W.drawn || W.fallen || W.slain || W.battles.length)) {
     html += `<div class="hint" style="margin-top:6px">Raids beaten off ${W.repelled} · campaigns won ${W.won}, lost ${W.lost}, drawn ${W.drawn} · fallen ${W.fallen} · enemies slain ${W.slain}${W.plunder ? ' · plunder ' + W.plunder : ''}${W.sacked ? ' · outposts overrun ' + W.sacked : ''}</div>`;
     if (W.battles.length) html += `<div style="margin-top:6px">${compactList('battles', W.battles.map(b => `<div class="hint">${ydTag(b.d)}: ${b.kind === 'campaign' ? 'campaign against' : b.kind === 'outpost' ? (b.at ? escapeHtml(b.at) + ' against' : 'outpost against') : 'raid by'} ${escapeHtml(b.foe)} · <b>${b.outcome}</b> · lost ${b.lostOurs || 0}, enemy ${b.lostTheirs || 0}</div>`), 5, 24)}</div>`;
   }
@@ -641,7 +636,7 @@ function renderCulture() {
   let html = `<div class="polh" title="${escapeHtml(i18n('Culture is four things, each 0 to 100 and measured per person, so a big town is not simply a bigger number: Traditions (weddings, funerals and story nights lately), Learning (a library, curious minds, crafts known), Heritage (years, old homes kept, great works) and Togetherness (mood and unity). The overall figure is their weighted mean. It slightly speeds up research and nudges how the village is governed.'))}"><span class="hint">${i18n('Culture')} <span style="opacity:.6">ⓘ</span></span><span class="hint">${sc}/100</span></div><div class="bar"><i style="background:${col};width:${sc}%"></i></div>
     ${kf ? `<div class="hint" style="margin-top:3px">${i18n(kf)}</div>` : ''}
     ${['trad', 'learn', 'her', 'tog'].map(k => `<div class="polh" style="margin-top:3px"><span class="hint">${i18n(CULT.names[k])}</span><span class="hint">${Math.round(P[k])}</span></div><div class="bar" style="height:4px"><i style="background:${pc(P[k])};width:${Math.round(P[k])}%"></i></div>`).join('')}
-    <div class="hint" style="margin-top:4px">${C.weddings} weddings · ${C.funerals} funerals · ${C.tales} story nights${C.floods ? ' · ' + C.floods + ' floods' : ''}${C.plagues ? ' · ' + C.plagues + ' plagues (' + C.plagueDead + ' dead)' : ''}</div>`;
+    <div class="hint" style="margin-top:4px">${C.weddings} weddings · ${C.funerals} funerals · ${C.tales} story nights${C.floods ? ' · ' + C.floods + ' floods' : ''}${C.plagues ? ' · ' + C.plagues + ' plagues (' + (deathTotals(w).plague || 0) + ' dead)' : ''}</div>`;
   if (sick) html += `<div class="hint" style="margin-top:4px">🤒 ${sick} ill${C.plague.quarantine ? ', quarantined' : ''}.</div>`;
   if (C.guilds.length) html += C.guilds.map(g => `<div class="grp"><b>${escapeHtml(g.name)}</b> <span class="hint">${g.members} members · dues paid ${Math.round(g.dues)}</span></div>`).join(''); else html += '<div class="hint" style="margin-top:4px">No guilds yet (they need coinage and five in one trade).</div>';
   if (C.sold || C.stolen || C.caught || C.stolenBy || C.lostSpies) html += `<div class="hint" style="margin-top:6px">Lessons sold ${C.sold} (${short(Math.round(C.earned))} coins) · crafts lost to spies ${C.stolen}, spies caught ${C.caught}${C.stolenBy ? ' · crafts taken ' + C.stolenBy : ''}${C.lostSpies ? ' · our spies caught ' + C.lostSpies : ''}</div>`;
@@ -652,7 +647,6 @@ function renderChron() {
   const w = world, C = w.chron, el = $('chronCard'); if (!C) return;
   const ls = Object.keys(LESSONS).filter(k => C.lessons[k] > 0.04).sort((a, b) => C.lessons[b] - C.lessons[a]);
   let html = ls.length ? ls.map(k => `<div class="pol"><div class="polh"><span>${LESSONS[k].name}</span><span class="hint">${C.lessons[k] >= 0.8 ? 'learned hard' : C.lessons[k] >= 0.55 ? 'learned' : C.lessons[k] >= 0.3 ? 'learning' : 'a first scare'}</span></div><div class="bar"><i style="background:var(--acc);width:${Math.round(C.lessons[k] * 100)}%"></i></div></div>`).join('') + '<div class="hint" style="margin-bottom:6px">Hard times teach the village what to prepare for; the lessons fade slowly, and a library helps them last.</div>' : '<div class="hint" style="margin-bottom:6px">Nothing hard has taught the village anything yet.</div>';
-  html += '<h3 style="margin-top:8px">Chronicle</h3>' + (C.events.length ? compactList('chron', C.events.map(e => `<div class="hint" style="margin:3px 0">${ydTag(e.day)} ${escapeHtml(e.text.length > 150 ? e.text.slice(0, 147) + '…' : e.text)}</div>`), 6, 30) : '<div class="hint">The first pages are still blank.</div>');
   el.innerHTML = html;
 }
 function renderProjects() {
@@ -662,25 +656,30 @@ function renderProjects() {
   let html = '';
   if (P.active) {
     const p = PROJECTS[P.active.type], bp = w.bps.find(b => b.type === P.active.type), have = bp ? bp.have.wood + bp.have.stone : 0, need = bp ? bp.cost.wood + bp.cost.stone : 1, pr = bp ? bp.prog / bp.time : 0;
-    html += `<div class="big">${p.name}</div><div class="hint">${escapeHtml(p.pitch)}. Raised since day ${P.active.since}${P.active.names.length ? ' with ' + P.active.names.map(escapeHtml).join(' and ') : ''}.</div>
+    html += `<div class="big">${p.name}</div><div class="hint">${escapeHtml(p.pitch)}. Raised since ${ydTag(P.active.since)}${P.active.names.length ? ' with ' + P.active.names.map(escapeHtml).join(' and ') : ''}.</div>
       <div class="hint" style="margin-top:6px">Materials ${Math.round(100 * have / need)}% · construction ${Math.round(100 * pr)}%</div><div class="bar"><i style="background:var(--acc);width:${Math.round(100 * (0.5 * have / need + 0.5 * pr))}%"></i></div>`;
   } else html += `<div class="hint">${P.cooldown > 0 ? 'The village is resting before its next great undertaking.' : 'No project underway. The council weighs one when stores allow.'}</div>`;
   const done = Object.keys(P.done);
-  html += `<div style="margin-top:8px">${done.length ? done.map(id => `<div class="mini"><b>${PROJECTS[id].name}</b> <span class="hint" title="Year ${P.done[id].year}">Y${P.done[id].year}${P.done[id].names && P.done[id].names.length ? ', by ' + P.done[id].names.map(escapeHtml).join(' and ') : ''}</span><div class="hint">${PROJECTS[id].gives}</div></div>`).join('') : '<div class="hint">Nothing finished yet.</div>'}</div>`;
+  html += `<div style="margin-top:8px">${done.length ? done.map(id => `<div class="polh" style="cursor:help" title="${escapeHtml(PROJECTS[id].gives)}${P.done[id].names && P.done[id].names.length ? ' Raised by ' + P.done[id].names.map(escapeHtml).join(' and ') + '.' : ''}"><span><b>${PROJECTS[id].name}</b></span><span class="hint">Y${P.done[id].year}</span></div>`).join('') : '<div class="hint">Nothing finished yet.</div>'}</div>`;
   const next = projAvailable(w).filter(id => !(P.active && P.active.type === id));
   if (next.length) html += `<div class="hint" style="margin-top:6px">Within reach: ${next.map(id => PROJECTS[id].name).join(', ')}</div>`;
   el.innerHTML = html;
 }
 function renderEcon() {
-  const w = world, E = w.econ, card = $('econCard'), box = card.parentElement; box.style.display = w.has('trade') ? '' : 'none'; if (!w.has('trade')) return;
+  const w = world, E = w.econ, card = $('econCard'), box = $('moneyBox'); box.style.display = w.has('trade') || w.has('coinage') ? '' : 'none'; card.style.display = w.has('trade') ? '' : 'none'; if (!w.has('trade')) return;
   const coin = w.has('coinage'), arrow = d => d > 0.15 ? '▲' : d < -0.15 ? '▼' : '•', ad = w.vills.filter(v => v.isAdult()), rich = ad.slice().sort((a, b) => (b.coins || 0) - (a.coins || 0)).slice(0, 3), cs = ad.map(v => v.coins || 0).sort((a, b) => a - b);
   const c = E.caravan;
-  const tr = coin && w.stats && w.stats.s && w.stats.s.treasury ? w.stats.s.treasury.slice(-48) : [], line = (() => { if (tr.length < 4) return ''; const lo = Math.min(...tr), hi = Math.max(...tr), sp = Math.max(1, hi - lo), W = 200, H = 26; return `<svg class="tline" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="#8fd18b" stroke-width="1.5" points="${tr.map((v, i) => (i / (tr.length - 1) * W).toFixed(1) + ',' + (H - 2 - (v - lo) / sp * (H - 4)).toFixed(1)).join(' ')}"/></svg><div class="hint" style="margin-top:-2px">Treasury over the last ${tr.length} readings: ${Math.round(lo)} to ${Math.round(hi)} coins</div>` })();
-  card.innerHTML = `${coin ? `<div class="era"><b title="${Math.round(E.treasury)} coins">${short(Math.round(E.treasury))} coins</b><span class="hint">treasury · tax ${Math.round(taxRate(w) * 100)}%</span></div>${line}` : '<div class="era"><b>Bartering</b><span class="hint">no coins yet</span></div>'}
+  card.innerHTML = `${coin ? '' : '<div class="era"><b>Bartering</b><span class="hint">no coins yet</span></div>'}
     <table class="prices">${['wood', 'stone', 'food'].map(k => `<tr><td>${k}</td><td>${coin ? E.prices[k].toFixed(1) + ' coins' : short(w.stock[k]) + ' in store'}</td><td class="tr ${E.trend[k] > 0.15 ? 'up' : E.trend[k] < -0.15 ? 'down' : ''}">${arrow(E.trend[k])}</td></tr>`).join('')}</table>
-    <div class="hint">${w.of('market').length ? (c ? `${escapeHtml(c.name)} ${c.sea ? '(by ship) ' : ''}stay until day ${c.leaves}.` : `Next merchants expected around day ${E.nextCaravan}.`) : 'Build a market and merchants will come.'}</div>
-    <div class="ledger">${compactList('trades', E.trades.map(t => `<div class="techrow">${escapeHtml(t.text)}<span class="hint">${ydTag(t.day)}</span></div>`), 4, 12)}</div>
+    <div class="hint">${w.of('market').length ? (c ? `${escapeHtml(c.name)} ${c.sea ? '(by ship) ' : ''}stay until ${ydTag(c.leaves)}.` : `Next merchants expected around ${ydTag(E.nextCaravan)}.`) : 'Build a market and merchants will come.'}</div>
+    <div class="ledger">${compactList('trades', E.trades.map(t => `<div class="techrow">${escapeHtml(t.text)}<span class="hint">${ydTag(t.day)}</span></div>`), 2, 12)}</div>
     ${coin ? `<div class="hint" style="margin-top:6px">Wealth: median ${short(cs.length ? cs[cs.length >> 1] : 0)} coins · richest ${rich.map(v => escapeHtml(v.name) + ' ' + short(v.coins || 0)).join(', ') || '–'}</div>` : ''}`;
+}
+/* v0.56 (#396): the treasury over time, drawn under the coins in the money card */
+function treasuryLine(w) {
+  const tr = w.stats && w.stats.s && w.stats.s.treasury ? w.stats.s.treasury.slice(-48) : []; if (tr.length < 4) return '';
+  const lo = Math.min(...tr), hi = Math.max(...tr), sp = Math.max(1, hi - lo), W = 200, H = 26;
+  return `<svg class="tline" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><title>Treasury over the last ${tr.length} readings: ${Math.round(lo)} to ${Math.round(hi)} coins</title><polyline fill="none" stroke="#8fd18b" stroke-width="1.5" points="${tr.map((v, i) => (i / (tr.length - 1) * W).toFixed(1) + ',' + (H - 2 - (v - lo) / sp * (H - 4)).toFixed(1)).join(' ')}"/></svg>`;
 }
 /* v0.41: the Treasury part of the card: the budget, what came in and went out by kind (this year and last), public works, and in Play the hands to change it */
 function treasuryCard(w) {
@@ -691,12 +690,12 @@ function treasuryCard(w) {
     <label>${i18n('Wages')} <select data-tset="wages">${opt('full', V.wages, i18n('Full'))}${opt('half', V.wages, i18n('Half'))}${opt('none', V.wages, i18n('None'))}</select></label>
     <label>${i18n('Relief')} <select data-tset="relief">${opt('on', V.relief, i18n('When food is low'))}${opt('famine', V.relief, i18n('Only in a famine'))}${opt('off', V.relief, i18n('Never'))}</select></label>
     <label>${i18n('Next works')} <select data-tset="focus">${opt('auto', V.focus, i18n('Whatever is needed'))}${Object.keys(WORKS).map(k => opt(k, V.focus, i18n(WORKS[k].name))).join('')}</select></label></div>` : '';
-  return `<div class="tsec"><div class="hint" style="margin-top:8px"><b>${escapeHtml(i18n('Budget: {name}', { name: i18n(V.budget.name) }))}</b> (${V.by === 'player' ? i18n('set by you') : V.by === 'council' ? i18n('set by the council on {day}', { day: ydTag(V.set) }) : i18n('the default')}) · ${i18n('about {n} coins in a day', { n: V.perDay })}</div>
+  return `<div class="tsec"><div class="hint" style="margin-top:8px"><b>${escapeHtml(i18n('Budget: {name}', { name: i18n(V.budget.name) }))}</b> (${V.by === 'player' ? i18n('set by you') : V.by === 'council' ? i18n('set by the council on {day}', { day: ydTag(V.set) }) : i18n('the default')})</div>
     <div class="hint">${escapeHtml(i18n(V.budget.blurb))}${V.arrears >= 3 ? ' <b>' + i18n('Wages are behind.') + '</b>' : ''}</div>${ctl}
     <table class="prices tbook"><tr><td><b>${i18n('Income')}</b></td><td class="hint">Y${V.year}</td><td class="hint">${i18n('last')}</td></tr>${V.income.map(row).join('')}<tr><td><b>${i18n('Total')}</b></td><td>${V.inTotal}</td><td class="hint">${V.prevIn || '–'}</td></tr>
     <tr><td><b>${i18n('Spending')}</b></td><td></td><td></td></tr>${V.spending.map(row).join('')}<tr><td><b>${i18n('Total')}</b></td><td>${V.outTotal}</td><td class="hint">${V.prevOut || '–'}</td></tr></table>
     <div class="hint">${i18n('Set aside for public works: {n} coins', { n: V.pot })}${V.wells ? ' · ' + i18n('wells dug {n}', { n: V.wells }) : ''}${V.walls ? ' · ' + i18n('wall stages {n}', { n: V.walls }) : ''}${V.reliefTotal ? ' · ' + i18n('food bought in famines {n}', { n: V.reliefTotal }) : ''}</div>
-    ${V.log.length ? `<div class="ledger">${V.log.map(l => `<div class="techrow">${escapeHtml(i18n(WORKS[l.kind].name))} · ${i18n('{n} coins', { n: l.cost })}<span class="hint">${ydTag(l.day)}</span></div>`).join('')}</div>` : ''}</div>`;
+    ${V.log.length ? `<div class="ledger">${V.log.slice(0, 1).map(l => `<div class="techrow">${escapeHtml(i18n(WORKS[l.kind].name))} · ${i18n('{n} coins', { n: l.cost })}<span class="hint">${ydTag(l.day)}</span></div>`).join('')}</div>` : ''}</div>`;
 }
 /* v0.41: the settlement's rank and the next great works, each with its reward stated before it is won */
 function renderRanks() {
@@ -705,14 +704,13 @@ function renderRanks() {
   let h = `<div class="era"><b>${escapeHtml(i18n(V.rank.name))}</b><span class="hint">${V.next ? i18n('{n} more people to become a {rank}', { n: V.toNext, rank: i18n(V.next.name).toLowerCase() }) : i18n('the highest rank')}${V.renown ? ' · ' + i18n('renown {n}', { n: V.renown }) : ''}</span></div>${V.next ? bar(V.frac) : ''}`;
   if (recent) h += `<div class="hint" style="margin-top:6px;padding:4px 6px;border:1px solid var(--acc);border-radius:5px">${V.last.kind === 'rank' ? escapeHtml(i18n('★ New rank: {rank}. A feast and gifts from the neighbours.', { rank: i18n(V.rank.name) })) : escapeHtml(i18n('★ Ambition won: {name}', { name: i18n((AMBITIONS.find(a => a.id === V.last.id) || {}).name || '') }))}</div>`;
   h += V.ambitions.length ? `<div class="hint" style="margin-top:8px"><b>${i18n('Ambitions')}</b></div>` + V.ambitions.map(a => `<div style="margin-top:5px"><div style="display:flex;justify-content:space-between;gap:6px"><b>${escapeHtml(i18n(a.name))}</b><span class="hint">${a.have} / ${a.want}</span></div>${bar(a.have / a.want, '#9bbf7a')}<div class="hint">${escapeHtml(i18n(a.text))} ${escapeHtml(i18n('Reward: {r}.', { r: a.reward }))}</div></div>`).join('') : `<div class="hint" style="margin-top:8px">${i18n('No ambitions to chase just now. New ones appear as the settlement grows and learns.')}</div>`;
-  if (V.done.length) h += `<div class="hint" style="margin-top:8px">${i18n('Won ({n} of {t}): {list}', { n: V.done.length, t: V.total, list: V.done.map(d => escapeHtml(i18n(d.name))).join(', ') })}</div>`;
-  if (V.hist.length) h += `<div class="ledger" style="margin-top:4px">${V.hist.slice().reverse().map(x => `<div class="techrow">${escapeHtml(i18n((RANKS.find(r => r.id === x.rank) || {}).name || x.rank))}<span class="hint">Y${x.year}</span></div>`).join('')}</div>`;
+  if (V.done.length || V.hist.length) h += `<details class="earlier" style="margin-top:8px"${_clOpen.won ? ' open' : ''} ontoggle="_clOpen.won=this.open"><summary class="hint">${i18n('Won {n} of {t}', { n: V.done.length, t: V.total })}</summary><div class="hint">${V.done.map(d => escapeHtml(i18n(d.name))).join(', ')}</div>${V.hist.slice().reverse().map(x => `<div class="techrow">${escapeHtml(i18n((RANKS.find(r => r.id === x.rank) || {}).name || x.rank))}<span class="hint">Y${x.year}</span></div>`).join('')}</details>`;
   el.innerHTML = h;
 }
 function renderTreasury() {
-  const w = world, card = $('treasuryCard'), box = card.parentElement, on = w.has('coinage'); box.style.display = on ? '' : 'none'; if (!on) return;
+  const w = world, card = $('treasuryCard'), on = w.has('coinage'); card.style.display = on ? '' : 'none'; if (!on) return;
   const a = document.activeElement; if (a && card.contains(a) && /^(SELECT|INPUT)$/.test(a.tagName)) return;       // do not rebuild a control while it is being used
-  const V = treasuryView(w); card.innerHTML = `<div class="era"><b>${i18n('{n} coins', { n: short(V.treasury) })}</b><span class="hint">${i18n('about {n} in a day · tax {p}%', { n: V.perDay, p: Math.round(taxRate(w) * 100) })}</span></div>${treasuryCard(w)}`; wireTreasury(card);
+  const V = treasuryView(w); card.innerHTML = `<div class="era"><b>${i18n('{n} coins', { n: short(V.treasury) })}</b><span class="hint">${i18n('about {n} in a day · tax {p}%', { n: V.perDay, p: Math.round(taxRate(w) * 100) })}</span></div>${treasuryLine(w)}${treasuryCard(w)}`; wireTreasury(card);
 }
 function wireTreasury(card) {
   card.querySelectorAll('[data-tset]').forEach(el => { const go = () => { treasurySet(world, el.dataset.tset, el.dataset.tset === 'works' ? el.value / 100 : el.value); renderTreasury() }; if (el.type === 'range') el.onchange = go; else el.onchange = go });
@@ -721,28 +719,33 @@ function renderLiv() {
   const w = world, el = $('livCard'); if (!el) return; const S = livelihoodSummary(w), L = LIV(w);
   if (w.vills.length < 6 || !S.adults) { el.innerHTML = '<div class="hint">Too few people for trades yet.</div>'; return }
   const work = S.roles + S.trades, pct = Math.round(100 * work / S.adults), goods = Object.entries(S.goods).filter(([, x]) => x >= 1).map(([k, x]) => k + ' ' + Math.round(x)).join(' · ');
-  el.innerHTML = `<div class="era"><b>${pct}% of adults have work</b><span class="hint">${S.roles} in the heavy roles · ${S.trades} in trades · ${S.idle} without</span></div>
+  const state = r => r.J < r.D * 0.6 ? 'in demand' : r.J > r.D * 1.3 ? 'crowded' : 'steady', shown = S.rows.slice(0, 9), same = shown.length > 2 && shown.every(r => state(r) === state(shown[0]));       // v0.56 (#396): a column that says the same on every row is left out
+  el.innerHTML = `<div class="era"><b>${pct}% of adults have work</b><span class="hint" title="${S.roles} in the heavy roles · ${S.trades} in trades · ${S.idle} without">${S.idle ? S.idle + ' without' : 'ⓘ'}</span></div>
     ${S.ot ? `<div class="cnorders">${S.ot === 1 ? 'Volunteers are working longer hours.' : 'Longer hours have been ordered.'}</div>` : ''}
-    <table class="prices">${S.rows.slice(0, 9).map(r => `<tr><td>${escapeHtml(r.name)}${L.inv.some(i => i.id === r.id && !i.ok) ? ' <span class="hint">(new idea)</span>' : ''}</td><td>${r.w} ${r.w === 1 ? 'worker' : 'workers'}</td><td class="tr ${r.J < r.D * 0.6 ? 'up' : r.J > r.D * 1.3 ? 'down' : ''}">${r.J < r.D * 0.6 ? 'in demand' : r.J > r.D * 1.3 ? 'crowded' : 'steady'}</td></tr>`).join('')}</table>
+    ${same && state(shown[0]) === 'in demand' ? '<div class="hint">Every trade needs more hands.</div>' : ''}
+    <table class="prices">${shown.map(r => `<tr><td>${escapeHtml(r.name)}${L.inv.some(i => i.id === r.id && !i.ok) ? ' <span class="hint">(new idea)</span>' : ''}</td><td>${r.w} ${r.w === 1 ? 'worker' : 'workers'}</td>${same ? '' : `<td class="tr ${r.J < r.D * 0.6 ? 'up' : r.J > r.D * 1.3 ? 'down' : ''}">${state(r)}</td>`}</tr>`).join('')}</table>
     ${goods ? `<div class="hint" style="margin-top:4px">Goods in the village: ${goods}</div>` : ''}
     <div class="hint">Dreams achieved: ${S.stats.dreams} · jobs invented: ${S.stats.invented}${S.stats.failed ? ' (' + S.stats.failed + ' failed)' : ''}</div>`;
 }
 function renderRegime() {
   const w = world, R = w.regime, el = $('regimeCard'); if (!R) return;
   const col = { auth: '#e0705a', comm: '#c4a24a', pious: '#b89cf0', indus: '#9aa3ab', open: '#6fb0e0', cohes: '#7ad07a' }, chief = councilMembers(w).find(m => m.title === 'Chief'), heir = R.heir ? w.vills.find(v => v.id === R.heir) : null;
-  let h = `<div class="big" style="margin-bottom:2px">${escapeHtml(R.label)}</div><div class="hint" style="margin-bottom:8px">${escapeHtml(REGIME_TXT[R.label] || '')}${R.since ? ` <i>(since day ${R.since})</i>` : ''}</div>`;
+  let h = `<div class="big" style="margin-bottom:2px">${escapeHtml(R.label)}</div><div class="hint" style="margin-bottom:8px">${escapeHtml(REGIME_TXT[R.label] || '')}</div>`;
   h += AXES.map(k => `<div class="polh"><span>${AXIS_TXT[k]}</span><span class="hint">${Math.round(R.ax[k] * 100)}</span></div><div class="bar"><i style="background:${col[k]};width:${Math.round(R.ax[k] * 100)}%"></i></div>`).join('');
   if (chief) h += `<div class="hint" style="margin-top:6px"><b style="color:var(--ink)">${escapeHtml(chief.v.name)}</b> leads. ${escapeHtml(R.leaderText.replace(chief.v.name + ' is', 'Is'))}</div>`;
-  h += `<div class="hint" style="margin-top:4px">${R.ax.auth > 0.65 ? 'The Chief names the council.' : 'Councils are elected.'}${heir ? ` Heir: ${escapeHtml(heir.name)}.` : ''}${R.dynasty ? ` ${R.dynasty} inherited leadership${R.dynasty > 1 ? 's' : ''}.` : ''}${R.coups ? ` ${R.coups} coup${R.coups > 1 ? 's' : ''}.` : ''}${R.revolts ? ` ${R.revolts} uprising${R.revolts > 1 ? 's' : ''}.` : ''}${R.purges ? ` ${R.purges} purge${R.purges > 1 ? 's' : ''}.` : ''}${R.prophet ? ` ${escapeHtml(R.prophet.name)} preaches.` : ''}</div>`;
-  if (R.history.length) h += `<div class="hint" style="margin-top:6px">${R.history.slice(0, 3).map(x => `Y${x.year}: ${escapeHtml(x.from)} to ${escapeHtml(x.to)}`).join('<br>')}</div>`;
-  const S = w.strife;
+  h += `<div class="hint" style="margin-top:4px">${R.ax.auth > 0.65 ? 'The Chief names the council.' : 'Councils are elected.'}${heir ? ` Heir: ${escapeHtml(heir.name)}.` : ''}${R.prophet ? ` ${escapeHtml(R.prophet.name)} preaches.` : ''}</div>`;
+  /* v0.56 (#395): the last change is shown; earlier ones and the counts of troubles are in its hover text */
+  const S = w.strife, n = (k, one, many) => k ? [`${k} ${k > 1 ? many || one + 's' : one}`] : [];
+  const past = R.history.slice(1, 8).map(x => `Y${x.year}: ${x.from} to ${x.to}`);
+  const counts = [].concat(n(R.dynasty, 'inherited leadership'), n(R.coups, 'coup'), n(R.revolts, 'uprising'), n(R.purges, 'purge'), S ? [].concat(n(S.secessions, 'secession'), n(S.strikes, 'strike'), n(S.clashes, 'clash', 'clashes'), n(S.casualties, 'dead in the fighting', 'dead in the fighting'), n(S.schisms, 'sect')) : []);
+  const tip = [past.length ? 'Before that:\n' + past.join('\n') : '', counts.join(' · ')].filter(Boolean).join('\n');
+  if (R.history.length || tip) h += `<div class="hint" style="margin-top:6px${tip ? ';cursor:help' : ''}"${tip ? ` title="${escapeHtml(tip)}"` : ''}>${R.history.length ? `Last change Y${R.history[0].year}: ${escapeHtml(R.history[0].from)} to ${escapeHtml(R.history[0].to)}` : 'Past troubles'}${tip ? ' ⓘ' : ''}</div>`;
   if (S) {
     const ln = [];
     if (S.shadow) ln.push(`<b style="color:#e0705a">Rival council:</b> ${escapeHtml(S.shadow.name)} under ${escapeHtml(S.shadow.leaderName)}, ${w.day - S.shadow.since} days`);
     if (S.civil) ln.push(`<b style="color:#e0705a">Fighting</b> between the council and ${escapeHtml(S.civil.name)}`);
     if (S.strike) ln.push(`<b style="color:#d9a24a">Strike:</b> ${escapeHtml(S.strike.name)} over ${escapeHtml(ISSUE_TXT[S.strike.issue].name.toLowerCase())}`);
     if (S.sect) ln.push(`<b style="color:#b89cf0">${escapeHtml(S.sect.name)}</b> (${DOCTRINES[S.sect.doctrine].label.toLowerCase()}, ${S.sect.stance}): ${S.sect.members.length} followers`);
-    if (S.secessions || S.clashes || S.strikes || S.schisms) ln.push(`<span class="hint">History: ${S.secessions} secession${S.secessions === 1 ? '' : 's'}, ${S.strikes} strike${S.strikes === 1 ? '' : 's'}, ${S.clashes} clash${S.clashes === 1 ? '' : 'es'}${S.casualties ? ' (' + S.casualties + ' dead)' : ''}, ${S.schisms} sect${S.schisms === 1 ? '' : 's'}</span>`);
     if (ln.length) h += `<div class="hint" style="margin-top:8px;line-height:1.5">${ln.join('<br>')}</div>`;
   }
   el.innerHTML = h;
@@ -763,10 +766,10 @@ function growthChip(w) {
   if (g.reasons.length) L.push('Why: ' + g.reasons.join(', '));
   return `<span class="gchip" data-spark="pop" data-tip="${escapeHtml(L.join('\n'))}" style="color:${g.col};border-color:${g.col}66;background:${g.col}1f">${icon}${pct}</span>`;
 }
-function flowLine(w) {
-  if (!w.flow) return ''; const g = growthStatus(w), parts = growthParts(w);
-  if (g.state !== 'growing' && g.state !== 'new' && g.reasons.length) { const lead = { falling: 'Shrinking', flat: 'Holding steady', slowing: 'Growth is slowing' }[g.state] || 'Not growing'; return `<div class="hint" style="margin:-2px 0 4px">${escapeHtml(lead)}, ${escapeHtml(g.reasons.join(' and '))}</div>`; }       // v0.52: fewer marks: a comma, no colon, brackets or full stop
-  return parts.length ? `<div class="hint" style="margin:-2px 0 4px">This past year: ${parts.join(', ')}</div>` : '';
+function flowLine(w) {       // v0.56 (#390): a word or two on the card, the why on hover
+  if (!w.flow) return ''; const g = growthStatus(w), parts = growthParts(w), line = (t, why) => `<div class="hint flow" title="${escapeHtml(why)}">${escapeHtml(t)}</div>`;
+  if (g.state !== 'growing' && g.state !== 'new' && g.reasons.length) return line({ falling: 'Shrinking', flat: 'Holding steady', slowing: 'Growth is slowing' }[g.state] || 'Not growing', g.reasons.join(' and '));
+  return parts.length ? line('Growing', 'This past year: ' + parts.join(', ')) : '';
 }
 /* families, wealth and feuds */
 function renderLives() {
@@ -775,10 +778,10 @@ function renderLives() {
   for (const b of w.buildings.values()) if (b.owner) { const o = w.vills.find(v => v.id === b.owner); if (o && fams.get(o.family)) fams.get(o.family).own++ }
   const top = [...fams.entries()].filter(([, f]) => f.ad).sort((a, b) => b[1].st - a[1].st || b[1].n - a[1].n).slice(0, 5), feuds = L.feuds.filter(f => !f.over);
   let h = top.length ? `<div class="hint" style="margin-bottom:3px">Leading families</div>` + top.map(([n, f]) => `<div class="polh"><span><b>${escapeHtml(n)}</b> <span class="hint">${f.n} ${f.n === 1 ? 'person' : 'people'}${f.own ? ' · owns ' + f.own : ''}</span></span><span class="hint">${STATUS_WORDS(f.st / f.ad)}</span></div>`).join('') : '';
-  h += feuds.length ? `<div class="hint" style="margin:8px 0 3px">Feuds</div>` + feuds.map(f => `<div class="grp"><b>${escapeHtml(f.na)}</b> <span class="hint">against</span> <b>${escapeHtml(f.nb)}</b> <span class="hint">· ${escapeHtml(f.cause)} · since day ${f.since}</span><div class="bar"><i style="background:${f.heat > 0.6 ? '#e07a5a' : '#d9c26a'};width:${Math.round(f.heat * 100)}%"></i></div></div>`).join('') : `<div class="hint" style="margin-top:6px">No family quarrels at the moment.</div>`;
+  h += feuds.length ? `<div class="hint" style="margin:8px 0 3px">Feuds</div>` + feuds.map(f => `<div class="grp"><b>${escapeHtml(f.na)}</b> <span class="hint">against</span> <b>${escapeHtml(f.nb)}</b> <span class="hint">· ${escapeHtml(f.cause)} · since ${ydTag(f.since)}</span><div class="bar"><i style="background:${f.heat > 0.6 ? '#e07a5a' : '#d9c26a'};width:${Math.round(f.heat * 100)}%"></i></div></div>`).join('') : `<div class="hint" style="margin-top:6px">No family quarrels at the moment.</div>`;
   if (L.past && L.past.length) h += `<details class="evyr" style="margin-top:6px"><summary class="hint">Past feuds (${L.past.length})</summary>` + L.past.slice(0, 12).map(f => `<div class="grp"><b>${escapeHtml(f.na)}</b> <span class="hint">and</span> <b>${escapeHtml(f.nb)}</b> <span class="hint">· ${escapeHtml(f.cause)} · Y${Math.floor(f.since / (CFG.DPS * 4)) + 1}\u2013Y${Math.floor(f.end / (CFG.DPS * 4)) + 1} · ${escapeHtml(f.how)}${f.side ? ' · the council sided with ' + escapeHtml(f.side) : ''}</span></div>`).join('') + `</details>`;
   const S = L.stats; if (S.feuds || S.inherited || S.hobbies) h += `<div class="stats" style="margin-top:6px"><div><span class="hint">Estates passed on</span><b>${S.inherited}</b></div><div><span class="hint">Feuds so far</span><b>${S.feuds}</b></div><div><span class="hint">Mended</span><b>${S.reconciled}</b></div><div><span class="hint">Pastimes enjoyed</span><b>${S.hobbies}</b></div></div>`;
-  if (L.log.length) h += `<div class="story" style="margin-top:6px">${L.log.slice(0, 3).map(x => `<div>${escapeHtml(x)}</div>`).join('')}</div>`;
+  if (L.log.length) h += `<div class="story" style="margin-top:6px">${L.log.slice(0, 3).map(x => `<div>${logLine(x)}</div>`).join('')}</div>`;
   el.innerHTML = h;
 }
 function renderCouncil() {
@@ -787,19 +790,19 @@ function renderCouncil() {
   const meters = ISSUES.map(k => { const p = g.policy[k], e = ENDS[k], a = Math.abs(p), word = STRENGTH(p), side = p > 0 ? e[1] : e[0], col = p > 0 ? '#8fc4e8' : '#e0b070';
     return `<div class="pol"><div class="polh"><span>${ISSUE_TXT[k].name}</span><span class="hint">${word ? word + ' <b style="color:' + col + '">' + side.toLowerCase() + '</b>' : 'balanced'}</span></div><div class="polb"><i class="fill" style="left:${p >= 0 ? 50 : 50 + p * 50}%;width:${a * 50}%;background:${col}"></i><i class="mid"></i><i class="dot" style="left:${(p + 1) / 2 * 100}%"></i></div><div class="polends"><span>${e[0]}</span><span>${e[1]}</span></div></div>` }).join('');
   const mem = councilMembers(w).map(m => { const gr = w.groups.find(x => x.id === m.v.group); return `<span class="chip" title="${escapeHtml(m.v.traitWords().join(', '))}"><i style="background:${gr ? gr.color : '#555'}"></i>${m.title}: ${escapeHtml(m.v.name)}</span>` }).join('');
-  const dec = g.decisions.slice(0, 4).map(d => `<div><b>D${d.day}</b>${escapeHtml(d.text)}${d.source === 'claude' ? ' <span class="cl">Claude</span>' : ''}</div>`).join('');
-  el.innerHTML = g.council.length ? `<div class="chips" style="margin:0 0 6px">${mem}</div><div class="hint" style="margin-bottom:4px">${(() => { const R = rulingGroup(w); return R ? `Led by <b>${escapeHtml(R.name)}</b>, pledged to ${escapeHtml(platformText(R))}. ` : 'No circle leads; a coalition of independents. ' })()}Approval ${Math.round(g.approval)}% · term ends day ${g.termEnd} · ${g.elections} election${g.elections === 1 ? '' : 's'} held${g.welfare ? ' · food relief' : ''}${g.mediation ? ' · mediation' : ''}</div>${meters}<div class="declog">${dec || '<span class="hint">No decisions yet.</span>'}</div>`
+  const dec = g.decisions.slice(0, 4).map(d => `<div>${ydTag(d.day)} ${escapeHtml((/^to /.test(d.text) ? 'Decided ' + d.text : d.text).replace(/^./, c => c.toUpperCase()))}${d.source === 'claude' ? ' <span class="cl">Claude</span>' : ''}</div>`).join('');
+  el.innerHTML = g.council.length ? `<div class="chips" style="margin:0 0 6px">${mem}</div><div class="hint" style="margin-bottom:4px">${(() => { const R = rulingGroup(w); return R ? `Led by <b>${escapeHtml(R.name)}</b>, pledged to ${escapeHtml(platformText(R))}. ` : 'No circle leads; a coalition of independents. ' })()}Approval ${Math.round(g.approval)}% · term ends ${ydTag(g.termEnd)} · ${g.elections} election${g.elections === 1 ? '' : 's'} held${g.welfare ? ' · food relief' : ''}${g.mediation ? ' · mediation' : ''}</div>${meters}<div class="declog">${dec || '<span class="hint">No decisions yet.</span>'}</div>`
     : `<div class="hint">No council yet. When the village has enough adults (8+), they will hold an election.</div>`;
   const ps = g.council.length ? powerShares(w) : []; if (ps.length) el.innerHTML += `<div class="hint" style="margin:8px 0 3px">Who holds power</div><div class="powbar">${ps.map(x => `<i title="${escapeHtml(x.label)} ${Math.round(x.share * 100)}%" style="width:${(x.share * 100).toFixed(1)}%;background:${x.col}"></i>`).join('')}</div><div class="powkey">${ps.slice(0, 4).map(x => `<span><i style="background:${x.col}"></i>${escapeHtml(x.label)} ${Math.round(x.share * 100)}%</span>`).join('')}</div>`;
 }
 function renderGroups() {
   const w = world, el = $('groupCard');
   if (!w.groups.length) { el.innerHTML = '<div class="hint">No lasting social circles yet. They form as friendships deepen.</div>'; return }
-  el.innerHTML = w.groups.map(g => {
-    const ally = w.groups.filter(h => h !== g && (g.stance[h.id] || 0) >= 0.3).map(h => h.name), riv = w.groups.filter(h => h !== g && (g.stance[h.id] || 0) <= -0.3).map(h => h.name);
-    const ld = nameOf(g.leader), top = ISSUES.map(k => ({ k, v: g.op[k] })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v))[0];
-    return `<div class="grp"><span class="dot" style="background:${g.color}"></span><b>${escapeHtml(g.name)}</b> <span class="hint">${g.members.length} members${ld ? ' · led by ' + escapeHtml(ld) : ''}</span>
-      <div class="hint">${w.gov.ruling && w.gov.ruling.gid === g.id ? '<b>Ruling circle.</b> ' : g.satisfied < -0.4 ? '<b>In opposition, and unhappy.</b> ' : ''}Platform: ${escapeHtml(platformText(g))}${g.platform ? ' · focus on ' + FOCUS_TXT[g.platform.focus] : ''}</div>${ally.length ? `<div class="hint">Friendly with ${escapeHtml(ally.join(', '))}</div>` : ''}${riv.length ? `<div class="hint">Rivals: ${escapeHtml(riv.join(', '))}</div>` : ''}</div>`;
+  el.innerHTML = w.groups.map(g => {       // v0.56 (#396): one line each; the platform and who they stand with are in the hover text
+    const ally = w.groups.filter(h => h !== g && (g.stance[h.id] || 0) >= 0.3).map(h => h.name), riv = w.groups.filter(h => h !== g && (g.stance[h.id] || 0) <= -0.3).map(h => h.name), ld = nameOf(g.leader);
+    const ruling = w.gov.ruling && w.gov.ruling.gid === g.id, cross = !ruling && g.satisfied < -0.4;
+    const tip = [ruling ? 'The ruling circle.' : cross ? 'In opposition, and unhappy.' : '', ld ? 'Led by ' + ld + '.' : '', 'Platform: ' + platformText(g) + (g.platform ? ' · focus on ' + FOCUS_TXT[g.platform.focus] : ''), ally.length ? 'Friendly with ' + ally.join(', ') + '.' : '', riv.length ? 'Rivals: ' + riv.join(', ') + '.' : ''].filter(Boolean).join('\n');
+    return `<div class="circ" title="${escapeHtml(tip)}"><span class="dot" style="background:${g.color}"></span><b>${escapeHtml(g.name)}${ruling ? ' ★' : ''}</b><span class="hint">${g.members.length} · ${g.platform ? FOCUS_TXT[g.platform.focus] : ''}</span></div>`;
   }).join('');
 }
 
@@ -813,6 +816,9 @@ const vlink = (v, extra) => `<a class="lnk" data-vid="${v.id}">${escapeHtml(v.na
 const dateText = d => { const L = CFG.DPS * 4; return i18n('Y{y} D{d}', { y: Math.floor((d - 1) / L) + 1, d: ((d - 1) % L) + 1 }) };       // v0.53 (#346): a dated line reads Y280 D23; the overall day number lives in hovers and Diagnostics
 /* v0.39.1: short dates and shared compact lists. "Y53 D7" is the day of the 32-day year; the full form is in the hover text. */
 const ydTag = d => { const L = CFG.DPS * 4, y = Math.floor((d - 1) / L) + 1, dd = ((d - 1) % L) + 1; return `<b title="Year ${y}, day ${dd} of ${L} (day ${d} overall)">Y${y} D${dd}</b>` };
+/* logs are stored as "D123: text" (saves keep them); shown with the Y date (v0.56, #395) */
+const logLine = x => escapeHtml(x).replace(/^D(\d+): /, (m, d) => ydTag(+d) + ' ');
+const ydText = d => { const L = CFG.DPS * 4; return `Y${Math.floor((d - 1) / L) + 1} D${((d - 1) % L) + 1}` };
 /* v0.52: "Y12 · Spring 3", the year, the season and the day of the season (8 days a season); the exact day of the year is in the hover text */
 const seasonDay = d => { const L = CFG.DPS * 4, y = Math.floor((d - 1) / L) + 1, dd = ((d - 1) % L), se = Math.floor(dd / CFG.DPS); return `Y${y} · ${SEASONS[se]} ${dd % CFG.DPS + 1}` };
 const _clOpen = {};
@@ -885,7 +891,7 @@ function familyBlock(w, s, home) {
 /* ---- v0.39.3 (#170): ships, visitors and the things on the ground can be selected too ---- */
 function visitorAt(w, p) {
   const T = CFG.T, E = w.econ, c = E && E.caravan, v = w.visit; if (!c && !v) return null; const id = v ? v.n : c && c.from !== undefined ? c.from : null, n = id != null && w.neigh ? w.neigh.find(x => x.id === id) : null;
-  if ((c && c.sea) || v) for (const d of w.of('dock')) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const sx = (bt.mx + d.dir[0] * 2.2) * T, sy = (bt.my + d.dir[1] * 2.2) * T; if (Math.hypot(sx - p.x, sy - 4 - p.y) < Math.max(16, 24 / R.cam.z)) return { visitor: 'ship', n, raid: !!(v && v.type === 'raid') } }
+  if ((c && c.sea) || v) for (const d of [visitDock(w)].filter(Boolean)) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const sx = (bt.mx + d.dir[0] * 2.2) * T, sy = (bt.my + d.dir[1] * 2.2) * T; if (Math.hypot(sx - p.x, sy - 4 - p.y) < Math.max(16, 24 / R.cam.z)) return { visitor: 'ship', n, raid: !!(v && v.type === 'raid') } }
   if (c && !c.sea) for (const m of w.of('market')) { const wx = m.x * T + 41, wy = m.y * T + 25; if (Math.hypot(wx - p.x, wy - p.y) < Math.max(18, 26 / R.cam.z)) return { visitor: 'wagon', n, raid: false } }
   return null;
 }
@@ -897,7 +903,7 @@ function boatPanel(w, b) {
 }
 function visitorPanel(w, s) {
   const E = w.econ, c = E && E.caravan, v = w.visit, n = s.n ? w.neigh.find(x => x.id === s.n.id) : null, what = s.visitor === 'ship' ? (s.raid ? 'Raiders' : 'A visiting ship') : 'A merchant’s wagon';
-  let h = `<h3>Visitors</h3><div class="big">${what}</div><div class="hint">${n ? 'From ' + escapeHtml(n.name) + '.' : 'A travelling merchant, not tied to any neighbour.'}${c && !s.raid ? ' Here since day ' + c.arrived + ', leaving about day ' + c.leaves + '.' : ''}${v ? ' ' + ({ raid: 'They came to fight.', trade: 'They came to trade.', aid: 'They bring help.', teach: 'They came to teach.', migrants: 'Settlers looking for a home.', tribute: 'They came for tribute.', contact: 'A first meeting.', leader: 'Their leader has come to speak.' }[v.type] || '') : ''}</div>`;
+  let h = `<h3>Visitors</h3><div class="big">${what}</div><div class="hint">${n ? 'From ' + escapeHtml(n.name) + '.' : 'A travelling merchant, not tied to any neighbour.'}${c && !s.raid ? ' Here since ' + ydTag(c.arrived) + ', leaving about ' + ydTag(c.leaves) + '.' : ''}${v ? ' ' + ({ raid: 'They came to fight.', trade: 'They came to trade.', aid: 'They bring help.', teach: 'They came to teach.', migrants: 'Settlers looking for a home.', tribute: 'They came for tribute.', contact: 'A first meeting.', leader: 'Their leader has come to speak.' }[v.type] || '') : ''}</div>`;
   if (n && n.found) h += neighPanel(w, n); return h;
 }
 /* v0.47 (#238): a discovered site (the yellow-flag places) reads as itself: what it is, how far, who is going, what it may hold */
@@ -930,7 +936,7 @@ function updateInspector() {
       <div class="hint">Skills: ${sk.length ? sk.map(([k, v]) => k + ' (' + skillWord(v) + ')').join(', ') : 'still learning'}</div>
       <div class="hint">Bonds: ${friends.length ? friends.map(f => escapeHtml(f.o.name) + ' ' + (f.r > 0 ? '+' : '') + Math.round(f.r)).join(', ') : 'none yet'}</div>
       ${s.isChild() ? '' : `<div class="opinions"><div class="hint">Opinions</div>${opBar('Growth', s.op.growth)}${opBar('Leisure', s.op.labor)}${opBar('Strict law', s.op.law)}${opBar('Watch', s.op.defense)}${opBar('Taxes', s.op.tax || 0)}</div>`}
-      <div class="story"><div class="hint">Life story</div>${s.bio.slice(-8).reverse().map(b => `<div><b>D${b.day}</b>${escapeHtml(b.text)}</div>`).join('') || '<div class="hint">Just beginning.</div>'}</div>`;
+      <div class="story"><div class="hint">Life story</div>${s.bio.slice(-8).reverse().map(b => `<div>${ydTag(b.day)} ${escapeHtml(b.text)}</div>`).join('') || '<div class="hint">Just beginning.</div>'}</div>`;
   } else if (s instanceof Animal && s.alive) {
     const mx = s.kind === 'bear' ? 90 : s.kind === 'wolf' ? 40 : s.kind === 'deer' ? 20 : s.kind === 'fox' ? 8 : 5, near = w.vills.filter(v => !v.isChild() && Math.hypot(v.x - s.x, v.y - s.y) < 8), pack = s.kind === 'wolf' ? w.animals.filter(a => a.alive && a.kind === 'wolf' && Math.hypot(a.x - s.x, a.y - s.y) < 12).length : 0;
     el.innerHTML = `<h3>Animal</h3><div class="big">${s.kind === 'wolf' ? 'Wolf' : s.kind === 'bear' ? 'Bear' : s.kind === 'fox' ? 'Fox' : s.kind === 'deer' ? (s.sex === 'm' ? 'Stag' : 'Deer') : 'Rabbit'}</div><div class="hint">${s.kind === 'wolf' ? 'A predator. Hunters and brave villagers will fight it; others flee.' : s.kind === 'bear' ? 'A bear from the far woods. Dangerous, sleeps through the winter. A strong watch can drive it off.' : s.kind === 'fox' ? 'Lives on rabbits and keeps clear of people. Harmless to villagers.' : 'Wild game. Hunters track it for food.'}</div>
@@ -974,8 +980,7 @@ $('sel').addEventListener('click', e => {
 function evShowColony(cid) {
   const S = world && world.space, c = S && S.colonies.find(q => q.id === cid); if (!c) return;
   if (viewCol && R.col !== c) showWorld(false);
-  if (!viewCol && shownColony() === c) { showWorld(true); const M = colonyMap(world, c); R.cam.x = (M.spot.x + 0.5) * COL.T; R.cam.y = (M.spot.y + 1) * COL.T; clampCam(); updateUI() }
-  else if (!viewCol) { showWorld(true) }
+  if (!viewCol) { openColony(cid); const M = colonyMap(world, c); R.cam.x = (M.spot.x + 0.5) * COL.T; R.cam.y = (M.spot.y + 1) * COL.T; clampCam(); updateUI() }
 }
 function evShowAt(x, y) {
   if (!world) return; const T = CFG.T, wide = x == null, tx = wide ? world.cx + 1 : x, ty = wide ? world.cy + 1 : y;
@@ -990,13 +995,13 @@ function drawChart() {
   const h = world.hist, cw = cssW, ch = cssH; cc.clearRect(0, 0, cw, ch); if (h.length < 2) return;
   const n = h.length, maxP = Math.max(10, ...h.map(p => p.pop)), maxF = Math.max(40, ...h.map(p => p.food)), bw = (cw - 2) / (n - 1), cols = ['#2e4a2a', '#4a4a22', '#4a3622', '#2a3a4a'];
   cc.globalAlpha = 0.5; for (let i = 0, j; i < n; i = j) { j = i; while (j < n && h[j].season === h[i].season) j++; const x0 = i ? 1 + i * bw : 0, x1 = j >= n ? cw : 1 + j * bw; cc.fillStyle = cols[h[i].season]; cc.fillRect(x0, 0, x1 - x0, ch) } cc.globalAlpha = 1;       // one band per run of a season: no faint seams between samples
-  const line = (key, max, col) => { cc.strokeStyle = col; cc.lineWidth = 1.5; cc.beginPath(); h.forEach((p, i) => { const X = i / (n - 1) * (cw - 2) + 1, Y = ch - 3 - (p[key] / max) * (ch - 8); i ? cc.lineTo(X, Y) : cc.moveTo(X, Y) }); cc.stroke() };
+  const top = 15, line = (key, max, col) => { cc.strokeStyle = col; cc.lineWidth = 1.5; cc.beginPath(); h.forEach((p, i) => { const X = i / (n - 1) * (cw - 2) + 1, Y = ch - 3 - (p[key] / max) * (ch - 3 - top); i ? cc.lineTo(X, Y) : cc.moveTo(X, Y) }); cc.stroke() };
   line('food', maxF, '#e0a458'); line('pop', maxP, '#8fd18b');
   // v0.41: the food balance per day (the stores now against a day ago): above the line the fields keep up, below it the stores are being eaten
-  const per = 12, bal = h.map((p, i) => i >= per ? p.food - h[i - per].food : 0), maxB = Math.max(8, ...bal.map(Math.abs)), mid = Math.round(ch / 2);
+  const per = 12, bal = h.map((p, i) => i >= per ? p.food - h[i - per].food : 0), maxB = Math.max(8, ...bal.map(Math.abs)), mid = Math.round((ch + top) / 2);       // v0.56 (#395): the label has its own strip above the lines
   cc.strokeStyle = 'rgba(196,204,211,.25)'; cc.lineWidth = 1; cc.setLineDash([3, 3]); cc.beginPath(); cc.moveTo(0, mid + 0.5); cc.lineTo(cw, mid + 0.5); cc.stroke(); cc.setLineDash([]);
-  cc.strokeStyle = '#6fb7e0'; cc.lineWidth = 1.2; cc.beginPath(); bal.forEach((b, i) => { const X = i / (n - 1) * (cw - 2) + 1, Y = mid - (b / maxB) * (ch / 2 - 6); i ? cc.lineTo(X, Y) : cc.moveTo(X, Y) }); cc.stroke();
-  cc.fillStyle = '#c4ccd3'; cc.font = '10px sans-serif'; cc.fillText('pop max ' + maxP, 4, 11);
+  cc.strokeStyle = '#6fb7e0'; cc.lineWidth = 1.2; cc.beginPath(); bal.forEach((b, i) => { const X = i / (n - 1) * (cw - 2) + 1, Y = mid - (b / maxB) * ((ch - top) / 2 - 4); i ? cc.lineTo(X, Y) : cc.moveTo(X, Y) }); cc.stroke();
+  cc.fillStyle = '#c4ccd3'; cc.font = '10px sans-serif'; cc.fillText('pop max ' + maxP.toLocaleString(), 4, 11);
 }
 
 /* ---------- input ---------- */
@@ -1021,7 +1026,7 @@ function pick(sx, sy) {
   const p = screenToWorld(sx, sy), T = CFG.T, rad = Math.max(11, 16 / R.cam.z); let best = null, bd = rad;
   for (const v of world.vills) { const d = Math.hypot(v.x * T - p.x, v.y * T - 6 - p.y); if (d < bd) { bd = d; best = v } }
   for (const a of world.animals) if (a.alive) { const d = Math.hypot(a.x * T - p.x, a.y * T - 5 - p.y); if (d < bd) { bd = d; best = a } }
-  if (!best) for (const bt of world.boats) { if (typeof bt.x !== 'number' || typeof bt.y !== 'number') continue; const d = Math.hypot(bt.x * T - p.x, bt.y * T - 4 - p.y); if (d < Math.max(14, 22 / R.cam.z)) { best = bt; break } }       // v0.39.3 (#170): boats, ships and what visits
+  if (!best) for (const bt of world.boats) { if (bt._hid || typeof bt.x !== 'number' || typeof bt.y !== 'number') continue; const d = Math.hypot(bt.x * T - p.x, bt.y * T - 4 - p.y); if (d < Math.max(14, 22 / R.cam.z)) { best = bt; break } }       // v0.39.3 (#170): boats, ships and what visits
   if (!best) best = visitorAt(world, p);
   /* v0.53 (#335): a building under the pointer always wins over the settlement round it; the settlement is picked by empty ground inside it or by its name */
   const bHit = (() => { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx < 0 || ty < 0 || tx >= CFG.W || ty >= CFG.H) return null; const id = world.bmap[ty * CFG.W + tx]; if (id) return world.buildings.get(id) || null; const t2 = Math.floor((p.y + 14) / T), id2 = t2 < CFG.H ? world.bmap[t2 * CFG.W + tx] : 0; return id2 ? world.buildings.get(id2) || null : null })();
@@ -1056,7 +1061,24 @@ function achToast(a) {
   while ($('toasts').querySelectorAll('.toast.ach').length >= 2) $('toasts').querySelector('.toast.ach').remove(); $('toasts').appendChild(el); setTimeout(() => el.remove(), 7000);
 }
 const colSig = c => c ? c.state + ':' + (c.disc || []).length + ':' + Math.round(c.lost || 0) + ':' + (world.space && world.space.rival ? 1 : 0) : '';
-function shownColony() { const S = world && world.space; if (!S || !S.colonies || !S.colonies.length) return null; const al = S.colonies.filter(c => c.state !== 'lost'); return al.length ? al[al.length - 1] : S.colonies[S.colonies.length - 1] }
+/* v0.56 (#375): every colony can be opened; colSel is the chosen one (0: the newest living one) */
+let colSel = 0;
+function newestColony() { const S = world && world.space; if (!S || !S.colonies || !S.colonies.length) return null; const al = S.colonies.filter(c => c.state !== 'lost'); return al.length ? al[al.length - 1] : S.colonies[S.colonies.length - 1] }
+function shownColony() { const S = world && world.space; return (colSel && S && S.colonies.find(c => c.id === colSel)) || newestColony() }
+function openColony(cid) {
+  const c = world && world.space && world.space.colonies.find(q => q.id === cid); if (!c) return;
+  if (viewCol && shownColony() === c) return; if (viewCol) showWorld(false);
+  colSel = cid; R.camCol = null; R.colKey = ''; R.colMiniKey = ''; showWorld(true);
+}
+/* one bar for a colony: getting on its own feet first, then its independence. The line under it says which way it is going and why. */
+const colCovered = c => c.sys ? COLSYS.reduce((n, k) => n + colStandCover(c, k), 0) / COLSYS.length : c.suff || 0;
+function colGoal(c) {
+  if (c.ind === undefined) { const k = c.sys ? colWorst(c) : null; return { label: i18n('Standing on its own'), v: colCovered(c) * 0.99, col: '#6fb7e0', line: k ? i18n(c.sys[k].brk ? '{s} is down' : '{s} is short', { s: i18n(COLSYS_NAME[k]) }) : i18n('Almost there'), falling: false } }
+  if (c.ind >= 1) return { label: i18n('Independence'), v: 1, col: '#f2cf6b', line: i18n('Independent'), falling: false };
+  const why = colLack(c), falling = !!why, line = why ? i18n('Falling') + ' · ' + (why === 'store' ? i18n('food is short') : i18n(c.sys[why].brk ? '{s} is down' : '{s} is short', { s: i18n(COLSYS_NAME[why]) })) : c.state === 'self-sufficient' ? i18n('Rising') + ' · ' + i18n('about {n} years left', { n: colYearsLeft(c) }) : i18n('Holding');
+  return { label: i18n('Independence'), v: c.ind, col: falling ? '#e0a458' : '#f2cf6b', line, falling };
+}
+const colProgressHtml = c => { const p = colGoal(c), pct = Math.floor(p.v * 100); return `<div class="colprog"><div><span>${p.label}</span><b>${pct}%</b></div><div class="tprog"><i style="width:${pct}%;background:${p.col}"></i></div><div class="hint">${escapeHtml(p.line)}</div></div>` };
 function showWorld(toCol) {
   if (!world) return; const c = shownColony(); toCol = !!toCol && !!c; if (toCol === viewCol) return;
   if (toCol) { R.camHome = R.cam; if (!R.camCol) { const M = colonyMap(world, c); R.camCol = { x: (M.spot.x + 0.5) * CFG.T, y: (M.spot.y + 0.5) * CFG.T, z: Math.max(1.2, Math.min(2.4, R.vw / 560)) } } R.cam = R.camCol; R.col = c }
@@ -1066,21 +1088,33 @@ function showWorld(toCol) {
 }
 /* v0.50 (#304): the names of finds and the rival's base show on hover (the little icons are always there once found) */
 function colHoverTip(e) { const c = shownColony(); if (!c) return; const r = cv.getBoundingClientRect(), p = screenToWorld(e.clientX - r.left, e.clientY - r.top), t = colonyHit(world, c, p.x, p.y); if (cv.title !== t) cv.title = t }
-const colGoHome = () => { if (viewCol) showWorld(false); R.camCol = null; colCount = -1; colUnseen = false; colSigSeen = ''; $('worldChip').classList.remove('pulse') };
-function colToast(title, text) {
+const colGoHome = () => { if (viewCol) showWorld(false); colSel = 0; R.camCol = null; colCount = -1; colUnseen = false; colSigSeen = ''; $('worldChip').classList.remove('pulse') };
+function colToast(title, text, cid) {
   if (typeof alertPrefs !== 'undefined' && alertPrefs.toasts === false) return; const el = document.createElement('div'); el.className = 'toast colony';
   el.innerHTML = `<button class="tx" title="Dismiss">✕</button><b>${escapeHtml(title)}</b><div>${escapeHtml(text)}</div><div class="hint">Click to go there</div>`;
-  el.onclick = e => { if (e.target.closest('.tx')) { el.remove(); return } showWorld(true); $('worldChip').focus(); el.remove() };
+  el.onclick = e => { if (e.target.closest('.tx')) { el.remove(); return } openColony(cid); $('worldChip').focus(); el.remove() };
   while ($('toasts').querySelectorAll('.toast.colony').length >= 2) $('toasts').querySelector('.toast.colony').remove(); $('toasts').appendChild(el); setTimeout(() => el.remove(), 20000);
 }
 /* the chip in the bar, the landing notice and the little dot when the colony has news */
 function colUpdate() {
-  const c = shownColony(), chip = $('worldChip'); if (!c) { if (viewCol) showWorld(false); chip.style.display = 'none'; colCount = 0; return }
-  const n = world.space.colonies.length; if (colCount >= 0 && n > colCount && !viewCol) { chip.classList.add('pulse'); colToast(`${c.name} has landed`, `The first people are on ${colBodyLabel(c)}. Click here, or press C, to see it.`) } colCount = n;
+  const c = shownColony(), chip = $('worldChip'), home = escapeHtml(villageName(world)); if (!c) { if (viewCol) showWorld(false); chip.style.display = 'none'; colCount = 0; return }
+  const n = world.space.colonies.length; if (colCount >= 0 && n > colCount && !viewCol) { const nc = newestColony(); colSel = 0; chip.classList.add('pulse'); colToast(`${nc.name} has landed`, `The first people are on ${colBodyLabel(nc)}.`, nc.id) } colCount = n;
   if (viewCol) { colSigSeen = colSig(c); R.col = c } else if (colSig(c) !== colSigSeen) { if (colSigSeen) colUnseen = true; colSigSeen = colSig(c) }
-  chip.style.display = ''; const label = viewCol ? '⌂<span class="wide"> ' + i18n('Village') + '</span>' : '☄<span class="wide"> ' + escapeHtml(c.name) + '</span>'; const html = label + (colUnseen && !viewCol ? '<span class="dot"></span>' : '');
-  if (chip._h !== html) { chip._h = html; chip.innerHTML = html } chip.title = i18n(viewCol ? 'Back to the village (C)' : 'Switch between the village and the colony (C)');
+  chip.style.display = ''; const many = world.space.colonies.length > 1, label = many ? (viewCol ? colIcon(c) : '⌂') + '<span class="wide"> ' + (viewCol ? escapeHtml(c.name) : home) + '</span> ▾' : viewCol ? '⌂<span class="wide"> ' + home + '</span>' : '☄<span class="wide"> ' + escapeHtml(c.name) + '</span>'; const html = label + (colUnseen && !viewCol ? '<span class="dot"></span>' : '');
+  if (chip._h !== html) { chip._h = html; chip.innerHTML = html } chip.title = i18n(many ? 'Choose where to look (C switches)' : viewCol ? 'Back to the village (C)' : 'Switch between the village and the colony (C)');
 }
+/* v0.56 (#375): with more than one colony the button opens a short list: the village and each colony */
+const colIcon = c => ({ moon: '🌙', mars: '🔴', ice: '❄️' })[csBody(c.body || (world.space && world.space.body)).key] || '☄';
+const worldMenuClose = () => { $('worldMenu').style.display = 'none' };
+function worldMenuToggle() {
+  const m = $('worldMenu'); if (m.style.display !== 'none') { worldMenuClose(); return }
+  const cur = viewCol ? shownColony().id : 0, row = (id, icon, name) => `<button role="menuitem" data-go="${id}" class="${id === cur ? 'on' : ''}"><span>${icon}</span>${name}</button>`;
+  m.innerHTML = row(0, '⌂', escapeHtml(villageName(world))) + world.space.colonies.map(q => row(q.id, colIcon(q), escapeHtml(q.name))).join('');
+  m.style.display = 'flex'; const chip = $('worldChip'); m.style.left = Math.max(0, Math.min(chip.offsetLeft, chip.offsetParent.offsetWidth - m.offsetWidth)) + 'px';
+}
+$('worldMenu').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; worldMenuClose(); if (+b.dataset.go) openColony(+b.dataset.go); else showWorld(false); colHtml = ''; updateUI() });
+addEventListener('pointerdown', e => { if (!e.target.closest('#worldMenu, #worldChip')) worldMenuClose() }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape') worldMenuClose() });
 const colBodyLabel = c => COL_LOOK[colBody(world, c)].label;
 const colStateText = c => c.state === 'lost' ? 'Contact lost' : c.state === 'self-sufficient' ? 'Self-sufficient' : c.state === 'growing' ? 'Growing' : 'Founding';
 function colConcerns(c) {
@@ -1098,20 +1132,17 @@ function colConcerns(c) {
   if (c.parts < K.repairParts && !colCap(c, 'work') && c.state !== 'self-sufficient') out.push(['No parts', 'Nothing can be built or mended until parts arrive from home or a workshop is built.']);
   if (c.ssEver && c.state !== 'self-sufficient' && c.suff < 1) { const k = colWorst(c); out.push(['No longer standing on its own', k ? `${COLSYS_NAME[k]} falls short of what the people need.` : 'Some system falls short.']) }
   if (c.pop < 25) out.push(['Very few people', 'Another accident could end the colony. It needs time, supplies and a good find to recover.']);
-  if (c.state === 'self-sufficient' && c.pop < K.win.pop) out.push(['Still small', `Standing on its own, but it needs ${K.win.pop} people to count as a civilization. It grows as its systems are raised.`]);
   return out;
 }
 const colSysState = (c, k) => { const s = c.sys[k], b = c.bd.find(x => x.k === k); return s.brk === 1 ? 'broken, waiting for parts' : s.brk === 2 ? `being mended (${s.rep} d)` : s.lv === 0 ? (colLvCap(c, k) ? 'not built yet' : 'needs a technology') : b ? `running · level ${b.to} in ${b.left} d` : 'running' };
 function colPanelRender() {
   const c = shownColony(); if (!c) return; const S = world.space, K = SPACE; let h = ''; const play = !!(world.play && world.play.on);
   document.querySelectorAll('#colTabs button').forEach(b => b.classList.toggle('on', b.dataset.ct === colTab));
-  if (colTab === 'people') {
-    const born = Math.max(0, Math.round(c.peak - K.crew)), days = world.day - c.day, L = Math.ceil(Math.max(c.pop, K.standPop) / K.cap), short = c.sys ? COLSYS.filter(k => c.sys[k].lv < L || c.sys[k].brk) : [];
-    h = `<div class="card"><div class="colhead"><div class="big">Population ${Math.round(c.pop)}</div><div class="hint">${colStateText(c)}</div></div><div class="hint">${escapeHtml(c.name)} on ${colBodyLabel(c)} · founded in year ${c.year}, ${days} days ago</div>
-      <div class="kvl" style="margin-top:8px"><div>The founding crew<b>${K.crew}</b></div><div>Highest so far<b>${Math.round(c.peak)}</b></div><div>Lost to accidents and shortages<b>${Math.round(c.lost)}</b></div><div>Born or joined since<b>${born}</b></div></div></div>
-      <div class="card"><h3>${c.state === 'self-sufficient' ? 'Standing on its own' : 'The goal: stand on its own'}</h3>${c.state === 'self-sufficient' ? '' : `<div class="hint">All five systems running at level ${L} or more, for ${K.standDays} days.${short.length ? ' Still to do: ' + short.map(k => COLSYS_NAME[k].toLowerCase()).join(', ') + '.' : ''}</div>`}<div class="hint" style="margin-top:6px">Systems covering the people</div><div class="bar"><i style="background:#8fd18b;width:${Math.round(c.suff * 100)}%"></i></div>
-      <div class="hint" style="margin-top:6px">People ${Math.round(c.pop)} of ${K.win.pop}</div><div class="bar"><i style="background:#6fb7e0;width:${Math.min(100, Math.round(c.pop / K.win.pop * 100))}%"></i></div>
-      <div class="hint" style="margin-top:6px">Days on its own ${c.full || 0} of ${K.win.days}</div><div class="bar"><i style="background:#e0a458;width:${Math.min(100, Math.round((c.full || 0) / K.win.days * 100))}%"></i></div></div>`;
+  if (colTab === 'people') {       // v0.56 (#390): the same shape as the village card: name, people, then the five things that keep it going
+    const L = Math.ceil(Math.max(c.pop, K.standPop) / K.cap), short = c.sys ? COLSYS.filter(k => c.sys[k].lv < L || c.sys[k].brk) : [];
+    const rows = !c.sys ? '' : COLSYS.map(k => { const s = c.sys[k], word = s.brk ? 'broken' : s.lv ? 'running' : 'not built'; return `<div class="sysline${s.brk ? ' bad' : ''}" title="${escapeHtml(colSysState(c, k))}"><span>${COLSYS_NAME[k]}</span><div class="pips">${[1, 2, 3].map(n => `<i class="${n <= s.lv ? 'on' : ''}"></i>`).join('')}</div><em>${i18n(word)}</em></div>` }).join('');
+    h = `<div class="card colcard"><div class="big">${escapeHtml(c.name)}</div><div class="cardtop"><div class="poprow"><b>Population ${Math.round(c.pop)}</b><span class="hint">${colStateText(c)}</span></div><div class="hint">On ${colBodyLabel(c)} · founded in year ${c.year}</div></div>${rows}</div>
+      <div class="card"><h3>${c.ind === undefined ? 'The goal: stand on its own' : 'The goal: independence'}</h3>${c.ind === undefined ? `<div class="hint">All five systems running at level ${L} or more, for ${K.standDays} days.${short.length ? ' Still to do: ' + short.map(k => COLSYS_NAME[k].toLowerCase()).join(', ') + '.' : ''}</div>` : c.ind < 1 ? '<div class="hint">Keep all five systems running and food in store.</div>' : ''}${colProgressHtml(c)}</div>`;
   } else if (colTab === 'systems' && c.sys) {
     const rows = COLSYS.map(k => { const s = c.sys[k], cap = s.lv * K.cap, bad = s.brk ? ' bad' : ''; return `<div class="colsys${bad}"><div><b>${COLSYS_NAME[k]}</b> <span class="hint">level ${s.lv} of ${colLvCap(c, k)} allowed · carries ${cap}</span></div><div class="hint">${colSysState(c, k)}</div><div class="bar"><i style="background:${s.brk ? '#d0624f' : '#8fd18b'};width:${Math.round(colStandCover(c, k) * 100)}%"></i></div></div>` }).join('');
     const tn = c.tn ? `${COLTECH_BY[c.tn.id].name}: about ${Math.max(1, Math.round(c.tn.left))} days` : 'nothing at the moment', next = COLTECH.filter(t => !colKnown(c, t.id) && !(c.tn && c.tn.id === t.id));
@@ -1119,15 +1150,15 @@ function colPanelRender() {
       <div class="card"><h3>Stores</h3><div class="kvl"><div>Parts<b>${Math.floor(c.parts)}</b></div><div>Food in store<b>${Math.floor(c.fd / Math.max(0.1, K.foodUse * c.pop))} days</b></div><div>From home<b>${Math.round(c.sentParts || 0)} parts, ${Math.round(c.sent || 0)} food</b></div><div>Last supply ship<b>day ${c.lastSupply}</b></div></div></div>
       <div class="card"><h3>Research</h3><div class="hint">Studying: ${escapeHtml(tn)}</div>${COLTECH.filter(t => colKnown(c, t.id)).length ? `<div class="hint" style="margin-top:4px">Learned: ${COLTECH.filter(t => colKnown(c, t.id)).map(t => escapeHtml(t.name.toLowerCase())).join(', ')}</div>` : ''}${next.length ? `<div class="hint" style="margin-top:6px">${play ? 'Choose what to study next (the council picks if you do not):' : 'The council picks what comes next:'}</div><div class="colpick">${next.map(t => `<button data-colpick="${t.id}" ${play ? '' : 'disabled'} class="${c.tp === t.id ? 'on' : ''}" title="${escapeHtml(Object.keys(t.up).map(k => COLSYS_NAME[k] + ' up to level ' + t.up[k]).join(', '))}">${escapeHtml(t.name)}</button>`).join('')}</div>` : ''}</div>`;
   } else if (colTab === 'stats') {
-    h = `<div class="card"><h3>History</h3><canvas id="colSpark" class="colspark" width="300" height="70"></canvas><div class="leg"><span><i style="background:#8fd18b"></i>people</span><span><i style="background:#6fb7e0"></i>systems covering them</span></div></div>
+    const born = Math.max(0, Math.round(c.peak - K.crew));
+    h = `<div class="card"><h3>People</h3><div class="kvl"><div>The founding crew<b>${K.crew}</b></div><div>Highest so far<b>${Math.round(c.peak)}</b></div><div>Lost to accidents and shortages<b>${Math.round(c.lost)}</b></div><div>Born or joined since<b>${born}</b></div></div></div>
+      <div class="card"><h3>History</h3><canvas id="colSpark" class="colspark" width="300" height="70"></canvas><div class="leg"><span><i style="background:#8fd18b"></i>people</span><span><i style="background:#6fb7e0"></i>systems covering them</span></div></div>
       <div class="card"><div class="kvl"><div>Food sent from home<b>${Math.round(c.sent || 0)}</b></div><div>Last supply ship<b>day ${c.lastSupply}</b></div><div>Supplies<b>${c.state === 'self-sufficient' ? 'not needed' : c.sup > 0 ? 'arriving' : 'cannot be paid'}</b></div><div>Finds<b>${(c.disc || []).length} of 5</b></div></div></div>`;
   } else if (colTab === 'events') {
     const ev = [{ d: c.day, t: `${c.name} is founded by ${K.crew} people, on ${colBodyLabel(c)}.` }]; for (const d of (c.disc || [])) ev.push({ d: d.day, t: ((colBody(world, c) === 'ice' ? COL_SITE_NAMES_ICE : COL_SITE_NAMES)[d.k]) + ' found.' });
     for (const e of (c.log || [])) if (e && e.t) ev.push(e);
     ev.sort((a, b) => b.d - a.d); h = `<div class="card"><h3>What has happened</h3>${ev.slice(0, 60).map(e => `<div class="colfind"><span class="hint" style="flex:none;width:52px">day ${e.d}</span><span>${escapeHtml(e.t)}</span></div>`).join('')}</div>`;
     const known = (c.disc || []).length; h += `<div class="card"><div class="hint">${known ? `${known} of 5 finds made. The rest are still out there.` : 'Nothing found yet. Surveys go on in the background.'}</div></div>`;
-  } else {
-    const cs = colConcerns(c); h = `<div class="card"><h3>Concerns</h3>${cs.length ? cs.map(([t, x]) => `<div class="colfind"><i style="background:#e0a458"></i><span><b>${escapeHtml(t)}</b><div class="hint">${escapeHtml(x)}</div></span></div>`).join('') : '<div class="hint">Nothing needs attention.</div>'}</div>`;
   }
   if (h !== colHtml) { colHtml = h; $('colBody').innerHTML = h }
   if (colTab === 'stats') colSpark(c);
@@ -1136,7 +1167,8 @@ function colSpark(c) {
   const cv = $('colSpark'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height, hs = (c.hist || []).concat([{ d: world.day, p: Math.round(c.pop), s: Math.round(c.suff * 100) }]); g.clearRect(0, 0, W, H); if (hs.length < 2) return;
   const mx = Math.max(10, ...hs.map(x => x.p)), px = i => 4 + i / (hs.length - 1) * (W - 8); for (const [key, col, sc] of [['p', '#8fd18b', mx], ['s', '#6fb7e0', 100]]) { g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); hs.forEach((x, i) => { const y = H - 4 - (x[key] / sc) * (H - 8); i ? g.lineTo(px(i), y) : g.moveTo(px(i), y) }); g.stroke() }
 }
-$('worldChip').onclick = () => showWorld(!viewCol);
+$('worldChip').onclick = () => { if (world && world.space && world.space.colonies.length > 1) worldMenuToggle(); else showWorld(!viewCol) };
+{ const go = e => { const f = e.target.closest('[data-film]'); if (f && world) { const c = world.space.colonies.find(q => q.id === +f.dataset.film); if (c) csReplay(world, c); return true } const b = e.target.closest('.spc[data-cid]'); if (b && world) { openColony(+b.dataset.cid); return true } return false }; $('techCard').addEventListener('click', go); $('techCard').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && go(e)) { e.preventDefault(); e.stopPropagation() } }) }
 $('colBody').addEventListener('click', e => { const b = e.target.closest('button[data-colpick]'); const c = shownColony(); if (!b || !c || !(world.play && world.play.on)) return; c.tp = c.tp === b.dataset.colpick ? null : b.dataset.colpick; colHtml = ''; colPanelRender() });
 $('colTabs').addEventListener('click', e => { const b = e.target.closest('button[data-ct]'); if (!b) return; colTab = b.dataset.ct; colHtml = ''; colPanelRender() });
 const SPEED_STEPS = [0.25, 0.5, 1, 3, 10, 30, 100, 999]; let lastSpeed = 10, pendingTicks = 0, runTarget = null;
@@ -1270,10 +1302,26 @@ async function undoTimeTravel() {
 }
 $('ttUndo').onclick = undoTimeTravel;
 $('ttGo').onclick = () => startTimeTravel(+$('ttSel').value); $('ttCancel').onclick = () => { if (tt) tt.cancel = true };
+/* v0.56 (#386): when a mission rocket lifts off and you are just watching (10x or slower, nothing selected, no input for a few seconds), the camera glides to it and back. Any touch of the controls ends it. */
+const TOUR_IN = 900;
+const tourIdle = () => !viewCol && !overUp && !tt && !follow && !selected && !(typeof CS !== 'undefined' && (CS.on || performance.now() - CS.lastInput < 4000)) && !R.photo && !(world.play && world.play.on) && !(typeof cnUI !== 'undefined' && cnUI.open) && $('worldMenu').style.display === 'none';
+function camTour(now, dt) {
+  const T = R.tour, run = R.lau && R.lau.run;
+  if (!T) {
+    if (!run || !(speed > 0 && speed <= 10)) return;
+    const r = run.find(q => q.L.k !== 'colony' && !q.toured && now - q.t0 < 700); if (!r) return; r.toured = true; if (!tourIdle()) return;
+    const c = R.cam; R.tour = { r, from: { x: c.x, y: c.y, z: c.z }, to: { x: r.L.x * CFG.T, y: r.L.y * CFG.T - 60, z: Math.max(c.z, 2) }, t0: now, back: 0 }; return;
+  }
+  if (viewCol || overUp || T.r.L === undefined) { R.tour = null; return }
+  if (!T.back && (now - T.r.t0 > T.r.dur || !(speed > 0))) T.back = now;
+  const u = Math.min(1, (now - (T.back || T.t0)) / TOUR_IN), k = u * u * (3 - 2 * u), a = T.back ? T.to : T.from, b = T.back ? T.from : T.to, c = R.cam;
+  c.x = a.x + (b.x - a.x) * k; c.y = a.y + (b.y - a.y) * k; c.z = a.z + (b.z - a.z) * k; if (T.back && u >= 1) R.tour = null;
+}
+for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart']) addEventListener(ev, () => { R.tour = null }, { capture: true, passive: true });
 let lastDrawAt = 0, draws = 0;
 let tickMax = 0;       // the recent worst tick, in ms (decays), used by the frame loop below
 function frame(now) {
-  const ts = performance.now(); lastFrameAt = ts; frames++;
+  const ts = performance.now(); lastFrameAt = ts; frames++; let worked = false;
   try {
     const dtRaw = now - last, dt = Math.min(250, dtRaw); last = now; DBG.dtMax = Math.max(DBG.dtMax || 0, dtRaw);
     if (tt) stepTimeTravel();
@@ -1283,7 +1331,7 @@ function frame(now) {
       acc += dt / 1000 * CFG.TPS * speed; let n = Math.floor(acc); acc -= n; const t0 = performance.now(); let ran = 0;
       const budget = speed >= 100 ? 28 : 14;      /* v0.40: at 100x the budget is 28 ms (was 45) and a frame also stops when a heavy tick (the recent worst) would no longer fit, so long frames stay near 30 ms */
        try { while (n-- > 0) { const a0 = performance.now(); world.step(); ran++; const a1 = performance.now(); tickMax = Math.max(tickMax * 0.97, a1 - a0); if (a1 - t0 + (speed >= 100 ? tickMax : 0) > budget) { acc = Math.min(acc + Math.max(0, n), 4); break } } } catch (e) { dbgNote('step', e); dbgPersist(world) }
-      DBG.tpf = (DBG.tpf || 0) * 0.9 + ran * 0.1; if (ran > 0) DBG.stepMs = DBG.stepMs ? DBG.stepMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0       // the time of the frames that ticked: empty frames at 1x no longer pull it to zero
+      DBG.tpf = (DBG.tpf || 0) * 0.9 + ran * 0.1; if (ran > 0) worked = true; if (ran > 0) DBG.stepMs = DBG.stepMs ? DBG.stepMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0       // the time of the frames that ticked: empty frames at 1x no longer pull it to zero
     }
     if (R.vehFollow != null) { const vp = R.vehPos; if (!vp || now - vp.t > 2500) { R.vehFollow = null; R.vehPos = null } else { const cc = R.cam; cc.x += (vp.x - cc.x) * Math.min(1, dt / 220); cc.y += (vp.y - cc.y) * Math.min(1, dt / 220) } }
     const pan = 520 * (keys['shift'] ? 2.6 : 1) * dt / 1000 / R.cam.z, c = R.cam;       // v0.55 (#356): hold Shift to pan faster
@@ -1292,13 +1340,14 @@ function frame(now) {
     if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || !Number.isFinite(c.z) || c.z <= 0) { c.x = (world.cx + 1) * CFG.T; c.y = (world.cy + 1) * CFG.T; c.z = Number.isFinite(c.z) && c.z > 0 ? c.z : 2; follow = false }       // a bad number in the camera would otherwise break every frame
     // Drawing is limited to what the village can afford (v0.39.2): some displays call this at 120-250 times a second and one draw of a big town takes 4-8 ms,
     // which left the simulation nothing but scraps. At most 60 draws a second, and no more than about a third of the time spent drawing.
+    try { camTour(now, dt) } catch (e) { dbgNote('tour', e); R.tour = null }
     const gap = Math.max(1000 / 60, Math.min(speed >= 30 ? 120 : 100, (DBG.renderMs || 0) * (speed >= 30 ? 4 : 3)));
-    if (now - lastDrawAt >= gap - 1) { lastDrawAt = now; draws++; const r0 = performance.now(); R.speed = speed; try { clampCam(); if (viewCol && shownColony()) colonyRender(world, shownColony(), now); else render(world, selected, now) } catch (e) { dbgNote('render', e); dbgPersist(world) } DBG.renderMs = DBG.renderMs * 0.9 + (performance.now() - r0) * 0.1 }
+    if (now - lastDrawAt >= gap - 1) { lastDrawAt = now; draws++; worked = true; const r0 = performance.now(); R.speed = speed; try { clampCam(); if (viewCol && shownColony()) colonyRender(world, shownColony(), now); else render(world, selected, now) } catch (e) { dbgNote('render', e); dbgPersist(world) } DBG.renderMs = DBG.renderMs * 0.9 + (performance.now() - r0) * 0.1 }
     try { csFrame(world, now) } catch (e) { dbgNote('cutscene', e); csAbort() }       // v0.55 (#290): the colony launch film (display only)
     uiAcc += dt; if (uiAcc > 300) { uiAcc = 0; try { updateUI() } catch (e) { dbgNote('ui', e); dbgPersist(world) } }
     miniAcc += dt; if (miniAcc > 120) { miniAcc = 0; try { if (viewCol && shownColony()) colonyDrawMini(world, shownColony()); else drawMinimap(world, selected) } catch (e) { dbgNote('minimap', e) } }
   } catch (e) { dbgNote('frame', e); dbgPersist(world) }
-  finally { DBG.frameMs = DBG.frameMs * 0.9 + (performance.now() - ts) * 0.1; requestAnimationFrame(frame) }
+  finally { if (worked) DBG.frameMs = DBG.frameMs ? DBG.frameMs * 0.9 + (performance.now() - ts) * 0.1 : performance.now() - ts; requestAnimationFrame(frame) }       // v0.56 (#369): only frames that drew or ticked are averaged
 }
 
 /* once a second: live numbers, and the watchdog */

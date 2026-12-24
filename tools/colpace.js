@@ -1,6 +1,6 @@
 'use strict';
 /* v0.54 (#327): the colony-only pacing harness. Founds a colony in a rich late village (checkpoint late_y105) and runs only the space step, so a colony's whole life takes seconds.
-   Prints, for a few villages (well run, thin treasury, no ships at all) and a few seeds, the game years to stand alone and to the victory. Aim: about 40 years well run, up to 100 neglected.
+   Prints, for a few villages (well run, thin treasury, no ships at all) and a few seeds, the game years to stand alone and to the victory. Aim: independence about 20 to 25 years after founding; a colony with no ships fails.
    usage: node tools/colpace.js [runs]   (default 6 seeds per case) */
 const { loadSim, loadCheckpoint } = require('../tests/lib');
 const S = loadSim('mulberry32,World,CFG,TECHS,SPACE,SP,foundColony,spaceDay,deserializeWorld,colonyBlockers,COLSYS,COLTECH');

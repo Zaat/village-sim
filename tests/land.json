@@ -1,0 +1,247 @@
+{
+ "island standard": [
+  "a3f48d7729c2c30f",
+  "80e8ed4e2ddcc744",
+  "3fce4a624760bb94",
+  "8e8d8021e9bb5288",
+  "77b6971cf414a7e1"
+ ],
+ "island large": [
+  "26317138d76a764d",
+  "5bd3d18ebc06df1c",
+  "e339fbb46a8b8f15",
+  "85704280d97695df",
+  "44968f07893d128f"
+ ],
+ "archipelago standard": [
+  "75615f6d0cc4c707",
+  "2357283060d09da1",
+  "ec2f2e3741cc1dae",
+  "b5ea7cfcf75a80be",
+  "ee8e23aabd49255b"
+ ],
+ "archipelago large": [
+  "3afc6ee33be7756d",
+  "75aecd9cfaa6cd15",
+  "9b4f6c2c7ceb6afd",
+  "a59ed643e942441e",
+  "fbb855638974f40f"
+ ],
+ "continent compact": [
+  "6ecc03be4bc5fb89",
+  "98f1090194f9c054",
+  "4bea4103e8080bdd",
+  "aba9916d7e90380d",
+  "886bc81f9ce8c743"
+ ],
+ "continent standard": [
+  "a10e10a02af77e6b",
+  "a4bfe3bb2b914b22",
+  "efe95c22c6ee9b0f",
+  "1dbeb9245c0f3316",
+  "554acb886ccd5945"
+ ],
+ "continent large": [
+  "8236f99937d69d17",
+  "07ddc5e3129a3924",
+  "c3b9e18edd474790",
+  "bd88556e20d09479",
+  "b33af8565cf816de"
+ ],
+ "peninsula compact": [
+  "b40ebdfc2602805b",
+  "13789f8b320d9642",
+  "16313c02d23c2b7d",
+  "0acadc0b70dec8f5",
+  "d112875ed16ecd63"
+ ],
+ "peninsula standard": [
+  "f53f249ff7e70910",
+  "d3ebe0fac4314774",
+  "5d60db354af42ff1",
+  "481687546f10c6a4",
+  "679a1a4a60147406"
+ ],
+ "peninsula large": [
+  "0d6955d6e3d42694",
+  "1ca287c095d77cfc",
+  "cf0f3f5b8ff52306",
+  "1e835c50eda8b445",
+  "451209b860aad629"
+ ],
+ "lakeland compact": [
+  "dcbf25268ca041e5",
+  "b6d82646d6709574",
+  "ad3e06441eb16000",
+  "1ca81485de51d72a",
+  "5cb5ec013acb4667"
+ ],
+ "lakeland standard": [
+  "998ea7dc7fb5186a",
+  "5852f5a567b23df2",
+  "ae34b85fabfa8031",
+  "5ccb51196ea02180",
+  "a2b84c4486e45831"
+ ],
+ "lakeland large": [
+  "ade0ed8174fdc1c2",
+  "7e5367ef9e5943a2",
+  "1055393d5aeaaa44",
+  "6f963243d6f3f637",
+  "35a1f5f071f8e0b1"
+ ],
+ "river compact": [
+  "9aab2a580b657cbd",
+  "3ca6f515cf9094ec",
+  "8f44e835a3ddb0c4",
+  "3b2aa9a9a9005432",
+  "685a8256adf0af4c"
+ ],
+ "river standard": [
+  "2cc4f8776b2b6c71",
+  "7c60cad5aefe9f1e",
+  "9535eda3cc9d811d",
+  "7c65c733a0336239",
+  "ab19310b2f0decd6"
+ ],
+ "river large": [
+  "ce3a7d80dcfc4745",
+  "eb6fb1e740600c2f",
+  "619fd70a496c00b6",
+  "96b0c2222d92fc0a",
+  "4fc8773dcf656a5d"
+ ],
+ "island standard no-fade": [
+  "9ed31a7835e741b1",
+  "57718ea112ecc7af",
+  "e265ab122c424916",
+  "f2b6a6e020364dc6",
+  "2b8e879c0ba73819"
+ ],
+ "island large no-fade": [
+  "5c79bc137ed80454",
+  "cc088919b2b8f9b2",
+  "c3755e80baa2e7ef",
+  "1d418a6c781e0e72",
+  "b207c829ab04b608"
+ ],
+ "island original 160x112": [
+  "3aad6222bfb3c1ef",
+  "c837102b25207a66",
+  "4c4fded0833def40",
+  "766566db1b5e209b",
+  "351656305092db2a"
+ ],
+ "v2 island standard": [
+  "14d709c9e9a44687",
+  "213a5a92e4aa6a9e",
+  "bd595ff3a8b7b4c8",
+  "09222e758e260e2b",
+  "0b188811a3940727"
+ ],
+ "v2 island large": [
+  "cb805045f248c722",
+  "57b53184e16fe86a",
+  "e1288a9967b150be",
+  "572d052793730682",
+  "bcdcc4340dd4d242"
+ ],
+ "v2 archipelago standard": [
+  "c960d032aef02b28",
+  "4647adb9f7f7442f",
+  "0ba9ea722aae9fcf",
+  "9d3c0deaceb31582",
+  "725902b1ee15b4ec"
+ ],
+ "v2 archipelago large": [
+  "9d2e633196991204",
+  "68516f3fc09fbfef",
+  "b2dfb31bd2e5874e",
+  "f4d09c3c89f1381a",
+  "18ed71f387034c51"
+ ],
+ "v2 continent compact": [
+  "728e03f628615ebd",
+  "4da5e8a6efc747b5",
+  "9f9d1306b53d1ca7",
+  "cd525575a7d9e63b",
+  "21f09a5c7ed29338"
+ ],
+ "v2 continent standard": [
+  "a931ee42c7ff970a",
+  "09e3220a5ed66636",
+  "bcabcb0b6720576e",
+  "641da9898f0ade83",
+  "7ff09fe4b69b93a9"
+ ],
+ "v2 continent large": [
+  "986105527a6acb70",
+  "d4bb98c086a9a10c",
+  "ee68d33a258e449a",
+  "bb487bf84dcd8a88",
+  "805f8ec20209c7ba"
+ ],
+ "v2 peninsula compact": [
+  "21c3c2a6e1ba8d85",
+  "51fdf873379f2ecf",
+  "4a2cac895945fde5",
+  "6aaa1add08f50390",
+  "dc1d9dfb3716ef81"
+ ],
+ "v2 peninsula standard": [
+  "f95a93848922d126",
+  "fc458ebfaa8a0f1e",
+  "1be25493a7a5bc73",
+  "f57018ac73323780",
+  "e6221f310675daef"
+ ],
+ "v2 peninsula large": [
+  "005ae2781d442e70",
+  "6cc72113b3c366b5",
+  "ad8529edb234da35",
+  "f74b2f189b0f1af3",
+  "46a0608bdfaa6a04"
+ ],
+ "v2 lakeland compact": [
+  "fce37ebfc9d71330",
+  "757a8cc1b10ecc89",
+  "a29108d95197d736",
+  "7165fe62da0f20e7",
+  "4e427a56f7d42819"
+ ],
+ "v2 lakeland standard": [
+  "b10c2d3999f6f2cb",
+  "326534fe9658f485",
+  "9583f9835207d33c",
+  "2d8ce628f21b5d5d",
+  "38f8de0be2decd2e"
+ ],
+ "v2 lakeland large": [
+  "a4cf39e9b8130fbf",
+  "a9b904eaac7104e6",
+  "bc01fc9fe7d17835",
+  "5caeaf8eb9076f3b",
+  "1967018788a8089c"
+ ],
+ "v2 river compact": [
+  "459efe34daf0d355",
+  "f88e2a4e79dc3016",
+  "34da442ea5c4359d",
+  "3f69055923fc97af",
+  "f5dd2516f07fc5fc"
+ ],
+ "v2 river standard": [
+  "d5f4ec47076a1bbd",
+  "c18ce5361b333795",
+  "c8aefeff27127c2b",
+  "f1aa62be9140e122",
+  "4707553f3da5712b"
+ ],
+ "v2 river large": [
+  "8c03e4d6a1f98deb",
+  "f42c77141db89e8d",
+  "fda71ee3bde315e8",
+  "4af0b3892b5ab88c",
+  "4f334473dd399331"
+ ]
+}

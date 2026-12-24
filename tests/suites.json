@@ -1,7 +1,9 @@
 {
  "node": [
+    "tidy056",
   "save",
   "golden",
+  "land",
   "bld",
   "regime_events",
   "strife_events",
@@ -344,6 +346,7 @@
    "ui_districts"
   ],
   "world": [
+   "land",
    "renewal_events",
    "settle_isle"
   ],
@@ -411,6 +414,7 @@
    "city_design"
   ],
   "animals": [
+   "land",
    "animals",
    "determinism",
    "golden",
@@ -435,7 +439,8 @@
    "settle_isle"
   ],
   "strife": [
-   "events_leave"
+   "events_leave",
+   "land"
   ],
   "buildings": [
    "events_leave",
@@ -514,6 +519,20 @@
   ],
   "livelihoods": [
    "workers_line"
+  ],
+  "landgen2": [
+   "land",
+   "golden",
+   "maps",
+   "save"
+  ],
+  "mapgen": [
+   "land",
+   "golden",
+   "maps"
+  ],
+  "neighbours": [
+   "land"
   ]
  },
  "est": {
@@ -619,6 +638,7 @@
   "ui_artmatch": 20,
   "ui_sfx": 45,
   "records": 6,
+  "tidy056": 8,
   "ui_future": 35,
   "ui_ctlbar": 25,
   "colony_map": 25,

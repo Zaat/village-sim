@@ -213,8 +213,8 @@ function departVillager(w, v) {
   w.gov.council = w.gov.council.filter(c => c.id !== v.id);
 }
 function findColonySite(w, host) {
-  const { W, H } = CFG, OX = w.ox, OY = w.oy, out = [], taken = w.neigh.map(n => ({ x: n.x, y: n.y }));
-  const inWin = (x, y) => x >= OX && x < OX + 160 && y >= OY && y < OY + 112;
+  const { W, H } = CFG, OX = w.ox, OY = w.oy, BW = genVOf(w.settings) > 1 ? W - 2 * OX : 160, BH = genVOf(w.settings) > 1 ? H - 2 * OY : 112, out = [], taken = w.neigh.map(n => ({ x: n.x, y: n.y }));
+  const inWin = (x, y) => x >= OX && x < OX + BW && y >= OY && y < OY + BH;       /* the second land draws its home box in many sizes */
   for (let y = Math.round(host.y) - 12; y <= Math.round(host.y) + 12; y++) for (let x = Math.round(host.x) - 12; x <= Math.round(host.x) + 12; x++) {
     if (x < 4 || y < 4 || x >= W - 4 || y >= H - 4 || inWin(x, y)) continue;
     const d = Math.hypot(x - host.x, y - host.y); if (d < 7 || d > 12 || w.terr[y * W + x] !== TERR.GRASS) continue; if (taken.some(t => Math.hypot(t.x - x, t.y - y) < 7)) continue;

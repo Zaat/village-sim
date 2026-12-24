@@ -133,11 +133,11 @@ const cnBar = (f, cls) => `<div class="cnbar ${cls || ''}"><i style="width:${Mat
 function actHtml(w, a) {
   const live = actLive(w, a);
   if (a.status === 'council') return `<div class="cnact"><span>${escapeHtml(a.label)}</span><small>council deciding…</small></div>`;
-  if (a.status === 'declined') return `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>council declined, day ${a.at}</small></div>`;
+  if (a.status === 'declined') return `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>council declined, ${ydTag(a.at)}</small></div>`;
   if (a.status === 'lapsed') return `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>no answer</small></div>`;
   const left = Math.max(0, a.until - w.day), f = (w.day - a.start) / Math.max(1, a.until - a.start);
   return live ? `<div class="cnact"><span>${escapeHtml(a.label)}${a.status === 'heeded' ? ' <small>(council agreed)</small>' : ''}</span>${cnBar(f, 'act')}<small>${left} day${left === 1 ? '' : 's'} left</small></div>`
-    : `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>ended, day ${a.until}</small></div>`;
+    : `<div class="cnact off"><span>${escapeHtml(a.label)}</span><small>ended, ${ydTag(a.until)}</small></div>`;
 }
 /* v0.51 (#308): the tries on one concern. A try still running shows its bar; the ones that ended fold into one line per order ("Ask: less leisure ×3 · last ended day 8205") so a long fight with one problem stays short. */
 function actsHtml(w, acts, skip) {
@@ -158,7 +158,7 @@ function concernHtml(w, c) {
   return `<div class="cn ${c.sev >= 2 ? 'crit' : 'watch'} st-${st.state}"><div class="cnh"><span class="cnic">${icon(concernIconKey(c), 18)}</span><b>${escapeHtml(c.title)}</b><span class="spill" title="${c.sev >= 2 ? 'Critical' : 'Watch'}${c.urgent ? ', urgent' : ''}">${c.urgent ? 'Urgent · ' : ''}${STATE_NAME[st.state]}</span></div>
     <div class="cnm">${cnBar(st.frac, st.trend < 0 ? 'ease' : st.trend > 0 ? 'worse' : '')}<small>${arrow}</small></div>
     <div>${escapeHtml(c.text)}</div>${note}
-    <details class="cndet"${cnUI.detOpen && cnUI.detOpen.has(c.key) ? ' open' : ''} data-dk="${escapeHtml(c.key)}"><summary class="hint">Details · since ${cnYear(c.since)}, day ${c.since}</summary><div class="hint">${escapeHtml(c.why || '')}</div>${c.adv ? `<div class="hint">Research that could help: <b>${escapeHtml(c.adv.name)}</b> (about ${c.adv.cost} points).</div>` : ''}</details>
+    <details class="cndet"${cnUI.detOpen && cnUI.detOpen.has(c.key) ? ' open' : ''} data-dk="${escapeHtml(c.key)}"><summary class="hint">Details · since ${ydTag(c.since)}</summary><div class="hint">${escapeHtml(c.why || '')}</div>${c.adv ? `<div class="hint">Research that could help: <b>${escapeHtml(c.adv.name)}</b> (about ${c.adv.cost} points).</div>` : ''}</details>
     ${actsHtml(w, acts, inForce)}
     ${chips ? `<div class="cnchips">${chips}</div>` : ''}<div class="cnr">${btns}</div></div>`;
 }
@@ -173,9 +173,17 @@ function recordHtml(w) {
     <div class="hint">${r.n.answered} answered · ${r.n.eased} eased on their own · ${r.n.bad} ended badly · ${r.open} open. ${r.got} of ${r.poss} points.</div>
     ${r.best ? `<div class="hint">Best: ${line(r.best)}.</div>` : ''}${r.worst ? `<div class="hint">Worst: ${line(r.worst)}.</div>` : ''}${r.longest && r.longest.days >= 24 ? `<div class="hint">Longest: ${line(r.longest)}, ${r.longest.days} days.</div>` : ''}</details>`;
 }
+function colFlag(w) {
+  const c = shownColony(), list = c ? colConcerns(c) : [], hb = $('hudConcern'); if (!c) return;
+  hb.style.display = ''; hb.textContent = '⚑ ' + list.length; hb.classList.toggle('crit', c.state === 'lost'); hb.classList.remove('urgent', 'need'); clearToasts();
+  if (!cnUI.open) return;
+  const sig = 'col|' + c.id + '|' + list.map(x => x.join()).join(); if (sig === cnUI.sig) return; cnUI.sig = sig;
+  $('cnBody').innerHTML = list.length ? list.map(([t, x]) => `<div class="colfind"><i style="background:#e0a458"></i><span><b>${escapeHtml(t)}</b><br><span class="hint">${escapeHtml(x)}</span></span></div>`).join('') : `<div class="hint" style="padding:6px 0">${i18n('Nothing worries the colony right now.')}</div>`;
+}
 function renderConcerns(force) {
   const w = world, C = w && w.concerns; if (!C) return;
   { const A = w.absorb; if (A && A.slowReq && A.slowReq !== A.slowSeen) { A.slowSeen = A.slowReq; if (speed > 1 && !(typeof tt !== 'undefined' && tt)) setSpeed(1) } }       // v0.47 (#146): the last stage of an absorption countdown slows the game to 1x once; nothing is locked
+  if (typeof viewCol !== 'undefined' && viewCol) { colFlag(w); return }       // v0.56 (#384): at a colony the flag and its panel are the colony's
   const list = openConcerns(w), crit = list.filter(c => c.sev >= 2).length, hb = $('hudConcern');
   hb.style.display = ''; hb.textContent = '⚑ ' + list.length; hb.classList.toggle('crit', crit > 0); hb.classList.toggle('urgent', list.some(c => c.urgent)); const need = list.filter(c => { const k = concernState(w, c).state; return k === 'attention' || k === 'failed' }).length; hb.classList.toggle('calm', list.length > 0 && !need); hb.title = list.length ? `${list.length} concern${list.length === 1 ? '' : 's'}${crit ? ', ' + crit + ' critical' : ''}${need ? ', ' + need + ' need attention' : ', all being handled'}` : 'No concerns. Click for orders';
   while (C.pending.length) {

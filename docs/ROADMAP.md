@@ -2,17 +2,20 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.55** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.56** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
-## Planned releases after v0.55
-- **v0.56 Terrain v2, rewind and disasters** (planned; generation is versioned so old worlds stay as they are): better terrain (#248), a rolling rewind of the last years (#250), disasters (#239, #359).
-- **v0.57 Goods and the city's shape** (planned; one rebaseline): goods across the water and visible trading voyages (#349), more vehicles (#350), the transport parts left over (#348, #351), making room for civic buildings (#353) with the squares fix (#352), #333, #292, and extra real lighthouses with effects.
-- **v0.58 Growing pains** (planned; one calibration): difficulty that grows with the village (#358, a design talk first), #242, #262, #322, #319, and how often natural disasters strike.
+## Planned releases after v0.56
+- **v0.57 Colony and space age** (planned): new mission films and a longer colony film, supply-ship launches, a colony inspector (#373), less overlap (#374), better rover and worker art (#377), colonists as real villagers (#379), a different world for each colony, and a gradual space-age look (#378, a design talk first).
+- **v0.58 Rewind and disasters** (planned): a rolling rewind of the last years (#250), disasters (#239, #359, #262) and difficulty that grows with the village (#358), after a design talk.
+
+## Later, numbers to be agreed
+- **Goods and the city's shape** (planned; one rebaseline): goods across the water and visible trading voyages (#349), more vehicles (#350), the transport parts left over (#348, #351), making room for civic buildings (#353) with the squares fix (#352), #333, #292, and extra real lighthouses with effects.
+- **Growing pains** (planned; one calibration): #242, #322, #319, and how often natural disasters strike.
 
 ## Left from the colony (v0.54 shipped the colony as a place to build up)
-- **Launch scenes for the crewed flight and the victories (#290).** v0.55 plays a film for each colony launch; the crewed flight and the victory screens do not have one yet.
+- **More mission films (#290).** Each colony launch has a film and the victory stages have their own screens; the other missions do not have films yet.
 - **Moon mine (#243).** Not built.
 - **Second world, later arc (#320).** An independent colony, even at war with the home world, and late, eerie alien life.
 - **Difficulty that grows with the village (#358).** Harsh barely bites once a village is large; needs, upkeep and crowding should grow with size and time.

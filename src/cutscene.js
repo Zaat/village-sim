@@ -16,7 +16,9 @@ const CS_BODY = {
   ice: { key: 'ice', label: 'AN ICE MOON', g1: '#c8d8e6', g2: '#9db4c8', rim: '#dce8f2', rk1: '#e2eef8', rk2: '#b0c6d8', rkHi: '#ffffff', rkSh: '#5a6f84', top: [10, 20, 36], bot: [58, 90, 122], stars: 40, sun: ['#f0f8ff', '#dff0ff', '#ffffff'] }
 };
 const csBody = b => !b || /moon of/.test(b) ? CS_BODY.ice : /mars/i.test(b) ? CS_BODY.mars : /moon/i.test(b) ? CS_BODY.moon : CS_BODY.ice;
-const CS = { on: false, w: null, seen: new Set(), prev: 0, t0: 0, info: null, el: null, cv: null, g: null, eat: false, cache: null, tmpA: null, tmpB: null };
+const CS = { on: false, w: null, seen: new Set(), prev: 0, t0: 0, info: null, el: null, cv: null, g: null, eat: false, cache: null, tmpA: null, tmpB: null, hold: false, lastInput: performance.now(), veil: null };
+const CS_AWAY = 120000;
+for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { CS.lastInput = performance.now() }, { capture: true, passive: true });
 const csClamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function csPainter(g) {
   const p = { g, r(c, x, y, w, h) { g.fillStyle = c; g.fillRect(Math.round(x) * 2, Math.round(y) * 2, Math.round(w) * 2, Math.round(h) * 2) },
@@ -148,8 +150,8 @@ function csRender(g, T, info) {
   if (black > 0) { g.globalAlpha = black; g.fillStyle = '#000'; g.fillRect(0, 0, CS_W, CS_H); g.globalAlpha = 1 }
 }
 /* ---------- playing it in the game ---------- */
-function csBegin(w, L, now) {
-  const S = w.space, col = S.colonies && S.colonies.length ? S.colonies[S.colonies.length - 1] : null;
+function csBegin(w, L, now, which) {
+  const S = w.space, col = which || (S.colonies && S.colonies.length ? S.colonies[S.colonies.length - 1] : null);
   CS.info = { name: col ? col.name : 'The colony', body: col ? col.body || S.body : S.body };
   CS.prev = speed; setSpeed(0);
   const el = document.createElement('div'); el.id = 'csOv';
@@ -157,9 +159,17 @@ function csBegin(w, L, now) {
   const cv = document.createElement('canvas'); cv.width = CS_W; cv.height = CS_H; cv.style.cssText = 'width:min(100vw,177.78vh);height:min(56.25vw,100vh);image-rendering:pixelated;image-rendering:crisp-edges;display:block';
   el.appendChild(cv);
   if (typeof matchMedia === 'function' && matchMedia('(any-hover:hover)').matches) { const h = document.createElement('div'); h.textContent = i18n('Space to skip'); h.style.cssText = 'position:absolute;right:14px;bottom:10px;font:12px monospace;color:#7fe8c4;opacity:.45;letter-spacing:.06em'; el.appendChild(h) }
-  for (const ev of ['pointerdown', 'pointerup', 'click', 'dblclick', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'wheel', 'contextmenu']) el.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation() }, { passive: false });
-  document.body.appendChild(el); CS.el = el; CS.cv = cv; CS.g = cv.getContext('2d'); CS.g.imageSmoothingEnabled = false; CS.t0 = now; CS.on = true; CS.landed = false;
+  for (const ev of ['pointerdown', 'pointerup', 'click', 'dblclick', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'wheel', 'contextmenu']) el.addEventListener(ev, e => { if (CS.hold && ev !== 'wheel' && ev !== 'contextmenu') { e.stopPropagation(); return } e.preventDefault(); e.stopPropagation() }, { passive: false });
+  document.body.appendChild(el); CS.el = el; CS.cv = cv; CS.g = cv.getContext('2d'); CS.g.imageSmoothingEnabled = false; CS.t0 = now; CS.on = true; CS.landed = false; CS.hold = false;
+  /* v0.56 (#371): nobody at the game (tab hidden, or no input for two minutes): the film waits on a still with a play button */
+  if (!which && (document.hidden || performance.now() - CS.lastInput > CS_AWAY)) {
+    CS.hold = true; csRender(CS.g, 1900, CS.info); const sk = el.children[1]; if (sk) sk.style.display = 'none';
+    const v = CS.veil = document.createElement('div'); v.id = 'csHold'; v.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:18vh;gap:14px;cursor:pointer;background:rgba(0,0,0,.35);color:#ffe9a0;font:bold 26px sans-serif;text-align:center';
+    v.innerHTML = '<div></div><button aria-label="Play" style="width:72px;height:72px;border-radius:50%;font-size:28px;cursor:pointer">▶</button>'; v.firstChild.textContent = i18n('{name} sets off', { name: CS.info.name });
+    v.addEventListener('click', csPlay); el.appendChild(v); v.lastChild.focus();
+  }
 }
+function csPlay() { if (!CS.on || !CS.hold) return; CS.hold = false; CS.t0 = performance.now(); if (CS.veil) CS.veil.remove(); CS.veil = null; const sk = CS.el.children[1]; if (sk) sk.style.display = '' }
 function csEnd(restore) {
   if (CS.el && CS.el.parentNode) CS.el.parentNode.removeChild(CS.el);
   CS.el = CS.cv = CS.g = null; CS.on = false;
@@ -175,16 +185,19 @@ function csFrame(w, now) {
       if (L.k === 'colony' && w.tick - L.tick <= CFG.TPD * (speed >= 100 ? 8 : 1.5)) { csBegin(w, L, now); break }
     }
   }
-  if (!CS.on) return;
-  const T = now - CS.t0; if (T >= CS_TOTAL) { csEnd(true); return }
+  if (!CS.on || CS.hold) return;
+  const T = Math.max(0, now - CS.t0); if (T >= CS_TOTAL) { csEnd(true); return }
   if (!CS.landed && T >= CS_START[2]) { CS.landed = true; if (typeof sndLanding === 'function') { try { sndLanding() } catch (e) { } } }       // v0.55 (#361): the touch-down sound at the arrival scene
-  csRender(CS.g, Math.max(0, T), CS.info);
+  csRender(CS.g, T, CS.info);
 }
 /* Space skips; while it plays every other key is held back, and a held Space does not pause the game when the film ends under it */
 addEventListener('keydown', e => {
   if (!CS.on && !CS.eat) return;
-  if (e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); CS.eat = true; if (CS.on) csEnd(true); return }
+  if (e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); CS.eat = true; if (CS.on) { if (CS.hold) csPlay(); else csEnd(true) } return }
+  if (CS.hold && e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); csPlay(); return }
   if (CS.on && !e.ctrlKey && !e.metaKey && !e.altKey) e.stopImmediatePropagation();
 }, true);
 addEventListener('keyup', e => { if (e.code === 'Space') CS.eat = false; }, true);
+/* v0.56 (#371): watch a colony's film again */
+function csReplay(w, col) { if (!CS.on) csBegin(w, null, performance.now(), col) }
 function csAbort() { if (CS.on) csEnd(true) }

@@ -25,13 +25,49 @@ function resizeRender() {
   R.cv.width = Math.round(R.vw * R.dpr); R.cv.height = Math.round(R.vh * R.dpr);
 }
 function clampCam() {
+  if (R.cam.z < minZoom()) R.cam.z = minZoom();
   const c = R.cam, mw = (R.col ? COL.W : CFG.W) * CFG.T, mh = (R.col ? COL.H : CFG.H) * CFG.T, hw = R.vw / (2 * c.z), hh = R.vh / (2 * c.z);
   c.x = hw * 2 > mw ? mw / 2 : clamp(c.x, hw, mw - hw); c.y = hh * 2 > mh ? mh / 2 : clamp(c.y, hh, mh - hh);
 }
 function screenToWorld(sx, sy) { const c = R.cam; return { x: (sx - R.vw / 2) / c.z + c.x, y: (sy - R.vh / 2) / c.z + c.y } }
+/* v0.56 (#396): zooming out stops once the whole map is in view (the small colony map used to shrink to a box in the dark) */
+function minZoom() { const mw = (R.col ? COL.W : CFG.W) * CFG.T, mh = (R.col ? COL.H : CFG.H) * CFG.T; return clamp(Math.min(R.vw / mw, R.vh / mh), 0.45, 4) }
 function zoomAt(f, sx, sy) {
-  const c = R.cam, b = screenToWorld(sx, sy); c.z = clamp(c.z * f, 0.45, 5);
+  const c = R.cam, b = screenToWorld(sx, sy); c.z = clamp(c.z * f, minZoom(), 5);
   c.x = b.x - (sx - R.vw / 2) / c.z; c.y = b.y - (sy - R.vh / 2) / c.z; clampCam();
+}
+
+/* v0.56 (#248): the brooks of the second land. They are ford tiles, but drawn as a narrow stream that curves from tile edge to tile edge, on the ground around it, instead of full squares of water.
+   Where a stream crosses an edge, and how wide it is there, comes from a hash of that edge, so neighbouring tiles always meet. Wide fords through a river keep their old look. Display only. */
+function brookPass(g, w, P, s) {
+  const { W, H, T } = CFG, terr = w.terr, wet = i => terr[i] <= TERR.SHALLOW || terr[i] === TERR.FORD || terr[i] === TERR.BRIDGE, wide = new Uint8Array(W * H), px = new Float32Array(T * T);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (terr[i] !== TERR.FORD) continue; let n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (wet(i + b * W + a)) n++; if (n === 9) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) wide[i + b * W + a] = 1 }
+  /* the crossing point on the edge between two tiles: [offset along the edge, half the width] */
+  const edge = (i, vert) => { const h = hash2(i, vert ? 71 : 72); return [8 + (h % 7) - 3, 2.3 + ((h >> 4) & 7) * 0.16] };
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x; if (terr[i] !== TERR.FORD || wide[i]) continue; const X = x * T, Y = y * T, h = hash2(x, y), ends = [], mouth = [];
+    const N = wet(i - W), S = wet(i + W), E = wet(i + 1), O = wet(i - 1), open = j => terr[j] <= TERR.SHALLOW || wide[j];
+    if (O) { const [o, r] = edge(i - 1, true); ends.push([0, o, r]); if (open(i - 1)) mouth.push([X - 2, Y + o - r, 2, 2 * r]) }
+    if (E) { const [o, r] = edge(i, true); ends.push([T, o, r]); if (open(i + 1)) mouth.push([X + T, Y + o - r, 2, 2 * r]) }
+    if (N) { const [o, r] = edge(i - W, false); ends.push([o, 0, r]); if (open(i - W)) mouth.push([X + o - r, Y - 2, 2 * r, 2]) }
+    if (S) { const [o, r] = edge(i, false); ends.push([o, T, r]); if (open(i + W)) mouth.push([X + o - r, Y + T, 2 * r, 2]) }
+    if (!N && !O && wet(i - W - 1)) ends.push([0, 0, 2.4]); if (!N && !E && wet(i - W + 1)) ends.push([T, 0, 2.4]); if (!S && !O && wet(i + W - 1)) ends.push([0, T, 2.4]); if (!S && !E && wet(i + W + 1)) ends.push([T, T, 2.4]);
+    /* the ground beside it: whatever most of the dry tiles around are */
+    const c = [0, 0, 0]; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const t = terr[i + b * W + a]; if (t === TERR.GRASS) c[0]++; else if (t === TERR.SAND) c[1]++; else if (t === TERR.ROCK || t === TERR.PEAK) c[2]++ }
+    const ground = c[2] > c[0] && c[2] >= c[1] ? 2 : c[1] > c[0] ? 1 : 0; rc(g, ground === 2 ? P.rock : ground ? P.sand : P.grass[w.shade[i]], X, Y, T, T);
+    for (let k = 0; k < 3; k++) rc(g, ground ? 'rgba(0,0,0,.1)' : P.tuft, X + ((h >> (k * 5)) & 15), Y + ((h >> (k * 5 + 2)) & 14), 1, 2);
+    /* how deep into the stream each pixel is: two ends make one curve through the tile, one end tapers to a spring, more meet in the middle */
+    px.fill(-9); const cx = 8 + ((h >> 7) & 3) - 1.5, cy = 8 + ((h >> 10) & 3) - 1.5;
+    const stroke = (a, b, m, r0, r1) => { for (let k = 0; k <= 12; k++) { const t = k / 12, u = 1 - t, qx = u * u * a[0] + 2 * u * t * m[0] + t * t * b[0], qy = u * u * a[1] + 2 * u * t * m[1] + t * t * b[1], r = r0 + (r1 - r0) * t; for (let v = Math.max(0, Math.floor(qy - 5)); v < Math.min(T, qy + 5); v++) for (let z = Math.max(0, Math.floor(qx - 5)); z < Math.min(T, qx + 5); z++) { const d = r - Math.sqrt((z + 0.5 - qx) ** 2 + (v + 0.5 - qy) ** 2); if (d > px[v * T + z]) px[v * T + z] = d } } };
+    const mid = [cx, cy]; if (ends.length === 2) stroke(ends[0], ends[1], mid, ends[0][2], ends[1][2]); else if (ends.length) for (const e of ends) stroke(e, mid, [(e[0] + cx) / 2, (e[1] + cy) / 2], e[2], ends.length === 1 ? 1.2 : 2.8); else stroke(mid, mid, mid, 3, 3);
+    /* where four tiles are all brook, the ground between the strands is water too */
+    for (const [on, a, b, qx, qy] of [[N && O, -1, -1, 0, 0], [N && E, 1, -1, 8, 0], [S && O, -1, 1, 0, 8], [S && E, 1, 1, 8, 8]]) if (on && wet(i + b * W + a)) for (let v = qy; v < qy + 8; v++) for (let z = qx; z < qx + 8; z++) if (px[v * T + z] < 1) px[v * T + z] = 1;
+    const paint = (min, col) => { g.fillStyle = col; for (let v = 0; v < T; v++) { let z = 0; while (z < T) { if (px[v * T + z] < min) { z++; continue } let e = z; while (e < T && px[v * T + e] >= min) e++; g.fillRect(X + z, Y + v, e - z, 1); z = e } } };
+    paint(-1.1, ground === 1 ? 'rgba(120,90,40,.22)' : 'rgba(30,45,20,.24)'); paint(0, P.shallow); paint(1.7, s === 3 ? 'rgba(255,255,255,.35)' : 'rgba(10,40,80,.14)');
+    for (let k = 0; k < 2; k++) { const z = (h >> (3 + k * 6)) & 15, v = (h >> (5 + k * 7)) & 15; if (px[v * T + z] > 0.8 && z < 13) rc(g, 'rgba(255,255,255,.4)', X + z, Y + v, 3, 1) }
+    if (!ground && h % 5 === 0) for (let v = 2; v < 14; v++) { const z = (h >> 11) & 15, q = px[v * T + z]; if (q < -1 && q > -2.6) { rc(g, s === 3 ? '#b9c4c9' : s === 2 ? '#7d6f34' : '#3f7a35', X + z, Y + v - 2, 1, 3); break } }          /* a reed on the bank */
+    for (const q of mouth) rc(g, P.shallow, Math.round(q[0]), Math.round(q[1]), Math.round(q[2]), Math.round(q[3]));
+  }
 }
 
 /* ---------- terrain cache (one canvas for the whole map, rebuilt each season) ---------- */
@@ -77,6 +113,7 @@ function buildTerrain(w) {
     if (s === 2 && h % 5 === 0) rc(g, ['#c9782a', '#b9482a', '#d4a82f'][h % 3], X + ((h >> 9) & 14), Y + ((h >> 13) & 14), 2, 1);
     if (s === 3 && h % 9 === 0) rc(g, '#ffffff', X + ((h >> 9) & 14), Y + ((h >> 13) & 14), 1, 1);
   }
+  if (genVOf(w.settings) > 1) brookPass(g, w, P, s);
   const m = R.mini; if (m) { m.width = W; m.height = H; const mg = m.getContext('2d'); mg.imageSmoothingEnabled = true; mg.drawImage(R.terr, 0, 0, W, H); R.miniBase = document.createElement('canvas'); R.miniBase.width = W; R.miniBase.height = H; R.miniBase.getContext('2d').drawImage(m, 0, 0) }
 }
 
@@ -204,6 +241,21 @@ function gardenArt(g, w, b) {
   const sn = w.season, crown = sn === 3 ? '#dfe9e6' : sn === 2 ? '#c9823a' : '#2f7a3a', X = b.x * T, Y = b.y * T;
   if (h % 3 !== 0 && free(b.x + 2, b.y + 1) && free(b.x + 2, b.y)) { const tx = X + 2 * T + 3 + (h >> 4) % 4; rc(g, 'rgba(0,0,0,.16)', tx - 1, Y + 29, 12, 3); rc(g, '#5a3d22', tx + 4, Y + 20, 3, 10); g.fillStyle = crown; g.beginPath(); g.arc(tx + 5.5, Y + 16, 8, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.arc(tx + 3.5, Y + 13.5, 3.5, 0, 7); g.fill() }
   if (h % 2 === 0 && free(b.x - 1, b.y + 1)) { const bx = X - T + 4; g.fillStyle = sn === 3 ? '#cfe0d8' : sn === 2 ? '#a8742e' : '#3d8a46'; g.beginPath(); g.arc(bx + 5, Y + 26, 5, 0, 7); g.fill(); if (sn < 2) { rc(g, '#e8a0b8', bx + 3, Y + 24, 2, 2); rc(g, '#f0d070', bx + 7, Y + 26, 2, 2) } }
+}
+/* v0.56 (#394): a visit is one ship, at the dock with the most open water (it used to be drawn once at every dock) */
+function visitDock(w) {
+  let best = null, n = -1; for (const d of w.of('dock')) { if (!d.dir || !w.boats.some(x => x.dock === d.id)) continue; const r = visitRun(w, d); if (r > n) { n = r; best = d } }
+  return best;
+}
+/* v0.56 (#394): moored boats do not pile up in a small bay: within a few tiles of each other only two to five are drawn, by how much water there is (display only) */
+function boatCrowd(w) {
+  const { W, H, T } = CFG, shown = [];
+  for (const b of w.boats) {
+    b._hid = false; if (b.state !== 'moored') continue;
+    const bx = Math.floor(b.x), by = Math.floor(b.y), near = shown.filter(o => Math.hypot(o.x - b.x, o.y - b.y) < 6).length;
+    if (near >= 2) { let water = 0; for (let y = Math.max(0, by - 4); y <= Math.min(H - 1, by + 4); y++) for (let x = Math.max(0, bx - 4); x <= Math.min(W - 1, bx + 4); x++) if (w.terr[y * W + x] <= TERR.SHALLOW) water++; if (near >= (water < 40 ? 2 : water < 60 ? 3 : 5)) { b._hid = true; continue } }
+    shown.push(b);
+  }
 }
 /* v0.51 (#300): a visiting ship sails in over the first half day of its visit and out over the last half day: 1 far out at sea, 0 moored. Display only. */
 /* v0.53 (#300): a visiting merchant ship comes in from as far out as the open water in front of the dock runs (8 to 34 tiles), not just a stone's throw */
@@ -477,7 +529,13 @@ function drawVillager(g, v, w, now, sel) {
 }
 
 /* ---------- main draw ---------- */
+/* v0.56 (#368): one clock for everything that moves on the village map: it stops on pause and runs a little faster at higher speeds (up to 3x). Bubbles, pins and launches stay on real time. */
+function drawClock(real) {
+  const sp = R.speed === undefined ? 1 : R.speed, d = R.clkLast == null ? 0 : Math.min(250, Math.max(0, real - R.clkLast)); R.clkLast = real; if (R.clk == null) R.clk = real;
+  if (sp > 0) R.clk += d * Math.max(1, Math.min(3, 1 + Math.log10(sp))); return R.clk;
+}
 function render(w, sel, now) {
+  const real = now; now = drawClock(real); R.animNow = now;
   R.vehSeenLast = R.vehSeen || []; R.vehSeen = [];
   const { W, H, T } = CFG, g = R.g, c = R.cam, z = c.z, d = R.dpr, key = w.seed + ':' + w.arch + ':' + w.season + ':' + W + ':' + (w.terrVer || 0);
   if (R.terrKey !== key) { buildTerrain(w); R.terrKey = key }
@@ -511,8 +569,9 @@ function render(w, sel, now) {
   if (typeof coastLightsArt === 'function') coastLightsArt(g, w, rows, x0, x1, y0, y1, now, dark);       // v0.55 (#341): lights on the headlands near the town and its quays
   if (w.crowd && w.crowd.n > 0) drawCrowd(g, w, inView, T, now);
   const vflag = visitorFlag(w); separateVillagers(w);
-  if ((w.econ.caravan && w.econ.caravan.sea) || w.visit) for (const d of w.of('dock')) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const off = visitSail(w), run = visitRun(w, d), sx = bt.mx + d.dir[0] * (2.2 + run * off), sy = bt.my + d.dir[1] * (2.2 + run * off), ty = Math.floor(sy); if (rows[ty]) rows[ty].push({ y: sy * T - 1, fn: () => shipArt(g, sx * T, sy * T, d.dir[0] >= 0 ? 1 : -1, now, vflag) }) }
-  for (const bt of w.boats) { const ty = Math.floor(bt.y); if (rows[ty]) rows[ty].push({ y: bt.y * T - 2, fn: () => { drawBoat(g, bt, w, now); if (sel === bt) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(bt.x * T), Math.round(bt.y * T) + 3, bt.kind === 'fishing' ? 14 : 20, 6, 0, 0, 7); g.stroke() } } }) }
+  boatCrowd(w);
+  if ((w.econ.caravan && w.econ.caravan.sea) || w.visit) for (const d of [visitDock(w)].filter(Boolean)) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const off = visitSail(w), run = visitRun(w, d), sx = bt.mx + d.dir[0] * (2.2 + run * off), sy = bt.my + d.dir[1] * (2.2 + run * off), ty = Math.floor(sy); if (rows[ty]) rows[ty].push({ y: sy * T - 1, fn: () => shipArt(g, sx * T, sy * T, d.dir[0] >= 0 ? 1 : -1, now, vflag) }) }
+  for (const bt of w.boats) { if (bt._hid && sel !== bt) continue; const ty = Math.floor(bt.y); if (rows[ty]) rows[ty].push({ y: bt.y * T - 2, fn: () => { drawBoat(g, bt, w, now); if (sel === bt) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.ellipse(Math.round(bt.x * T), Math.round(bt.y * T) + 3, bt.kind === 'fishing' ? 14 : 20, 6, 0, 0, 7); g.stroke() } } }) }
   for (const a of w.animals) { if (!a.alive) continue; const ty = Math.floor(a.y); if (rows[ty] && a.x / 1 >= x0 - 1 && a.x <= x1 + 1) rows[ty].push({ y: a.y * T, fn: () => drawAnimal(g, a, w, now, sel) }) }
   try { if (typeof hillRows === 'function') hillRows(g, w, rows, x0, x1, y0, y1, now) } catch (e) { console.error(e) }       // v0.53: quarry pits, reservoirs, masts
   try { if (typeof linkRows === 'function') linkRows(g, w, rows, x0, x1, y0, y1, now) } catch (e) { console.error(e) }       // v0.53: ferries and trains
@@ -526,7 +585,7 @@ function render(w, sel, now) {
   if (sel && sel.tile && !sel.type) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(sel.x * T + .5, sel.y * T + .5, T - 1, T - 1) }
   if (sel && sel.type && sel.w) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(sel.x * T - .5, sel.y * T - .5, sel.w * T + 1, sel.h * T + 1); const rise = sel.type === 'house' && (sel.style || 0) >= 6 ? ((sel.style === 8 ? 58 : sel.style === 7 ? 50 : 40) - 30) : 0;       /* v0.43 (#212): a tall building keeps its footprint box and gets a dashed outline up its full height, with the health bar at the top */
     if (rise > 0) { g.save(); g.setLineDash([3, 3]); g.strokeRect(sel.x * T - .5, sel.y * T - rise - .5, sel.w * T + 1, rise + 1); g.restore() } if (sel.maxHp) { const pr = Math.max(0, sel.hp / sel.maxHp); rc(g, 'rgba(0,0,0,.7)', sel.x * T, sel.y * T - rise - 6, sel.w * T, 4); rc(g, conditionColor(sel), sel.x * T + 1, sel.y * T - rise - 5, Math.round((sel.w * T - 2) * pr), 2) } }
-  try { if (typeof launchArt === 'function') launchArt(g, w, now) } catch (e) { console.error(e) }       // v0.48: launches
+  try { if (typeof launchArt === 'function') launchArt(g, w, real) } catch (e) { console.error(e) }       // v0.48: launches
   try { if (typeof droneArt === 'function') droneArt(g, w, now, x0, x1, y0, y1) } catch (e) { console.error(e) }       // v0.48: delivery drones
   if (w.play && w.play.on && typeof playDraw === 'function') playDraw(g, w, now);
   if (w.festival) bunting(g, w, now);
@@ -552,24 +611,11 @@ function render(w, sel, now) {
   }
   try { if (typeof stationArt === 'function') stationArt(g, w, now, dark) } catch (e) { console.error(e) }       // v0.48: the orbital station
   try { drawBeauty(g, w, tlx, tly, z, dark) } catch (e) { console.error(e) }
-  try { pinsUpdate(w, now); drawPins(g, now, tlx, tly, z) } catch (e) { R.pins = []; console.error(e) }
-  try { drawBubbles(g, w, sel, now, tlx, tly, z) } catch (e) { R.vo = null; console.error(e) }
+  try { pinsUpdate(w, real); drawPins(g, real, tlx, tly, z) } catch (e) { R.pins = []; console.error(e) }
+  try { drawBubbles(g, w, sel, real, tlx, tly, z) } catch (e) { R.vo = null; console.error(e) }
 }
-/* v0.43: a train on the longest straight run of road once the village has railways, and a jet circling a built airport once it has jetliners. Display only: no random numbers, nothing stored in the world. */
-function railRun(w) {
-  const key = w.day + ':' + w.buildings.size; if (R.railKey === key) return R.railSeg; R.railKey = key; let best = null; const W = CFG.W;
-  for (let y = 0; y < CFG.H; y++) { let x = 0; while (x < W) { if (w.road[y * W + x] >= 2) { let e = x; while (e + 1 < W && w.road[y * W + e + 1] >= 2) e++; if (e - x >= 6 && (!best || e - x > best.n)) best = { x, y, n: e - x + 1 }; x = e + 1 } else x++ } }
-  return R.railSeg = best;
-}
+/* v0.56 (#368): the old road train is gone (real trains run on real rails); only the jets are drawn here */
 function drawTraffic(g, w, now, tlx, tly, z) {
-  const T = CFG.T, L = typeof transportLevel === 'function' ? transportLevel(w) : 0;
-  if (L >= 2 && !(w.links && w.links.some(l => l.kind === 'rail' && lkDone(w, l)))) { const sg = railRun(w); if (sg && Math.abs((sg.x + sg.n / 2) * T - R.cam.x) < R.vw / z + sg.n * T && Math.abs(sg.y * T - R.cam.y) < R.vh / z + 40) {
-    const len = sg.n * T, cars = 4, tl = cars * 13 + 4, span = len - tl, ph = (now / 1000 * 26) % (span * 2), px = ph < span ? ph : span * 2 - ph, dir = ph < span ? 1 : -1, Y = sg.y * T + 9;
-    const seg = (cx, w2, col) => rc(g, col, sg.x * T + px + (dir > 0 ? cx : tl - cx - w2), Y, w2, 6);
-    rc(g, 'rgba(0,0,0,.25)', sg.x * T + px, Y + 6, tl, 2);
-    if (typeof futureEra === 'function' && futureEra(w) >= 10) { for (let k = 0; k <= cars; k++) { seg(k * 13, 12, '#eef2f5'); seg(k * 13 + 1, 10, '#cfe3ee'); rc(g, '#4fd0e8', sg.x * T + px + (dir > 0 ? k * 13 : tl - k * 13 - 12), Y + 3, 12, 1) } seg(0, 4, '#4fd0e8'); rc(g, 'rgba(79,208,232,.35)', sg.x * T + px, Y + 7, tl, 1) }          // v0.48: a sleek maglev train
-    else { seg(0, 12, '#3b4a63'); seg(2, 4, '#c8553a'); seg(8, 3, '#9ad0e8'); for (let k = 1; k <= cars; k++) { seg(k * 13 - 0, 12, k % 2 ? '#8a6a3a' : '#6f7a86'); seg(k * 13 + 1, 10, k % 2 ? '#b98a4a' : '#8d98a4') } }
-  } }
   try { if (typeof jetsDraw === 'function') jetsDraw(g, w, now, tlx, tly, z) } catch (e) { console.error(e) }       // v0.53: landings and take-offs
 }
 /* v0.43: screen-only finish: a soft vignette (stronger when zoomed out or in photo mode), villager names (N), and a one-line mood caption (photo mode). No random numbers, nothing written to the world. */

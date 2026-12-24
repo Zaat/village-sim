@@ -2,6 +2,30 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.56 — New land and a victory in stages
+
+![A river village on the new land, with bent mountain ranges, brooks and a wide lake](docs/screenshots/v0.56-land.png)
+
+**New land (#248).** New worlds get mountain ranges with foothills and passes, rivers that run from the heights to the sea, brooks, lakes, and more varied coasts and island sizes. Every start is checked for grass, rock, water and a shore. Old saves keep their land, and New world → Advanced → Land → Classic still makes the old one.
+
+**Victory in stages (#325, #372, #387).** Founding a colony, standing on its own and becoming independent each pause the game with their own screen that says what happened and what comes next. The final victory is one Independence bar that fills over many years and falls when something stops. Its screen has a timeline of the village and its colonies, more figures and a Share button.
+
+**Colonies you can manage (#375, #376, #384, #388).** Every colony opens from its card or from the button at the top, its film can be watched again, its concerns are in the Concerns panel, and its numbers are whole.
+
+**Rocket launches you see (#386).** When you are just watching, the camera glides to a lift-off and back.
+
+**A cleaner side panel (#383, #385, #390, #396).** The village has a name, the main card shows what matters, the World, Progress and Society tabs no longer have small scroll boxes, and the Moments card is gone (the Events filter stays, #370).
+
+**Readable numbers (#395, #392).** Dates read as year and day, records are shorter, the chief vote is one line, and the oldest villager's age is right.
+
+**On the map (#389, #393, #394, #368).** Shore lights can be inspected, quarries no longer open on roads, small bays are less crowded, the old road train is gone, moving things stop when the game is paused, and zooming out stops at the whole map.
+
+**Fixes (#366, #369).** "Check this world" describes the island you get, and frame time no longer reads 0.
+
+Spanish for the new labels (the manual stays English only).
+
+Issues: #248, #325, #366, #368, #369, #370, #372, #375, #376, #383, #384, #385, #386, #387, #388, #389, #390, #392, #393, #394, #395, #396
+
 ### v0.55 — Spectacle and screens
 
 ![The statistics window: key numbers and graphs of a village over a hundred years](docs/screenshots/v0.55-statistics.png)

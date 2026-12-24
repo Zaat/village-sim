@@ -12,8 +12,12 @@ function birthDamp(w) {
   const beds = Math.max(1, w.beds()), room = (beds - w.pop) / beds, feed = w.stock.food / Math.max(1, w.pop * 6);
   return clamp(Math.min(0.3 + room * 5, 0.3 + feed * 0.7), 0.3, 1);
 }
+/* v0.56 (#248): which land generator a world uses. Saves and seeds do not store the terrain, so a shipped version is frozen: a later change is a new number beside it. No genV in the settings means 1 (every older world). */
+const LAND_MAX = 2;
+const genVOf = s => (s && +s.genV) || 1;
 class World {
   constructor(seed, settings = {}, dims) {
+    if (genVOf(settings) > LAND_MAX) throw new Error('This world uses newer land than this version has. Reload the page to update.');
     const [mw, mh] = dims || CFG.MAP_NEW; CFG.W = mw; CFG.H = mh; this.arch = (settings && settings.map && mw >= 200) ? settings.map : 'island'; this.full = FULL_MAPS.has(this.arch);
     this.ox = this.full ? -9999 : (mw - 160) >> 1; this.oy = this.full ? -9999 : (mh - 112) >> 1; this.hx = this.ox; this.hy = this.oy; this.coastSides = [0, 0, 0, 0];     // the home island always occupies the same 160x112 window; wider maps add open sea for other islands
     this.neigh = null; this.fog = false; this.seen = null; this.seenVer = 0; this.voyage = null; this.voyageCd = 0; this.visit = null; this.fortifyUntil = 0; this.dipDay = 0;
@@ -56,6 +60,7 @@ class World {
 
   /* ----- generation ----- */
   gen() {
+    if (genVOf(this.settings) === 2 && CFG.W >= 200) return landGen2(this);          // the original 160x112 map only ever had the first land
     const { W, H } = CFG, rng = this.rng, full = this.full, nz = full ? makeNoise(rng, W, H) : makeNoise(rng);
     const e1 = nz(46), e2 = nz(20), e3 = nz(9), e4 = nz(4), m1 = nz(28), m2 = nz(11), r1 = nz(7);
     const E = new Float32Array(W * H), M = new Float32Array(W * H);
@@ -341,7 +346,7 @@ class World {
     for (const id of v.kids) grieve(id, 15, 4, `Lost their parent ${v.name}.`);
     for (const id of v.parentIds) if (id != null) grieve(id, 20, 5, `Lost their child ${v.name}.`);
     try { inheritFrom(this, v) } catch (e) { this.fault('inherit', e) }
-    this.lastGone = { name: `${v.name} ${v.family}`, day: this.day, key: deathKey(why), age: Math.floor(v.age / (CFG.DPS * 4)), season: this.season, here: this.vills.length };
+    this.lastGone = { name: `${v.name} ${v.family}`, day: this.day, key: deathKey(why), age: Math.floor(v.age * CFG.LIFE_BASE / (CFG.DPS * 4)), season: this.season, here: this.vills.length };
     this.emit('death', `${v.name} ${v.family} ${why}.`, { v, why, lead });
   }
   removeBuilding(b, how) {

@@ -16,7 +16,8 @@
 | `src/history.js` | the chronicle and the lessons a village remembers |
 | `src/buildings.js` | building hit points, wear and repair |
 | `src/places.js` | the square, tavern and where villagers gather |
-| `src/mapgen.js` | map types: shapes, rivers and fords, connected land, neighbours on foot |
+| `src/mapgen.js` | map types: shapes, rivers and fords, connected land, neighbours on foot (the first land; frozen) |
+| `src/landgen2.js` | the second land (v0.56): coast, uplift, water erosion, rivers, start, trees, neighbours, all in one file (frozen once shipped) |
 | `src/routes.js` | village-run trade trips, the shared cost-benefit rule, harbour tiers and shipyard, trade ledger |
 | `src/links.js` | ferries and railways as fixed tick-based timetables: planner (piers, stations, octilinear track, tunnels), route-finding edges (`w._fx`), riding, and the hill works (quarry pits, reservoirs, masts) |
 | `src/neighbours.js` | other islands, fog of war, first contact by boat |

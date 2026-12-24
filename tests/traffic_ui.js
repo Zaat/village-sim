@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const zlib = require('zlib'), fs = r
   await p.goto('file:///' + __dirname.replace(/\\/g, '/') + '/../index.html'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(800);
   await p.evaluate(j => { adoptWorld(deserializeWorld(JSON.parse(j))); setSpeed(0); let n = 0; while (!(world.tod > 0.07 && world.tod < 0.1) && n++ < 1300) world.step(); setSpeed(0.25); R.cam.z = 3; R.cam.x = (world.cx + 1) * CFG.T; R.cam.y = (world.cy + 1) * CFG.T }, json);
   await p.waitForTimeout(2500);
-  ok(await p.evaluate(() => !!railRun(world) && railRun(world).n >= 7), 'a straight run of road is found for the train');
+  ok(await p.evaluate(() => typeof railRun === 'undefined'), 'the old road train is gone (#368)');
   ok(await p.evaluate(() => R.vehSeenLast && R.vehSeenLast.length > 0), 'vehicles are on the roads');
   await p.keyboard.press('v'); await p.waitForTimeout(600); ok(await p.evaluate(() => R.vehFollow != null), 'V follows a vehicle');
   await p.keyboard.press('v'); await p.waitForTimeout(300); ok(await p.evaluate(() => R.vehFollow == null), 'V again stops');

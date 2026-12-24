@@ -30,11 +30,11 @@ const { chromium } = require('playwright');
   ok(btns[0] === 'Copy summary' && btns[1] === 'Copy full report' && btns[2] === 'Download report', 'Diagnostics buttons: ' + btns.join(' | '));
   ok(await p.evaluate(() => !!document.getElementById('diagIcon') && /^Village Sim v\d/.test(document.getElementById('setVer').textContent) && document.getElementById('diagCard').nextElementSibling === document.getElementById('setVer')), 'a copy icon by the summary, and the version text after Diagnostics');
   await p.keyboard.press('Escape');
-  // the colony win screen: label and value rows, no full stops
-  await p.evaluate(() => { const w = world; w.over = { kind: 'victory', colony: 'New Hope', pop: 134, founded: 20, year: 44, day: w.day, second: false, rival: 'Tern', ack: false }; w.space = w.space || { colonies: [], launched: 0, failed: 0 }; w.space.launched = 3; w.space.failed = 0; w.space.colonies = [{ name: 'New Hope', state: 'ok', pop: 134 }, { name: 'Tern', state: 'ok', pop: 63 }]; overCheck() }); await p.waitForTimeout(500);
-  const way = await p.evaluate(() => [...document.querySelectorAll('#over_why .wayrows div')].map(d => d.textContent.replace(/\s+/g, ' ').trim()));
-  ok(way.length >= 4 && way.some(x => /Founded.*Y20/.test(x)) && way.some(x => /Stood alone after.*24 years/.test(x)) && way.some(x => /Reached the stars.*first/.test(x)), 'way-here rows: ' + way.join(' | '));
-  ok(way.every(x => !/\.$/.test(x)), 'no row ends in a full stop');
+  // the winning screen (v0.56): the result, that the game is won, and the way there in numbers, a chart and moments
+  await p.evaluate(() => { const w = world; w.over = { kind: 'victory', colony: 'New Hope', cid: 1, pop: 134, founded: 20, year: 44, day: w.day, second: false, rival: 'Tern', ack: false }; w.space = w.space || { colonies: [], launched: 0, failed: 0 }; w.space.launched = 3; w.space.failed = 0; w.space.colonies = [{ id: 1, name: 'New Hope', state: 'ok', pop: 134, year: 20, sent: 40, lost: 2, disc: [], log: [], body: 'Mars' }]; overCheck() }); await p.waitForTimeout(500);
+  const won = await p.evaluate(() => ({ text: document.getElementById('over_text').innerText, more: [...document.querySelectorAll('#over_why .morerow span')].map(d => d.textContent.trim()), n: document.getElementById('over_facts').children.length }));
+  ok(/independent after 24 years/.test(won.text) && /You've won/.test(won.text), 'the screen says who won and that the game is won: ' + won.text);
+  ok(won.n === 4 && won.more.length === 5 && won.more.some(x => /40 Supply ships/.test(x)), 'four figures and a row of five more: ' + won.n + ' | ' + won.more.join(' | '));
   // v0.53: the service vehicles' clock stops while the game is paused (a car used to drive about on a paused map)
   const ck = await p.evaluate(() => { CWK.t = 0; CWK.last = 0; const a = cwClock(1000, 1), b = cwClock(1100, 1), c = cwClock(1200, 0), d = cwClock(1300, 0), e = cwClock(1400, 1); return [a, b, c, d, e] });
   ok(ck[1] === 100 && ck[2] === 100 && ck[3] === 100 && ck[4] === 200, 'the vehicle clock runs, stops while paused and runs again: ' + ck.join(','));

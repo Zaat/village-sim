@@ -24,7 +24,7 @@
       <select id="runTo" title="Run to… then show what happened (it never stops on its own otherwise)" aria-label="Run to"><option value="">Run to…</option><option value="season">Next season</option><option value="year">Next year</option><option value="decade">Next decade</option><option value="milestone">Next milestone</option><option value="finding">Next discovery</option></select>
       <span id="rate" class="rate wide"></span>
       <span class="sep"></span>
-      <button id="worldChip" style="display:none" title="Switch between the village and the colony (C)"></button><button id="sndBtn" title="Music is off (M)">♪</button><button id="gear" title="Settings, saving, Claude counsel and diagnostics (G)">⚙<span class="wide"> Settings</span></button><button id="menuBtn" title="Menu: new world, save, settings, how to play, about">☰</button>
+      <button id="worldChip" style="display:none" title="Switch between the village and the colony (C)"></button><div id="worldMenu" role="menu" style="display:none"></div><button id="sndBtn" title="Music is off (M)">♪</button><button id="gear" title="Settings, saving, Claude counsel and diagnostics (G)">⚙<span class="wide"> Settings</span></button><button id="menuBtn" title="Menu: new world, save, settings, how to play, about">☰</button>
     </div>
     <div id="sndPanel" style="display:none"><b id="sndName">No track yet</b><div class="hint" id="sndSub"></div><div class="sndrow"><button id="sndOnOff">Turn on</button><button id="sndSkip" title="Next track">Skip</button><button id="sndUp" title="I like this one">Like</button><button id="sndDown" title="Not for me">Dislike</button></div><label class="sndrow"><span class="hint">Volume</span><input type="range" id="sndVol" min="0" max="100" value="60"></label><div id="sndShareRow" style="display:none" class="sndrow"><label class="hint"><input type="checkbox" id="sndShare"> Share my ratings (just the track number and a thumb)</label></div><div class="hint">Made in your browser as you play. Press M to turn it on or off.</div></div>
     <div id="ptool">
@@ -100,9 +100,9 @@
       <canvas id="over_hero" width="640" height="150"></canvas><div id="over_kicker"></div>
       <h3 id="over_title"></h3><div id="over_text" style="margin-bottom:10px"></div><div id="over_cause"></div>
       <div id="over_tabs" class="ovtabs"></div><canvas id="over_chart" width="560" height="150" style="width:100%;height:150px;display:block;background:#10151a;border-radius:6px"></canvas><div id="over_tip" class="hint"></div>
-      <div id="over_facts" class="kvl" style="margin:10px 0"></div><div id="over_why"></div><div id="over_tales"></div><div class="hint" id="over_rec" style="margin:4px 0 8px"></div>
+      <div id="over_facts" class="kvl" style="margin:10px 0"></div><div id="over_why"></div><div id="over_prog" style="display:none"></div><canvas id="over_time" width="580" height="112" style="display:none"></canvas><div id="over_tip2" class="hint" style="display:none"></div><div id="over_tales"></div><div class="hint" id="over_rec" style="margin:4px 0 8px"></div>
       <div class="hint" id="over_line" role="button" tabindex="0" style="margin-bottom:10px"></div>
-      <div class="btnrow"><button id="over_visit" class="on" style="display:none" title="Go to the colony and keep playing there">Visit the colony</button><button id="over_again" class="on" title="The same seed and settings, from the start">Same world again</button><button id="over_new">New world…</button><button id="over_cont" title="Keep watching what is left">Keep watching</button></div>
+      <div class="btnrow"><button id="over_visit" class="on" style="display:none" title="Go to the colony and keep playing there">Visit the colony</button><button id="over_share" style="display:none" title="Share or save a picture of this screen">Share</button><button id="over_again" class="on" title="The same seed and settings, from the start">Same world again</button><button id="over_new">New world…</button><button id="over_cont" title="Keep watching what is left">Keep watching</button></div>
     </div></div>
     <div id="nw" style="display:none"><div class="nwbox">
       <h3>Start a new village</h3>
@@ -113,7 +113,8 @@
       <div class="hint" style="margin-top:10px">Hardship</div><div id="nw_hard" class="nwchoices"></div>
       <details class="nwadv"><summary class="hint">Advanced</summary>
       <div class="hint" style="margin-top:8px">Philosophy <span class="hint">· what the village studies first</span></div><div id="nw_phil" class="nwchoices"></div>
-      <div class="hint" style="margin-top:10px">Open knowledge <span class="hint">· sandbox; marks the world as a sandbox</span></div><div id="nw_open" class="nwchoices"></div><div id="nw_pace"></div></details>
+      <div class="hint" style="margin-top:10px">Open knowledge <span class="hint">· sandbox; marks the world as a sandbox</span></div><div id="nw_open" class="nwchoices"></div>
+      <div class="hint" style="margin-top:10px">Land <span class="hint">· for old seeds</span></div><div id="nw_land" class="nwchoices"></div><div id="nw_pace"></div></details>
       <div id="nw_diff" style="margin-top:10px"></div>
       <div class="btnrow" style="margin-top:8px"><button id="nw_check" title="Generate this world and list what it is good for">Check this world</button></div><div id="nw_traits" class="hint" style="margin-top:6px"></div>
       <div class="hint" id="nw_note" style="margin-top:8px"></div>
@@ -130,7 +131,7 @@
     <section class="tab on" id="tab_village">
     <div class="card" id="statCard"></div>
     <div class="card"><h3>History</h3><canvas id="chart" width="300" height="84"></canvas>
-      <div class="leg"><span><i style="background:#8fd18b"></i>population</span><span><i style="background:#e0a458"></i>food stock</span><span><i style="background:#6fb7e0"></i>food balance per day</span></div></div>
+      <div class="leg"><span title="population"><i style="background:#8fd18b"></i>People</span><span title="food stock"><i style="background:#e0a458"></i>Food</span><span title="food balance per day: above the dashed line the stores are growing"><i style="background:#6fb7e0"></i>Change</span></div></div>
     <div class="card" id="sel"><h3>Inspector</h3><div class="hint">Click something on the map.</div></div>
     </section>
     <section class="tab" id="tab_society">
@@ -144,8 +145,7 @@
     <section class="tab" id="tab_progress">
     <div class="card"><h3>Knowledge &amp; discoveries</h3><div id="techCard"></div><div class="btnrow" style="margin-top:6px"><button id="treeBtn">Tree of knowledge…</button></div></div>
     <div class="card"><h3>Rank &amp; ambitions</h3><div id="rankCard"></div></div>
-    <div class="card"><h3>Trade &amp; prices</h3><div id="econCard"></div></div>
-    <div class="card"><h3>Treasury</h3><div id="treasuryCard"></div></div>
+    <div class="card" id="moneyBox"><h3>Money &amp; trade</h3><div id="treasuryCard"></div><div id="econCard"></div></div>
     <div class="card"><h3>Livelihoods</h3><div id="livCard"></div></div>
     <div class="card" id="harbourBox"><h3>Harbour &amp; trade abroad</h3><div id="harbourCard"></div></div>
     <div class="card" id="discBox"><h3>Expeditions &amp; discoveries</h3><div id="discCard"></div></div>
@@ -156,7 +156,7 @@
     <div class="card"><h3>Neighbours</h3><div id="neighCard"></div></div>
     <div class="card" id="cityBox"><h3>City</h3><div id="cityCard"></div></div>
     <div class="card" id="warBox"><h3>Defence &amp; war</h3><div id="warCard"></div></div>
-    <div class="card"><h3>Chronicle &amp; lessons</h3><div id="chronCard"></div></div>
+    <div class="card"><h3>Lessons</h3><div id="chronCard"></div></div>
     </section>
     <section class="tab" id="tab_stats">
     <div class="card"><h3>A civilization in numbers</h3><div id="statSummary"></div></div>
@@ -175,13 +175,12 @@
     <section class="tab" id="tab_events">
     <div class="card" id="sumCard" style="display:none"></div>
     <div class="card" id="nowCard"></div>
-    <div class="card" id="momCard"></div>
     <div class="card" id="feedCard"></div>
     <div class="card" id="yearsCard"></div>
     <div class="card" id="talkCard"></div>
     </section>
     <section id="colPanel">
-      <div class="tabbar" id="colTabs"><button data-ct="people" class="on">People</button><button data-ct="systems">Systems</button><button data-ct="stats">Stats</button><button data-ct="events">Events</button><button data-ct="concerns">Concerns</button></div>
+      <div class="tabbar" id="colTabs"><button data-ct="people" class="on">Colony</button><button data-ct="systems">Systems</button><button data-ct="stats">Stats</button><button data-ct="events">Events</button></div>
       <div id="colBody"></div>
     </section>
   </aside>
@@ -227,6 +226,7 @@
 <script src="src/places.js"></script>
 <script src="src/neighbours.js"></script>
 <script src="src/mapgen.js"></script>
+<script src="src/landgen2.js"></script>
 <script src="src/diplomacy.js"></script>
 <script src="src/decisions.js"></script>
 <script src="src/questions.js"></script>

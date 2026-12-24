@@ -18,7 +18,7 @@ const HARD_NAMES = ['gentle', 'normal', 'harsh'];
 function worldLine(w) {
   const s = w.settings || {}, ver = typeof APP_VERSION !== 'undefined' ? 'v' + APP_VERSION : 'v?', sz = SIZE_NAMES[CFG.W] || (CFG.W + 'x' + CFG.H), yr = Math.floor((w.day - 1) / (CFG.DPS * 4)) + 1, dy = ((w.day - 1) % (CFG.DPS * 4)) + 1;
   const sw = ['survival', 'disasters', 'crime', 'raids'].map(k => k + ' ' + (s[k] ? 'on' : 'off')).join(', ');
-  return `${ver} · seed ${w.seed} · ${w.arch} · ${sz} · hardship ${HARD_NAMES[s.hardship == null ? 1 : s.hardship] || s.hardship} · ${s.philosophy || 'balanced'} · open knowledge ${['off', 'relaxed', 'unlimited'][s.openKnowledge || 0] || s.openKnowledge} · ${sw} · year ${yr} day ${dy} (tick ${w.tick})`;
+  return `${ver} · seed ${w.seed} · ${w.arch} · ${sz} · hardship ${HARD_NAMES[s.hardship == null ? 1 : s.hardship] || s.hardship} · ${s.philosophy || 'balanced'} · open knowledge ${['off', 'relaxed', 'unlimited'][s.openKnowledge || 0] || s.openKnowledge} · ${sw}${s.genV > 1 ? ' · terrain ' + s.genV : ''} · year ${yr} day ${dy} (tick ${w.tick})`;
 }
 /* the short form shown in Settings; the full line (copied on click) is what the Seed box can parse */
 function worldLineShort(w) {
@@ -46,6 +46,7 @@ function parseWorldLine(text) {
   if (si >= 0) { const mp = parts[si + 1], sz = parts[si + 2]; if (mp && /^[a-z]+$/.test(mp)) out.map = mp; if (sz && (SIZE_NAMES[200] === sz || sz === 'standard' || sz === 'large')) out.size = sz }
   const h = /hardship\s+(gentle|normal|harsh)/.exec(t); if (h) out.hardship = HARD_NAMES.indexOf(h[1]);
   const hi = parts.findIndex(x => /^hardship\b/.test(x)); if (hi >= 0 && parts[hi + 1] && /^[a-z]+$/.test(parts[hi + 1]) && !/^open|^year|^survival/.test(parts[hi + 1])) out.phil = parts[hi + 1];
+  const tv = /·\s*terrain\s+(\d+)/.exec(t); if (tv) out.genV = +tv[1];       // v0.56: no 'terrain' in a line means the first land
   const o = /open knowledge\s+(off|relaxed|unlimited)/.exec(t); if (o) out.open = ['off', 'relaxed', 'unlimited'].indexOf(o[1]);
   for (const k of ['survival', 'disasters', 'crime', 'raids']) { const r = new RegExp(k + '\\s+(on|off)').exec(t); if (r) (out.switches || (out.switches = {}))[k] = r[1] === 'on' }
   return out;

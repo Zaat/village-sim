@@ -75,7 +75,8 @@ function tileText(w, i, x, y) {
   return out;
 }
 function puTilePanel(w, s) {
-  const i = s.y * CFG.W + s.x, f = w.feat[i], bp = w.bpAt.get(i);
+  const i = s.y * CFG.W + s.x, f = w.feat[i], bp = w.bpAt.get(i), lit = typeof coastAt === 'function' && coastAt(w, s.x, s.y);
+  if (lit) return `<h3>Landmark</h3><div class="big">${i18n(lit[0])}</div><div class="hint">${i18n(lit[1])}</div>`;
   const fn = f === FEAT.OAK ? 'An oak' : f === FEAT.PINE ? 'A pine' : f === FEAT.STONE ? 'A rock outcrop' : f === FEAT.BUSH ? 'A berry bush' : '', left = f ? ` · ${Math.round(w.res[i])} left` : '';
   let h = `<h3>Ground</h3><div class="big">${bp ? 'Building site: ' + escapeHtml(PU_NAMES[bp.type] || bp.type) : fn || (TERR_NAMES[w.terr[i]] || 'Ground')}</div><div class="hint">Tile ${s.x}, ${s.y}${fn && !bp ? left : ''}${w.road[i] ? ' · road' : ''}${w.play && w.play.zones[i] ? ' · ' + PLAY_ZONES[w.play.zones[i]] + ' zone' : ''}</div>`;
   if (bp) { const pct = bp.prog != null && bp.need ? Math.round(100 * bp.prog / bp.need) : 0; h += `<div class="hint">${bp.player ? 'Your site. ' : ''}${pct ? 'About ' + pct + '% built.' : 'Not started.'}</div>`; if (bp.player && !pct) h += `<div class="btnrow"><button data-pcancel="${bp.id}">Cancel this site</button></div>` }

@@ -58,7 +58,7 @@ class Heap {
   get size() { return this.k.length }
 }
 
-/* smooth value noise: makeNoise(rng)(scale) -> (x,y)=>0..1 */
+/* smooth value noise: makeNoise(rng)(scale) -> (x,y)=>0..1. Part of the first land, frozen (see mapgen.js) */
 function makeNoise(rng, bw = 160, bh = 112) {          // lattice size is fixed to the home window, so the home island never depends on the map size
   return (scale) => {
     const gw = Math.ceil(bw / scale) + 2, gh = Math.ceil(bh / scale) + 2;

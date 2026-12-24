@@ -26,8 +26,11 @@ const STAT_FIRSTS = [['wedding', 'First wedding'], ['election', 'First election'
 let statUI = { sel: ['pop', 'food', 'mood'], win: 0, renderedDay: -1, hover: null }; try { const s = JSON.parse(localStorage.getItem('villagesim.statui') || 'null'); if (s && Array.isArray(s.sel)) { statUI.sel = s.sel.filter(id => SERIES_BY_ID[id]).slice(0, 5); statUI.win = s.win || 0 } } catch (e) { }
 if (!statUI.sel.length) statUI.sel = ['pop'];
 const saveStatUI = () => { try { localStorage.setItem('villagesim.statui', JSON.stringify({ sel: statUI.sel, win: statUI.win })) } catch (e) { } };
-const fmtStat = (id, v) => { if (v === undefined || !Number.isFinite(v)) return '–'; const a = Math.abs(v); return a >= 10000 && typeof short === "function" ? short(v) : a >= 1000 ? Math.round(v).toLocaleString() : a >= 100 ? String(Math.round(v)) : a >= 10 ? v.toFixed(1) : v.toFixed(2) };
+const fmtStat = (id, v) => { if (v === undefined || !Number.isFinite(v)) return '–'; const a = Math.abs(v); return Number.isInteger(v) && a < 1000 ? String(v) : a >= 10000 && typeof short === "function" ? short(v) : a >= 1000 ? Math.round(v).toLocaleString() : a >= 100 ? String(Math.round(v)) : a >= 10 ? v.toFixed(1) : v.toFixed(2) };
 const yearOf = d => Math.floor((d - 1) / (CFG.DPS * 4)) + 1;
+
+/* v0.56 (#395): measures that only run from 0 to 1 are drawn on that scale */
+const STAT_UNIT = ['gini', 'unity', 'auth', 'comm', 'pious', 'indus', 'open'];
 
 /* v0.55 (#329): a policy nudged a little every few days draws as a sawtooth that says nothing; show it as a one-year running average (display only, the stored numbers are untouched) */
 function statCalm(id, pts) {
@@ -52,11 +55,14 @@ function drawStatChart() {
   } else for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) { const d = (y - 1) * CFG.DPS * 4 + 1; if (d < x0 || d > x1) continue; g.beginPath(); g.moveTo(X(d), T); g.lineTo(X(d), T + ph); g.stroke(); g.fillText('Y' + y, X(d), ch - 14) }
   // lines, each scaled to its own range
   for (const s of series) {
-    if (s.pts.length < 2) continue; let lo = Infinity, hi = -Infinity; for (const [, v] of s.pts) { if (v < lo) lo = v; if (v > hi) hi = v } { const mid = (lo + hi) / 2, minSpan = Math.max(3, Math.abs(mid) * 0.12); if (hi - lo < minSpan) { lo = mid - minSpan / 2; hi = mid + minSpan / 2 } }       // v0.49 (#269): a line that hardly moves looks flat instead of filling the whole height
+    if (s.pts.length < 2) continue; let lo = Infinity, hi = -Infinity; for (const [, v] of s.pts) { if (v < lo) lo = v; if (v > hi) hi = v } { const mid = (lo + hi) / 2, minSpan = Math.max(3, Math.abs(mid) * 0.12); if (hi - lo < minSpan) { lo = mid - minSpan / 2; hi = mid + minSpan / 2 } }
+    s.whole = s.pts.every(p => Number.isInteger(p[1]));
+    if (STAT_UNIT.includes(s.id)) { lo = 0; hi = 1 }
+    else { if (lo < 0 && s.pts.every(p => p[1] >= 0)) { hi -= lo; lo = 0 } if (s.whole) { lo = Math.floor(lo); hi = Math.ceil(hi) } }       // never below zero for what cannot be, and no fractions of a thing       // v0.49 (#269): a line that hardly moves looks flat instead of filling the whole height
     s.lo = lo; s.hi = hi; g.strokeStyle = s.color; g.lineWidth = 1.6; g.beginPath(); s.pts.forEach(([d, v], i) => { const x = X(d), y = T + ph - (v - lo) / (hi - lo) * ph * 0.92 - ph * 0.04; i ? g.lineTo(x, y) : g.moveTo(x, y) }); g.stroke();
   }
   // value scales: the first line's range on the left, the second line's on the right, in their own colours (every line is scaled to its own range)
-  series.slice(0, 2).forEach((s, i) => { if (s.lo === undefined) return; g.fillStyle = s.color; g.textAlign = i ? 'left' : 'right'; const tx = i ? L + pw + 3 : L - 3; g.fillText(fmtStat(s.id, s.hi), tx, T + 9); g.fillText(fmtStat(s.id, s.lo), tx, T + ph - 2); g.fillText(fmtStat(s.id, (s.lo + s.hi) / 2), tx, T + ph / 2 + 3) });
+  series.slice(0, 2).forEach((s, i) => { if (s.lo === undefined) return; g.fillStyle = s.color; g.textAlign = i ? 'left' : 'right'; const tx = i ? L + pw + 3 : L - 3; g.fillText(fmtStat(s.id, s.hi), tx, T + 9); g.fillText(fmtStat(s.id, s.lo), tx, T + ph - 2); const half = (s.lo + s.hi) / 2; if (!s.whole || Number.isInteger(half)) g.fillText(fmtStat(s.id, half), tx, T + ph / 2 + 3) });
   g.textAlign = 'center';
   // age markers and notable events along the bottom
   const marks = S.marks.filter(m => m.day >= x0 && m.day <= x1); g.textAlign = 'center';
@@ -68,16 +74,17 @@ function drawStatChart() {
     g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(h.x, T); g.lineTo(h.x, T + ph); g.stroke();
     const d = x0 + (h.x - L) / pw * (x1 - x0); let tip = `<b title="Day ${Math.round(d)} overall">Y${yearOf(d)} D${((Math.round(d) - 1) % (CFG.DPS * 4)) + 1}</b>`;
     for (const s of series) { let bi = -1, bd = 1e9; s.pts.forEach(([dd], i) => { const k = Math.abs(dd - d); if (k < bd) { bd = k; bi = i } }); if (bi >= 0) tip += `<div><i style="background:${s.color}"></i>${escapeHtml(s.def.label)} <b>${fmtStat(s.id, s.pts[bi][1])}</b></div>` }
-    const near = marks.filter(m => Math.abs(m.day - d) <= (x1 - x0) / 40).slice(0, 3); for (const m of near) tip += `<div class="hint">D${m.day}: ${escapeHtml(m.text || m.key)}</div>`;
+    const near = marks.filter(m => Math.abs(m.day - d) <= (x1 - x0) / 40).slice(0, 3); for (const m of near) tip += `<div class="hint">${ydTag(m.day)}: ${escapeHtml(m.text || m.key)}</div>`;
     const tt = $('statTip'); tt.innerHTML = tip; tt.style.display = 'block'; tt.style.left = Math.min(cw - 170, Math.max(0, h.x + 10)) + 'px'; tt.style.top = '4px';
   } else $('statTip').style.display = 'none';
-  $('statLegend').innerHTML = series.map(s => `<span class="statchip" data-rm="${s.id}" title="Click to remove"><i style="background:${s.color}"></i>${escapeHtml(s.def.label)} <b>${fmtStat(s.id, s.pts.length ? s.pts[s.pts.length - 1][1] : NaN)}</b><span class="hint"> ${s.pts.length > 1 ? chgText(s) : ''}</span> ✕</span>`).join('');
+  $('statLegend').innerHTML = series.map(s => { const range = s.pts.length > 1 && s.lo !== undefined ? rangeText(s) : ''; return `<div class="statchip" data-rm="${s.id}" title="${range}Click to remove"><i style="background:${s.color}"></i><span class="sn">${escapeHtml(s.def.label)}</span><b>${fmtStat(s.id, s.pts.length ? s.pts[s.pts.length - 1][1] : NaN)}</b><span class="hint">${s.pts.length > 1 ? chgText(s) : ''}</span><em>✕</em></div>` }).join('');
 }
-/* v0.49 (#269): what a line did over the window, whatever its scale: the change and the percentage */
+/* v0.49 (#269): what a line did over the window, whatever its scale: the change and the percentage; v0.56 (#395): the lowest and highest are in the hover text */
 function chgText(s) {
   const a = s.pts[0][1], b = s.pts[s.pts.length - 1][1], d = b - a; if (!isFinite(d)) return ''; const pct = a ? Math.round(d / Math.abs(a) * 100) : null, sg = d > 0 ? '+' : d < 0 ? '−' : '';
-  return (d === 0 ? 'no change' : sg + fmtStat(s.id, Math.abs(d)) + (pct !== null && Math.abs(pct) >= 1 && Math.abs(pct) < 1000 ? ' (' + sg + Math.abs(pct) + '%)' : '')) + (s.lo !== undefined ? ' · ' + fmtStat(s.id, s.lo) + '–' + fmtStat(s.id, s.hi) : '');
+  return d === 0 ? 'no change' : sg + fmtStat(s.id, Math.abs(d)) + (pct !== null && Math.abs(pct) >= 1 && Math.abs(pct) < 1000 ? ' (' + sg + Math.abs(pct) + '%)' : '');
 }
+function rangeText(s) { let lo = Infinity, hi = -Infinity; for (const [, v] of s.pts) { if (v < lo) lo = v; if (v > hi) hi = v } return `Lowest ${fmtStat(s.id, lo)}, highest ${fmtStat(s.id, hi)}. ` }
 function sparkSvg(arr, color) {
   if (!arr.length) return ''; const n = Math.min(arr.length, 24), a = arr.slice(-n), mx = Math.max(1, ...a), bw = 3, gap = 1, W = n * (bw + gap); return `<svg width="${W}" height="14" viewBox="0 0 ${W} 14">${a.map((v, i) => `<rect x="${i * (bw + gap)}" y="${14 - Math.round(v / mx * 13) - (v > 0 ? 1 : 0)}" width="${bw}" height="${Math.round(v / mx * 13) + (v > 0 ? 1 : 0)}" fill="${color}" opacity=".85"/>`).join('')}</svg>`;
 }
@@ -103,14 +110,14 @@ function renderStats(force) {
     const evs = STAT_EVENTS.filter(e => e.group === gp && S.ev[e.key]); if (!evs.length) return '';
     return `<div class="statgrp"><div class="hint" style="margin:8px 0 2px">${gp}</div>${evs.map(e => {
       const x = S.ev[e.key], r = evRate(w, e.key, win), prev = (() => { const yi = w.year, a = x.y.slice(Math.max(0, yi - 2 * win), Math.max(0, yi - win)); return a.length ? a.reduce((p, c) => p + c, 0) / a.length : null })(), trend = prev === null || (prev === 0 && r === 0) ? '' : r > prev * 1.25 + 0.1 ? '<span class="up">▲</span>' : r < prev * 0.75 - 0.1 ? '<span class="dn">▼</span>' : '<span class="hint">▬</span>';
-      return `<div class="evrow" title="${escapeHtml(e.label)}: first on day ${S.firsts[e.key] ? S.firsts[e.key].day : '?'}"><span>${escapeHtml(e.label)}</span><span class="evn">${x.n}</span><span class="hint evr">${r >= 10 ? Math.round(r) : r.toFixed(1)}/yr ${trend}</span>${sparkSvg(x.y, '#8fc4e8')}</div>`
+      return `<div class="evrow" title="${escapeHtml(e.label)}: first in ${S.firsts[e.key] ? ydText(S.firsts[e.key].day) : '?'}"><span>${escapeHtml(e.label)}</span><span class="evn">${x.n}</span><span class="hint evr">${r >= 10 ? Math.round(r) : r.toFixed(1)}/yr ${trend}</span>${sparkSvg(x.y, '#8fc4e8')}</div>`
     }).join('')}</div>`
   }).join('');
   $('statEvents').innerHTML = rows || '<div class="hint">Events are counted as they happen.</div>';
   // records and firsts
   const recs = statsRecords(w), firsts = STAT_FIRSTS.filter(([k]) => S.firsts[k]).map(([k, t]) => [t, S.firsts[k].day]).sort((a, b) => a[1] - b[1]);       // v0.55 (#355): real firsts only, one row each, folded
   const wr = typeof worldRecords === 'function' ? worldRecords(w) : [];
-  $('statRecords').innerHTML = achCardHtml(w) + (wr.length ? `<details class="wrec"${statUI.recOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">World records · ${wr.length}</summary>` + wr.map(r => `<div class="evrow"><span>${escapeHtml(r.label)}</span><span class="evn">${escapeHtml(String(r.text))}</span></div>`).join('') + `</details>` : '') + (recs.length ? `<div class="hint" style="margin-bottom:2px">Records</div>` + recs.map(r => `<div class="evrow"><span>${escapeHtml(r.label)}</span><span class="evn">${r.text}</span><span class="hint evr">${r.year ? 'year ' + r.year : r.day ? 'day ' + r.day : ''}</span></div>`).join('') : '') +
+  $('statRecords').innerHTML = achCardHtml(w) + (wr.length ? `<details class="wrec"${statUI.recOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">World records · ${wr.length}</summary>` + wr.map(r => `<div class="evrow"><span>${escapeHtml(r.label)}</span><span class="evn">${escapeHtml(String(r.text))}</span></div>`).join('') + `</details>` : '') + (recs.length ? `<div class="hint" style="margin-bottom:2px">Records</div>` + recs.map(r => `<div class="evrow"><span>${escapeHtml(r.label)}</span><span class="evn">${r.text}</span><span class="hint evr">${r.year ? 'Y' + r.year : r.day ? ydTag(r.day) : ''}</span></div>`).join('') : '') +
     (firsts.length ? `<details class="wrec" id="firstsCard"${statUI.firstOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">Firsts · ${firsts.length}</summary>${firsts.map(([t, d]) => `<div class="evrow"><span>${escapeHtml(t)}</span><span class="hint evr" style="flex:1;text-align:right">${ydTag(d)}</span></div>`).join('')}</details>` : '');
   const dt = $('statRecords').querySelector('details.wrec:not(#achCard)'); if (dt) dt.addEventListener('toggle', () => { statUI.recOpen = dt.open });
   const df = $('firstsCard'); if (df) df.addEventListener('toggle', () => { statUI.firstOpen = df.open });

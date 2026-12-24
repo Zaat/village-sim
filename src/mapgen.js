@@ -12,6 +12,9 @@
 
    The first two draw inside the fixed 160x112 home window (as before). The
    others draw across the whole map and meet their neighbours on foot.
+
+   v0.56: this is the FIRST land (settings.genV missing or 1). Older saves and seeds are rebuilt with it on every
+   load, so nothing here, in genNeighbours, makeNoise or World.gen may move a tile. New land: landgen2.js.
    ========================================================================== */
 const MAP_TYPES = {
   island: { label: 'Island', blurb: 'One island in open sea. Other lands lie across the water.' },

@@ -264,3 +264,22 @@ Things we considered and chose not to build, so they are not re-proposed by acci
 - **The statistics window is a curated best-of, not a second Stats tab.** Its graphs, sections and key numbers are data lists (`SW_KPIS`, `SW_SECTIONS`) so they can be reordered or changed. Nothing is hover-only: a tap shows the value. The Game tab shows only readings the game or browser really gives, and samples nothing while closed. A tidy that added extra key numbers was tried and removed: they repeated the graphs.
 - **Calmer lines are a display choice.** Policy lines on the Stats chart are drawn as a one-year average; the stored numbers are untouched.
 - **Art must match.** Ferries, piers, huts and the quarry were redrawn to the game's own pixel style; a ferry on a north-south crossing is seen from above and faces its heading.
+
+## 33. The second land (v0.56)
+
+The first land took its mountains straight from the high ground of one smooth noise field: too much rock on some seeds, straight island edges, some poor starts. The second land (`src/landgen2.js`, #248) builds one height field instead: a coast, bent mountain ranges pushed up away from a valley chosen for the village, then rain and rivers carving it. Rivers, foothills, rock and snow are all read from those heights, so they fit each other.
+
+- **Old worlds never change.** Neither saves nor seeds store the land, so every load rebuilds it. `settings.genV` says which land a world has (missing means the first). Both are frozen: a better one would be a third, beside them. `tests/land.js` keeps a fingerprint of both.
+- **Who gets which land.** New worlds get the newest. The New world dialog has a Land row under Advanced (New, Classic) that is not remembered; a pasted world line without "terrain" selects Classic. "Same world again" keeps the world's own, and the ready-made Scenarios stay Classic.
+- **Every start is checked** where the camp really stands (grass, rock, shallow water, a shore). A poor one is drawn again, up to three times, each milder.
+- **The same land in every browser.** Sine, cosine, arctangent and powers are our own, because browsers may differ in the last digit (Chromium and Node do). `tools/mathcheck.js` compares them.
+- **Brooks** are ford tiles (walkable, a little slower, not buildable). `brookPass` in render.js draws them as narrow curved streams; that is display only and can change at any time.
+- **Tools:** `node tools/land_check.js` checks many worlds; `node tools/terrain_scan.js --genv=2` lists shares.
+
+## 34. Victory in stages and a tidier game (v0.56)
+- **Winning comes in steps** (founded, standing on its own, independent). Each pauses the game with a screen that says what happened and what comes next.
+- **The final victory is a bar, not a timer or a head count.** It fills while every system runs with food in store and falls when something stops, so it can go backwards. A well run colony takes roughly 22 to 24 years from landing.
+- **One screen for the big victory:** key numbers, a timeline, a few tales. No tabs. After a smaller victory the game goes back to its earlier speed; after the big one it stays paused.
+- **Films never need attention.** A film can be watched again from the colony's card.
+- **Remove what is not useful** rather than moving it elsewhere. Cards fit their contents and have no inner scroll boxes; details go to a hover or a fold.
+

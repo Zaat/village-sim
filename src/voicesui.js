@@ -34,7 +34,7 @@ function renderTalkInner(w, el) {
     const d = voiceDigest(w, 1) || (V && V.sum.length ? voiceDigest(w, 2) : null);
     live = `<div class="hint">Too quick to print every line. ${d ? 'Lately: ' + d.top.join(', ') + (d.talks ? '; ' + d.talks + ' conversations' : '') + '.' : ''}</div>`;
   } else live = '<div class="hint">Too fast to follow line by line; see the daily summaries below.</div>';
-  const sums = V && V.sum.length ? (sp > 10 ? digestRows(w) : V.sum.slice(0, 8).map(s => `<div><b>D${s.day}</b>${escapeHtml(s.text)}</div>`).join('')) : '<div class="hint">The first summary comes at the end of the day.</div>';
+  const sums = V && V.sum.length ? (sp > 10 ? digestRows(w) : V.sum.slice(0, 8).map(s => `<div>${ydTag(s.day)} ${escapeHtml(s.text)}</div>`).join('')) : '<div class="hint">The first summary comes at the end of the day.</div>';
   const open = EVUI.talkOpen === null ? sp <= 10 : EVUI.talkOpen;        // v0.39.3: open at slow speeds, folded when fast, and it stays as the player left it
   el.innerHTML = `<details id="talkDet"${open ? ' open' : ''}><summary><b>Talk of the village</b></summary>${live}<div class="hint" style="margin-top:6px">${sp > 10 ? 'Weekly summaries' : 'Daily summaries'}</div>${sums}</details>`;
 }
@@ -43,7 +43,7 @@ function digestRows(w) {
   for (let i = 0; i < S.length && out.length < 6; i += 8) {
     const grp = S.slice(i, i + 8), t = {}; let talks = 0; for (const s of grp) { talks += s.talks || 0; for (const k in s.t) if (k !== 'talk' && k !== 'dream') t[k] = (t[k] || 0) + s.t[k] }
     const tot = Math.max(1, Object.values(t).reduce((a, b) => a + b, 0)), top = Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${catLabel(k)} ${Math.round(100 * n / tot)}%`);
-    out.push(`<div><b>D${grp[grp.length - 1].day}–${grp[0].day}</b>${escapeHtml(top.join(', '))}; ${talks} conversations.</div>`);
+    out.push(`<div>${ydTag(grp[grp.length - 1].day)} – ${ydTag(grp[0].day)} ${escapeHtml(top.join(', '))}; ${talks} conversations.</div>`);
   }
   return out.join('');
 }

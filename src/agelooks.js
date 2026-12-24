@@ -88,7 +88,7 @@ function publicPolish(g, w, b, X, Y, Wd, top, e, t, lit, dx) {
     if (t === 'theatre') { rc(g, '#c0394a', X + Wd / 2 - 8, top + 8, 16, 3); rc(g, '#e0b030', X + Wd / 2 - 8, top + 11, 16, 1) }
   }
 }
-const now0 = () => (typeof performance !== 'undefined' ? performance.now() : 0);
+const now0 = () => (typeof R !== 'undefined' && R.animNow) || 0;       // v0.56 (#368): the village's drawing clock
 /* coastal lights: on headlands (land with water on most sides) near the town or a quay, not on every shore; same places every visit */
 function coastSpots(w) {
   const T = CFG.T, W = CFG.W, H = CFG.H, docks = [...w.of('dock'), ...w.of('quay')], cx = w.cx, cy = w.cy, out = [];
@@ -106,6 +106,12 @@ function coastSpots(w) {
   const free = c => { for (let yy = c.y - 2; yy <= c.y + 5; yy++) for (let xx = c.x - 2; xx <= c.x + 2; xx++) if (occ.has(yy * W + xx)) return false; return true };          // nothing may stand on it or hide it (a tower in front covers a light behind it)
   for (const c of out) { if (!free(c)) continue; if (pick.every(p => Math.hypot(p.x - c.x, p.y - c.y) >= 18)) pick.push(c); if (pick.length >= 4) break }
   return pick;
+}
+/* v0.56 (#389): the shore light on this tile, if one is drawn there: its name and what it is */
+function coastAt(w, x, y) {
+  const c = R.coastL; if (!c || c.w !== w || !c.list || !w.has('boats')) return null; const nd = w.of('dock').length + w.of('quay').length; if (!nd) return null;
+  const n = Math.min(c.list.length, 1 + (nd >= 3) + (nd >= 6) + (w.of('quay').length > 0)); if (!c.list.slice(0, n).some(s => s.x === x && (y === s.y || y === s.y - 1))) return null;
+  const age = techEra(w); return age < 3 ? ['Beacon fire', 'A fire kept on the headland so boats can find their way home.'] : age < 7 ? ['Harbour light', 'A stone light on the headland that guides boats to the quays.'] : ['Shore beacon', 'An automatic light on the headland, watching over the shipping.'];
 }
 function coastLightsArt(g, w, rows, x0, x1, y0, y1, now, dark) {
   if (!w.has('boats')) return;

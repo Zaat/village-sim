@@ -17,12 +17,9 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { getSelection().removeAllRanges() });
   // About carries the notice
   await p.evaluate(() => { aboutOpen() }); ok(await p.evaluate(() => /© 2026 Zaat/.test(document.getElementById('modal_b').innerText) && /MIT/.test(document.getElementById('modal_b').innerText)), 'About shows the copyright line'); await p.keyboard.press('Escape');
-  // resource notice slot: one fixed-height element, same height with and without a notice
-  await p.click('#gear'); const h1 = await p.evaluate(() => { const e = document.querySelector('#statCard .resnote'); return e ? e.getBoundingClientRect().height : -1 });
-  ok(h1 > 10, 'a notice slot exists under the bars (' + h1 + ')');
-  await p.evaluate(() => { world.stock.wood = 0; R.resNote = null; updateUI() }); const h2 = await p.evaluate(() => document.querySelector('#statCard .resnote').getBoundingClientRect().height);
-  ok(h2 > 10 && h2 <= 34 && h1 <= 34, 'the notice is at most two lines, with no empty slot below a short one (v0.49: the slot no longer reserves two lines) (' + h1 + ' vs ' + h2 + ')');
-  ok(await p.evaluate(() => document.querySelectorAll('#statCard .resnote').length === 1), 'one notice, not one per resource');
+  // v0.56: no red line under the bars; a short store colours its row and says why on hover
+  await p.click('#gear'); await p.evaluate(() => { world.stock.wood = 0; updateUI() });
+  ok(await p.evaluate(() => { const r = document.querySelector('#statCard .res[data-rid=wood]'); return !document.querySelector('#statCard .resnote') && !!r.querySelector('span[style]') && r.dataset.tip.length > 60 }), 'a short store colours its row and explains itself on hover, with no line of its own');
   // stats graph: day ticks in the first year, value scales
   await p.evaluate(() => { world.tick += 1200 * 20; world.stats && 0 }); await p.waitForTimeout(300);
   await p.click('[data-tab=stats]'); await p.waitForTimeout(600);

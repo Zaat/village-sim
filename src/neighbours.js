@@ -14,6 +14,7 @@ const NEIGH_KINDS = {
 };
 const NEIGH_NAMES = ['Brask', 'Tolm', 'Vael', 'Orrin', 'Sunn', 'Kess', 'Ilm', 'Dorn', 'Maren', 'Hest', 'Quill', 'Arden'], NEIGH_TAIL = ['haven', 'ford', 'stead', 'holm', 'wick', 'mouth'];
 
+/* v0.56: part of the FIRST land, frozen (see mapgen.js); the second land has its own in landgen2.js */
 function genNeighbours(w) {
   const { W, H } = CFG, nrng = mulberry32((w.seed ^ 0x51ED270B) >>> 0), nz = makeNoise(nrng, W, H), n1 = nz(9), n2 = nz(4), OX = w.ox, OY = w.oy, R = () => nrng();
   const slots = [{ x: OX * 0.5, y: H * (0.35 + 0.3 * R()), r: 14 + 5 * R() }, { x: W - OX * 0.5, y: H * (0.35 + 0.3 * R()), r: 14 + 5 * R() },

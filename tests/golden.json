@@ -76,5 +76,83 @@
   "ids": "100,101,102,103,104,105,106,107,158,159,188,189,190,191,192",
   "pos": 25762,
   "faults": 0
+ },
+ "v2 island": {
+  "day": 31,
+  "pop": 15,
+  "births": 7,
+  "deaths": 0,
+  "houses": 6,
+  "blds": 15,
+  "tech": 0,
+  "stock": "food:141,metal:0,stone:39,wood:88",
+  "ids": "29,30,31,32,33,34,35,36,41,42,60,61,62,66,67",
+  "pos": 29080,
+  "faults": 0
+ },
+ "v2 archipelago": {
+  "day": 31,
+  "pop": 15,
+  "births": 7,
+  "deaths": 0,
+  "houses": 6,
+  "blds": 15,
+  "tech": 0,
+  "stock": "food:123,metal:0,stone:41,wood:94",
+  "ids": "19,20,21,22,23,24,25,26,69,83,88,94,100,101,102",
+  "pos": 31188,
+  "faults": 0
+ },
+ "v2 continent": {
+  "day": 31,
+  "pop": 16,
+  "births": 7,
+  "deaths": 0,
+  "houses": 6,
+  "blds": 16,
+  "tech": 0,
+  "stock": "food:151,metal:0,stone:42,wood:116",
+  "ids": "87,88,89,90,91,92,93,94,121,155,156,159,160,161,166,169",
+  "pos": 36813,
+  "faults": 0
+ },
+ "v2 peninsula": {
+  "day": 31,
+  "pop": 17,
+  "births": 8,
+  "deaths": 0,
+  "houses": 6,
+  "blds": 16,
+  "tech": 0,
+  "stock": "food:184,metal:0,stone:39,wood:103",
+  "ids": "73,74,75,76,77,78,79,80,127,137,154,155,156,157,158,159,164",
+  "pos": 29722,
+  "faults": 0
+ },
+ "v2 lakeland": {
+  "day": 31,
+  "pop": 20,
+  "births": 8,
+  "deaths": 0,
+  "houses": 8,
+  "blds": 19,
+  "tech": 0,
+  "stock": "food:153,metal:0,stone:44,wood:120",
+  "ids": "81,82,83,84,85,86,87,88,112,119,157,160,161,162,163,164,165,166,167,168",
+  "pos": 40422,
+  "faults": 0
+ },
+ "v2 river": {
+  "day": 31,
+  "pop": 14,
+  "births": 5,
+  "deaths": 1,
+  "houses": 6,
+  "blds": 13,
+  "tech": 0,
+  "stock": "food:87,metal:0,stone:33,wood:86",
+  "ids": "96,97,98,99,100,101,102,103,169,172,173,174,178,179",
+  "pos": 28747,
+  "faults": 0
  }
 }

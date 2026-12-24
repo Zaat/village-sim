@@ -21,10 +21,13 @@ const old = (w, o) => { const c = Object.assign({ id: 1, name: 'Old Hope', day: 
 { const w = mk(), c = S.foundColony(w); c.parts = 0; c.sys.air.brk = 1; const p0 = c.pop; for (let d = 0; d < 6; d++) day(w);
   ok(c.sys.air.brk === 1 && c.pop < p0 - 2, 'without parts a broken air system is not mended and people die: ' + p0 + ' -> ' + c.pop.toFixed(1));
   c.parts = 6; const p1 = c.pop; for (let d = 0; d < 8; d++) day(w); ok(c.sys.air.brk === 0 && c.parts < 6, 'with parts it is mended in a few days'); }
-/* standing on its own can be lost, and the victory days start over */
-{ const w = mk(), c = old(w, { pop: 130, peak: 130, suff: 1, state: 'self-sufficient', full: 20 }); S.colInit(w, c); w.econ.treasury = 0; c.parts = 0; for (const k of S.COLSYS) c.tk = c.tk || {}; c.sys.work.brk = 1; c.sys.work.lv = 3;
+/* standing on its own can be lost, and independence slips back while it is */
+{ const w = mk(), c = old(w, { pop: 130, peak: 130, suff: 1, state: 'self-sufficient', full: 20 }); S.colInit(w, c); c.ind = 0.5; w.econ.treasury = 0; c.parts = 0; for (const k of S.COLSYS) c.tk = c.tk || {}; c.sys.work.brk = 1; c.sys.work.lv = 3;
   for (let d = 0; d < S.SPACE.slipDays + 3; d++) day(w);
-  ok(c.state === 'growing' && c.full === 0, 'a system that stays down takes the standing away and the days start over: ' + c.state + ' ' + c.full); }
+  ok(c.state === 'growing' && c.ind < 0.5 && c.ind > 0.4, 'a system that stays down takes the standing away and the bar falls gradually: ' + c.state + ' ' + c.ind); }
+/* the Independence bar: starts when the colony stands on its own, rises while nothing needs home, holds the win at 100% */
+{ const w = mk(), c = S.foundColony(w); day(w); ok(c.ind === undefined, 'no bar before the colony stands on its own');
+  const x = old(w, { id: 9, pop: 100, peak: 100, suff: 1, state: 'self-sufficient' }); S.colInit(w, x); x.fd = 1000; day(w); const i0 = x.ind; for (let d = 0; d < 20; d++) day(w); ok(i0 >= 0 && x.ind > i0 && x.ind < 0.2, 'it fills slowly: ' + x.ind); x.ind = 0.9999; x.fd = 1000; for (const k of S.COLSYS) x.sys[k].brk = 0; day(w); ok(w.over && w.over.colony === x.name, 'full means the big victory'); }
 /* supply ships: the village pays in coins and stone; without money none goes and the colony knows */
 { const w = mk(), c = S.foundColony(w); const t0 = w.econ.treasury, s0 = w.stock.stone; c.parts = 0; c.lastSupply = w.day - 20; day(w);
   ok(c.parts > 0 && w.econ.treasury < t0 && w.stock.stone < s0 && c.sentParts > 0, 'a supply ship brings parts and the village pays for them');
