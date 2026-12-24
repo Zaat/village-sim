@@ -92,7 +92,7 @@ function filmRender(g, id, T) {
   const F = FILMS[id], total = F.len;
   g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, CS_W, CS_H); F.draw(g, csPainter(g), T); g.globalAlpha = 1;
   const a = csClamp((T - (total - 2600)) / 600, 0, 1);
-  if (a > 0) { g.globalAlpha = 0.6 * a; g.fillStyle = '#05101c'; g.fillRect(16, 14, 300, 44); g.globalAlpha = a; g.fillStyle = '#7fe8c4'; g.fillRect(16, 14, 3, 44); g.font = 'bold 15px monospace'; g.fillText(i18n(F.name).toUpperCase(), 28, 32); g.fillStyle = '#c8d6ee'; g.font = '11px monospace'; g.fillText(i18n(F.sub), 28, 49); g.globalAlpha = 1 }
+  if (a > 0) { g.globalAlpha = 0.6 * a; g.fillStyle = '#05101c'; g.fillRect(16, 14, 300, 44); g.globalAlpha = a; g.fillStyle = '#7fe8c4'; g.fillRect(16, 14, 3, 44); g.font = 'bold 15px monospace'; g.fillText((F.title ? F.title(CS.info) : i18n(F.name)).toUpperCase(), 28, 32); g.fillStyle = '#c8d6ee'; g.font = '11px monospace'; g.fillText(F.line ? F.line(CS.info) : i18n(F.sub), 28, 49); g.globalAlpha = 1 }
   const black = Math.max(csClamp(1 - T / 500, 0, 1), csClamp((T - (total - 700)) / 700, 0, 1));
   if (black > 0) { g.globalAlpha = black; g.fillStyle = '#000'; g.fillRect(0, 0, CS_W, CS_H); g.globalAlpha = 1 }
 }

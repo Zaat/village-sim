@@ -8,7 +8,7 @@ const json = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'checkpoints',
   await p.evaluate(j => { adoptWorld(deserializeWorld(JSON.parse(j))); setSpeed(0); window.__nz = 0; const o = window.sndNz; window.sndNz = function () { window.__nz++; return o.apply(this, arguments) } }, json); await p.waitForTimeout(400);
   const nz = () => p.evaluate(() => window.__nz);
   // (every mission has its own film now; this test is about the map's launch sounds, so the films are taken out)
-  await p.evaluate(() => { for (const k of Object.keys(FILMS)) delete FILMS[k] });
+  await p.evaluate(() => { for (const k of Object.keys(FILMS)) if (k !== 'colony') delete FILMS[k] });
   const launch = (kind, far) => p.evaluate(([k, far]) => { const w = world; w.tech.known.rocketry = 1; if (!w.space) w.space = { colonies: [], next: 1, rival: null, log: [], launched: 0, failed: 0, nextTry: 0, asked: 0 }; if (!w.space.m) { w.space.m = {}; w.space.l = []; w.space.body = null } w.space.m.probe = w.space.m.probe || { day: 1 }; w.space.body = w.space.body || 'Mars';
     const sp = launchSpot(w), T = CFG.T; R.cam.z = 2; R.cam.x = sp.x * T + (far ? 4000 : 0); R.cam.y = sp.y * T - 70; world.tick += 1; pushLaunch(w, k, sp) }, [kind, !!far]);
   // the sound is off: a launch on screen makes no sound and builds no audio
@@ -28,9 +28,9 @@ const json = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'checkpoints',
   // (the space programme may have started a mission film of its own while the sim ran: end it first)
   await p.evaluate(() => csAbort()); await p.waitForTimeout(300);
   // a colony: its own launch is left to the film; the touch-down sounds at the arrival scene
-  await p.evaluate(() => { window.__nz = 0; setSpeed(1); const sp = launchSpot(world); R.cam.x = sp.x * CFG.T; R.cam.y = sp.y * CFG.T - 70; world.space.colonies.push({ name: 'Test', body: 'Mars', id: 1 }); pushLaunch(world, 'colony', sp) }); await p.waitForTimeout(2500);
-  ok(await p.evaluate(() => CS.on), 'the colony film plays'); ok((await nz()) === 0, 'the film start itself has no launch sound (the film covers it)');
-  await p.waitForTimeout(5200); ok((await nz()) >= 2, 'the touch-down sounds at the arrival scene: ' + (await nz()));
+  await p.evaluate(() => { window.__nz = 0; setSpeed(1); const sp = launchSpot(world); R.cam.x = sp.x * CFG.T; R.cam.y = sp.y * CFG.T - 70; world.space.colonies.push({ name: 'Test', body: 'Mars', id: 1 }); pushLaunch(world, 'colony', sp) }); await p.waitForTimeout(1500);
+  ok(await p.evaluate(() => CS.on), 'the colony film plays'); await p.evaluate(() => { window.__nz = 0 });
+  await p.waitForTimeout(16000); ok((await nz()) >= 8, 'the film sounds its launch and touch-down: ' + (await nz()));
   await p.keyboard.press('Space'); await p.waitForTimeout(300); ok(await p.evaluate(() => !CS.on), 'Space skips the film');
   // switching sound off stops the effects again
   await p.evaluate(() => { sndSet(false); window.__nz = 0 }); await launch('crew'); await p.waitForTimeout(600); ok((await nz()) === 0, 'sound off again: silent');

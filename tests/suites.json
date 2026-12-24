@@ -203,6 +203,7 @@
   "films_station",
   "films_crew",
   "films_probe",
+  "films_colony",
   "endui",
   "agelooks",
   "statwin",
@@ -768,6 +769,7 @@
    "films_station",
    "films_crew",
    "films_probe",
+   "films_colony",
    "cutscene",
    "sound",
    "index.html"
