@@ -9,10 +9,17 @@ const { chromium } = require('playwright');
   const vis = id => p.evaluate(id => { const e = document.getElementById(id); return !!e && e.style.display !== 'none' }, id);
   // Find: from the menu, rows with counts, a click selects the nearest and a second click goes to the next
   await p.click('#menuBtn'); await p.click('[data-mn=find]'); await p.waitForTimeout(200);
-  const rows = await p.evaluate(() => [...document.querySelectorAll('#findList .frow')].map(r => r.dataset.ft + ':' + r.textContent.replace(/\D/g, '')));
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#findList [data-ft]')].map(r => r.dataset.ft + ':' + r.textContent.replace(/\D/g, '')));
   ok(rows.length >= 2 && rows.every(r => !/^field:|^road:/.test(r)), 'Find lists kinds of building with counts and no fields or roads: ' + rows.join(' '));
-  await p.click('#findList .frow'); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => !!selected && selected.type === document.querySelector('#findList .frow').dataset.ft), 'clicking a row selects a building of that kind');
+  await p.click('#findList [data-ft]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !!selected && selected.type === document.querySelector('#findList [data-ft]').dataset.ft), 'clicking a row selects a building of that kind');
+  // one box: typing a name finds the person, a job finds its people
+  const who = await p.evaluate(() => fullName(world.vills[0]));
+  await p.fill('#findQ', who); await p.waitForTimeout(100); await p.click('#findList [data-fv]'); await p.waitForTimeout(150);
+  ok(await p.evaluate(n => !!selected && fullName(selected) === n, who), 'typing a name and picking it selects that person');
+  ok(await vis('findPop'), 'Find stays open after picking');
+  await p.fill('#findQ', 'zzzz'); ok(await p.evaluate(() => /Nothing by that name/.test(document.getElementById('findList').textContent)), 'no match says so');
+  await p.fill('#findQ', 'ho'); ok(await p.evaluate(() => !!document.querySelector('#findList [data-ft=house]')), 'typing part of a building name finds it');
   await p.keyboard.press('Escape'); ok(!(await vis('findPop')), 'Esc closes Find');
   await p.keyboard.press('/'); await p.waitForTimeout(150); ok(await vis('findPop'), 'the / key opens Find');
   await p.mouse.click(200, 500); await p.waitForTimeout(150); ok(!(await vis('findPop')), 'a click outside closes Find');

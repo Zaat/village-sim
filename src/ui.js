@@ -1539,14 +1539,67 @@ function findTargets(t) {
 function findGo(t) {
   const a = findTargets(t); if (!a.length) return; findCyc = findCyc.t === t ? { t, i: (findCyc.i + 1) % a.length } : { t, i: 0 }; const b = a[findCyc.i], T = CFG.T;
   R.cam.x = (b.x + b.w / 2) * T; R.cam.y = (b.y + b.h / 2) * T; clampCam(); follow = false; if (!b.link) { selected = b; showTab('village'); updateUI() }
-  const row = $('findList') && $('findList').querySelector(`[data-ft="${t}"] .fi`); if (row) row.textContent = a.length > 1 ? `${findCyc.i + 1} of ${a.length}` : '';
+  findCount(t, a.length);
+}
+const findCount = (t, n) => { const el = $('findList'); if (!el) return; for (const r of el.querySelectorAll('[data-ft] .fi, [data-fw] .fi')) r.textContent = ''; const x = el.querySelector(`[data-ft="${t}"] .fi, [data-fw="${t}"] .fi`); if (x) x.textContent = n > 1 ? i18n('{n} of {total}', { n: findCyc.i + 1, total: n }) : '' };
+/* v0.57 (#404): one box for people, jobs, buildings and places. Before typing: the people worth knowing (everyone in a small village) and the kinds of building. While typing: up to three of each that match. */
+let findQ = '', findOpen = new Set();
+const findFold = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const findHit = (name, q) => { const n = findFold(name), i = n.indexOf(q); return i < 0 ? -1 : i === 0 || n[i - 1] === ' ' ? 0 : 1 };
+const findJob = v => { const id = v.role || v.trade, j = id && jobNamed(world, id, v.id); return j ? j.name : '' };
+const findPeople = list => list.map(([v, tag]) => `<div class="frow" role="button" tabindex="0" data-fv="${v.id}"><span>${escapeHtml(fullName(v))}</span><span class="hint">${escapeHtml(tag)}</span></div>`).join('');
+function findNotable() {
+  const w = world; if (w.vills.length <= 20) return w.vills.map(v => [v, i18n(findJob(v))]);
+  const out = [], seen = new Set(), add = (v, tag) => { if (v && !seen.has(v.id)) { seen.add(v.id); out.push([v, tag]) } }, council = councilMembers(w);
+  add((council.find(m => m.title === 'Chief') || {}).v, i18n('Chief'));
+  add(w.vills.reduce((a, v) => !a || v.age > a.age ? v : a, null), i18n('Oldest'));
+  for (const m of council) add(m.v, i18n(m.title));
+  add(w.vills.filter(v => v.isAdult()).reduce((a, v) => !a || wealthOf(v) > wealthOf(a) ? v : a, null), i18n('Richest'));
+  return out;
+}
+function findRender() {
+  const el = $('findList'); if (!el || !world) return;
+  const q = findFold(findQ.trim()), kinds = findList(), head = t => `<div class="fhead hint">${i18n(t)}</div>`, more = (k, n) => `<button class="fmore" data-fm="${k}">${i18n('{n} more', { n })}</button>`;
+  const bRow = r => `<div class="frow" role="button" tabindex="0" data-ft="${r.t}"><span>${escapeHtml(i18n(r.name))}</span><span class="hint"><span class="fi"></span> ${r.n}</span></div>`;
+  let h = '';
+  if (!q) {
+    const ppl = findNotable(); if (ppl.length) h += head(world.vills.length <= 20 ? 'People' : 'People worth knowing') + findPeople(ppl);
+    if (kinds.length) { const byN = [...kinds].sort((a, b) => b.n - a.n), all = findOpen.has('b') || byN.length <= 8, list = all ? byN : byN.slice(0, 7);
+      h += head('Buildings') + `<div class="fchips">${list.map(r => `<button class="fchip" data-ft="${r.t}">${escapeHtml(i18n(r.name))} <b>${r.n}</b> <span class="fi hint"></span></button>`).join('')}${all ? '' : more('b', byN.length - list.length)}</div>` }
+  } else {
+    const rank = (list, name) => list.map(x => [x, findHit(name(x), q)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    const group = (k, title, list, row) => { if (!list.length) return ''; const all = findOpen.has(k), cut = all ? list.slice(0, 30) : list.slice(0, 3); return head(title) + cut.map(row).join('') + (!all && list.length > 3 ? more(k, list.length - 3) : '') };
+    const jobs = new Map(); for (const v of world.vills) { const j = findJob(v); if (j) { const a = jobs.get(j) || []; a.push(v); jobs.set(j, a) } }
+    h += group('p', 'People', rank(world.vills, fullName), v => findPeople([[v, i18n(findJob(v))]]));
+    h += group('j', 'Jobs', rank([...jobs.keys()], j => i18n(j)), j => `<div class="frow" role="button" tabindex="0" data-fw="job:${escapeHtml(j)}"><span>${escapeHtml(i18n(j))}</span><span class="hint"><span class="fi"></span> ${jobs.get(j).length}</span></div>`);
+    h += group('b', 'Buildings', rank(kinds, r => i18n(r.name)), bRow);
+  }
+  el.innerHTML = h || `<div class="hint">${i18n('Nothing by that name.')}</div>`;
+}
+function findPick(el) {
+  const d = el.dataset;
+  if (d.fm) { findOpen.add(d.fm); findRender() }
+  else if (d.ft) findGo(d.ft);
+  else if (d.fv) personGo(+d.fv || d.fv);
+  else if (d.fw) { const a = world.vills.filter(v => findJob(v) === d.fw.slice(4)); if (!a.length) return; findCyc = findCyc.t === d.fw ? { t: d.fw, i: (findCyc.i + 1) % a.length } : { t: d.fw, i: 0 }; personGo(a[findCyc.i].id); findCount(d.fw, a.length) }
 }
 function findToggle(force) {
-  let el = $('findPop'); if (!el) { el = document.createElement('div'); el.id = 'findPop'; el.className = 'card pop'; el.style.display = 'none'; $('menu').parentNode.appendChild(el); el.addEventListener('click', e => { const r = e.target.closest('[data-ft]'); if (r) findGo(r.dataset.ft); if (e.target.id === 'findX') popClose('findPop') }) }
+  let el = $('findPop'); if (!el) {
+    el = document.createElement('div'); el.id = 'findPop'; el.className = 'card pop'; el.style.display = 'none'; $('menu').parentNode.appendChild(el);
+    const pick = e => { const r = e.target.closest('[data-ft],[data-fv],[data-fw],[data-fm]'); if (r) findPick(r) };
+    el.addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'findX') popClose('findPop'); else pick(e) });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { popClose('findPop'); e.stopPropagation() }
+      else if (e.key === 'Enter' && e.target.id === 'findQ') { const r = el.querySelector('#findList [data-ft],#findList [data-fv],#findList [data-fw]'); if (r) findPick(r); e.preventDefault() }
+      else if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('frow')) { findPick(e.target); e.preventDefault() }
+    });
+  }
   const on = force === undefined ? el.style.display === 'none' : force; if (!on) { el.style.display = 'none'; return }
-  popClose('ttPop'); const rows = findList(); findCyc = { t: null, i: 0 };
-  el.innerHTML = `<div class="drawerhead"><h3>${i18n('Find')}</h3><button id="findX" title="Close (Esc)">✕</button></div>` + (rows.length ? `<div id="findList">${rows.map(r => `<div class="frow" data-ft="${r.t}"><span>${escapeHtml(i18n(r.name))}</span><span class="hint"><span class="fi"></span> ${r.n}</span></div>`).join('')}</div><div class="hint" style="margin-top:6px">${i18n('Click a row to jump to the nearest; click again for the next.')}</div>` : `<div class="hint">${i18n('Nothing to find yet.')}</div>`);
-  el.style.display = 'block';
+  popClose('ttPop'); findCyc = { t: null, i: 0 }; findQ = ''; findOpen = new Set();
+  el.innerHTML = `<div class="drawerhead"><h3>${i18n('Find')}</h3><button id="findX" title="Close (Esc)">✕</button></div><input id="findQ" type="search" autocomplete="off" placeholder="${escapeHtml(i18n('A person, job, building or place'))}" aria-label="${escapeHtml(i18n('A person, job, building or place'))}"><div id="findList"></div>`;
+  $('findQ').oninput = e => { findQ = e.target.value; findOpen = new Set(); findRender() };
+  el.style.display = 'block'; findRender();
+  if (typeof matchMedia === 'function' && matchMedia('(any-hover:hover)').matches) setTimeout(() => $('findQ').focus(), 0);       // on a touch screen the keyboard waits for a tap
 }
 function ttToggle(force) {
   const el = $('ttPop'); if (!el) return; const on = force === undefined ? el.style.display === 'none' : force; if (!on) { if (!tt) el.style.display = 'none'; return }

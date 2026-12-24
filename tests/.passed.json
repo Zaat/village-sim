@@ -62,7 +62,7 @@
  "ui_culture": "6da1ca0c11fe:36e6c23ffa82b70dc8701567fa27a9ef54da9363",
  "ui_sound": "c9c7e8eec57b:fe5345176d0afac135da92b15b88aee43a4f9349",
  "ui_war": "6da1ca0c11fe:9054037026431dd371f785edad3592b827edb8f9",
- "ui_lang": "865566c964da:c0254beb22baf0b0c15e843d5e5634d0e887ff98",
+ "ui_lang": "06767676cbbe:c0254beb22baf0b0c15e843d5e5634d0e887ff98",
  "ui_build": "c6a8302130e3:776576d38c7362a9e846d7e6e1ca843230157ca0",
  "ui_select": "c6a8302130e3:23ea6f4f2a3f157ac3d5446fe1799aec86858eec",
  "ui_settle": "b252f4676973:25e569733dd9ae09e42d9f309f41f71c88369ebb",
@@ -139,7 +139,7 @@
  "shortage_quiet": "cc8f03711edb:3b718502d4acabe4082ac2ff0bd22c1db669f984",
  "workers_line": "cc8f03711edb:1253ad4bd64275c83d597d3812965ce5dfa656c5",
  "hamlet_join": "cc8f03711edb:8d7ffc1b1af0a1d79f294faa888e660ca9ccb851",
- "ui_popups": "fd4bd4a3f5be:f2d1cf3071646c4c0d63baebc232710d88cfc197",
+ "ui_popups": "06767676cbbe:fc1ceb8a556abe078bfd0bbfe879dcfbc2418298",
  "ui_artmatch": "59636ebaab2a:caf3256377d857957d7114f8cb0894b6d677eac1",
  "ui_statwin": "59636ebaab2a:93c7686db0b12f0ee4c625d29f8ec12b08b5c3ab",
  "ui_stats_e": "59636ebaab2a:23983dc4fb1c077005e41fe92a54e25a20508906",
@@ -153,5 +153,5 @@
  "tidy056": "cc8f03711edb:25813bb88f9257a532f02d5fca94e92f1bd7fa6c",
  "colony_plan": "d8827a18944c:990a30967c8b8e9e4a33138210e6c731762efdf8",
  "ui_space": "860b189cf61a:a00abc282c433d38a67a713dc30992b00997c705",
- "i18n_events": "860b189cf61a:1182c2a1f2973b847e71af081ffa060b036455d5"
+ "i18n_events": "06767676cbbe:1182c2a1f2973b847e71af081ffa060b036455d5"
 }
