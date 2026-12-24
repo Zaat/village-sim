@@ -84,6 +84,7 @@
   "stuck_concerns",
   "settle_isle",
   "colony_map",
+  "colony_plan",
   "colony_systems",
   "limit_card",
   "space_race",
@@ -177,6 +178,8 @@
  "ui_only": [
   "render",
   "colonyart",
+  "colonyfine",
+  "colonyplan",
   "saves",
   "debug",
   "statsui",

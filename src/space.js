@@ -115,7 +115,7 @@ function foundColony(w) {
   C.adults -= SPACE.crew; C.n -= SPACE.crew;
   const name = SPACE_NAMES[(S.next - 1) % SPACE_NAMES.length] + (S.next > SPACE_NAMES.length ? ' ' + Math.ceil(S.next / SPACE_NAMES.length) : '');
   const c = { id: S.next++, name, day: w.day, year: w.year, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, state: 'founding', sup: 1, lastSupply: w.day, loyalty: 1, lost: 0, sent: 0, log: [], body: S.body ? body : null, tier, disc: [], hist: [] }; colFresh(c, w.day);
-  S.colonies.push(c); S.launched++; { const spot = launchSpot(w); pushLaunch(w, 'colony', spot); c.at = { x: spot.x, y: spot.y } }
+  c.shape = ['street', 'land', 'ring'][hash2(w.seed | 0, c.id * 613 + 7) % 3]; c.ord = c.mods.slice(); S.colonies.push(c); S.launched++; { const spot = launchSpot(w); pushLaunch(w, 'colony', spot); c.at = { x: spot.x, y: spot.y } }
   w.emit('space', `A crew of ${SPACE.crew} lifts off from the launch site to found ${name} on ${c.body || 'another world'}.`, { cid: c.id, at: c.at, launch: true }); spaceLog(w, `${name} founded with ${SPACE.crew} people.`);
   if (typeof statCount === 'function') statCount(w, 'colony', 1, 'First off-world colony');
   return c;
@@ -211,7 +211,7 @@ function colSim(w, c, X) {
   const slots = 1 + (c.pop >= 70 ? 1 : 0) + (c.pop >= 105 ? 1 : 0);
   while (c.bd.length < slots) {
     const nb = colNextBuild(c); if (!nb || c.parts < nb.cost) break; c.parts -= nb.cost;
-    const dur = Math.round((24 + 14 * nb.to) * (wkOn ? 0.8 : 1)); c.bd.push({ k: nb.k, to: nb.to, left: dur, tot: dur }); say(`Work begins on ${COLSYS_NAME[nb.k].toLowerCase()} level ${nb.to} at ${c.name}.`, false);
+    const dur = Math.round((24 + 14 * nb.to) * (wkOn ? 0.8 : 1)); c.bd.push({ k: nb.k, to: nb.to, left: dur, tot: dur }); if (c.ord) c.ord.push(nb.k + nb.to); say(`Work begins on ${COLSYS_NAME[nb.k].toLowerCase()} level ${nb.to} at ${c.name}.`, false);
   }
   // 5 research: the council picks the next technology (in Play, the player may pick; if nobody does for a few days the council does)
   if (!c.tn) {
@@ -235,7 +235,7 @@ function colSim(w, c, X) {
   const die = K.dieAir * (1 - colCover(c, 'air')) + K.dieWater * (1 - colCover(c, 'water')) + K.diePower * (1 - colCover(c, 'power')) + K.starve * hungry;
   if (die > 0) { const n = c.pop * die; c.pop -= n; c.lost += n } else if (c.pop < capG) c.pop += c.pop * K.grow * clamp((capG - c.pop) / (0.3 * capG), 0, 1);       // full speed until it nears what the systems carry, then slower
   c.peak = Math.max(c.peak, c.pop);
-  while (c.mods.filter(m => m === 'hab').length < 1 + Math.floor(c.peak / 32)) c.mods.push('hab');       // one more habitat for every 32 people at its largest
+  while (c.mods.filter(m => m === 'hab').length < 1 + Math.floor(c.peak / 32)) { c.mods.push('hab'); if (c.ord) c.ord.push('hab') }       // one more habitat for every 32 people at its largest
   // 9 accidents: rarer once it stands, but never gone; they take people and may break or even destroy a part of the base
   if (w.day % K.hazardEvery === 0 && w.r() < K.hazard * K.tierRisk[c.tier || 0] * (1 - 0.5 * c.suff) * (c.sup > 0 ? 1 : 2) * (tube ? 0.55 : 1)) {
     const loss = Math.max(1, Math.round(c.pop * (K.hazardLoss[0] + w.r() * (K.hazardLoss[1] - K.hazardLoss[0])))); c.pop = Math.max(0, c.pop - loss); c.lost += loss;

@@ -159,7 +159,7 @@ function colonyDiscoverDay(w, c) {
   const M = colonyMap(w, c); if (c.disc.length >= M.sites.length) return; if (w.day % 4 !== 0) return;
   if (w.r() >= COL.dayChance * (1 + 0.6 * c.suff)) return;
   const open = M.sites.map((s, i) => i).filter(i => !colFound(c, i)); if (!open.length) return; const i = open[Math.floor(w.r() * open.length)], s = M.sites[i], ice = M.key === 'ice', nm = (ice ? COL_SITE_NAMES_ICE : COL_SITE_NAMES)[s.k];
-  c.disc.push({ i, k: s.k, day: w.day, year: w.year });
+  c.disc.push(c.ord ? { i, k: s.k, day: w.day, year: w.year, at: c.ord.length } : { i, k: s.k, day: w.day, year: w.year });
   const text = s.k === 'ice' ? `${c.name}'s survey finds ${ice ? 'a deep vein of clean ice' : 'a rich ice deposit'}: water for the colony, and a quicker road to feeding itself.` : s.k === 'cave' ? `${c.name}'s rovers find ${ice ? 'a vast ice cavern' : 'an intact lava tube'}: shelter from radiation and shocks, and fewer accidents.` : s.k === 'metal' ? `${c.name} maps metal-rich ground near the base: more can be made on the spot, so fewer supply ships are needed.` : `${c.name}'s survey finds something that should not be there: a worked structure, older than anything on any world. Nobody can say what it is.`;
   w.emit(s.k === 'relic' ? 'space' : 'expedition', text, { cid: c.id, find: s.k, i }); spaceLog(w, `${nm} found at ${c.name}.`);
 }

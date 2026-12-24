@@ -278,10 +278,23 @@ const colMods = c => c.mods && c.mods.length ? c.mods : ['hab', 'air1', 'water1'
 const COL_DAYLEN = { moon: 6, mars: 1.03, ice: 3 };         // village days in one day of the colony's world
 function colBaseOpts(c, st, rsig, rv) {
   const bds = (c.bd || []).map(b => ({ k: b.k, prog: Math.round((1 - b.left / b.tot) * 10) / 10 })), broken = {}; if (c.sys) for (const k of COLSYS) if (c.sys[k].brk) broken[k] = 1;
-  return { st, mods: colMods(c), bds, broken, stock: { crate: clamp(Math.round((c.parts || 0) / 3), 0, 9), ice: c.sys ? 2 + c.sys.water.lv * 2 : 3, metal: c.sys ? c.sys.work.lv * 3 : 0 }, rival: rsig ? rv : null };
+  return { st, mods: colMods(c), ord: c.ord ? c.ord.length : 0, bds, broken, stock: { crate: clamp(Math.round((c.parts || 0) / 3), 0, 9), ice: c.sys ? 2 + c.sys.water.lv * 2 : 3, metal: c.sys ? c.sys.work.lv * 3 : 0 }, rival: rsig ? rv : null };
 }
-const colBaseSig = (key, o) => key + o.mods.join() + o.bds.map(b => b.k + b.prog).join() + Object.keys(o.broken).join() + [o.stock.crate, o.stock.ice, o.stock.metal, o.st, o.rival ? [1 + (o.rival.pop >= 70) + (o.rival.pop >= 110), Math.max(1, Math.floor((o.rival.pop - 20) / 25)), o.rival.state].join() : ''].join();
-function colBaseLayer(w, c, M, o, pass) { return colArt.layer(w, c, M, o, pass) }
+const colBaseSig = (key, o) => key + o.mods.join() + o.ord + o.bds.map(b => b.k + b.prog).join() + Object.keys(o.broken).join() + [o.stock.crate, o.stock.ice, o.stock.metal, o.st, o.rival ? [1 + (o.rival.pop >= 70) + (o.rival.pop >= 110), Math.max(1, Math.floor((o.rival.pop - 20) / 25)), o.rival.state].join() : ''].join();
+function colBaseLayer(w, c, M, o, pass) { return c.shape ? colFineLayer(w, c, M, o, pass) : colArt.layer(w, c, M, o, pass) }
+/* v0.57: a colony with its own shape is planned (colonyplan.js) and drawn in the finer style (colonyfine.js); one from an older save keeps the old base. The fields returned are the ones the old layer gives, in art pixels. */
+function colFineLayer(w, c, M, o, pass) {
+  const cv = document.createElement('canvas'); cv.width = COL.W * COL.T; cv.height = COL.H * COL.T; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const half = p => [p.x / COL_AP, p.y / COL_AP]; let rival = [], rivalHub = null;
+  if (o.rival) { const n = 1 + (o.rival.pop >= 70) + (o.rival.pop >= 110), mods = ['hab', 'air1', 'water1', 'power1', 'hab', 'food1', 'hab', 'work1', 'air2'].slice(0, 3 * n), R2 = colonyPlan(Object.assign({}, M, { spot: M.rivalSpot, sites: M.sites }), { shape: 'street', mods });
+    colFine.paint(g, M.key, R2, { stock: {}, noPad: true }, pass); rival = R2.joints.map(half); rivalHub = rival[0] }
+  const PL = colonyPlan(M, c); colFine.paint(g, M.key, PL, o, pass);
+  const hits = [], dome = [], KIND = { dome: ['habitat', null], air: ['air', 'air'], water: ['water', 'water'], food: ['food', 'food'], shop: ['workshop', 'work'], solar: ['power', 'power'], reactor: ['reactor', 'power'] };
+  for (const b of PL.items.concat(PL.fields)) { const [k, sys] = KIND[b.k], field = b.k === 'solar' || b.k === 'reactor', x = field ? b.x : b.x + colFine.FITX[b.k], y = field ? b.y : b.y - 14, wd = field ? 56 : 62;
+    hits.push({ x, y, w: wd, h: 40, k: b.site ? 'build' : k, sys: b.site ? null : sys, id: b.id }); if (!field && !b.site) dome.push({ p: [x / COL_AP, (b.y - 6) / COL_AP], green: b.k === 'food' && c.state !== 'lost' }) }
+  const shop = PL.items.find(b => b.k === 'shop' && !b.site);
+  return { cv, hubAt: PL.joints.map(half), hubs: PL.joints.map(half), dome, hits, P: half(PL.pad), shop: shop ? half(shop) : null, rival, rivalHub, plan: PL };
+}
 /* the colony's own clock: it stops while the game is paused, so the people, the rovers and the landers hold still */
 function colClock(now) { const paused = typeof speed !== 'undefined' && speed <= 0; if (R.colLast == null) R.colLast = now; if (!paused) R.colT = (R.colT || 0) + Math.min(100, Math.max(0, now - R.colLast)); R.colLast = now; return R.colT || 0 }
 /* how far along a colony is, 0 to 1: levels raised and technologies learned (the same measure for the village's colony and the rival's, for the tip on a rival's base) */
