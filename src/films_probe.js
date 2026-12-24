@@ -11,7 +11,7 @@ function filmProbe(p, x, y, open, t) {
   p.r(CS_OUT, x, y - 1, 6, 6); p.r('#39424f', x + 1, y, 4, 4); p.r('#7fe8c4', x + 3, y + 1, 1, 2);
 }
 /* one half of the nose shell; side -1 left, 1 right; (x, y) is the middle of its lower edge */
-function filmShell(p, x, y, side) {
+function filmProbeShell(p, x, y, side) {
   const w = i => i < 11 ? 1 + Math.round(i * 1.05) : 12, at = (i, grow) => side < 0 ? x - w(i) - grow : x;
   for (let i = 0; i < 26; i++) p.r(CS_SOFT, at(i, 1), y - 27 + i, w(i) + 2, 3);
   for (let i = 0; i < 26; i++) p.r(i === 8 || i === 9 ? '#d4332f' : side < 0 ? '#f2f4f6' : '#c9d0d8', at(i, 0), y - 26 + i, w(i) + 1, 1);
@@ -85,8 +85,8 @@ function filmProbeDraw(g, p, T) {
     if (T > 8000 && T < PRB_SCAN) { const w = Math.round(Math.sin(T / 45)), f = Math.min(1, (T - 8000) / 300) * Math.min(1, (PRB_SCAN - T) / 400), edge = px - 8 - 7 * unfold - 14; p.r('#8d939c', px - 9, py + 4, 3, 3); g.globalAlpha = f; p.r('#8fd0ff', edge + 6, py + 4, 13 + w, 3); p.r('#d8f4ff', px - 13, py + 5, 4, 1); g.globalAlpha = 1 }
     filmProbe(p, px, py, unfold, t)
   }
-  if (T < PRB_APEX) { if (T < 3650) { filmShell(p, 124 - 13 * spread, top + Math.round(1 * spread), -1); filmShell(p, 124 + 13 * spread, top + Math.round(1 * spread), 1) } else { filmShell(p, 124, top, -1); filmShell(p, 124, top, 1) } }
-  else if (open < 1.8 && space) for (const s of [-1, 1]) { const hx = 124 + s * (open * 30 + open * open * 6), hy = high + open * open * 30 + open * 6; g.save(); g.translate(hx * 2, (hy - 12) * 2); g.rotate(s * Math.min(2.2, open * 1.4)); g.translate(-hx * 2, -(hy - 12) * 2); filmShell(p, hx, hy, s); g.restore() }
+  if (T < PRB_APEX) { if (T < 3650) { filmProbeShell(p, 124 - 13 * spread, top + Math.round(1 * spread), -1); filmProbeShell(p, 124 + 13 * spread, top + Math.round(1 * spread), 1) } else { filmProbeShell(p, 124, top, -1); filmProbeShell(p, 124, top, 1) } }
+  else if (open < 1.8 && space) for (const s of [-1, 1]) { const hx = 124 + s * (open * 30 + open * open * 6), hy = high + open * open * 30 + open * 6; g.save(); g.translate(hx * 2, (hy - 12) * 2); g.rotate(s * Math.min(2.2, open * 1.4)); g.translate(-hx * 2, -(hy - 12) * 2); filmProbeShell(p, hx, hy, s); g.restore() }
   /* the scan: a fan of light from the probe's eye, sweeping the world */
   const beam = filmSm((T - PRB_SCAN + 200) / 300) * (1 - filmSm((T - PRB_SEND + 100) / 300));
   if (beam > 0) { const ly = oy - oR + 2 * oR * scan, w = Math.sqrt(Math.max(0, oR * oR - (ly - oy) * (ly - oy))), ex = ox - w; g.globalAlpha = 0.25 * beam; g.fillStyle = '#7fe8c4'; g.beginPath(); g.moveTo((px + 6) * 2, (py + 2) * 2); g.lineTo(ex * 2, (ly - 7) * 2); g.lineTo(ex * 2, (ly + 7) * 2); g.closePath(); g.fill(); g.globalAlpha = 0.8 * beam; g.strokeStyle = '#7fe8c4'; g.lineWidth = 2; g.beginPath(); g.moveTo((px + 6) * 2, (py + 2) * 2); g.lineTo(ex * 2, ly * 2); g.stroke(); g.globalAlpha = 1 }

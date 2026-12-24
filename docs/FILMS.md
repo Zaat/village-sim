@@ -18,6 +18,7 @@ Set by Albert on 2026-12-24 after the second version of the sounding rocket film
 ## Sound
 - Every film has sound, made in code in `src/sound.js` (no sound files), given as `cues: [[ms, () => ...]]` in time order.
 - Each thing that happens is heard: engine, something opening, something landing.
+- Each film keeps its own story and its own ending from its design. Sharing the look, the pace and the sounds does not mean sharing a plot; do not add a crowd or a homecoming to a film just because another one has it.
 - A light, friendly crowd cheer (`sndCheer`) where people on screen celebrate.
 
 ## Adding a film

@@ -14,6 +14,10 @@ const { chromium } = require('playwright'); const path = require('path');
   // v0.57: a supply ship leaving for a colony is shown lifting off on the map
   const sup = await p.evaluate(() => { const w = world; w.space = w.space || { colonies: [], log: [], l: [], m: {} }; const c = { id: 1, sent: 10 }; const was = w.space.colonies; w.space.colonies = [c]; R.lau = null; R.speed = 1; launchStep(w, 1000); const quiet = R.lau.run.length; c.sent = 20; launchStep(w, 1100); const run = R.lau.run.map(r => r.L.k); w.space.colonies = was; return { quiet, run } });
   ok(sup.quiet === 0 && sup.run.join() === 'supply', 'a supply ship is seen leaving: ' + JSON.stringify(sup));
+  // two files giving a top-level function the same name silently replace one another (it once cut the nose shell of two films in half)
+  const fs = require('fs'), src = path.join(__dirname, '..', 'src'), seen = {}, twice = [];
+  for (const f of fs.readdirSync(src).filter(f => f.endsWith('.js'))) for (const m of fs.readFileSync(path.join(src, f), 'utf8').matchAll(/^(?:async )?function (\w+)/gm)) { if (seen[m[1]] && seen[m[1]] !== f) twice.push(m[1] + ' in ' + seen[m[1]] + ' and ' + f); seen[m[1]] = f }
+  ok(!twice.length, 'one name, one function: ' + twice.join(', '));
   ok(errs.length === 0, 'no page errors: ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fail ? 'ui_films: ' + fail + ' failed' : 'ui_films: all passed (' + r.length + ' films)'); process.exit(fail ? 1 : 0);
 })();
