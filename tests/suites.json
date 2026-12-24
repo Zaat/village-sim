@@ -762,6 +762,16 @@
    "index.html",
    "style.css"
   ],
+  "ui_films": [
+   "films",
+   "films_satellite",
+   "films_station",
+   "films_crew",
+   "films_probe",
+   "cutscene",
+   "sound",
+   "index.html"
+  ],
   "ui_sfx": [
    "sound",
    "launchart",

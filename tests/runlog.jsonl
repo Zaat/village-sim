@@ -318,3 +318,13 @@
 {"t":"2026-12-24T13:20:13.193Z","mode":"list","kind":"pages","n":4,"failed":0,"wall":53,"work":102,"jobs":2,"bad":[]}
 {"t":"2026-12-24T13:22:28.421Z","mode":"full","kind":"node","n":99,"failed":0,"wall":1305,"work":2609,"jobs":2,"bad":[]}
 {"t":"2026-12-24T13:23:51.947Z","mode":"list","kind":"pages","n":2,"failed":1,"wall":50,"work":62,"jobs":2,"bad":["ui_sfx"]}
+{"t":"2026-12-24T13:25:44.441Z","mode":"list","kind":"pages","n":2,"failed":0,"wall":50,"work":62,"jobs":2,"bad":[]}
+{"t":"2026-12-24T13:30:08.667Z","mode":"list","kind":"node","n":5,"failed":1,"wall":58,"work":105,"jobs":2,"bad":["i18n_events"]}
+{"t":"2026-12-24T13:30:12.579Z","mode":"list","kind":"node","n":1,"failed":0,"wall":0,"work":0,"jobs":2,"bad":[]}
+{"t":"2026-12-24T13:31:25.497Z","mode":"list","kind":"node","n":2,"failed":1,"wall":36,"work":36,"jobs":2,"bad":["ui_liv"]}
+{"t":"2026-12-24T13:32:50.892Z","mode":"list","kind":"pages","n":1,"failed":1,"wall":64,"work":64,"jobs":2,"bad":["ui_liv"]}
+{"t":"2026-12-24T13:34:42.345Z","mode":"list","kind":"node","n":2,"failed":1,"wall":21,"work":21,"jobs":2,"bad":["i18n_events"]}
+{"t":"2026-12-24T13:34:50.744Z","mode":"list","kind":"node","n":1,"failed":0,"wall":0,"work":0,"jobs":2,"bad":[]}
+{"t":"2026-12-24T13:35:56.190Z","mode":"list","kind":"node","n":3,"failed":1,"wall":54,"work":74,"jobs":2,"bad":["ui_sfx"]}
+{"t":"2026-12-24T13:36:59.394Z","mode":"list","kind":"pages","n":1,"failed":0,"wall":53,"work":53,"jobs":2,"bad":[]}
+{"t":"2026-12-24T13:38:12.926Z","mode":"list","kind":"pages","n":1,"failed":0,"wall":4,"work":4,"jobs":2,"bad":[]}
