@@ -154,7 +154,7 @@ const swCss = `
 .swLink{font:inherit;font-size:11px;float:right;background:none;border:1px solid #2f4a5a;color:#9fc4d8;border-radius:4px;padding:1px 8px;cursor:pointer}.swLink:hover{border-color:#7fe8c4;color:#cfeee4}
 #chart.swOpener{cursor:pointer}
 @media (max-width:980px){.swGrid{grid-template-columns:repeat(2,1fr);grid-auto-flow:dense}.swSpan3{grid-column:span 2}.swKpis{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:620px){.swGrid{grid-template-columns:1fr}.swSpan2,.swSpan3{grid-column:span 1}.swKpis{grid-template-columns:repeat(2,1fr)}.swTop{padding:10px 12px;gap:8px}.swTabs{margin-left:6px}.swPills{margin-left:0;order:5;width:100%}.swPill{flex:1}.swBody{padding:12px 12px 20px}.swWin{border:0}.swBig{font-size:22px}}
+@media (max-width:620px){.swTitle small{display:block;margin:2px 0 0}.swTitle{min-width:0}.swTabs{margin-left:auto}.swTab{padding-left:10px;padding-right:10px}.swX{margin-left:0;flex:none}.swGrid{grid-template-columns:1fr}.swSpan2,.swSpan3{grid-column:span 1}.swKpis{grid-template-columns:repeat(2,1fr)}.swTop{padding:10px 12px;gap:8px}.swPills{margin-left:0;order:5;width:100%}.swPill{flex:1}.swBody{padding:12px 12px 20px}.swWin{border:0}.swBig{font-size:22px}}@media (max-width:400px){.swTitle{font-size:12px;letter-spacing:.08em}.swTitle small{margin-left:0}.swTab{padding-left:7px;padding-right:7px;letter-spacing:.02em}}
 `;
 function swBuild() {
   if (SW.win) return;
