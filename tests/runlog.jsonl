@@ -346,3 +346,4 @@
 {"t":"2026-12-24T21:03:53.112Z","mode":"full","kind":"node","n":99,"failed":0,"wall":1028,"work":2055,"jobs":2,"bad":[]}
 {"t":"2026-12-24T21:32:07.173Z","mode":"full","kind":"node","n":99,"failed":0,"wall":938,"work":1876,"jobs":2,"bad":[]}
 {"t":"2026-12-24T21:43:23.248Z","mode":"pages","kind":"pages","n":64,"failed":3,"wall":672,"work":672,"jobs":1,"bad":["ui_popups","ui_war","ui_council_record"]}
+{"t":"2026-12-24T21:50:17.640Z","mode":"presume","kind":"pages","n":3,"failed":0,"wall":18,"work":18,"jobs":1,"bad":[]}
