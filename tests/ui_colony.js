@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
   ok(await p.evaluate(() => document.body.classList.contains('col') && world.awayView === true && !!R.col), 'C shows the colony and sets the village to run itself');
   ok(await vis('#colPanel') && !(await vis('#tabbar')) && !(await vis('#tab_village')) && !(await vis('#ptool')), 'only the colony panel shows; the village tabs and the Play bar are gone');
   ok(await p.evaluate(() => [...document.querySelectorAll('#colTabs button')].map(x => x.textContent).join() === 'Colony,Systems,Stats,Events'), 'four tabs: Colony, Systems, Stats, Events');
-  ok(await p.evaluate(() => /Population 62/.test(document.getElementById('colBody').textContent)), 'the People tab shows the colony');
+  ok(await p.evaluate(() => /62people/.test(document.getElementById('colBody').textContent)), 'the People tab shows the colony');
   const px = await p.evaluate(() => { const c = document.getElementById('cv'), g = c.getContext('2d'); const d = g.getImageData(c.width / 2, c.height / 2, 1, 1).data; return [d[0], d[1], d[2]] }); ok(px[0] > px[2] + 20, 'the canvas shows Martian ground (red over blue): ' + px.join());
   for (const [t, re] of [['stats', /Food sent from home/], ['events', /is founded by 40 people/], ]) { await p.click(`#colTabs [data-ct="${t}"]`); await p.waitForTimeout(150); ok(await p.evaluate(re => re.test(document.getElementById('colBody').textContent), re), t + ' tab has its content'); if (t === 'events') ok(await p.evaluate(() => document.getElementById('colBody').textContent.includes('Lava tube found')), 'the events list the find') }
   await p.click('#hudConcern'); await p.waitForTimeout(250);

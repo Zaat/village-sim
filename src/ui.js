@@ -351,9 +351,8 @@ function updateUI() {
   const ad = w.vills.filter(v => v.isAdult()), mood = ad.length ? ad.reduce((a, v) => a + v.mood, 0) / ad.length : 0;
   const ages = `${stg.infant || 0} infants · ${stg.child || 0} children · ${stg.youth || 0} youths · ${stg.adult || 0} adults · ${stg.elder || 0} elders`;       // v0.56 (#385): a hover, not a line
   const shown = id => stockOf(w, id) >= 1 || (id === 'metal' && w.has('ironwork') && resourceInfo(w, 'metal').state !== 'ok');
-  $('statCard').innerHTML = `<div class="big">${escapeHtml(villageName(w))}</div>
-    <div class="cardtop"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b title="${escapeHtml(ages)}">Population ${w.pop}</b><div class="hint" style="display:flex;align-items:center;gap:8px">${growthChip(w)}<span>mood ${moodWord(mood)}</span></div></div>
-    <div>${flowLine(w)}</div></div>
+  $('statCard').innerHTML = `<div class="vhead"><div class="big">${escapeHtml(villageName(w))}</div><span class="hint vmood">${i18n('mood')} ${i18n(moodWord(mood))}</span>
+    ${popRow(w.pop, growthChip(w), flowLine(w), ages)}</div>
     ${resRow2(w, 'food', w.capOf('food'))}${resRow2(w, 'wood', w.capOf('wood'))}${resRow2(w, 'stone', w.capOf('stone'))}${shown('fuel') ? resRow2(w, 'fuel', w.capOf('wood')) : ''}${shown('metal') ? resRow2(w, 'metal', w.capOf('metal')) : ''}`;
   $('sel').style.display = selected ? '' : 'none';
   if (curTab === 'progress') { renderRanks(); renderTech(); renderEcon(); renderTreasury(); renderLiv(); renderHarbour(); renderDisc(); renderProjects() } else if (curTab === 'world') { renderChron(); renderOutposts(); renderNeigh(); renderWar(); renderCity() } else if (curTab === 'society') { renderRegime(); renderCouncil(); renderLives(); renderGroups(); renderCulture(); renderDeaths() }       // only the visible tab is redrawn
@@ -769,7 +768,7 @@ function renderRegime() {
 /* v0.40 growth: a small coloured chip (arrow and yearly rate) on the population heading row beside the mood, so it takes no new space. The line below, which was already there, keeps last year's births, arrivals, deaths and departures, and when the village is not growing it says why instead. */
 function growthParts(w) { return [[flowYear(w, 'born'), 'born'], [flowYear(w, 'arrived'), 'arrived'], [flowYear(w, 'died'), 'died'], [flowYear(w, 'left'), 'left']].filter(p => p[0] > 0).map(p => `${p[0]} ${p[1]}`) }
 function growthChip(w) {
-  const g = growthStatus(w), icon = { growing: '▲', slowing: '↗', flat: '→', falling: '▼', new: '…' }[g.state], pct = g.state === 'new' ? '' : ' ' + (g.rate >= 0 ? '+' : '') + Math.round(g.rate * 100) + '%';
+  const g = growthStatus(w), icon = { growing: '▲', slowing: '↗', flat: '→', falling: '▼', new: '…' }[g.state], pct = g.state === 'new' ? '' : ' ' + (Math.round(g.rate * 100) > 0 ? '+' : '') + Math.round(g.rate * 100) + '%';
   const bo = flowYear(w, 'born'), ar = flowYear(w, 'arrived'), di = flowYear(w, 'died'), le = flowYear(w, 'left'), gain = bo + ar, loss = di + le, net = gain - loss, L = [];
   if (g.state === 'new') L.push('Growth: not enough history yet.');
   else {
@@ -780,6 +779,12 @@ function growthChip(w) {
   }
   if (g.reasons.length) L.push('Why: ' + g.reasons.join(', '));
   return `<span class="gchip" data-spark="pop" data-tip="${escapeHtml(L.join('\n'))}" style="color:${g.col};border-color:${g.col}66;background:${g.col}1f">${icon}${pct}</span>`;
+}
+/* v0.57 (#400): one shared line for the village and colony cards: the number, "people", the arrow and percent on one baseline, the word at the right */
+const popRow = (n, chip, word, tip) => `<div class="popline"><b class="popn" title="${escapeHtml(tip || '')}">${Math.round(n).toLocaleString(I18N.lang === 'es' ? 'es' : 'en-US')}</b><span class="popw">${i18n('people')}</span>${chip}${word}</div>`;
+function colTrend(c) {
+  const h = c.hist || []; if (h.length < 3) return ''; const old = h[Math.max(0, h.length - 5)].p || 1, r = Math.round(100 * (c.pop - old) / old), k = r > 1 ? 'growing' : r < -1 ? 'falling' : 'flat';
+  return `<span class="gchip" style="color:${{ growing: '#8fd18b', falling: '#e8896f', flat: '#9aa7b4' }[k]}">${{ growing: '▲', falling: '▼', flat: '→' }[k]} ${r > 0 ? '+' : ''}${k === 'flat' ? 0 : r}%</span>`;
 }
 function flowLine(w) {       // v0.56 (#390): a word or two on the card, the why on hover
   if (!w.flow) return ''; const g = growthStatus(w), parts = growthParts(w), line = (t, why) => `<div class="hint flow" title="${escapeHtml(why)}">${escapeHtml(t)}</div>`;
@@ -1156,7 +1161,7 @@ function colPanelRender() {
   if (colTab === 'people') {       // v0.56 (#390): the same shape as the village card: name, people, then the five things that keep it going
     const L = Math.ceil(Math.max(c.pop, K.standPop) / K.cap), short = c.sys ? COLSYS.filter(k => c.sys[k].lv < L || c.sys[k].brk) : [];
     const rows = !c.sys ? '' : COLSYS.map(k => { const s = c.sys[k], word = s.brk ? 'broken' : s.lv ? 'running' : 'not built'; return `<div class="sysline${s.brk ? ' bad' : ''}" title="${escapeHtml(colSysState(c, k))}"><span>${COLSYS_NAME[k]}</span><div class="pips">${[1, 2, 3].map(n => `<i class="${n <= s.lv ? 'on' : ''}"></i>`).join('')}</div><em>${i18n(word)}</em></div>` }).join('');
-    h = `<div class="card colcard"><div class="big">${escapeHtml(c.name)}</div><div class="cardtop"><div class="poprow"><b>Population ${Math.round(c.pop)}</b><span class="hint">${colStateText(c)}</span></div><div class="hint">On ${colBodyLabel(c)} · founded in year ${c.year}</div></div>${rows}</div>
+    h = `<div class="card colcard"><div class="big">${escapeHtml(c.name)}</div><div class="cardtop">${popRow(c.pop, colTrend(c), `<span class="hint flow">${colStateText(c)}</span>`)}<div class="hint">On ${colBodyLabel(c)} · founded in year ${c.year}</div></div>${rows}</div>
       <div class="card"><h3>${c.ind === undefined ? 'The goal: stand on its own' : 'The goal: independence'}</h3>${c.ind === undefined ? `<div class="hint">All five systems running at level ${L} or more, for ${K.standDays} days.${short.length ? ' Still to do: ' + short.map(k => COLSYS_NAME[k].toLowerCase()).join(', ') + '.' : ''}</div>` : c.ind < 1 ? '<div class="hint">Keep all five systems running and food in store.</div>' : ''}${colProgressHtml(c)}</div>`;
   } else if (colTab === 'systems' && c.sys) {
     const rows = COLSYS.map(k => { const s = c.sys[k], cap = s.lv * K.cap, bad = s.brk ? ' bad' : ''; return `<div class="colsys${bad}"><div><b>${COLSYS_NAME[k]}</b> <span class="hint">level ${s.lv} of ${colLvCap(c, k)} allowed · carries ${cap}</span></div><div class="hint">${colSysState(c, k)}</div><div class="bar"><i style="background:${s.brk ? '#d0624f' : '#8fd18b'};width:${Math.round(colStandCover(c, k) * 100)}%"></i></div></div>` }).join('');

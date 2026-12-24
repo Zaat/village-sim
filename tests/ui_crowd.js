@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'
   const n = await p.evaluate(() => world.crowd ? world.crowd.n : 0); ok(n > 5, 'a crowd formed: ' + n);
   await p.evaluate(() => { R.cam.x = world.cx * CFG.T; R.cam.y = world.cy * CFG.T; R.cam.z = 2.2; showTab('village'); updateUI() }); await p.waitForTimeout(500);
   const card = await p.evaluate(() => document.getElementById('statCard').innerText);
-  ok(/Population \d+/.test(card) && !/in play|followed/.test(card), 'the population card shows the people, not how many are followed (v0.46, #231): ' + card.slice(0, 60).replace(/\n/g, ' '));
+  ok(/\d[\d,. ]*\s*people/i.test(card) && !/in play|followed/.test(card), 'the population card shows the people, not how many are followed (v0.46, #231): ' + card.slice(0, 60).replace(/\n/g, ' '));
   const rep = await p.evaluate(() => JSON.stringify(dbgReport(world, 1))); ok(/simulatedVillagers/.test(rep), 'the diagnostics still carry the villagers in play');
   await p.screenshot({ path: 'tests/ui_crowd.png' });
   ok(errs.length === 0, 'no page errors: ' + errs.slice(0, 2).join(' | '));
