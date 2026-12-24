@@ -27,27 +27,27 @@ function colLife(w, c, M, PL) {
   const land = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = Math.floor((y + 0.5) * G / T) * COL.W + Math.floor((x + 0.5) * G / T), t = M.ter[i]; if ((t !== T_PLAIN && t !== T_CRATER) || Math.abs(M.lev[i] - base) > 1) land[y * W + x] = 1 }
   /* a plate in the middle of every stretch of tube between two joints */
-  const plates = PL.streets.map(s => ({ x: Math.round((s[0] + s[2]) / 2), y: Math.round((s[1] + s[3]) / 2), v: Math.abs(s[3] - s[1]) > Math.abs(s[2] - s[0]) }));
+  const plates = PL.streets.filter(s => Math.abs(s[3] - s[1]) > Math.abs(s[2] - s[0]) || Math.round(Math.min(s[0], s[2]) / COL_PLAN.sx) % 2 === 0).map(s => ({ x: Math.round((s[0] + s[2]) / 2), y: Math.round((s[1] + s[3]) / 2), v: Math.abs(s[3] - s[1]) > Math.abs(s[2] - s[0]) }));
   const make = (mx, up, dn) => {
     const g = land.slice(), box = (x0, y0, x1, y1, v) => { for (let y = Math.max(0, Math.ceil(y0 / G - 0.5)); y <= Math.min(H - 1, Math.floor(y1 / G - 0.5)); y++) for (let x = Math.max(0, Math.ceil(x0 / G - 0.5)); x <= Math.min(W - 1, Math.floor(x1 / G - 0.5)); x++) if (v || !land[y * W + x]) g[y * W + x] = v };
     for (const t of PL.tubes) { const n = Math.ceil(Math.hypot(t[2] - t[0], t[3] - t[1]) / 6); for (let i = 0; i <= n; i++) { const x = t[0] + (t[2] - t[0]) * i / n, y = t[1] + (t[3] - t[1]) * i / n; box(x - 9, y - 9, x + 9, y + 12, 1) } }
-    for (const p of plates) p.v ? box(p.x - 22, p.y - 6, p.x + 22, p.y + 6, 0) : box(p.x - 6, p.y - 20, p.x + 6, p.y + 22, 0);
     for (const b of PL.items) { const f = colFine.FITX[b.k] || 0, q = colFine.FITW[b.k] || [-30, 30], r = (b.r || 18) - 18; box(b.x + f + q[0] - r - mx, b.y - 34 - r - up, b.x + f + q[1] + r + mx, b.y + 7 + dn, 1) }
     for (const j of PL.joints) box(j.x - 13 - mx, j.y - 13 - up, j.x + 13 + mx, j.y + 15 + dn, 1);
     for (const f of PL.fields) box(f.x - 30 - mx, f.y - 24 - up, f.x + 30 + mx, f.y + 18 + dn, 1);
     const P = PL.pad; box(P.x - 34 - mx, P.y - 19 - up, P.x + 34 + mx, P.y + 20 + dn, 1); box(P.x + 36 - mx, P.y - 6 - up, P.x + 82 + mx, P.y + 44 + dn, 1);
+    const h = mx > 8 ? 14 : 6; for (const p of plates) p.v ? box(p.x - 26, p.y - h, p.x + 26, p.y + h, 0) : box(p.x - h, p.y - 30 - up, p.x + h, p.y + 34 + dn, 0);       // the way over a tube stays open, wider for wheels
     return g;
   };
   const foot = make(3, 0, 0), wheel = make(16, 0, 18);
   const near = (g, x, y) => { const cx = clamp(Math.floor(x / G), 0, W - 1), cy = clamp(Math.floor(y / G), 0, H - 1); if (!g[cy * W + cx]) return cy * W + cx; for (let r = 1; r < 14; r++) { let best = -1, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const X = cx + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= W || Y >= H || g[Y * W + X]) continue; const d = dx * dx + dy * dy - (dy > 0 ? 0.5 : 0); if (d < bd) { bd = d; best = Y * W + X } } if (best >= 0) return best } return -1 };
   const clear = (g, a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4); for (let i = 0; i <= n; i++) { const x = Math.floor((a[0] + (b[0] - a[0]) * i / n) / G), y = Math.floor((a[1] + (b[1] - a[1]) * i / n) / G); if (g[y * W + x]) return false } return true };
   /* shortest way on the grid (an A* with a bucket queue), then pulled straight where nothing is in the way */
-  const cost = new Float32Array(W * H), from = new Int32Array(W * H);
+  const cost = new Float32Array(W * H), from = new Int32Array(W * H), shut = new Uint8Array(W * H);
   const way = (g, a, b) => {
     const s = near(g, a[0], a[1]), e = near(g, b[0], b[1]); if (s < 0 || e < 0) return null; const mid = i => [(i % W + 0.5) * G, (Math.floor(i / W) + 0.5) * G]; if (s === e) return [mid(s), mid(e)];
-    cost.fill(1e9); from.fill(-1); const ex = e % W, ey = Math.floor(e / W), h = i => Math.hypot(i % W - ex, Math.floor(i / W) - ey), Q = [], put = (i, f) => { const k = Math.floor(f); (Q[k] || (Q[k] = [])).push(i) }; cost[s] = 0; put(s, h(s));
-    let done = false; for (let k = 0; k < Q.length && !done; k++) { const q = Q[k]; if (!q) continue; while (q.length) { const i = q.pop(); if (i === e) { done = true; break } const x = i % W, y = Math.floor(i / W), ci = cost[i];
-      for (let d = 0; d < 8; d++) { const dx = [1, -1, 0, 0, 1, 1, -1, -1][d], dy = [0, 0, 1, -1, 1, -1, 1, -1][d], X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (g[j] || (d > 3 && (g[y * W + X] || g[Y * W + x]))) continue; const v = ci + (d > 3 ? 1.414 : 1); if (v < cost[j] - 1e-6) { cost[j] = v; from[j] = i; put(j, Math.max(k, v + h(j))) } } } }
+    cost.fill(1e9); from.fill(-1); shut.fill(0); const ex = e % W, ey = Math.floor(e / W), h = i => Math.hypot(i % W - ex, Math.floor(i / W) - ey), Q = [], put = (i, f) => { const k = Math.floor(f); (Q[k] || (Q[k] = [])).push(i) }; cost[s] = 0; put(s, h(s));
+    let done = false; for (let k = 0; k < Q.length && !done; k++) { const q = Q[k]; if (!q) continue; while (q.length) { const i = q.pop(); if (shut[i]) continue; shut[i] = 1; if (i === e) { done = true; break } const x = i % W, y = Math.floor(i / W), ci = cost[i];
+      for (let d = 0; d < 8; d++) { const dx = [1, -1, 0, 0, 1, 1, -1, -1][d], dy = [0, 0, 1, -1, 1, -1, 1, -1][d], X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (shut[j] || g[j] || (d > 3 && (g[y * W + X] || g[Y * W + x]))) continue; const v = ci + (d > 3 ? 1.414 : 1); if (v < cost[j] - 1e-6) { cost[j] = v; from[j] = i; put(j, Math.max(k, v + h(j))) } } } }
     if (!done) return null; const p = []; for (let i = e; i >= 0; i = from[i]) p.push(mid(i)); p.reverse();
     const out = [p[0]]; let i = 0; while (i < p.length - 1) { let j = Math.min(p.length - 1, i + 60); while (j > i + 1 && !clear(g, p[i], p[j])) j--; out.push(p[j]); i = j } return out;
   };
@@ -68,8 +68,9 @@ function colLife(w, c, M, PL) {
   const rovers = [], wk = c.sys ? c.sys.work.lv : c.pop >= 50 ? 1 : 0;
   if (wk > 0) {
     const sh = PL.items.find(b => b.k === 'shop' && !b.site), at = sh ? [sh.x, sh.y + 26] : [PL.pad.x - 60, PL.pad.y + 30];
-    const a = sh ? round(wheel, [{ k: 'pad', p: [PL.pad.x + 20, PL.pad.y + 62] }, { k: 'shop', p: at }], CL.DRIVE, () => 7) : null; if (a) rovers.push({ col: 'rover', i: 0, name: 'Cargo rover', r: a, off: 0, load: { shop: '#cfe9f8', pad: null }, note: 'Carries crates and ice between the landing pad and the workshop.' });
-    const f = stops.find[0] ? round(wheel, [{ k: 'shop', p: at }, { k: 'find', p: stops.find[0] }], CL.DRIVE, () => 10) : null; if (f) rovers.push({ col: 'rover', i: 1, name: 'Survey rover', r: f, off: 40, load: { find: null, shop: '#b6bec8' }, note: 'Drives out to the finds and brings samples and metal home.' });
+    let tight = null; const drive = (list, pause) => round(wheel, list, CL.DRIVE, pause) || round(tight || (tight = make(5, 0, 6)), list, CL.DRIVE, pause) || round(foot, list, CL.DRIVE, pause);       // wide berth where there is room, closer where a tube corridor is tight
+    const a = sh ? drive([{ k: 'pad', p: [PL.pad.x + 20, PL.pad.y + 62] }, { k: 'shop', p: at }], () => 7) : null; if (a) rovers.push({ col: 'rover', i: 0, name: 'Cargo rover', r: a, off: 0, load: { shop: '#cfe9f8', pad: null }, note: 'Carries crates and ice between the landing pad and the workshop.' });
+    const f = stops.find[0] ? drive([{ k: 'shop', p: at }, { k: 'find', p: stops.find[0] }], () => 10) : null; if (f) rovers.push({ col: 'rover', i: 1, name: 'Survey rover', r: f, off: 40, load: { find: null, shop: '#b6bec8' }, note: 'Drives out to the finds and brings samples and metal home.' });
   }
   const used = plates.filter(p => people.concat(rovers).some(q => q.r.seg.some(s => !s.at && colSegHits(s, p))));
   return { people, rovers, plates: used, tracks: rovers.map(q => q.r.seg.filter(s => !s.at).map(s => [s.a, s.b])) };
@@ -95,3 +96,46 @@ function colMovers(g, c, BL, now, lost, sel) {
   items.sort((p, q) => p.y - q.y); for (const it of items) it.f();
 }
 function colRing(g, x, y, rx, ry) { g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), rx, ry, 0, 0, 6.3); g.stroke() }
+
+/* ---------- v0.57 (#373): click or tap anything in the colony to read about it. R.colPick holds what was chosen: a person or rover by number, a building by where it stands, a find by its index, the pad. ---------- */
+function colPickAt(w, c, wx, wy) {
+  const BL = R.colBase && R.colBase.day; if (!BL) return null; const M = colonyMap(w, c), T = COL.T;
+  let best = null, bd = 1; for (const a of R.colAt || []) { const d = Math.hypot(wx - a.x, wy - a.y) / Math.max(a.r, 14 / R.cam.z); if (d < bd) { bd = d; best = { k: a.q.col, i: a.q.i } } } if (best) return best;
+  for (const h of BL.hits) if (Math.abs(wx - h.x) < h.w / 2 && Math.abs(wy - h.y) < h.h / 2 + 4) return { k: 'mod', x: h.x, y: h.y };
+  for (const d of c.disc || []) { const s = M.sites[d.i]; if (s && Math.hypot(wx - (s.x + 0.5) * T, wy - (s.y + 0.5) * T) < 18) return { k: 'find', i: d.i } }
+  if (BL.P && Math.hypot(wx - BL.P[0] * COL_AP, wy - BL.P[1] * COL_AP) < 34) return { k: 'pad' };
+  return null;
+}
+function colPicked(c) {
+  const p = R.colPick, BL = R.colBase && R.colBase.day; if (!p || p.cid !== c.id || !BL) return null;
+  if (p.k === 'person' || p.k === 'rover') { const q = BL.life && (p.k === 'person' ? BL.life.people : BL.life.rovers).find(q => q.i === p.i); return q ? Object.assign({ q }, p) : null }
+  if (p.k === 'mod') { const h = BL.hits.find(h => h.x === p.x && h.y === p.y); return h ? Object.assign({ h }, p) : null }
+  return p;
+}
+function colPick(w, c, wx, wy) { const p = colPickAt(w, c, wx, wy); R.colPick = p ? Object.assign({ cid: c.id }, p) : null; colHtml = ''; colPanelRender() }
+const colRow = (k, v) => `<span>${escapeHtml(i18n(k))}</span><span>${escapeHtml(v)}</span>`;
+function colPickCard(w, c) {
+  const p = colPicked(c); if (!p) return ''; const card = (kind, name, side, body) => `<div class="card colpickcard"><button class="colx" data-colx title="${escapeHtml(i18n('Close'))}">✕</button><h3>${escapeHtml(i18n(kind))}</h3><div class="poprow"><b class="big">${escapeHtml(name)}</b><span class="hint">${escapeHtml(side || '')}</span></div>${body}</div>`, kv = rows => `<div class="colkv">${rows.join('')}</div>`, now = R.colT || 0;
+  if (p.k === 'person') { const q = p.q; return card('Colonist', q.name, i18n('{n} years', { n: q.age }), `<div class="coljob"><i style="background:${q.band}"></i>${escapeHtml(i18n(q.job))}</div>` + kv([colRow('Doing', colDoing(q, now)), colRow('Lives in', i18n('Habitat {n}', { n: q.home })), colRow('Came from', villageName(w)), colRow('Life goal', i18n(q.goal)), colRow('Thinking', '“' + i18n(q.thoughts[(now / 9000 + q.i | 0) % q.thoughts.length]) + '”')])) }
+  if (p.k === 'rover') return card('Rover', i18n(p.q.name), '', kv([colRow('Doing', colDoing(p.q, now))]) + `<div class="hint">${escapeHtml(i18n(p.q.note))}</div>`);
+  if (p.k === 'mod') { const h = p.h, name = i18n(colArt.NAMES[h.k] || 'Module'), s = h.sys && c.sys ? c.sys[h.sys] : null, L = Math.ceil(Math.max(c.pop, SPACE.standPop) / SPACE.cap);
+    const pic = `<canvas class="colpic" data-pic="${h.k}" width="96" height="72"></canvas>`;
+    if (h.k === 'build') { const b = (c.bd || [])[0]; return card('Building', name, '', pic + (b ? kv([colRow('State', Math.round((1 - b.left / b.tot) * 100) + '%'), colRow('Carries', i18n(COLSYS_NAME[b.k]) + ' ' + i18n('level {n}', { n: b.to }))]) : '')) }
+    const rows = s ? [colRow('State', i18n(s.brk ? 'broken' : s.lv >= L ? 'running' : 'short')), colRow('Carries', i18n('{n} of {m} people', { n: Math.min(Math.round(c.pop), s.lv * SPACE.cap), m: Math.round(c.pop) }))] : [colRow('Lives in', i18n('Home to some of the {n} colonists', { n: Math.round(c.pop) }))];
+    return card('Building', name, s ? i18n('level {n}', { n: s.lv }) : '', pic + kv(rows)) }
+  const M = colonyMap(w, c);
+  if (p.k === 'find') { const s = M.sites[p.i], d = (c.disc || []).find(d => d.i === p.i); return s ? card('Find', colFindName(M, s), '', d && d.year ? kv([colRow('Found', 'Y' + d.year)]) : '') : '' }
+  return card('Building', i18n('Landing pad'), '', `<div class="hint">${escapeHtml(i18n(c.state === 'self-sufficient' ? 'No supply ships are needed any more.' : 'Ships from home set down here with food and parts.'))}</div>`);
+}
+/* the picture on a building's card, drawn with the same brushes as the map */
+function colPickPic(c) {
+  const el = $('colBody').querySelector('canvas[data-pic]'); if (!el) return; const F = colFine, g = el.getContext('2d'), k = el.dataset.pic, kind = { habitat: 'dome', air: 'air', water: 'water', food: 'food', workshop: 'shop', power: 'solar', reactor: 'reactor', build: 'site' }[k] || 'dome';
+  g.clearRect(0, 0, 96, 72); F.portrait(g, colBodyKey(colBody(world, c)), kind, 48, 46);
+}
+/* the ring round what is chosen (the movers draw their own), and what a chosen person is thinking */
+function colMarks(g, c, BL) {
+  const p = colPicked(c); if (!p) return;
+  if (p.k === 'mod') { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.strokeRect(Math.round(p.h.x - p.h.w / 2) - 2, Math.round(p.h.y - p.h.h / 2) - 6, p.h.w + 4, p.h.h + 14); g.setLineDash([]) }
+  if (p.k === 'pad') colRing(g, BL.P[0] * COL_AP, BL.P[1] * COL_AP, 36, 20);
+  if (p.k === 'person') { const a = (R.colAt || []).find(a => a.q === p.q); if (!a) return; const t = '“' + i18n(p.q.thoughts[((R.colT || 0) / 9000 + p.q.i | 0) % p.q.thoughts.length]) + '”'; g.save(); g.translate(a.x, a.y - 20); g.scale(1 / R.cam.z, 1 / R.cam.z); g.font = '12px system-ui,sans-serif'; const bw = g.measureText(t).width + 14; g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.roundRect(-bw / 2, -26, bw, 22, 7); g.fill(); g.beginPath(); g.arc(0, 0, 2.4, 0, 7); g.fill(); g.fillStyle = '#1c222c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, -15); g.restore() }
+}

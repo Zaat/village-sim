@@ -128,5 +128,7 @@ function roverFront(g,x,y,o={}){const {out=OUTC}=o;g.save();g.translate(Math.rou
   for(const s of[-1,1]){DR(g,out,s<0?-13:7,-10,6,11);DR(g,'#3a3f48',s<0?-12:8,-9,4,9);DR(g,'#565c66',s<0?-12:8,-7,4,1);DR(g,'#565c66',s<0?-12:8,-4,4,1)}
   DR(g,out,-9,-13,18,9);DR(g,'#f2ede0',-8,-12,16,7);DR(g,'#d9d2c0',-8,-7,16,2);DR(g,'#e8873a',-8,-9,16,1);DR(g,'#ffe9a0',-7,-11,2,2);DR(g,'#ffe9a0',5,-11,2,2);
   DR(g,out,-8,-25,16,13);DR(g,'#f2ede0',-7,-24,14,11);DR(g,'#fff',-7,-24,14,1);DR(g,'#39424f',-6,-22,12,7);DR(g,'#7fc2ec',-5,-21,10,5);DR(g,'#f7f6f1',-3,-20,5,4);DR(g,'#e0b48a',-2,-19,3,2);DR(g,'rgba(255,255,255,.7)',3,-21,1,2);DR(g,'#8d919c',-6,-31,1,6);DR(g,'#e8873a',-5,-31,4,2);g.restore()}
-return { paint, FITX, FITW, colonist, roverSide, roverFront, lander: landerF };
+/* one building on its own, for its card: (x, y) is about the middle of its foot */
+function portrait(g,key,k,x,y){OUTC=OUT[key]||OUT.mars;if(k==='dome')domeF(g,x,y+8,18);else if(k==='air'){airF(g,x,y+4)}else if(k==='water')waterF(g,x,y+4);else if(k==='food')greenF(g,x,y+4);else if(k==='shop'){shopF(g,x,y+2);shutF(g,x,y+2)}else if(k==='solar')solarF(g,x,y);else if(k==='reactor')reactorF(g,x,y+6);else siteF(g,x,y+10,.6)}
+return { paint, portrait, FITX, FITW, colonist, roverSide, roverFront, lander: landerF };
 })();
