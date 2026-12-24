@@ -7,6 +7,8 @@ const json = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'checkpoints',
   await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(700);
   await p.evaluate(j => { adoptWorld(deserializeWorld(JSON.parse(j))); setSpeed(0); window.__nz = 0; const o = window.sndNz; window.sndNz = function () { window.__nz++; return o.apply(this, arguments) } }, json); await p.waitForTimeout(400);
   const nz = () => p.evaluate(() => window.__nz);
+  // (every mission has its own film now; this test is about the map's launch sounds, so the films are taken out)
+  await p.evaluate(() => { for (const k of Object.keys(FILMS)) delete FILMS[k] });
   const launch = (kind, far) => p.evaluate(([k, far]) => { const w = world; w.tech.known.rocketry = 1; if (!w.space) w.space = { colonies: [], next: 1, rival: null, log: [], launched: 0, failed: 0, nextTry: 0, asked: 0 }; if (!w.space.m) { w.space.m = {}; w.space.l = []; w.space.body = null } w.space.m.probe = w.space.m.probe || { day: 1 }; w.space.body = w.space.body || 'Mars';
     const sp = launchSpot(w), T = CFG.T; R.cam.z = 2; R.cam.x = sp.x * T + (far ? 4000 : 0); R.cam.y = sp.y * T - 70; world.tick += 1; pushLaunch(w, k, sp) }, [kind, !!far]);
   // the sound is off: a launch on screen makes no sound and builds no audio
