@@ -7,11 +7,14 @@
 const go = (goal, path, label, extra) => Object.assign({ type: 'go', goal, path, label }, extra);
 const work = (ticks, label, done, extra) => Object.assign({ type: 'work', ticks, label, done }, extra);
 
+/* v0.57 (#381): once the first names have each been used twice, a newcomer is told apart by the family name (it used to be a number). fullName writes first and family name once; shortName is the first name alone, for tight places (map labels). */
+const fullName = v => v.name.endsWith(' ' + v.family) ? v.name : v.name + ' ' + v.family;
+const shortName = v => v.name.endsWith(' ' + v.family) ? v.name.slice(0, -v.family.length - 1) : v.name;
 class Villager {
   constructor(w, sex, age, x, y, traits, parents) {
     this.w = w; this.id = w.nextId++; this.sex = sex; this.age = age;
     const list = sex === 'f' ? NAMES_F : NAMES_M, n = w.nameUse++;
-    this.name = list[n % list.length] + (n >= list.length * 2 ? ' ' + (1 + (n / list.length | 0)) : '');
+    this.name = list[n % list.length];
     this.x = x + 0.5; this.y = y + 0.5; this.alive = true; this.look = (hash2(this.id, 7) % 1000);
     this.trait = {};
     const g = () => (w.r() + w.r() + w.r()) / 3;
@@ -29,6 +32,7 @@ class Villager {
     this.dir = 1; this.fighting = false; this.cause = 'hunger'; this.emote = null;
     // society: identity, opinions, desires, story
     this.family = parents && (parents[1] || parents[0]) ? (parents[1] || parents[0]).family : SURNAMES[(w.r() * SURNAMES.length) | 0];
+    if (n >= list.length * 2) this.name += ' ' + this.family;
     this.partner = null; this.kids = []; this.parentIds = []; this.mood = 70; this.debates = 0; this.desire = null; this.nextDesire = w.day + 2; this.bio = []; this.mem = []; this.reputation = 50; this.record = 0;
     this.coins = 0; this.output = 0; this.earned = 0; this.duty = 0; this.stocksUntil = 0; this.strikeUntil = 0; this.group = null; this.friends = 0; this.enemies = 0; this.won = 0; this.mournUntil = 0;
     const t = this.trait, o = b => clamp((b - 0.5) * 1.8 + (g() - 0.5) * 0.8, -1, 1);

@@ -334,7 +334,7 @@ class World {
     c.home = f.home; c.parentIds = [f.id, dad ? dad.id : null]; if (f.home != null) { const h = this.buildings.get(f.home); if (h) h.occ.push(c.id) }
     f.kids.push(c.id); if (dad) dad.kids.push(c.id); c.story(`Born to ${f.name}${dad ? ' and ' + dad.name : ''} of House ${c.family}.`); f.story(`Gave birth to ${c.name}.`); if (dad) dad.story(`Became a father to ${c.name}.`); remember(this, f, 'child', c); if (dad) remember(this, dad, 'child', c);
     this.vills.push(c); f.lastBirth = this.tick; this.births++; this.abirths = (this.abirths || 0) + 1; noteFlow(this, 'born');
-    this.emit('birth', `${c.name} ${c.family} was born to ${f.name}${dad ? ' and ' + dad.name : ''}.`, { c, f });
+    this.emit('birth', `${fullName(c)} was born to ${f.name}${dad ? ' and ' + dad.name : ''}.`, { c, f });
   }
   kill(v, why) {
     const lead = !!(this.gov && this.gov.council && this.gov.council.some(c => c.id === v.id));
@@ -346,8 +346,8 @@ class World {
     for (const id of v.kids) grieve(id, 15, 4, `Lost their parent ${v.name}.`);
     for (const id of v.parentIds) if (id != null) grieve(id, 20, 5, `Lost their child ${v.name}.`);
     try { inheritFrom(this, v) } catch (e) { this.fault('inherit', e) }
-    this.lastGone = { name: `${v.name} ${v.family}`, day: this.day, key: deathKey(why), age: Math.floor(v.age * CFG.LIFE_BASE / (CFG.DPS * 4)), season: this.season, here: this.vills.length };
-    this.emit('death', `${v.name} ${v.family} ${why}.`, { v, why, lead });
+    this.lastGone = { name: fullName(v), day: this.day, key: deathKey(why), age: Math.floor(v.age * CFG.LIFE_BASE / (CFG.DPS * 4)), season: this.season, here: this.vills.length };
+    this.emit('death', `${fullName(v)}${lead ? ', a council member,' : ''} ${why}.`, { v, why, lead });
   }
   removeBuilding(b, how) {
     try { salvage(this, b, how) } catch (e) { this.fault('salvage', e) }

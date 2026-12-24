@@ -464,7 +464,7 @@ const RESPONSES = {
       w.emit('project', `Work begins on the ${PROJECTS[id].name}, at your order.`, { id }) } },
   save_colony: {
     dur: 24, label: 'Save for the colony', cd: 48, blurb: 'For 24 days the treasury puts nothing into public works, so the coins for the colony ship pile up faster.',
-    can: w => ordersOf(w).save ? 'Already in force' : !(w.econ && w.econ.treasury < SPACE.cost.coins) ? 'The treasury already holds enough' : '',
+    can: w => ordersOf(w).save ? 'Already in force' : !(w.econ && w.econ.treasury < colonyCost(w).coins) ? 'The treasury already holds enough' : '',
     run: w => { CN(w).orders.save = w.day + 24; w.emit('council', 'The council holds back the public works: the coins are saved for the colony ship.', {}) } },
   ship_now: {
     label: 'Send a supply ship now', cd: 16, blurb: 'A ship leaves for the colony at once with the parts and food it needs, paid for as usual: coins and stone for the parts.',

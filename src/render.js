@@ -626,7 +626,7 @@ function drawBeauty(g, w, tlx, tly, z, dark) {
   if (R.photo || z < 1.2) { const t = w.tod, gold = t > 0.42 && t < 0.62 ? Math.sin((t - 0.42) / 0.2 * Math.PI) : t < 0.08 ? 1 - t / 0.08 : 0; if (gold > 0.02) { g.fillStyle = `rgba(255,176,88,${0.09 * gold})`; g.fillRect(0, 0, vw, vh) } }       // golden hour, only when zoomed out or in photo mode
   if (R.names && z >= 1.3) {
     g.save(); g.font = '600 ' + Math.round(Math.min(13, 8 + z * 1.6)) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3; let n = 0;
-    for (const v of w.vills) { const sx = (v.x * T - tlx) * z, sy = (v.y * T - tly) * z - 16 * z; if (sx < -40 || sy < -20 || sx > vw + 40 || sy > vh + 20) continue; if (++n > 70) break; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(v.name, sx, sy); g.fillStyle = '#f4efe0'; g.fillText(v.name, sx, sy) }
+    for (const v of w.vills) { const sx = (v.x * T - tlx) * z, sy = (v.y * T - tly) * z - 16 * z; if (sx < -40 || sy < -20 || sx > vw + 40 || sy > vh + 20) continue; if (++n > 70) break; g.strokeStyle = 'rgba(0,0,0,.7)'; const nm = shortName(v); g.strokeText(nm, sx, sy); g.fillStyle = '#f4efe0'; g.fillText(nm, sx, sy) }
     g.restore();
   }
   if (R.photo) {

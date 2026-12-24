@@ -16,7 +16,7 @@ const SPACE = {
   ind: { days: 400, fall: 640, food: 6 },
   big: 120,          // people from which a base is drawn as a town
   grow: 0.003, starve: 0.004,         // daily growth of the colony's people (towards what its systems carry), and the daily share lost to hunger
-  hazardEvery: 32, hazard: 0.11, hazardLoss: [0.05, 0.15], failBelow: 8,
+  hazardEvery: 32, hazard: 0.11, tierCost: [1, 1.5, 2], tierRisk: [1, 1.25, 1.5], hazardLoss: [0.05, 0.15], failBelow: 8,
   rivalDelay: 300, retryDays: 40, states: ['founding', 'growing', 'self-sufficient'],
   /* v0.54: the systems */
   cap: 45, foodUse: 0.1, partsPer: 0.12, wear: 0.0018, buildParts: [6, 11, 16], repairParts: 2, repairDays: 4, repairReserve: 4, shipParts: 12, shipFood: 200, partCoins: 25, partStone: 4,
@@ -92,8 +92,12 @@ function launchGate(w) {
   if (want === 'launchsite') return 'there is no launch site: the council is looking for ground for it';
   return 'there is no launch site: the council has not started it yet';
 }
+/* v0.57 (#378): each colony goes to a world no colony of the village is on: first the one the probe found, then the others. The second costs half as much again and the third twice as much, and each is more dangerous. */
+const colTier = w => Math.min(coloniesAlive(w).length, SPACE.tierCost.length - 1);
+function colonyCost(w) { const m = SPACE.tierCost[colTier(w)], out = {}; for (const k in SPACE.cost) out[k] = Math.round(SPACE.cost[k] * m); return out }
+function colonyTarget(w) { const S = SP(w), used = new Set(coloniesAlive(w).map(c => c.body || S.body || BODIES[0])), first = S.body || BODIES[0]; return !used.has(first) ? first : BODIES.find(b => !used.has(b)) || first }
 function colonyGaps(w) {
-  const out = [], K = SPACE.cost, S = SP(w), add = (key, text, fix) => out.push({ key, text, fix: fix || null });
+  const out = [], K = colonyCost(w), S = SP(w), add = (key, text, fix) => out.push({ key, text, fix: fix || null });
   if (!w.has('offworld')) add('tech', 'the village has not yet learned off-world settlement');
   if (!projBuilt(w, 'launchsite')) add('site', launchGate(w), 'build_launch');
   if (!S.m.probe) add('probe', 'no probe has surveyed a landing site yet');
@@ -106,13 +110,13 @@ function colonyGaps(w) {
 }
 function colonyBlockers(w) { return colonyGaps(w).map(g => g.text) }       // plain reasons (empty when it can go)
 function foundColony(w) {
-  const S = SP(w), K = SPACE.cost, C = w.crowd; if (colonyBlockers(w).length) return null;
+  const S = SP(w), K = colonyCost(w), C = w.crowd, tier = colTier(w), body = colonyTarget(w); if (colonyBlockers(w).length) return null;
   w.econ.treasury -= K.coins; for (const k of ['food', 'wood', 'stone']) w.stock[k] -= K[k];
   C.adults -= SPACE.crew; C.n -= SPACE.crew;
   const name = SPACE_NAMES[(S.next - 1) % SPACE_NAMES.length] + (S.next > SPACE_NAMES.length ? ' ' + Math.ceil(S.next / SPACE_NAMES.length) : '');
-  const c = { id: S.next++, name, day: w.day, year: w.year, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, state: 'founding', sup: 1, lastSupply: w.day, loyalty: 1, lost: 0, sent: 0, log: [], body: S.body || null, disc: [], hist: [] }; colFresh(c, w.day);
+  const c = { id: S.next++, name, day: w.day, year: w.year, pop: SPACE.crew, peak: SPACE.crew, suff: 0, full: 0, state: 'founding', sup: 1, lastSupply: w.day, loyalty: 1, lost: 0, sent: 0, log: [], body: S.body ? body : null, tier, disc: [], hist: [] }; colFresh(c, w.day);
   S.colonies.push(c); S.launched++; { const spot = launchSpot(w); pushLaunch(w, 'colony', spot); c.at = { x: spot.x, y: spot.y } }
-  w.emit('space', `A crew of ${SPACE.crew} lifts off from the launch site to found ${name} on ${S.body || 'another world'}.`, { cid: c.id, at: c.at, launch: true }); spaceLog(w, `${name} founded with ${SPACE.crew} people.`);
+  w.emit('space', `A crew of ${SPACE.crew} lifts off from the launch site to found ${name} on ${c.body || 'another world'}.`, { cid: c.id, at: c.at, launch: true }); spaceLog(w, `${name} founded with ${SPACE.crew} people.`);
   if (typeof statCount === 'function') statCount(w, 'colony', 1, 'First off-world colony');
   return c;
 }
@@ -233,7 +237,7 @@ function colSim(w, c, X) {
   c.peak = Math.max(c.peak, c.pop);
   while (c.mods.filter(m => m === 'hab').length < 1 + Math.floor(c.peak / 32)) c.mods.push('hab');       // one more habitat for every 32 people at its largest
   // 9 accidents: rarer once it stands, but never gone; they take people and may break or even destroy a part of the base
-  if (w.day % K.hazardEvery === 0 && w.r() < K.hazard * (1 - 0.5 * c.suff) * (c.sup > 0 ? 1 : 2) * (tube ? 0.55 : 1)) {
+  if (w.day % K.hazardEvery === 0 && w.r() < K.hazard * K.tierRisk[c.tier || 0] * (1 - 0.5 * c.suff) * (c.sup > 0 ? 1 : 2) * (tube ? 0.55 : 1)) {
     const loss = Math.max(1, Math.round(c.pop * (K.hazardLoss[0] + w.r() * (K.hazardLoss[1] - K.hazardLoss[0])))); c.pop = Math.max(0, c.pop - loss); c.lost += loss;
     const run = COLSYS.filter(k => sy[k].lv > 0 && sy[k].brk === 0), hit = run.length && w.r() < 0.55 ? run[Math.floor(w.r() * run.length)] : null; let more = '';
     if (hit) { sy[hit].brk = 1; more = `, and ${COLSYS_NAME[hit].toLowerCase()} is wrecked`; if (sy[hit].lv > 1 && w.r() < 0.25) { sy[hit].lv--; more += ' for good: it is a level lower' } }
@@ -331,7 +335,7 @@ function spaceDay(w) {
   if (S.pending && w.day - (S.pendingDay || 0) > 60) S.pending = false;      // an unanswered question lapses
   if (w.day >= S.nextTry && w.day % 4 === 0 && !S.pending && !colonyBlockers(w).length) {
     S.nextTry = w.day + SPACE.retryDays; S.pending = true; S.pendingDay = w.day; S.asked++;
-    ask(w, { kind: 'space', topic: `The launch site is ready and the stores can bear it. Shall the village send ${SPACE.crew} people to found a colony on another world? It will cost ${SPACE.cost.coins} coins, ${SPACE.cost.food} food, ${SPACE.cost.wood} wood and ${SPACE.cost.stone} stone, and supply ships must follow until the colony can feed itself. Until then it may fail.`, default: 'found',
+    ask(w, { kind: 'space', topic: `The launch site is ready and the stores can bear it. Shall the village send ${SPACE.crew} people to found a colony on ${S.body ? colonyTarget(w) : 'another world'}? It will cost ${colonyCost(w).coins} coins, ${colonyCost(w).food} food, ${colonyCost(w).wood} wood and ${colonyCost(w).stone} stone, and supply ships must follow until the colony can feed itself. Until then it may fail.`, default: 'found',
       options: [{ id: 'found', text: 'Found a colony' }, { id: 'wait', text: 'Wait: the village is not ready' }],
       apply: (cid, sp, reason, src) => { S.pending = false; if (cid === 'found') { const c = foundColony(w); if (c) recordDecision(w, `to found a colony on another world (${c.name}).`, sp, src) } else recordDecision(w, 'to wait before founding an off-world colony.', sp, src); w.gov.nextMeeting = w.day + 4 } });
   }
