@@ -87,6 +87,7 @@ table.prices{width:100%;border-collapse:collapse;margin:4px 0;font-size:12.5px}t
 @container (max-width:420px){#drawer{width:calc(100% - 24px)}}
 
 #ttGo{white-space:nowrap}#ttSel{min-width:0;flex:1}#ttSel{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit}
+@media (max-width:620px){#ttRow{flex-wrap:wrap}#ttSel{flex:1 1 100%}#ttRow button{flex:1}}
 #harbourCard{min-height:60px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px}.stats div{display:flex;flex-direction:column}.stats b{font-weight:600;font-size:12.5px}
 
