@@ -246,5 +246,9 @@
  "ui_space": {
   "full": "6a372a31d4a4:be66cb79e7529638d3d25f303e2edb279be2d2c4:7588498bfd938be6a593a6cf196058a0aaf679cc",
   "dep": "9e4e86554082"
+ },
+ "ui_popups": {
+  "full": "0726d3e7e2ee:9f2ed67600c762fccd61d72cdd7c202ba6396950:26f6137f99bc77fb6d83bf257923bb8c57807b60",
+  "dep": "2bf37d2d2815"
  }
 }

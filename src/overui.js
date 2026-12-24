@@ -142,7 +142,7 @@ const WIN_GOLD = ['#f2cf6b', '#6fb7e0', '#e58f6a'];
 function winTimeline(w) {
   const c = $('over_time'), g = c.getContext('2d'), W = c.width, H = c.height, D = timelineData(w), pad = 10, top = 22, base = H - 16, X = y => pad + (y - 1) / Math.max(1, D.years - 1) * (W - 2 * pad);
   const vmx = Math.max(10, ...D.vill.map(p => p[1])), cmx = Math.max(60, ...D.cols.flatMap(q => q.pts.map(p => p[1]))) * 1.1;
-  const yAt = (pts, mx, year) => { let i = pts.findIndex(p => p[0] >= year); if (i < 0) i = pts.length - 1; const a = pts[Math.max(0, i - 1)], b = pts[i] || a, k = b[0] > a[0] ? Math.max(0, Math.min(1, (year - a[0]) / (b[0] - a[0]))) : 0; return base - (a ? a[1] + (b[1] - a[1]) * k : 0) / mx * (base - top) };
+  const yAt = (pts, mx, year) => { let i = pts.findIndex(p => p[0] >= year); if (i < 0) i = pts.length - 1; const a = pts[Math.max(0, i - 1)]; if (!a) return base; const b = pts[i] || a, k = b[0] > a[0] ? Math.max(0, Math.min(1, (year - a[0]) / (b[0] - a[0]))) : 0; return base - (a ? a[1] + (b[1] - a[1]) * k : 0) / mx * (base - top) };
   const path = (pts, mx) => { g.beginPath(); pts.forEach(([y, v], i) => { const x = X(y), q = base - v / mx * (base - top); i ? g.lineTo(x, q) : g.moveTo(x, q) }) };
   g.clearRect(0, 0, W, H); g.font = '11px sans-serif';
   if (D.vill.length > 1) { path(D.vill, vmx); g.strokeStyle = '#8fd18b'; g.lineWidth = 2; g.stroke(); g.lineTo(X(D.vill[D.vill.length - 1][0]), base); g.lineTo(X(D.vill[0][0]), base); g.closePath(); g.fillStyle = 'rgba(143,209,139,.14)'; g.fill() }
