@@ -7,20 +7,26 @@
    launch site yet. It never pauses play and it is shorter at higher speeds. A launch loaded from a save, or one that happened while the browser was in the background, is not replayed.
    The orbital station shows as a slow light crossing the evening and morning sky. launchLive(id) tells the launch site's art that its rocket is away.
    ========================================================================== */
-const LAUNCH_KIND = { rocket: 'small', satellite: 'medium', crew: 'large', station: 'large', probe: 'medium', colony: 'huge' };
+const LAUNCH_KIND = { rocket: 'small', satellite: 'medium', crew: 'large', station: 'large', probe: 'medium', colony: 'huge', supply: 'medium' };
 const LAUNCH_LOOK = {           // body width, body height: the same cartoon rocket at four sizes (v0.55: red nose, soft outline, porthole, red band and fins, as in the cutscene)
   small: { w: 3, h: 15 }, medium: { w: 5, h: 24 }, large: { w: 7, h: 34 }, huge: { w: 7, h: 38 }
 };
 const launchDur = sp => sp === undefined || sp <= 1 ? 9000 : sp <= 3 ? 6500 : sp <= 10 ? 4500 : 3000;
 function launchStep(w, now) {
   const T = R.lau || (R.lau = { w: null, seen: new Set(), run: [] }), S = w.space;
-  if (T.w !== w) { T.w = w; T.seen = new Set(); T.run = []; if (S && S.l) for (const L of S.l) T.seen.add(L.k + ':' + L.tick) }          // a world just loaded: what already happened is not replayed
-  if (!S || !S.l || !S.l.length) return T.run;
+  if (T.w !== w) { T.w = w; T.seen = new Set(); T.run = []; T.sup = new Map(); if (S && S.l) for (const L of S.l) T.seen.add(L.k + ':' + L.tick); supplyNew(T, w) }          // a world just loaded: what already happened is not replayed
+  /* v0.57: a supply ship leaving for a colony is seen too (read off the colony's own count of what was sent; nothing is added to the world) */
+  if (supplyNew(T, w) && R.speed < 30) T.run.push({ L: Object.assign({ k: 'supply', tick: w.tick }, launchSpot(w)), t0: now, dur: launchDur(R.speed) });
+  if (!S || !S.l || !S.l.length) { T.run = T.run.filter(r => now - r.t0 < r.dur * 1.45); return T.run }
   for (const L of S.l) {
     const key = L.k + ':' + L.tick; if (T.seen.has(key)) continue; T.seen.add(key);
     if (w.tick - L.tick <= CFG.TPD * (R.speed >= 100 ? 8 : 1.5) && !(R.speed >= 100 && (L.k === 'rocket' || L.k === 'satellite'))) T.run.push({ L, t0: now, dur: launchDur(R.speed) });       // v0.49 (#289): the big launches (crew, station, probe, colony ship) play at any speed, in real time; the two small ones are skipped only at 100x and above
   }
   T.run = T.run.filter(r => now - r.t0 < r.dur * 1.45); return T.run;
+}
+function supplyNew(T, w) {
+  let went = false; for (const c of (w.space && w.space.colonies) || []) { const n = (c.sent || 0) + (c.sentParts || 0), was = T.sup.get(c.id); if (was !== undefined && n > was) went = true; T.sup.set(c.id, n) }
+  return went;
 }
 const launchLive = id => !!(id != null && R.lau && R.lau.run.some(r => r.L.b === id));
 const climb = s => 700 * Math.pow(Math.max(0, s), 2.1);              // world pixels above the pad after s (0 to 1) of the climb

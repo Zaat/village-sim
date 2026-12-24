@@ -101,7 +101,7 @@
  "events_leave": 3.9,
  "lastage_space": 3.2,
  "pace_lessons": 0.4,
- "ui_space": 19.2,
+ "ui_space": 17.2,
  "decisions": 69.6,
  "uranium": 1.5,
  "questions": 70.2,
@@ -156,11 +156,11 @@
  "ui_popups": 12.9,
  "colony_systems": 4.2,
  "ui_statwin": 27.8,
- "ui_sfx": 60.4,
+ "ui_sfx": 62.6,
  "ui_stats_e": 7.3,
  "ui_artmatch": 4.5,
  "land": 165.2,
  "tidy056": 6.8,
  "colony_plan": 2,
- "ui_films": 3.2
+ "ui_films": 3.4
 }

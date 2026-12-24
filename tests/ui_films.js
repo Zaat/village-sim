@@ -11,6 +11,9 @@ const { chromium } = require('playwright'); const path = require('path');
   }));
   ok(r.length >= 5, 'films: ' + r.length);
   for (const f of r) { ok(!f.err, f.id + ' draws: ' + f.err); ok(f.len >= 14000 && f.len <= 22000, f.id + ' length ' + f.len); ok(f.cues >= 2 && f.order, f.id + ' sound cues'); ok(f.name, f.id + ' name') }
+  // v0.57: a supply ship leaving for a colony is shown lifting off on the map
+  const sup = await p.evaluate(() => { const w = world; w.space = w.space || { colonies: [], log: [], l: [], m: {} }; const c = { id: 1, sent: 10 }; const was = w.space.colonies; w.space.colonies = [c]; R.lau = null; R.speed = 1; launchStep(w, 1000); const quiet = R.lau.run.length; c.sent = 20; launchStep(w, 1100); const run = R.lau.run.map(r => r.L.k); w.space.colonies = was; return { quiet, run } });
+  ok(sup.quiet === 0 && sup.run.join() === 'supply', 'a supply ship is seen leaving: ' + JSON.stringify(sup));
   ok(errs.length === 0, 'no page errors: ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fail ? 'ui_films: ' + fail + ' failed' : 'ui_films: all passed (' + r.length + ' films)'); process.exit(fail ? 1 : 0);
 })();

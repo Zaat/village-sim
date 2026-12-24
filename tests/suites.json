@@ -764,6 +764,7 @@
    "style.css"
   ],
   "ui_films": [
+   "launchart",
    "films",
    "films_satellite",
    "films_station",
