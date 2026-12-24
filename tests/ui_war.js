@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m) } };
   const p = await b.newPage({ viewport: { width: 1500, height: 950 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
   await p.goto('file:///' + __dirname.replace(/\\/g, '/') + '/../index.html'); await p.evaluate(() => { localStorage.clear() }); await p.reload(); await p.waitForTimeout(800);
-  await p.evaluate(() => { __sim.setSpeed(0) });
+  await p.evaluate(() => { __sim.newWorld(777); __sim.setSpeed(0) });   /* a fixed world: a random one can be too small to arm six */
   await p.evaluate(() => { for (let i = 0; i < 1200 * 40; i++) world.step() });
   await p.click('#tabbar button[data-tab="world"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => /Peace holds/.test(document.getElementById('warCard').innerText)), 'peace message with raids off');

@@ -11,10 +11,10 @@ const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'
   const r = await p.evaluate(() => { const d = document.querySelector('#cnBody .cnrec'); return d ? d.textContent : null });
   ok(r && /Council record/.test(r) && /2 answered/.test(r) && /1 ended badly/.test(r), 'the record card shows counts: ' + r);
   ok(r && /Best:/.test(r) && /Worst:/.test(r) && /Longest:/.test(r), 'best, worst and longest are named');
-  await p.evaluate(() => { world.over = { kind: 'extinct', ack: false, last: 'Ann', left: ['Ann'] }; try { overCheck() } catch (e) { window.__e = e.message } });
+  await p.evaluate(() => { world.over = { kind: 'extinct', day: world.day, year: world.year, ack: false, last: 'Ann', left: ['Ann'] }; try { overCheck() } catch (e) { window.__e = e.message } });
   await p.waitForTimeout(200);
-  const ov = await p.evaluate(() => ({ line: document.getElementById('over').innerText, err: window.__e || '' }));
-  ok(/Council/i.test(ov.line) && /\d+%/.test(ov.line), 'the game-over screen carries the Council tile: ' + JSON.stringify(ov));
+  const ov = await p.evaluate(() => ({ line: document.getElementById('over').innerText, score: document.getElementById('over_score').getAttribute('aria-label') || '', shown: document.getElementById('over_score').style.display !== 'none', err: window.__e || '' }));
+  ok(ov.shown && /\d+% of problems handled/.test(ov.score) && /of problems handled/i.test(ov.line), 'the game-over screen carries the council score: ' + JSON.stringify(ov));
   ok(errs.length === 0, 'no page errors: ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fail ? 'FAILED ' + fail : 'ui_council_record passed'); process.exit(fail ? 1 : 0);
 })();

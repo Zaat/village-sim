@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
   await p.fill('#findQ', 'zzzz'); ok(await p.evaluate(() => /Nothing by that name/.test(document.getElementById('findList').textContent)), 'no match says so');
   await p.fill('#findQ', 'ho'); ok(await p.evaluate(() => !!document.querySelector('#findList [data-ft=house]')), 'typing part of a building name finds it');
   await p.keyboard.press('Escape'); ok(!(await vis('findPop')), 'Esc closes Find');
-  await p.keyboard.press('/'); await p.waitForTimeout(150); ok(await vis('findPop'), 'the / key opens Find');
+  await p.waitForTimeout(150); await p.keyboard.press('/')   /* the hidden search box lets go of the keyboard on the next frame */; await p.waitForTimeout(150); ok(await vis('findPop'), 'the / key opens Find');
   await p.mouse.click(200, 500); await p.waitForTimeout(150); ok(!(await vis('findPop')), 'a click outside closes Find');
   // Time travel: a menu popup, gone from Settings; it stays while a skip runs, and "Ready." is not shown while idle
   await p.click('#menuBtn'); await p.click('[data-mn=tt]'); await p.waitForTimeout(200);
