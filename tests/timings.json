@@ -131,7 +131,7 @@
  "stuck_concerns": 7.9,
  "settle_isle": 44.3,
  "ui_ctlbar": 5.7,
- "ui_colony": 12.8,
+ "ui_colony": 20.9,
  "colony_map": 6.7,
  "limit_card": 8.5,
  "ui_limit_card": 4.1,
@@ -160,5 +160,6 @@
  "ui_stats_e": 3.5,
  "ui_artmatch": 4.5,
  "land": 123,
- "tidy056": 5.2
+ "tidy056": 5.2,
+ "colony_plan": 3.3
 }

@@ -150,8 +150,9 @@
  "colony_systems": "cc8f03711edb:b0679d71784601466850bab722bba5b8d19265a0",
  "space_race": "cc8f03711edb:1d4bed19e20e6f10acc52b723e7305cfdb305d7a",
  "traffic_ui": "1c2d2185cdb3:c3ba4ed970c415b9ccd3e6251e97784a476ad76c",
- "ui_colony": "1c2d2185cdb3:4cd92dbd4fb1122b43f33b0c02aa874439c60879",
+ "ui_colony": "d8827a18944c:1bc5028b82005ebac2e147ef18c9692ee34671ff",
  "ui_space": "fd4bd4a3f5be:be66cb79e7529638d3d25f303e2edb279be2d2c4",
  "ui_growth_line": "fd4bd4a3f5be:f40e8d51653507b16257b668af1bc0e72b5f5ece",
- "tidy056": "cc8f03711edb:25813bb88f9257a532f02d5fca94e92f1bd7fa6c"
+ "tidy056": "cc8f03711edb:25813bb88f9257a532f02d5fca94e92f1bd7fa6c",
+ "colony_plan": "d8827a18944c:990a30967c8b8e9e4a33138210e6c731762efdf8"
 }

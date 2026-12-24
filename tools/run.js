@@ -13,6 +13,7 @@ const fs = require('fs'), path = require('path'), cp = require('child_process'),
 const ROOT = path.resolve(__dirname, '..'), T = path.join(ROOT, 'tests'), STAMP = path.join(T, '.stamp.json'), TIMES = path.join(T, 'timings.json');
 const cfg = JSON.parse(fs.readFileSync(path.join(T, 'suites.json'), 'utf8'));
 const args = process.argv.slice(2), flags = args.filter(a => a.startsWith('--')), names = args.filter(a => !a.startsWith('--'));
+const GLOBALS = (() => { try { return cp.execSync('npm root -g').toString().trim() } catch (e) { return '' } })();       // where the browser test library lives
 const bail = flags.includes('--bail'), jobsFlag = flags.find(a => a.startsWith('--jobs=')), JOBS = jobsFlag ? +jobsFlag.slice(7) : (/^p(ages|resume|quick)$/.test(args[0]) ? 1 : 2); // page tests run in real time, so one at a time
 const mode = ['full', 'resume', 'pages', 'presume', 'pquick', 'quick'].includes(names[0]) ? names.shift() : (names.length ? 'list' : 'quick');
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch (e) { return d } };
@@ -31,6 +32,8 @@ const H = fileHashes(), stamp = read(STAMP, {}), times = read(TIMES, {});
 if (names[0] === 'hash') { console.log(total(H)); process.exit(0); }
 if (names[0] === 'simhash') { console.log(simHash(H)); process.exit(0); }
 
+/* v0.57 (#410): a syntax slip fails in a second, before any test or browser starts */
+{ const vm = require('vm'); let bad = 0; for (const d of ['src', 'tests', 'tools']) for (const f of fs.readdirSync(path.join(ROOT, d))) if (f.endsWith('.js')) try { new vm.Script(fs.readFileSync(path.join(ROOT, d, f), 'utf8').replace(/^#!.*/, ''), { filename: d + '/' + f }) } catch (e) { bad++; console.log('SYNTAX ' + String(e.stack).split('\n').slice(0, 4).join('\n')) } if (bad) { console.log(bad + ' file(s) do not parse: nothing was run'); process.exit(1) } if (names[0] === 'syntax') { console.log('syntax: every file parses'); process.exit(0) } }
 // which suites can the changed files affect?
 function affected() {
   const was = stamp.files || {}, ch = Object.keys(H).filter(k => H[k] !== was[k]);
@@ -61,7 +64,7 @@ else if (mode === 'presume' || mode === 'pquick') {
   list = cfg.pages.filter(s => !key(s)); console.log(mode + ': ' + (cfg.pages.length - list.length) + ' page suites already green for ' + (mode === 'presume' ? 'these sources' : 'their own inputs') + ', ' + list.length + ' to run' + (list.length ? ': ' + list.join(', ') : ''));
   if (!list.length) { if (mode === 'presume') { fs.writeFileSync(STAMP, JSON.stringify({ ...stamp, pagesHash: simHash(H), pagesTime: new Date().toISOString(), pagesResumed: true }, null, 1)); console.log(' page tests stamped for source ' + simHash(H)) } process.exit(0) }
 }
-else if (mode === 'list') list = names;
+else if (mode === 'list') { list = names; if (names.every(n => cfg.pages.includes(n))) kind = 'pages' }       // a page suite run by name is logged and stamped like the others
 else { const a = affected(); list = a.list; console.log(a.why + (list.length ? ' -> ' + list.length + ' suite(s)' : ' -> no node suites needed')) }
 // order: quick/failure-prone first, then the slowest first so the two workers finish together
 const first = kind === 'pages' ? (cfg.pfirst || []) : cfg.first, est = s => times[s] || cfg.est[s] || 30;
@@ -90,7 +93,7 @@ function launch() {
     const s = list[next++], f = path.join(T, s + '.js'), t0 = Date.now();
     if (!fs.existsSync(f)) { failed++; results[s] = { ok: false, sec: 0 }; console.log('MISSING tests/' + s + '.js'); continue }
     running++; const log = '/tmp/chk_' + s + '.log', out = fs.openSync(log, 'w');
-    const p = cp.spawn('node', [f], { cwd: ROOT, stdio: ['ignore', out, out] }); procs.add(p);
+    const p = cp.spawn('node', [f], { env: { ...process.env, NODE_PATH: process.env.NODE_PATH || GLOBALS }, cwd: ROOT, stdio: ['ignore', out, out] }); procs.add(p);
     p.on('exit', code => {
       procs.delete(p); running--; const sec = (Date.now() - t0) / 1000, txt = fs.readFileSync(log, 'utf8');
       const bad = /^\d+ passed, [1-9]\d* failed|, [1-9]\d* failed/m.test(txt) ;
