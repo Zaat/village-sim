@@ -21,9 +21,9 @@ const { chromium } = require('playwright');
   ok(await vis('ttPop'), 'Time travel opens from the menu');
   ok(await p.evaluate(() => !document.querySelector('#drawer #ttGo') && ![...document.querySelectorAll('#drawer h3')].some(h => /Time travel/.test(h.textContent))), 'Settings no longer holds Time travel');
   ok(await p.evaluate(() => !/Ready/.test(document.getElementById('ttInfo').textContent)), 'no "Ready." while idle');
-  await p.selectOption('#ttSel', '8'); await p.click('#ttGo'); await p.waitForTimeout(600);
+  await p.selectOption('#ttSel', '320'); await p.click('#ttGo'); await p.waitForFunction(() => !document.getElementById('ttCancel').disabled);       // ten years: still running whatever the machine's speed (#360)
   await p.keyboard.press('Escape'); ok(await vis('ttPop'), 'the popup stays open while a skip runs');
-  await p.waitForFunction(() => document.getElementById('ttCancel').disabled, null, { timeout: 120000 }); await p.keyboard.press('Escape'); ok(!(await vis('ttPop')), 'Esc closes it once the skip is done');
+  await p.click('#ttCancel'); await p.waitForFunction(() => document.getElementById('ttCancel').disabled, null, { timeout: 120000 }); await p.keyboard.press('Escape'); ok(!(await vis('ttPop')), 'Esc closes it once the skip is done');
   // Settings: Diagnostics last, then the version text; the copy buttons
   await p.click('#menuBtn'); await p.click('[data-mn=settings]'); await p.evaluate(() => { document.getElementById('diagCard').open = true }); await p.waitForTimeout(300);
   const btns = await p.evaluate(() => [...document.querySelectorAll('#diagCard .btnrow button')].map(b => b.textContent));

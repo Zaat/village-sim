@@ -1,12 +1,14 @@
 // v0.40 Events follow-ups: dates on Years lines, sparkline on decade rows, council leader announced once, Talk card never blank
-const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib');
+const { chromium } = require('playwright'); const { OLD_PACE } = require('./lib'); const fs = require('fs'), zlib = require('zlib');
 (async () => {
   const b = await chromium.launch(); let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m) } };
   const p = await b.newPage({ viewport: { width: 1400, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('file:///' + __dirname.replace(/\\/g, '/') + '/../index.html'); await p.evaluate(() => { localStorage.clear() }); await p.reload(); await p.waitForFunction(() => window.__sim);
-  await p.evaluate(o => { Object.assign(CFG, o); newWorld(2468, { type: 'island', size: 'standard' }); __sim.setSpeed(0) }, OLD_PACE);
+  // a saved island, 14 years on (node tools/checkpoint.js make isl2468_y14 2468 island 448 --oldpace); simulating it here took minutes
+  const saved = zlib.gunzipSync(fs.readFileSync(__dirname + '/checkpoints/isl2468_y14.json.gz')).toString();
+  await p.evaluate(([o, j]) => { Object.assign(CFG, o); adoptWorld(deserializeWorld(JSON.parse(j))); __sim.setSpeed(0) }, [OLD_PACE, saved]);
   const r = await p.evaluate(() => {
-    for (let i = 0; i < 1200 * 32 * 14; i++) world.step(); showTab('events'); renderEvents();
+    showTab('events'); renderEvents();
     const y = document.getElementById('yearsCard'), lines = [...y.querySelectorAll('.evl')], dec = [...y.querySelectorAll('details.evyr')].filter(d => /Years \d+/.test(d.textContent.slice(0, 20)));
     const lead = world.log.filter(l => /now leads the council/.test(l.s || l.text || '')).length;
     const byYear = {}; for (const l of world.log) if (/now leads the council/.test(l.s || l.text || '')) { const k = Math.floor((l.d - 1) / 128); byYear[k] = (byYear[k] || 0) + 1 }

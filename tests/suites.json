@@ -176,6 +176,7 @@
  ],
  "ui_only": [
   "render",
+  "colonyart",
   "saves",
   "debug",
   "statsui",
