@@ -71,7 +71,7 @@ class Villager {
   }
   desireText() {
     const d = this.desire; if (!d) return '';
-    return ({ family: 'to have a family of their own', master: 'to become a master ' + ({ wood: 'woodcutter', stone: 'stonecutter', farm: 'farmer', build: 'builder', hunt: 'hunter', fish: 'fisher' }[d.key]), belong: 'to belong to a close circle of friends', know: 'to understand the world and debate its great questions', lead: 'to lead the village', fame: 'to win glory at the games' })[d.kind];
+    return ({ family: 'to have a family of their own', master: 'to become a master ' + jobMaster(this.w, d.key), belong: 'to belong to a close circle of friends', know: 'to understand the world and debate its great questions', lead: 'to lead the village', fame: 'to win glory at the games' })[d.kind];
   }
   checkDesire() {
     const w = this.w, d = this.desire; if (!this.isAdult()) return;

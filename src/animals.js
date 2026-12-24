@@ -132,7 +132,7 @@ function wildEdge1(w, salt) {
 }
 function wildlifeDay(w) {
   if (w.day < WILD.from) return; const S = wildState(w), cnt = { deer: 0, rabbit: 0, fox: 0, bear: 0, wolf: 0 }; for (const a of w.animals) if (a.alive) cnt[a.kind]++;
-  for (const k of ['deer', 'rabbit', 'fox', 'bear']) {       // an extinction note, once, and a note when the kind returns
+  for (const k of ['deer', 'rabbit', 'fox', 'bear', 'wolf']) {       // an extinction note, once, and a note when the kind returns
     if (cnt[k]) { S.seen[k] = true; if (S.gone[k]) delete S.gone[k]; if (!S.on[k]) S.on[k] = w.day }
     else if (S.seen[k] && !S.gone[k]) { const stay = w.day - (S.on[k] || w.day); S.on[k] = 0; S.gone[k] = w.day; if (stay < 20) continue; w.emit('event', `The last ${WILD_NAME[k]} are gone from the land.${k === 'rabbit' ? ' The foxes will go hungry.' : k === 'deer' ? ' Hunters will have to range further.' : ''}`, { kind: 'wildlife' }) }
   }

@@ -84,7 +84,7 @@ const IDEAS = [
 const DREAMS = {
   shop: { text: 'to have a shop of their own', done: 'opens a shop of their own' },
   master: { text: 'to become a master of their craft', done: 'is now counted a master of the trade' },
-  scholar: { text: 'to become a scholar', done: 'takes up the scholar\'s life' },
+  scholar: { text: 'to become a scholar', done: 'takes up the scholar\'s life', later: 'to become a scientist' },
   lead: { text: 'to sit on the council', done: 'wins a seat on the council' },
   family: { text: 'to raise a large family', done: 'has a large, lively family' },
   wealth: { text: 'to make their fortune', done: 'has made a small fortune' },
@@ -103,6 +103,7 @@ function allTrades(w) {
 }
 function invTrade(iv) { return { name: iv.name, kind: 'craft', req: [], pop: 0, price: iv.price, at: 'home', fx: iv.fx === 'goods' ? null : iv.fx, good: iv.fx === 'goods' ? 'fine' : iv.fx === 'bread' ? 'bread' : null, a: 'cur', go: 'To the work', lab: 'Working at ' + iv.name.toLowerCase(), inv: iv } }
 function tradeOf(w, id) { if (!id) return null; if (TRADES[id]) return TRADES[id]; const iv = LIV(w).inv.find(x => x.id === id); return iv ? invTrade(iv) : null }
+const anA = s => (/^[aeiou]/.test(s) ? 'an ' : 'a ') + s;
 const tradeName = (w, id) => { const t = tradeOf(w, id); return t ? t.name : '' };
 
 /* how the village looks to its trades */
@@ -162,7 +163,7 @@ function livelihoodsDay(w) {
 }
 function quitTrade(w, v, id, failed) {
   const t = tradeOf(w, id); if (v.trade === id) { v.trade = null } if (v.side === id) v.side = null; v.tradeSince = w.day;
-  if (t) v.story(failed ? `Gave up work as a ${t.name.toLowerCase()}: not enough customers.` : `Left work as a ${t.name.toLowerCase()} to look for something steadier.`);
+  const nm = t && anA(jobNamed(w, id, v.id).name.toLowerCase()); if (t) v.story(failed ? `Gave up work as ${nm}: not enough customers.` : `Left work as ${nm} to look for something steadier.`);
 }
 function affinityFor(v, t) {
   const sk = v.tskill && v.tskill[t.inv ? t.inv.id : t.id] || 0;
@@ -182,7 +183,7 @@ function assignTrades(w, plan, cen) {
     }
     if (!best) break;
     best.gap--; v.trade = best.id; v.tradeSince = w.day;
-    if (w.tick > 0) v.story(`Took up work as a ${best.t.name.toLowerCase()}.`);
+    if (w.tick > 0) v.story(`Took up work as ${anA(jobNamed(w, best.id, v.id).name.toLowerCase())}.`);
   }
   /* still gaps and nobody free: let a few people leave the lighter heavy roles for a trade (a richer village specialises) */
   const total = need.reduce((s, p) => s + Math.max(0, p.gap), 0), adults = w.vills.filter(v => v.isAdult() && !v.isElder()), tradesmen = adults.filter(v => v.trade).length;
@@ -322,7 +323,7 @@ function dreamsDay(w) {
     if (v.mood < 55 || v.hunger < 50 || cover < 3 || w.cold || w.r() > 0.12) continue;
     const opts = [['master', (v.trade || v.side) ? 1 : 0], ['wealth', 0.5 + v.trait.ind * 0.4], ['family', v.kids.length < 2 ? 0.5 + v.trait.kind * 0.5 : 0], ['lead', v.reputation > 55 ? 0.8 : 0.1], ['scholar', w.has('writing') ? 0.2 + v.trait.cur : 0], ['shop', w.has('coinage') && !v.shop ? 0.3 + v.trait.soc * 0.5 : 0], ['sail', w.has('boats') ? 0.1 + v.trait.brave * 0.5 + v.trait.cur * 0.4 : 0]];
     const tot = opts.reduce((s, o) => s + o[1], 0); if (tot <= 0) continue; let r = w.r() * tot, k = opts[0][0]; for (const o of opts) { if ((r -= o[1]) <= 0) { k = o[0]; break } }
-    v.asp = { k, text: DREAMS[k].text, day: w.day, done: 0 }; v.story(`Dreams ${DREAMS[k].text}.`);
+    const txt = DREAMS[k].later && techEra(w) >= 7 ? DREAMS[k].later : DREAMS[k].text; v.asp = { k, text: txt, day: w.day, done: 0 }; v.story(`Dreams ${txt}.`);
   }
 }
 function dreamMet(w, v, a) {
