@@ -1,27 +1,21 @@
 /* Village Sim © 2026 Zaat · MIT license (see LICENSE) */
 'use strict';
 /* ==========================================================================
-   gameover.js — the end of a village (v0.35). Two ways it can end today:
+   gameover.js — the end of a village (v0.35). Two ways it can end:
      extinct    no one is left, in play or in the crowd
-     collapse   fewer than 5 people for a whole month (32 days), after the first year and a half
-   (a third, being absorbed by a rival, comes with the rivals in a later release).
+     absorbed   a stronger people takes the village (absorb.js)
+   v0.57 (#402): a village no longer ends for being small. Below OVER.low people it gets one warning, again only after it has grown back past OVER.again.
+   ('collapse', the old "fewer than five for a month" ending, is still understood so that a village saved after ending that way opens as it was.)
    The sim only records it as w.over; the screen that shows it, and offers to carry on or start again, is in overui.js.
    Carrying on is always allowed: `ack` just means the player has seen it.
    ========================================================================== */
-const OVER = { low: 5, days: 32, grace: 48, graceDays: 1 };       // v0.44: when a collapse is due the village gets one more day (graceDays) to be saved by a birth, a return or a newcomer
+const OVER = { low: 5, again: 8 };
 function gameoverDay(w) {
   if (w.over) return;
   const pop = w.pop;
   if (pop <= 0) { w.over = { kind: 'extinct', day: w.day, year: w.year, last: w.lastGone ? w.lastGone.name : null, lastKey: w.lastGone ? w.lastGone.key : null, lastAge: w.lastGone ? w.lastGone.age : null, lastSeason: w.lastGone ? w.lastGone.season : null, ack: false }; w.emit('event', w.lastGone ? `${w.lastGone.name} was the last. The village is empty.` : 'The village is empty.', { kind: 'gameover' }); return }
-  if (w.day < OVER.grace) { w.lowDays = 0; return }
-  if (pop < OVER.low) w.lowDays = (w.lowDays || 0) + 1; else { w.lowDays = 0; if (w.graceFrom != null) { w.graceFrom = null; w.emit('event', `The village is saved: ${pop} people now.`, { kind: 'saved' }) } }
-  if (w.lowDays >= OVER.days) {
-    if (w.graceFrom == null) { w.graceFrom = w.day; w.emit('event', `With ${pop === 1 ? 'one soul' : pop + ' people'} left, the village has one day to find its feet. If no one comes, it ends.`, { kind: 'lastday' }); return }
-    if (w.day - w.graceFrom < OVER.graceDays) return;
-    const left = w.vills.map(v => v.name);
-    w.over = { kind: 'collapse', day: w.day, year: w.year, left, ack: false };
-    w.emit('event', `With only ${pop === 1 ? 'one soul' : pop + ' people'} left, ${left.length ? left.join(', ') : 'the village'} can no longer keep the village alive.`, { kind: 'gameover' });
-  }
+  if (pop >= OVER.again) w.lowWarned = false;
+  else if (pop < OVER.low && !w.lowWarned) { w.lowWarned = true; w.emit('event', `With only ${pop === 1 ? 'one soul' : pop + ' people'} left, the village is close to dying out.`, { kind: 'lastday' }) }
 }
 
 /* ==========================================================================
@@ -42,11 +36,15 @@ function lastVillagerLine(o) {
 }
 const CAUSE_IDS = ['famine', 'cold', 'disease', 'war', 'wild', 'exodus', 'strife', 'fire', 'fading', 'absorbed'];
 function endingCause(w) {
-  const S = typeof ST === 'function' ? ST(w) : null, yr = Math.max(1, w.year), ys = yr > 1 ? [yr - 1, yr] : [yr];
+  const S = typeof ST === 'function' ? ST(w) : null, yr = Math.max(1, w.year);
+  // v0.57 (#402): the turning point is the day the population peaked, as the series saw it; the cause is judged from there to the end (never less than the last two years)
+  let turn = null, bi = 0; const P = S && S.s && S.s.pop, D = S && S.days;
+  if (P && D && P.length) { P.forEach((v, i) => { if (v >= P[bi]) bi = i }); turn = { day: D[bi], year: Math.floor((D[bi] - 1) / (CFG.DPS * 4)) + 1, pop: Math.round(P[bi]) } }
+  const ys = []; for (let y = Math.max(1, Math.min(turn ? turn.year : yr, yr - 1)); y <= yr; y++) ys.push(y);
   const d = {}; let died = 0; for (const y of ys) for (const k in DEATH_KINDS) { const c = (w.dyr && w.dyr[y] && w.dyr[y][k]) || 0; d[k] = (d[k] || 0) + c; died += c }
   const ev = (key, yrs) => { const e = S && S.ev && S.ev[key]; if (!e) return 0; let n = 0; for (const y of (yrs || ys)) n += e.y[y - 1] || 0; return n };
-  const ser = (id, n) => { const a = S && S.s && S.s[id]; return a ? a.slice(-n) : [] };
-  const pops = ser('pop', 24), foods = ser('food', 24), woods = ser('wood', 24), sick = ser('sick', 24);
+  const ser = id => { const a = S && S.s && S.s[id]; return a ? a.slice(Math.max(0, Math.min(bi, a.length - 24))) : [] };
+  const pops = ser('pop'), foods = ser('food'), woods = ser('wood'), sick = ser('sick');
   const frac = (xs, test) => xs.length ? xs.filter((x, i) => test(x, pops[i] || 1)).length / xs.length : 0;
   const foodLow = frac(foods, (f, p) => f < Math.max(2, p * 0.5)), woodLow = frac(woods, (f, p) => f < Math.max(1, p * 0.3));
   const left = ev('left'), born = ev('born'), share = k => died ? (d[k] || 0) / died : 0, unnatural = died - (d.age || 0);
@@ -59,24 +57,23 @@ function endingCause(w) {
   sc.exodus = (left + died) ? 70 * left / (left + died) : 0;
   sc.strife = 12 * Math.min(3, ev('coup') + ev('uprising') + ev('civil_strife') + ev('secession'));
   sc.fire = 8 * Math.min(4, ev('fire') + ev('collapse'));
-  sc.fading = (died ? 55 * (d.age || 0) / died : 25) + (born <= 1 ? 35 : born <= 3 ? 15 : 0);
+  const oldAge = !died || Object.keys(d).every(k => (d[k] || 0) <= (d.age || 0));        // fading away leads only when old age took the most
+  sc.fading = oldAge ? (died ? 55 * (d.age || 0) / died : 25) + (born <= 1 ? 35 : born <= 3 ? 15 : 0) : 0;
   if (w.over && w.over.kind === 'absorbed') sc.absorbed = 200;
   const rank = CAUSE_IDS.filter(id => sc[id] > 0).map(id => ({ id, score: Math.round(sc[id] * 10) / 10 })).sort((a, b) => b.score - a.score || CAUSE_IDS.indexOf(a.id) - CAUSE_IDS.indexOf(b.id));
   if (!rank.length) rank.push({ id: 'fading', score: 1 });
-  // the turning point: the day the population peaked, as the series saw it
-  let turn = null; const P = S && S.s && S.s.pop, D = S && S.days; if (P && D && P.length) { let bi = 0; P.forEach((v, i) => { if (v >= P[bi]) bi = i }); turn = { day: D[bi], year: Math.floor((D[bi] - 1) / (CFG.DPS * 4)) + 1, pop: Math.round(P[bi]) } }
   const rec = typeof councilRecord === 'function' ? councilRecord(w) : null;
   return { primary: rank[0], others: rank.slice(1, 3).filter(r => r.score >= 10), rank, died, unnatural, deaths: d, left, born, foodLow: Math.round(foodLow * 100) / 100, woodLow: Math.round(woodLow * 100) / 100, turning: turn, orders: ev('concern_response', ys), critical: ev('concern_critical', ys), council: rec ? { total: rec.total, bad: rec.n && rec.n.bad || 0, open: rec.open || 0 } : null };
 }
 /* the lines: a title, one line saying what happened, and what could have been done (never blaming; only things the village could really have done) */
 function endingText(c) {
   const n = (k) => c.deaths[k] || 0, T = {
-    famine: [i18n('Famine'), i18n('Food ran short: {n} died of hunger in the last two years, and the stores were low for much of that time.', { n: n('starved') }), i18n('Fields, a storehouse and rationing in good time, and sending more hands to the fields, would have bought time.')],
+    famine: [i18n('Famine'), i18n('Food ran short: {n} died of hunger in the decline, and the stores were low for much of that time.', { n: n('starved') }), i18n('Fields, a storehouse and rationing in good time, and sending more hands to the fields, would have bought time.')],
     cold: [i18n('The cold'), i18n('The winters were too hard: {n} froze, and firewood ran low.', { n: n('cold') }), i18n('Stocking firewood before winter, building warm homes and a woodcutter or two would have kept them alive.')],
-    disease: [i18n('Sickness'), i18n('Illness took {n} people in the last two years.', { n: n('fever') + n('plague') + n('sickness') }), i18n('Quarantine, medicine, clean water and full stores to help the weak recover would have saved many.')],
-    war: [i18n('War and raids'), i18n('Fighting took {n} lives in the last two years.', { n: n('fight') }), i18n('A watch, a watchtower and barracks, the muster order, or buying peace with the neighbour could have turned it.')],
+    disease: [i18n('Sickness'), i18n('Illness took {n} people in the decline.', { n: n('fever') + n('plague') + n('sickness') }), i18n('Quarantine, medicine, clean water and full stores to help the weak recover would have saved many.')],
+    war: [i18n('War and raids'), i18n('Fighting took {n} lives in the decline.', { n: n('fight') }), i18n('A watch, a watchtower and barracks, the muster order, or buying peace with the neighbour could have turned it.')],
     wild: [i18n('Wild beasts and the sea'), i18n('Wolves, bears and the sea took {n} people.', { n: n('wolf') + n('sea') }), i18n('Hunting the packs, a stronger watch and fewer voyages in storm seasons would have saved them.')],
-    exodus: [i18n('People left'), i18n('{n} people left the village in the last two years, more than died.', { n: c.left }), i18n('Better homes, full stores and a calmer council might have made them stay.')],
+    exodus: [i18n('People left'), i18n('{n} people left the village in the decline, more than died.', { n: c.left }), i18n('Better homes, full stores and a calmer council might have made them stay.')],
     strife: [i18n('Strife'), i18n('Quarrels, uprisings and splits tore the village apart.'), i18n('Reconciling the factions and easing the laws early could have kept the village together.')],
     fire: [i18n('Fire and ruin'), i18n('Fires and collapses wore the village down.'), i18n('A fire watch, a brigade and keeping the buildings repaired could have saved the homes.')],
     fading: [i18n('Fading away'), i18n('Too few children were born to replace the old, and the village slowly emptied.'), i18n('More homes, food in the stores and a council that encouraged families would have helped.')],

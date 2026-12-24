@@ -93,9 +93,9 @@ function popWhy(w, C, days) {
 function popRules(w, C, found) {
   const pop = w.pop;
   { const D = w.decline; if (D && D.quiet && pop >= 8) found.push({ key: 'ghost', sev: 1, title: 'Many homes stand empty', text: `${D.ghosts} homes stand empty (${Math.round(D.share * 100)}% of all homes) since the village shrank.`, why: `The village has fallen to ${pop} from a peak of ${D.peak}. Empty homes wear out unseen and then collapse; the town pulls down the worst of them and gives the ground back. Families and newcomers fill them again.`, m: { v: Math.round(D.share * 100), ok: 10, bad: 30 }, at: D.at || undefined, fix: ['nudge_family', 'feast'] }) }
-  if (pop < 8 && pop > 0 && w.day >= 24) {            // v0.39: a tiny village gets a warning long before the end (it ends below 5 people for a month); homes and food are the way out
+  if (pop < 8 && pop > 0 && w.day >= 24) {            // v0.39: a tiny village gets a warning long before the end; homes and food are the way out
     const homes = w.beds() - pop;
-    found.push({ key: 'pop_tiny', sev: pop <= OVER.low + 1 ? 2 : 1, text: `Only ${pop} ${pop === 1 ? 'person is' : 'people are'} left. Below ${OVER.low} for a month and the village ends.`,
+    found.push({ key: 'pop_tiny', sev: pop <= OVER.low + 1 ? 2 : 1, text: `Only ${pop} ${pop === 1 ? 'person is' : 'people are'} left. The village ends when the last one is gone.`,
       why: homes < 2 ? 'There are no spare beds, so travellers have nowhere to stay: build homes first.' : w.stock.food < pop * 3.5 ? 'The stores are thin: food first, then travellers can be fed.' : 'Travellers are more likely to join a village with room and food; keep both.', m: { v: pop, ok: 12, bad: OVER.low }, fix: ['feast', 'nudge_family', 'nudge_work'] });
   }
   if (pop < 12 || C.pop.length < 8) return;

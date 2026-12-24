@@ -96,7 +96,7 @@ Chronicle, expeditions, trade and defence show the recent few entries and an "Ea
 ## 12. Game over is rare and mostly luck, and always avoidable by play
 **Decided** 2026-11-24 · **Shipped** v0.35 (end screen), v0.37 (Hardship scorecard)
 
-A watch-only village can die on Harsh (roughly one in four to six), rarely on Normal (one in fifteen to twenty) and essentially never on Gentle. Failure comes from stacked bad luck (poor land, a hard winter or wolves while small, an early hostile neighbour), mostly in the first 10 to 15 years; big villages are resilient. The end screen names the main causes, and "Check this world" warns about poor land. Any switch that makes the game much harder must leave the player something to do that almost always avoids defeat. Risky switches are marked in Settings.
+Since v0.57 a village ends only when its last villager is gone (or a rival takes it); being small is a warning, not an ending. A watch-only village can die on Harsh (roughly one in four to six), rarely on Normal (one in fifteen to twenty) and essentially never on Gentle. Failure comes from stacked bad luck (poor land, a hard winter or wolves while small, an early hostile neighbour), mostly in the first 10 to 15 years; big villages are resilient. The end screen names the main causes, and "Check this world" warns about poor land. Any switch that makes the game much harder must leave the player something to do that almost always avoids defeat. Risky switches are marked in Settings.
 
 *Why.* A simulation that is also a game should be able to end, but it should not feel unfair. Targets are set by feel and measured: a scorecard in the coverage report checks that Gentle passes 1,000 people, Harsh is hard but survivable and Normal sits between them.
 

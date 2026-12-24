@@ -138,7 +138,7 @@ The newest sections are first. For one page per release with screenshots see [do
 
 ## A living city, and the end of a village (new in 0.47)
 
-- Three ways to end: nobody left, fewer than five people for a month, or (with raids on) absorbed by a stronger people after a countdown. The ending report has a banner themed by the cause, why it ended, what could have been done, facts and four graph tabs with the turning point; Menu > The ending report reopens it.
+- Two ways to end: the last villager is gone, or (with raids on) a stronger people absorbs the village after a countdown. Below five people there is one warning, no time limit. The ending report has a banner themed by the cause, why it ended, what could have been done, facts and four graph tabs with the turning point; Menu > The ending report reopens it.
 - Absorption: repeated heavy raids start a countdown with a concern and orders (tribute, fortify, muster, build defences, alliance); the game slows once in the last stage and a last-chance decision is asked (the council answers in Watch).
 - Decline: fallen buildings leave rubble that turns to overgrowth and clears after three years; empty homes look shuttered; many empty homes in a shrinking village raise an "Empty streets" concern and a Moment.
 - Concerns and orders: icons, "in force" chips, Gentle orders, four defence orders, Details fold, a tidy settled list and council record, compact tiles.
@@ -557,7 +557,7 @@ Safety nets: every subsystem and every villager/animal update is isolated, so on
 - **Orders:** pick villagers (click, Shift-click, Shift-drag a box) and right-click a tree, rock, berry bush, building site or damaged building. On touch, tap the place and press the order button in the inspector, or press and hold for a menu. A plain click or tap only selects.
 - **Building:** a footprint follows the pointer, green or red with the reason. Player sites are built first. Roads are dragged. Zones (homes, farms, work, civic) are painted and steer where the village builds. Sites can be cancelled before work starts.
 - **Control:** the player picks research; each of buildings, research and jobs can be switched from "the village plans it" to "I do". The Crowd panel sets how the crowd splits its work.
-- **Lives and game over:** villagers live about 8 to 12 years. A village with nobody left, or fewer than five people for a month, ends with a summary and a choice to carry on, restart the seed or start anew.
+- **Lives and game over:** villagers live about 8 to 12 years. A village with nobody left ends with a summary and a choice to carry on, restart the seed or start anew.
 - **Menu:** Resume, New world, Save, Load, Settings, How to play, About (version, news, links, a report button), and a first-visit welcome.
 
 ## Performance and stability notes
