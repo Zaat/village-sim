@@ -23,6 +23,8 @@ const json = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'checkpoints',
   await p.evaluate(() => { setSpeed(30); window.__nz = 0 }); await launch('crew'); await p.waitForTimeout(700); ok((await nz()) === 0, 'silent at 30x'); await p.evaluate(() => setSpeed(0)); await p.waitForTimeout(4000);
   // accents under the swells
   await p.evaluate(() => { window.__nz = 0; sndPlaySwell({ kind: 'disaster', at: 0 }) }); ok((await nz()) >= 1, 'a disaster swell has its low rumble'); await p.evaluate(() => { window.__nz = 0; sndPlaySwell({ kind: 'dawn', at: 0 }) }); ok((await nz()) === 0, 'the new-age swell adds bells, no noise');
+  // (the space programme may have started a mission film of its own while the sim ran: end it first)
+  await p.evaluate(() => csAbort()); await p.waitForTimeout(300);
   // a colony: its own launch is left to the film; the touch-down sounds at the arrival scene
   await p.evaluate(() => { window.__nz = 0; setSpeed(1); const sp = launchSpot(world); R.cam.x = sp.x * CFG.T; R.cam.y = sp.y * CFG.T - 70; world.space.colonies.push({ name: 'Test', body: 'Mars', id: 1 }); pushLaunch(world, 'colony', sp) }); await p.waitForTimeout(2500);
   ok(await p.evaluate(() => CS.on), 'the colony film plays'); ok((await nz()) === 0, 'the film start itself has no launch sound (the film covers it)');
