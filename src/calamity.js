@@ -68,6 +68,7 @@ function startCalamity(w, kind, opts = {}) {
     const p = aim || calSpot(w, C, 6, 22), sat = typeof weatherShield === 'function' && weatherShield(w) > 0, warn = sat ? 2 * CFG.TPD : 420;
     Object.assign(c, { x: p.x, y: p.y, r: 2.5 + 2.7 * s, t1: c.t0 + warn, t2: c.t0 + warn + 70, t3: c.t0 + warn + 70 + 800, sat });
   }
+  C.days = (C.days || []).filter(d => w.day - d < 40 * CAL_DPY()); c.again = C.days.some(d => w.day - d < 10 * CAL_DPY()) || C.days.length >= 2; C.days.push(w.day);       // the second in ten years, or the third in forty: the music knows
   C.cur = c; C.since = w.day;
   if (c.sat) { c.called = false; w.emit('event', 'Satellites have spotted a meteor heading for the island. It will strike in about two days.', { kind: 'meteorseen', at: { x: c.x | 0, y: c.y | 0 } }) }
   else calAlarm(w, c);

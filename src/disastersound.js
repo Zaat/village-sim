@@ -1,67 +1,67 @@
 /* Village Sim © 2026 Zaat · MIT license (see LICENSE) */
 'use strict';
-/* v0.58 (#359): the sound of a disaster, in five parts that follow what happens rather than a fixed length.
-   1 waiting: almost nothing. A low drone rubbed by the note a half step above, a slow heartbeat, one short koto phrase, then a bar of rest. Layers join as the danger nears.
-   Then a sweep climbs over a drum roll, everything stops for a breath, and it hits.
-   4 picking itself up: drums and bass come back while the filters open. 2 "Red Sky Alert", the fast tune, while people fight the fires. 3 calming down.
+/* v0.58 (#359): the sound of a disaster. It follows what happens on the map, not a fixed length.
+   1 waiting: almost nothing, and nothing that goes round. A low drone rubbed by the note a half step above, a heart that quickens, a few uneven koto notes, a climb, one breath of silence; then it hits and rings on.
+   2 while it lasts and the fires burn: "dark", slow heavy drums under a low growl; or "sad", a slow and beautiful tune, for a second disaster soon after another, one of many, or a very strong one.
+   3 the end: a quiet chord with four koto notes after "dark"; a warm turn to the major after "sad": making the best of what is left.
+   The faster tune this had first, "Red Sky Alert", is in the history at commit 087867c, kept for happier events (#425).
    All original; made in code, on the music switch and volume; display only. */
-const DIS = { w: null, c: null, hitAt: 0, bars: 0, drone: null, rise: null, crk: 0, id: 0, phase: 0, step: 0, nextT: 0, air: null, out: null, boom: 0, fell: 0, crashAt: 0, end: 0, rr: null };
-const DIS_BPM = 152, DIS_16 = 60 / DIS_BPM / 4;
-const DIS_CH = [[46, 50, 53], [48, 52, 55], [45, 48, 52], [50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52], [50, 53, 57]];       // B flat, C, A minor, D minor; the second time round A major leads home
-const DIS_LEAD = [[0, 77, 3], [3, 76, 3], [6, 74, 2], [8, 77, 4], [12, 79, 4], [16, 79, 3], [19, 77, 3], [22, 76, 2], [24, 72, 4], [28, 74, 2], [30, 76, 2], [32, 76, 6], [38, 72, 2], [40, 69, 4], [44, 72, 4], [48, 74, 10], [60, 69, 2], [62, 72, 2],
-  [64, 74, 3], [67, 77, 3], [70, 81, 2], [72, 82, 4], [76, 81, 4], [80, 79, 3], [83, 77, 3], [86, 79, 2], [88, 84, 4], [92, 82, 2], [94, 79, 2], [96, 81, 6], [102, 79, 2], [104, 77, 2], [106, 76, 2], [108, 73, 4], [112, 74, 10], [124, 74, 2], [126, 76, 2]];
-const DIS_KOTO = [74, 0, 75, 74, 0, 70, 69, 0, 67, 69, 0, 70, 69, 0, 63, 62, 0, 62, 63, 0, 67, 69, 0, 70, 74, 75, 0, 79, 75, 74, 70, 69];       // D, E flat, G, A, B flat
+const DIS = { w: null, c: null, hitAt: 0, bars: 0, drone: null, rise: null, crk: 0, id: 0, phase: 0, step: 0, nextT: 0, air: null, out: null, boom: 0, fell: 0, crashAt: 0, end: 0, rr: null, sad: false, was: 0, heart: 0, free: 0 };
+const DIS_16 = 0.1, DIS_BEAT = { dark: 60 / 96 / 4, sad: 60 / 80 / 4, warm: 60 / 82 / 4 };       // seconds to a sixteenth
+const DIS_OPEN = [[8.9, 62, 0.75], [7.45, 63, 0.5], [7.15, 62, 0.35], [5.3, 69, 0.7], [4.55, 70, 0.6], [3.05, 67, 0.55], [2.8, 63, 0.7], [1.55, 74, 0.6], [1.3, 75, 0.75], [0.85, 75, 0.5]];       // the last notes before the blow: seconds left, note, loudness
+const DIS_CH = [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55], [43, 46, 50], [50, 53, 57], [45, 49, 52], [50, 53, 57]];       // "sad": D minor, B flat, F, C, G minor, D minor, A, D minor
+const DIS_SAD = [[0, 69, 6], [6, 74, 2], [8, 77, 8], [16, 74, 6], [22, 72, 2], [24, 70, 8], [32, 72, 6], [38, 69, 2], [40, 65, 8], [48, 67, 6], [54, 69, 2], [56, 67, 8], [64, 70, 6], [70, 74, 2], [72, 79, 8], [80, 77, 6], [86, 76, 2], [88, 74, 8], [96, 76, 8], [104, 73, 8], [112, 74, 14]];
+const DIS_SAD2 = [[4, 81, 1], [6, 77, 0.8], [20, 77, 0.9], [22, 74, 0.8], [36, 81, 0.9], [38, 77, 0.8], [52, 76, 0.9], [54, 72, 0.8], [68, 82, 1], [70, 79, 0.8], [84, 81, 0.9], [86, 77, 0.8], [100, 81, 0.9], [102, 76, 0.8], [116, 81, 0.8], [120, 77, 0.7]];       // the koto answers, second time round
+const DIS_WARM = [[53, 57, 60], [58, 62, 65], [60, 64, 67], [53, 57, 60]], DIS_WARMK = [[0, 65, 1], [3, 69, 0.8], [6, 67, 0.7], [8, 72, 1], [16, 74, 1], [19, 72, 0.7], [20, 70, 0.9], [24, 65, 0.8], [32, 67, 0.9], [35, 72, 0.8], [38, 70, 0.7], [40, 67, 0.9], [44, 64, 0.7], [48, 65, 1], [52, 72, 0.6], [56, 77, 0.7]];
 
 function disOut(pan, gain) { const c = SND.ctx, g = c.createGain(); g.gain.value = gain; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(DIS.out) } else g.connect(DIS.out); return g }
 function disGraph() {
   const c = SND.ctx; if (DIS.out && DIS.ctx === c) return; DIS.ctx = c; DIS.air = null;
-  const o = DIS.out = c.createGain(), d = c.createDelay(1), fb = c.createGain(), w = c.createGain(), hp = c.createBiquadFilter(); o.gain.value = 0.9; d.delayTime.value = DIS_16 * 3; fb.gain.value = 0.3; w.gain.value = 0.16; hp.type = 'highpass'; hp.frequency.value = 700;
+  const o = DIS.out = c.createGain(), d = c.createDelay(1), fb = c.createGain(), w = c.createGain(), hp = c.createBiquadFilter(); o.gain.value = 0.9; d.delayTime.value = 0.3; fb.gain.value = 0.3; w.gain.value = 0.16; hp.type = 'highpass'; hp.frequency.value = 700;
   o.connect(SND.master); o.connect(hp); hp.connect(d); d.connect(fb); fb.connect(d); d.connect(w); w.connect(SND.master);
+  const n = Math.round(2.4 * c.sampleRate), ir = c.createBuffer(2, n, c.sampleRate), R = sndRng(9), cv = c.createConvolver(), rg = c.createGain(), rh = c.createBiquadFilter(); for (let ch = 0; ch < 2; ch++) { const D = ir.getChannelData(ch); for (let i = 0; i < n; i++) D[i] = (R() * 2 - 1) * Math.pow(1 - i / n, 3.2) }       // a wide hollow room round it
+  rh.type = 'highpass'; rh.frequency.value = 260; cv.buffer = ir; rg.gain.value = 0.2; o.connect(rh); rh.connect(cv); cv.connect(rg); rg.connect(SND.master);
 }
 /* instruments */
 function disKick(t, v) { const g = disOut(0, 0), o = sndOsc('sine', 165, t, 0.32, g); o.frequency.exponentialRampToValueAtTime(46, t + 0.09); sndEnv(g, t, [[0, 0], [0.003, 0.62 * v], [0.09, 0.4 * v], [0.28, 0]]) }
-function disSnare(t, v) { const g = disOut(0.05, 0); sndEnv(g, t, [[0, 0], [0.002, 0.75 * v], [0.05, 0.34 * v], [0.19, 0]]); sndNz(t, 0.18, g, 'bandpass', 2600, 1700, 0.5); const b = disOut(0, 0), o = sndOsc('triangle', 240, t, 0.12, b); o.frequency.exponentialRampToValueAtTime(150, t + 0.08); sndEnv(b, t, [[0, 0], [0.002, 0.45 * v], [0.1, 0]]) }
-function disHat(t, v, open) { const g = disOut(0.25, 0), d = open ? 0.16 : 0.045; sndEnv(g, t, [[0, 0], [0.002, 0.3 * v], [d, 0]]); sndNz(t, d + 0.01, g, 'highpass', 7600, 8800, 0.6) }
 function disTaiko(t, v, f) { const g = disOut(-0.12, 0), o = sndOsc('sine', f || 105, t, 0.7, g); o.frequency.exponentialRampToValueAtTime((f || 105) * 0.52, t + 0.22); sndEnv(g, t, [[0, 0], [0.004, 0.6 * v], [0.12, 0.3 * v], [0.65, 0]]); const n = disOut(-0.12, 0); sndEnv(n, t, [[0, 0.2 * v], [0.05, 0]]); sndNz(t, 0.06, n, 'lowpass', 1100, 300, 0.7) }
-function disBass(t, m, d, v) { const c = SND.ctx, lp = c.createBiquadFilter(), g = disOut(0, 0); lp.type = 'lowpass'; lp.Q.value = 5; lp.frequency.setValueAtTime(1300, t); lp.frequency.exponentialRampToValueAtTime(260, t + d); lp.connect(g); sndEnv(g, t, [[0, 0], [0.005, 0.17 * v], [d * 0.8, 0.11 * v], [d, 0]]); sndOsc('sawtooth', mtof(m), t, d + 0.02, lp); sndOsc('square', mtof(m), t, d + 0.02, lp, 6) }
-function disArp(t, m, v, pan) { const g = disOut(pan, 0), lp = SND.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800; lp.connect(g); sndEnv(g, t, [[0, 0], [0.003, 0.13 * v], [0.1, 0]]); sndOsc('square', mtof(m), t, 0.11, lp) }
 function disLead(t, m, d, v) {
   const c = SND.ctx, lp = c.createBiquadFilter(), g = disOut(0.04, 0), L = d * 0.94; lp.type = 'lowpass'; lp.Q.value = 1.5; lp.frequency.setValueAtTime(5200, t); lp.frequency.linearRampToValueAtTime(3000, t + L); lp.connect(g); sndEnv(g, t, [[0, 0], [0.012, 0.2 * v], [L * 0.7, 0.15 * v], [L + 0.05, 0]]);
   const os = [sndOsc('sawtooth', mtof(m), t, L + 0.08, lp, -8), sndOsc('sawtooth', mtof(m), t, L + 0.08, lp, 8), sndOsc('square', mtof(m), t, L + 0.08, lp)];
   if (d > 0.3) { const l = c.createOscillator(), a = c.createGain(); l.frequency.value = 6; a.gain.setValueAtTime(0, t); a.gain.setValueAtTime(0, t + 0.16); a.gain.linearRampToValueAtTime(16, t + 0.34); l.connect(a); for (const o of os) a.connect(o.detune); l.start(t); l.stop(t + L + 0.1) }
 }
 function disKoto(t, m, v) { const g = disOut(-0.3, 0), lp = SND.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(5600, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.28); lp.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22 * v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7); const o = sndOsc('sawtooth', mtof(m) * 1.022, t, 0.72, lp); o.frequency.exponentialRampToValueAtTime(mtof(m), t + 0.03); sndOsc('triangle', mtof(m), t, 0.72, lp) }
-function disStab(t, ms, d, v) { for (const [i, m] of ms.entries()) { const lp = SND.ctx.createBiquadFilter(), g = disOut(i % 2 ? 0.4 : -0.4, 0); lp.type = 'lowpass'; lp.frequency.setValueAtTime(4200, t); lp.frequency.exponentialRampToValueAtTime(900, t + d); lp.connect(g); sndEnv(g, t, [[0, 0], [0.006, 0.14 * v], [d, 0]]); sndOsc('sawtooth', mtof(m), t, d + 0.02, lp, -9); sndOsc('sawtooth', mtof(m), t, d + 0.02, lp, 9) } }
-
-/* one sixteenth of the music. n counts from the start of the part; near, 0 to 1, is how close the danger is */
-function disStep(ph, n, t, near) {
-  const s = n % 16, bar = (n / 16) | 0, ch = DIS_CH[bar % 8], late = bar % 4 === 3;
-  if (ph === 1) return disWait(n, s, bar, t, near || 0);
-  if (ph === 3) {
-    if (s === 0) { disStab(t, ch.map(m => m + 12), DIS_16 * 15, 0.7); disBass(t, ch[0] - 12, DIS_16 * 12, 0.7); disTaiko(t, 0.5) }
-    if (s % 2 === 0) disKoto(t, [ch[0], ch[2], ch[1] + 12, ch[2], ch[0] + 12, ch[2], ch[1] + 12, ch[2]][s / 2] + 12, 0.6); return;
-  }
-  if (ph === 4) {       // after the blow: pulse first, then drums, then a fill into the tune
-    const q = Math.min(1, n / (DIS.build * 16)), last = bar === DIS.build - 1;
-    if (s % 4 === 0) disKick(t, 0.6 + 0.4 * q); disBass(t, (bar % 2 ? 39 : 38) - (s % 4 === 2 ? 0 : 12), DIS_16 * 0.9, 0.55 + 0.45 * q);
-    if (s % 2 === 0) disHat(t, 0.3 + 0.7 * q, s % 4 === 2 && q > 0.5); const k = DIS_KOTO[n % 32]; if (k) disKoto(t, k, 0.45 + 0.4 * q);
-    if (s === 0 || (s === 10 && bar % 2)) disTaiko(t, 0.9, s ? 118 : 88); if (bar && (s === 4 || s === 12)) disSnare(t, 0.7);
-    if (last && s >= 8) disSnare(t, 0.25 + 0.75 * (s - 8) / 7); if (last && s === 8) disSweep(t, DIS_16 * 8, 0.5); return;
-  }
-  if (s % 4 === 0) disKick(t, 1); if (s === 4 || s === 12 || (late && s >= 13)) disSnare(t, 1); disHat(t, s % 4 === 2 ? 1 : 0.45, s % 4 === 2);
-  if (bar % 2 === 0) for (const [at, v, f] of [[0, 1, 88], [6, 0.65, 118], [10, 0.8, 100], [14, 0.6, 128], [15, 0.7, 128]]) if (s === at) disTaiko(t, v * 0.55, f);
-  disBass(t, ch[0] - (s % 4 === 2 ? 0 : 12), DIS_16 * 0.9, s % 4 === 0 ? 0.7 : 1);
-  disArp(t, [ch[0], ch[1], ch[2], ch[0] + 12, ch[2], ch[1] + 12][n % 6] + 24, 0.9, s % 2 ? 0.5 : -0.5);
-  if (s === 0 || s === 3 || s === 6 || s === 11) disStab(t, ch.map(m => m + 12), DIS_16 * 1.8, 0.8);
-  for (const [at, m, d] of DIS_LEAD) if (at === n % 128) disLead(t, m, d * DIS_16, 1);
-  if (s % 2 === 0 && late) { const k = DIS_KOTO[((n / 2) | 0) % 32]; if (k) disKoto(t, k + 12, 1) }
+function disPad(t, ms, d, v, f = 1100) { for (const [i, m] of ms.entries()) { const lp = SND.ctx.createBiquadFilter(), g = disOut(i % 2 ? 0.45 : -0.45, 0); lp.type = 'lowpass'; lp.frequency.value = f; lp.connect(g); sndEnv(g, t, [[0, 0], [Math.min(0.6, d * 0.35), 0.05 * v], [d * 0.8, 0.042 * v], [d + 0.5, 0]]); sndOsc('sawtooth', mtof(m), t, d + 0.5, lp, -7); sndOsc('sawtooth', mtof(m), t, d + 0.5, lp, 7) } }
+function disSoft(t, m, d, v) {
+  const c = SND.ctx, lp = c.createBiquadFilter(), g = disOut(0.05, 0); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.connect(g); sndEnv(g, t, [[0, 0], [0.05, 0.15 * v], [d * 0.7, 0.12 * v], [d + 0.18, 0]]); const os = [sndOsc('triangle', mtof(m), t, d + 0.2, lp), sndOsc('sawtooth', mtof(m), t, d + 0.2, lp, 6)];
+  if (d > 0.45) { const l = c.createOscillator(), a = c.createGain(); l.frequency.value = 5.2; a.gain.setValueAtTime(0, t + 0.2); a.gain.linearRampToValueAtTime(11, t + 0.5); l.connect(a); for (const o of os) a.connect(o.detune); l.start(t); l.stop(t + d + 0.2) }
 }
-/* waiting for it: sparse, low and a little wrong */
-function disWait(n, s, bar, t, near) {
-  if (s === 0 || s === 3 || (near > 0.55 && (s === 8 || s === 11))) disHeart(t, (s % 8 ? 0.6 : 1) * (0.55 + 0.45 * near));
-  if (bar % 2 === 0) { const k = DIS_KOTO[s]; if (k && (near > 0.3 || bar % 4 === 0 || s < 8)) disKoto(t, k, 0.42 + 0.2 * near) } else if (s === 8) disKoto(t, near > 0.5 ? 63 : 62, 0.3);       // question, then silence
-  if (near > 0.3 && s % 4 === 0 && bar % 2) disSub(t, s < 8 ? 38 : 39, DIS_16 * 3.4, 0.5 + 0.5 * near);
-  if (near > 0.45 && s % 4 === 2) disTick(t, 0.5 + 0.5 * near); if (near > 0.72 && s % 2 === 1) disTick(t, 0.35);
+function disClang(t, v) { const g = disOut(0.3, 0); sndEnv(g, t, [[0, 0], [0.002, 0.09 * v], [0.4, 0.035 * v], [1.9, 0]]); for (const f of [211, 337, 523, 811]) sndOsc('triangle', f, t, 2, g) }
+function disGrowl(t, m, d, v) { const lp = SND.ctx.createBiquadFilter(), g = disOut(0, 0); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(140, t); lp.frequency.linearRampToValueAtTime(620, t + d * 0.55); lp.frequency.linearRampToValueAtTime(160, t + d); lp.connect(g); sndEnv(g, t, [[0, 0], [0.08, 0.2 * v], [d * 0.8, 0.16 * v], [d, 0]]); sndOsc('sawtooth', mtof(m), t, d, lp, -9); sndOsc('sawtooth', mtof(m), t, d, lp, 9); sndOsc('square', mtof(m - 12), t, d, lp) }
+
+const disBeat = () => DIS.phase === 1 ? DIS_16 : DIS.sad ? (DIS.phase === 3 ? DIS_BEAT.warm : DIS_BEAT.sad) : DIS_BEAT.dark;
+/* one sixteenth of the music; n counts from the start of the part */
+function disStep(ph, n, t) { const s = n % 16, bar = (n / 16) | 0; if (ph === 3) (DIS.sad ? disWarm : disRest)(n, s, bar, t); else (DIS.sad ? disSad : disDark)(n, s, bar, t) }
+const DIS_DRUM = [[[0, 1, 74], [6, 0.7, 88], [8, 0.9, 74], [11, 0.5, 100]], [[0, 1, 74], [3, 0.6, 92], [6, 0.8, 80], [10, 0.9, 74], [12, 0.5, 104], [13, 0.55, 104], [14, 0.7, 96]], [[0, 1, 74], [4, 0.45, 96], [7, 0.75, 84], [10, 0.6, 92]], [[0, 1, 74], [2, 0.4, 104], [6, 0.8, 80], [9, 0.6, 96], [12, 0.85, 74], [15, 0.6, 104]]];
+const DIS_LOW = [[32, 62, 10], [48, 63, 12], [96, 62, 8], [104, 65, 8], [112, 61, 14]], DIS_LOW2 = [[16, 57, 1], [19, 58, 0.7], [24, 57, 0.8], [56, 63, 0.9], [59, 62, 0.7], [80, 65, 0.9], [83, 63, 0.8], [88, 62, 0.8], [120, 61, 0.9]];
+function disDark(n, s, bar, t) {       // eight bars; the second time round other drums, and the koto speaks where the low voice did
+  const q = DIS_BEAT.dark, again = (bar >> 3) % 2, b = bar % 8, h = DIS_DRUM[(again ? 2 : 0) + b % 2].find(e => e[0] === s); if (h) { disTaiko(t, h[1], h[2]); if (h[1] > 0.85) disKick(t, 0.7) }
+  if (s === 0) disGrowl(t, (again ? [38, 36, 34, 37] : [38, 38, 39, 37])[b % 4], q * 15, 0.9); if (s === 8 && b % 2) disClang(t, 0.9); if (s === 0 && b % 2 === 0) disPad(t, again && b === 4 ? [50, 53, 58] : [50, 51, 57], q * 30, 0.5, 700); if (s % 4 === 2 && bar > 3) disTick(t, 0.8);
+  if (again) { for (const [at, m, v] of DIS_LOW2) if (at === n % 128) disKoto(t, m + 12, v) } else for (const [at, m, d] of DIS_LOW) if (at === n % 128) disLead(t, m - 12, d * q, 0.5);
+}
+function disRest(n, s, bar, t) { if (n === 0) disPad(t, [50, 57, 62], 5, 0.6, 700); for (const [at, m, v] of [[3, 62, 0.8], [12, 57, 0.6], [21, 65, 0.6], [29, 62, 0.7]]) if (at === n) disKoto(t, m, v) }
+function disSad(n, s, bar, t) {
+  const q = DIS_BEAT.sad, again = (bar >> 3) % 2, c = DIS_CH[bar % 8], k = n % 128; if (s === 0) { disPad(t, c.map(m => m + 12), q * 15.5, 1.05, 1300); disSub(t, c[0] - 12, q * 14, 0.9); disTaiko(t, 0.5, 78) } if (s === 0 || s === 3 || (bar > 3 && (s === 8 || s === 11))) disHeart(t, s % 8 ? 0.35 : 0.6);
+  if (s % 2 === 0) disKoto(t, [c[0], c[2], c[0] + 12, c[1] + 12, c[2] + 12, c[1] + 12, c[0] + 12, c[2]][s / 2] + 12, 0.36); if (again && s === 8) disTaiko(t, 0.35, 96);
+  for (const [at, m, d] of DIS_SAD) if (at === k) disSoft(t, m, d * q * 0.95, 1.15); if (again) for (const [at, m, v] of DIS_SAD2) if (at === k) disKoto(t, m, v);
+}
+function disWarm(n, s, bar, t) { if (s === 0 && DIS_WARM[bar]) disPad(t, DIS_WARM[bar], DIS_BEAT.warm * 15, 1.2, 900); for (const [at, m, v] of DIS_WARMK) if (at === n) disKoto(t, m, v * 1.7) }
+/* waiting for it: nothing goes round. Far from the blow a lone note now and then, never the same distance apart; the last nine seconds are written out. L: seconds left (still: the clock is stopped, only the quiet part) */
+function disWait(t, L, still) {
+  const last = DIS.was; DIS.was = L; if (!still && last - L < 0.6) for (const [at, m, v] of DIS_OPEN) if (last > at && L <= at) disKoto(t, m, v);
+  if ((still || L > 10.4) && t >= DIS.free) { const m = [62, 69, 57, 63, 70, 67, 62, 74][(DIS.rr() * 8) | 0]; disKoto(t, m, 0.4 + 0.25 * DIS.rr()); if (DIS.rr() < 0.35) disKoto(t + 0.26 + 0.2 * DIS.rr(), m === 62 ? 63 : m - 1, 0.3); if (DIS.rr() < 0.3) disSub(t, 38, 1.1, 0.6); DIS.free = t + 2.1 + DIS.rr() * 2.6 }
+  if (t >= DIS.heart && (still || L > 0.6)) { const q = still ? 0 : Math.max(0, Math.min(1, 1 - L / 9.6)), v = 0.55 + 0.45 * q; disHeart(t, v); disHeart(t + 0.2, v * 0.6); DIS.heart = t + 1.5 - 0.88 * Math.pow(q, 0.8) }
+  if (!still) for (const at of [6.2, 4, 2.2]) if (last > at && L <= at && last - L < 0.6) disSub(t, L < 5 ? 39 : 38, 1.1, 0.8);
 }
 function disHeart(t, v) { const g = disOut(0, 0), o = sndOsc('sine', 78, t, 0.3, g); o.frequency.exponentialRampToValueAtTime(41, t + 0.12); sndEnv(g, t, [[0, 0], [0.012, 0.6 * v], [0.1, 0.3 * v], [0.28, 0]]) }
 function disSub(t, m, d, v) { const g = disOut(0, 0); sndEnv(g, t, [[0, 0], [0.03, 0.2 * v], [d * 0.7, 0.14 * v], [d, 0]]); sndOsc('triangle', mtof(m), t, d + 0.02, g); sndOsc('sine', mtof(m - 12), t, d + 0.02, g) }
@@ -112,37 +112,37 @@ function disBlow(w, c, ph, t, still) {       // how loud and how high the air so
 }
 /* called with the music pump; true while the disaster owns the music. `now` is the audio clock.
    Before the blow the part follows the village clock, looked at a moment ahead, so the breath before it falls in the right place at any speed. After it, parts change on the bar line. */
-const DIS_TAIL = 40;       // bars of the fast tune at the very most, however long it burns
+const DIS_TAIL = { dark: 24, sad: 16 };       // bars at the very most, about a minute, however long it burns
 function disEnd(now) { if (DIS.phase) { disAirOff(now); disHeldOff(now); DIS.end = now + 2.5 } DIS.phase = 0; DIS.c = null; return now < DIS.end }
 function disPump(w, now) {
   if (!w || w.over || (typeof tt !== 'undefined' && tt) || sndFast()) return disEnd(now);
   const cur = w.cal && w.cal.cur; if (DIS.w !== w) { DIS.w = w; DIS.c = null; DIS.id = cur && w.tick > (cur.k === 'tornado' ? cur.t2 : cur.t2 + 200) ? cur.id : 0 }
   if (cur && cur.called && w.tick >= cur.t0 && cur.id !== DIS.id) {       // a new one begins, or an old one was loaded half way
-    const hit = cur.k === 'tornado' ? cur.t1 : cur.t2; Object.assign(DIS, { id: cur.id, c: cur, hit, step: 0, nextT: now + 0.12, phase: 1, bars: 0, build: cur.k === 'tornado' ? 4 : 2, rr: sndRng(cur.id * 331 + 7), boom: w.tick > hit ? 1 : 0, fell: cur.tally.homes + cur.tally.stores + cur.tally.other });
-    if (DIS.boom) DIS.phase = 4;
+    const hit = cur.k === 'tornado' ? cur.t1 : cur.t2; Object.assign(DIS, { id: cur.id, c: cur, hit, step: 0, nextT: now + 0.12, phase: 1, bars: 0, sad: !!cur.again || cur.s >= 0.7, was: 1e9, heart: 0, free: 0, rr: sndRng(cur.id * 331 + 7), boom: w.tick > hit ? 1 : 0, fell: cur.tally.homes + cur.tally.stores + cur.tally.other });
+    if (DIS.boom) DIS.phase = 2;
   }
   const c = DIS.c; if (!c) return disEnd(now); disGraph();
   const film = DIS.film, rate = film ? CFG.TPS : (typeof speed !== 'undefined' ? speed : 1) * CFG.TPS, still = !rate, left = t => still ? 9 : (DIS.hit - w.tick) / rate - (t - now), before = !DIS.boom, secs = before ? Math.max(0, left(now)) : 0;
   const near = still && before ? 0.4 : Math.max(0, Math.min(1, 1 - (DIS.hit - w.tick) / CFG.TPS / 14)), hold = before && !still && secs < 0.42;
   disBlow(w, c, w.tick < c.t1 ? 'warn' : w.tick < c.t2 ? 'strike' : 'after', now + 0.05, still);
   disHeldSet(now + 0.03, (before || (still && DIS.phase)) && !hold ? 1 : 0, near, before && !still ? Math.max(0, Math.min(1, 1 - (secs - 0.42) / 3.4)) : 0);
-  if (before && w.tick >= DIS.hit) { DIS.boom = 1; (c.k === 'meteor' ? disImpact : disSlam)(now + 0.02); DIS.phase = 4; DIS.step = 0; DIS.nextT = now + (c.k === 'meteor' ? 2.7 : 1.1) }       // it lands, and rings on alone for a moment
+  if (before && w.tick >= DIS.hit) { DIS.boom = 1; (c.k === 'meteor' ? disImpact : disSlam)(now + 0.02); DIS.phase = 2; DIS.step = 0; DIS.nextT = now + (c.k === 'meteor' ? 2.7 : 1.1) }       // it lands, and rings on alone for a moment
   const fell = c.tally.homes + c.tally.stores + c.tally.other; if (c.k === 'tornado' && fell > DIS.fell && now > DIS.crashAt) { disCrash(now + 0.02, Math.min(1, 0.7 + 0.15 * (fell - DIS.fell))); DIS.fell = fell; DIS.crashAt = now + 0.25 }
   const fires = burningOf(w).length; if (fires && !still && now >= DIS.crk) { disCrackle(now + 0.02, Math.min(7, 1 + ((DIS.rr() * (1 + fires)) | 0))); DIS.crk = now + 0.12 }
   if (DIS.nextT < now) DIS.nextT = now + 0.05;
   while (DIS.nextT < now + 0.4) {
     const t = DIS.nextT, L = left(t);
-    if (still) { disStep(1, DIS.step, t, 0.35); DIS.step = (DIS.step + 1) % 128 }       // paused: only the quiet part goes round
+    if (still) disWait(t, 99, true);       // paused: only the quiet part goes round
     else if (DIS.phase === 1) {
-      if (L > 0.42) { disStep(1, DIS.step, t, near); if (L < 3.6 && (DIS.step % 4 === 0 || (L < 2.4 && DIS.step % 2 === 0) || L < 1.3)) disTaiko(t, 0.12 + 0.62 * Math.pow(1 - (L - 0.42) / 3.2, 1.6), 96 + (DIS.step % 4) * 9) } DIS.step++;       // the roll quickens, then stops for a breath
+      if (L > 0.42) { disWait(t, L); if (L < 3.6 && (DIS.step % 4 === 0 || (L < 2.4 && DIS.step % 2 === 0) || L < 1.3)) disTaiko(t, 0.12 + 0.62 * Math.pow(1 - (L - 0.42) / 3.2, 1.6), 96 + (DIS.step % 4) * 9) } DIS.step++;       // the roll quickens, then stops for a breath
     } else {
       if (DIS.step % 16 === 0) {
         const bars = DIS.step / 16, busy = fires > 0 || w.tick < c.t2;
-        if (DIS.phase === 4 && bars >= DIS.build) { DIS.phase = 2; DIS.step = 0 } else if (DIS.phase === 2 && bars >= 8 && bars % 4 === 0 && (!busy || bars >= DIS_TAIL)) { DIS.phase = 3; DIS.step = 0 } else if (DIS.phase === 3 && bars >= 4) return disEnd(now);
+        if (DIS.phase === 2 && bars >= 8 && bars % (DIS.sad ? 8 : 4) === 0 && (!busy || bars >= DIS_TAIL[DIS.sad ? 'sad' : 'dark'])) { DIS.phase = 3; DIS.step = 0 } else if (DIS.phase === 3 && bars >= (DIS.sad ? 4 : 2)) return disEnd(now);
       }
-      disStep(DIS.phase, DIS.step++, t, 1);
+      disStep(DIS.phase, DIS.step++, t);
     }
-    DIS.nextT += DIS_16;
+    DIS.nextT += still ? DIS_16 : disBeat();
   }
   return true;
 }
