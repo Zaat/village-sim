@@ -207,6 +207,7 @@ class Villager {
     const w = this.w;
     if (this.checkDanger()) return;
     if (this.hunger < (w.gov.welfare ? 55 : 40) && w.stock.food > 0) return this.planEat();
+    if (w.cal && w.cal.cur && w.cal.cur.called && calShelterNow(w)) return this.planShelter();
     if (w.isNight() || this.energy < 18) return this.planSleep();
     if (this.stocksUntil > w.tick) return this.planStocks();
     if (this.strikeUntil > w.tick) return this.planStrike();
@@ -231,6 +232,12 @@ class Villager {
   planStrike() {
     const w = this.w; this.jobKind = 'strike';
     this.steps = [go((x, y) => Math.abs(x - w.cx) + Math.abs(y - w.cy) <= 5, null, 'Gathering with the strikers', { maxCost: 90 }), work(120, 'On strike', null)];
+  }
+  /* v0.58: a disaster is coming: into the nearest house for a tornado, well away from where it will fall for a meteor */
+  planShelter() {
+    const w = this.w, c = w.cal.cur; this.jobKind = 'shelter'; this.emote = '!';
+    const goal = c.k === 'meteor' ? (x, y, i) => w.bldAdj[i] === 1 && Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.r + 4 : (x, y, i) => w.bldAdj[i] === 1;
+    this.steps = [go(goal, null, 'Running for shelter', { maxCost: 220 }), work(Math.max(20, c.t2 - w.tick), 'Taking shelter', null, { shelter: true, until: () => !calShelterNow(w) })];
   }
   planStocks() {
     const w = this.w; this.jobKind = 'stocks';

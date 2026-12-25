@@ -79,6 +79,8 @@ const I18N = {
     '(what speeds or slows growth)': '(lo que acelera o frena el crecimiento)', 'Open the statistics window': 'Abrir la ventana de estadísticas', 'The village is too young for graphs. Come back in a few years.': 'La aldea es demasiado joven para tener gráficas. Vuelve dentro de unos años.', 'Tap or hover a graph for the exact value and the year. Scroll for more.': 'Toca o pasa el ratón por una gráfica para ver el valor exacto y el año. Desplázate para ver más.',
     'Space to skip': 'Espacio para saltar', 'Pause the game': 'Pausar el juego', 'Slow the game to 1×': 'Bajar el juego a 1×', 'Do nothing': 'No hacer nada',
     'A fire has broken out, so the camera moved to it': 'Ha estallado un incendio y la cámara se ha movido hasta allí',
+    'A tornado is forming, so the camera moved to it': 'Se está formando un tornado y la cámara se ha movido hasta allí',
+    'A meteor is on its way, so the camera moved to where it will fall': 'Se acerca un meteorito y la cámara se ha movido hasta donde caerá',
     ' and the game paused. Press play to carry on.': ' y el juego se ha pausado. Pulsa reproducir para seguir.',
     ' and the game slowed to 1×.': ' y el juego ha bajado a 1×.',
     ' You can change this under Settings, Auto-pause, Disasters.': ' Puedes cambiarlo en Ajustes, Pausa automática, Desastres.',

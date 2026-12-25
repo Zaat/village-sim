@@ -386,6 +386,7 @@ class World {
     this.ledgerTag = '';
     animalsNewDay(this);
     townNewDay(this);
+    calamityDay(this);
     try { energyDay(this) } catch (e) { this.fault('energy', e) }
     techDay(this);
     tradeDay(this);
@@ -502,6 +503,7 @@ class World {
     if (this.tick % 60 === 0) this.section('planner', () => planTown(this));
     if (this.tick % 40 === 7) this.section('city', () => cityTick(this));
     if (this.tick % FIRE_STEP === 37) this.section('fire', () => fireTick(this));
+    if (this.cal && this.cal.cur) this.section('calamity', () => calamityTick(this));
     if (this.tick % 400 === 0) this.section('groups', () => updateGroups(this));
     if (this.tick % 20 === 0) this.section('voices', () => voicesTick(this));
     if (!this.holidayDone && this.tod > 0.68) this.section('holiday', () => resolveHoliday(this));

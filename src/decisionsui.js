@@ -38,15 +38,26 @@ function followMode() { const m = alertPrefs.follow || 'auto'; return m === 'aut
 function followEvent(type, text, data) {
   if (!data || (typeof tt !== 'undefined' && tt)) return;       // not for what happens inside a skip ahead
   if (data.kind === 'fire' && data.start && data.at) folUI.pending = { x: data.at.x + (data.at.w >> 1), y: data.at.y + (data.at.h >> 1), what: 'fire' };
-  else if (data.kind === 'fireout' && folUI.active && !burningOf(world).length) folUI.pending = { end: true };
+  else if (data.kind === 'fireout' && folUI.active && !burningOf(world).length && !calShelterNow(world)) folUI.pending = { end: true };
+  else if ((data.kind === 'tornado' || data.kind === 'meteor') && data.start && data.at) folUI.pending = { x: data.at.x, y: data.at.y, what: data.kind };
+  else if (data.kind === 'disasterend' && folUI.active) folUI.pending = { end: true };
+}
+function followChase() {       // v0.58: stay with a moving funnel until the player moves the view
+  const c = world && world.cal && world.cal.cur, k = folUI.chase; if (!k) return;
+  if (!c || c.id !== k.id || world.tick >= c.t2 || Math.abs(R.cam.x - k.x) > 1 || Math.abs(R.cam.y - k.y) > 1) { folUI.chase = null; return }
+  if (world.tick < c.t1 - 130 || speed === 0) return;
+  const at = tornadoAt(c, Math.max(0, (world.tick - c.t1) / (c.t2 - c.t1))), T = CFG.T;
+  R.cam.x += (at.x * T - R.cam.x) * 0.05; R.cam.y += ((at.y - 3) * T - R.cam.y) * 0.05; clampCam(); k.x = R.cam.x; k.y = R.cam.y;
 }
 function followRender() {
+  followChase();
   const p = folUI.pending; if (!p || !world) return; folUI.pending = null;
   if (p.end) { if (followMode() === 'slow' && folUI.prev > 1 && speed === 1) setSpeed(folUI.prev); folUI.active = 0; return }
   const mode = followMode(); if (mode === 'off') return;
   const T = CFG.T; follow = false; R.cam.x = (p.x + 0.5) * T; R.cam.y = (p.y + 0.5) * T; if (R.cam.z < 2.2) R.cam.z = 2.2; clampCam(); pinAdd(p.x, p.y, 2, true);
-  folUI.active = 1; folUI.prev = speed;
+  folUI.active = 1; folUI.prev = speed; folUI.chase = p.what === 'tornado' && world.cal && world.cal.cur ? { id: world.cal.cur.id, x: R.cam.x, y: R.cam.y } : null;
   if (mode === 'pause' && speed > 0) setSpeed(0); else if (mode === 'slow' && speed > 1) setSpeed(1);
-  tipShow('follow-fire', i18n('A fire has broken out, so the camera moved to it') + i18n(mode === 'pause' ? ' and the game paused. Press play to carry on.' : ' and the game slowed to 1×.') + i18n(' You can change this under Settings, Auto-pause, Disasters.'), false);
+  const what = p.what === 'tornado' ? 'A tornado is forming, so the camera moved to it' : p.what === 'meteor' ? 'A meteor is on its way, so the camera moved to where it will fall' : 'A fire has broken out, so the camera moved to it';
+  tipShow('follow-' + p.what, i18n(what) + i18n(mode === 'pause' ? ' and the game paused. Press play to carry on.' : ' and the game slowed to 1×.') + i18n(' You can change this under Settings, Auto-pause, Disasters.'), false);
   updateUI();
 }

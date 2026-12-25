@@ -31,7 +31,7 @@ const EV_TYPES = {
   space: ['progress', 2], record: ['progress', 2], achieve: ['progress', 0], terraform: ['progress', 1], techloss: ['progress', 2], season: ['world', 0], lesson: ['hard', 1], era: ['progress', 2], death: ['people', 1], crime: ['society', 1],
   concern: ['society', 1], treasury: ['world', 1], design: ['progress', 1], rank: ['progress', 2], cold: ['hard', 1], chat: ['people', 0], bridge: ['progress', 2], birth: ['people', 1]
 };
-const EV_HARD = { ghost: 2, absorb: 2, absorb_final: 2, fire: 2, storm: 1, fever: 1, wolves: 1, harsh: 1, drought: 2, flood: 2, plague: 2 };
+const EV_HARD = { tornado: 2, meteor: 2, meteorseen: 2, disasterend: 2, ghost: 2, absorb: 2, absorb_final: 2, fire: 2, storm: 1, fever: 1, wolves: 1, harsh: 1, drought: 2, flood: 2, plague: 2 };
 const EV_WIDE = new Set(['storm', 'fever', 'harsh', 'drought', 'newcomers', 'flood', 'plague', 'plague_end', 'hardship', 'philosophy', 'open', 'gameover']);
 const EV_DIP_BIG = new Set(['contact', 'treaty', 'raid']);
 /* lines logged with say() have no type: sort them by their wording */

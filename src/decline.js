@@ -35,7 +35,13 @@ function tilesBuilt(w, r) { for (let dy = 0; dy < r.h; dy++) for (let dx = 0; dx
 function rubbleArt(g, w, r) {
   const T = CFG.T, X = r.x * T, Y = r.y * T, Wd = r.w * T, Ht = r.h * T, st = rubbleStage(w, r), h0 = hash2(r.x * 3 + 1, r.y * 5 + 2), fade = Math.min(1, ((y => (y * (SHRINK.rubble + SHRINK.grow) - (w.day - r.d)) / y)(decYear()) * 3));
   g.globalAlpha = 0.35 + 0.65 * Math.min(1, fade);
-  if (st === 0) { rc(g, '#3a322d', X + 2, Y + Ht * 0.45, Wd - 4, Ht * 0.5); for (let k = 0; k < 8; k++) { const h = hash2(r.x * 11 + k, r.y * 7 + k * 3); rc(g, k % 3 ? '#6e6359' : '#8b7f70', X + 3 + (h & 255) % Math.max(1, Wd - 8), Y + Ht * 0.45 + ((h >> 8) & 255) % Math.max(1, Ht * 0.45), 3 + (h & 3), 2 + ((h >> 4) & 1)) } rc(g, '#4b3a2a', X + 4 + (h0 & 7), Y + Ht * 0.3, 2, Ht * 0.3); }
+  if (r.k === 'wind' && st === 0) {       // v0.58: blown apart, not burnt: broken boards over a patch of bare earth
+    rc(g, 'rgba(70,58,44,.45)', X + 4, Y + Ht * 0.4, Wd - 8, Ht * 0.56); rc(g, 'rgba(70,58,44,.45)', X + 1, Y + Ht * 0.52, Wd - 2, Ht * 0.34);
+    const pal = ['#8a5a33', '#6b4526', '#b04a36', '#5b6a74', '#c9b48a'];
+    for (let k = 0; k < 26; k++) { const h = hash2(r.x * 17 + k, r.y * 13 + k * 7); rc(g, pal[(h >>> 4) % 5], X + 1 + ((h >>> 8) & 1023) % Math.max(1, Wd - 6), Y + Ht * 0.3 + ((h >>> 18) & 1023) % Math.max(1, Ht * 0.62), 2 + (h & 7), 2 + ((h >>> 3) & 1)) }
+    rc(g, '#6b4526', X + 4, Y + Ht * 0.32, 3, Ht * 0.34); rc(g, '#6b4526', X + Wd - 8, Y + Ht * 0.46, 3, Ht * 0.28);
+  }
+  else if (st === 0) { rc(g, '#3a322d', X + 2, Y + Ht * 0.45, Wd - 4, Ht * 0.5); for (let k = 0; k < 8; k++) { const h = hash2(r.x * 11 + k, r.y * 7 + k * 3); rc(g, k % 3 ? '#6e6359' : '#8b7f70', X + 3 + (h & 255) % Math.max(1, Wd - 8), Y + Ht * 0.45 + ((h >> 8) & 255) % Math.max(1, Ht * 0.45), 3 + (h & 3), 2 + ((h >> 4) & 1)) } rc(g, '#4b3a2a', X + 4 + (h0 & 7), Y + Ht * 0.3, 2, Ht * 0.3); }
   else { rc(g, '#4e5a3a', X + 2, Y + Ht * 0.5, Wd - 4, Ht * 0.45); for (let k = 0; k < 10; k++) { const h = hash2(r.x * 13 + k, r.y * 9 + k * 5); rc(g, k % 2 ? '#6f8a4a' : '#5a7a3e', X + 2 + (h & 255) % Math.max(1, Wd - 6), Y + Ht * 0.4 + ((h >> 8) & 255) % Math.max(1, Ht * 0.55), 2, 3 + (h & 3)) } rc(g, '#7d6a58', X + 5 + (h0 & 7), Y + Ht * 0.62, 4, 3); }
   g.globalAlpha = 1;
 }

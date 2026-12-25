@@ -351,3 +351,4 @@
 {"t":"2026-12-25T07:53:44.121Z","mode":"list","kind":"node","n":3,"failed":1,"wall":79,"work":129,"jobs":2,"bad":["diplomacy"]}
 {"t":"2026-12-25T07:53:46.598Z","mode":"list","kind":"node","n":1,"failed":1,"wall":0,"work":0,"jobs":2,"bad":["diplomacy"]}
 {"t":"2026-12-25T07:53:49.760Z","mode":"list","kind":"node","n":1,"failed":1,"wall":0,"work":0,"jobs":2,"bad":["diplo"]}
+{"t":"2026-12-25T08:17:33.297Z","mode":"list","kind":"node","n":3,"failed":0,"wall":85,"work":136,"jobs":2,"bad":[]}

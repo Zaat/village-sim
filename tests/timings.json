@@ -1,6 +1,6 @@
 {
- "golden": 75.9,
- "save": 50.1,
+ "golden": 85.1,
+ "save": 50,
  "routes": 22.8,
  "maps": 10.9,
  "animals": 2.2,
@@ -162,5 +162,6 @@
  "land": 136,
  "tidy056": 5.7,
  "colony_plan": 2.1,
- "ui_films": 2.2
+ "ui_films": 2.2,
+ "rewind": 1.2
 }

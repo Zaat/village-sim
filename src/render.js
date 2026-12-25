@@ -542,7 +542,7 @@ function render(w, sel, now) {
   R.hasPlaza = w.of('plaza').length > 0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0d1114'; g.fillRect(0, 0, R.cv.width, R.cv.height);
   const tlx = c.x - R.vw / (2 * z), tly = c.y - R.vh / (2 * z);
-  g.setTransform(z * d, 0, 0, z * d, -tlx * z * d, -tly * z * d); g.imageSmoothingEnabled = false;
+  { const [qx, qy] = typeof calShake === 'function' ? calShake(w) : [0, 0]; g.setTransform(z * d, 0, 0, z * d, (qx - tlx) * z * d, (qy - tly) * z * d) } g.imageSmoothingEnabled = false;
   g.drawImage(R.terr, 0, 0);
   if (w.neigh) for (const n of w.neigh) if (n.found && Math.abs(n.x * T - c.x) < R.vw / z && Math.abs(n.y * T - c.y) < R.vh / z) neighArt(g, w, n, now);
   if (w.out) for (const o of w.out.list) if (o.state === 'active' && Math.abs(o.x * T - c.x) < R.vw / z + 60 && Math.abs(o.y * T - c.y) < R.vh / z + 60) outpostArt(g, w, o, now);
@@ -562,12 +562,13 @@ function render(w, sel, now) {
   R.gcol = new Map(w.groups.map(gr => [gr.id, gr.color])); R.crown = new Set(w.gov.council.map(c => c.id));
   for (const sc of w.scars) if (w.tick < sc.until && inViewR(sc, x0, x1, y0, y1)) scarArt(g, sc, w);
   if (w.rubble) for (const r of w.rubble) if (inViewR(r, x0, x1, y0, y1)) rubbleArt(g, w, r);
+  try { if (typeof calGround === 'function') calGround(g, w) } catch (e) { console.error(e) }       // v0.58: craters and the tornado's track
   const rows = []; for (let y = y0; y <= y1 + 3; y++) rows[y] = [];
   const inView = (bx, by, bw, bh) => bx + bw >= x0 && bx <= x1 && by + bh >= y0 && by <= y1 + 3;
   for (const b of w.buildings.values()) { if (!inView(b.x, b.y, b.w, b.h)) continue; if (b.stilt) stiltBase(g, w, b, now); if (b.terrace) terraceBase(g, w, b); if (b.type === 'farm') farmArt(g, w, b, now); else if (b.type === 'dock') dockArt(g, w, b, now); else if (b.type === 'market') marketArt(g, w, b, now); else if (b.type === 'plaza') plazaArt(g, w, b, now, dark); else { const rr = rows[Math.max(y0, Math.min(y1 + 3, b.y + b.h - 1))]; if (rr) rr.push({ y: (b.y + b.h) * T, fn: () => { drawBuilding(g, w, b, now, dark); wearArt(g, b, now); abandonedArt(g, b) } }) } }
   for (const bp of w.bps) if (inView(bp.x, bp.y, bp.w, bp.h)) bpArt(g, w, bp, now);
   if (typeof coastLightsArt === 'function') coastLightsArt(g, w, rows, x0, x1, y0, y1, now, dark);       // v0.55 (#341): lights on the headlands near the town and its quays
-  if (w.crowd && w.crowd.n > 0) drawCrowd(g, w, inView, T, now);
+  if (w.crowd && w.crowd.n > 0 && !(w.cal && w.cal.cur && w.cal.cur.called && calShelterNow(w))) drawCrowd(g, w, inView, T, now);
   const vflag = visitorFlag(w); separateVillagers(w);
   boatCrowd(w);
   if ((w.econ.caravan && w.econ.caravan.sea) || w.visit) for (const d of [visitDock(w)].filter(Boolean)) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const off = visitSail(w), run = visitRun(w, d), sx = bt.mx + d.dir[0] * (2.2 + run * off), sy = bt.my + d.dir[1] * (2.2 + run * off), ty = Math.floor(sy); if (rows[ty]) rows[ty].push({ y: sy * T - 1, fn: () => shipArt(g, sx * T, sy * T, d.dir[0] >= 0 ? 1 : -1, now, vflag) }) }
@@ -575,7 +576,7 @@ function render(w, sel, now) {
   for (const a of w.animals) { if (!a.alive) continue; const ty = Math.floor(a.y); if (rows[ty] && a.x / 1 >= x0 - 1 && a.x <= x1 + 1) rows[ty].push({ y: a.y * T, fn: () => drawAnimal(g, a, w, now, sel) }) }
   try { if (typeof hillRows === 'function') hillRows(g, w, rows, x0, x1, y0, y1, now) } catch (e) { console.error(e) }       // v0.53: quarry pits, reservoirs, masts
   try { if (typeof linkRows === 'function') linkRows(g, w, rows, x0, x1, y0, y1, now) } catch (e) { console.error(e) }       // v0.53: ferries and trains
-  for (const v of w.vills) { if (v.ride && w.tick >= v.ride.dep) continue; const ty = Math.floor(v.y); if (rows[ty] && v.x >= x0 - 1 && v.x <= x1 + 1) rows[ty].push({ y: v.y * T, fn: () => drawVillager(g, v, w, now, sel) }) }
+  for (const v of w.vills) { if (v.ride && w.tick >= v.ride.dep) continue; if (v.cur && v.cur.shelter && sel !== v) continue; const ty = Math.floor(v.y); if (rows[ty] && v.x >= x0 - 1 && v.x <= x1 + 1) rows[ty].push({ y: v.y * T, fn: () => drawVillager(g, v, w, now, sel) }) }
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) if (w.feat[y * W + x]) drawFeature(g, w, x, y, now);
     const r = rows[y]; if (r && r.length) { r.sort((a, b) => a.y - b.y); for (const it of r) it.fn() }
@@ -586,6 +587,7 @@ function render(w, sel, now) {
   if (sel && sel.type && sel.w) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(sel.x * T - .5, sel.y * T - .5, sel.w * T + 1, sel.h * T + 1); const rise = sel.type === 'house' && (sel.style || 0) >= 6 ? ((sel.style === 8 ? 58 : sel.style === 7 ? 50 : 40) - 30) : 0;       /* v0.43 (#212): a tall building keeps its footprint box and gets a dashed outline up its full height, with the health bar at the top */
     if (rise > 0) { g.save(); g.setLineDash([3, 3]); g.strokeRect(sel.x * T - .5, sel.y * T - rise - .5, sel.w * T + 1, rise + 1); g.restore() } if (sel.maxHp) { const pr = Math.max(0, sel.hp / sel.maxHp); rc(g, 'rgba(0,0,0,.7)', sel.x * T, sel.y * T - rise - 6, sel.w * T, 4); rc(g, conditionColor(sel), sel.x * T + 1, sel.y * T - rise - 5, Math.round((sel.w * T - 2) * pr), 2) } }
   try { if (typeof launchArt === 'function') launchArt(g, w, real) } catch (e) { console.error(e) }       // v0.48: launches
+  try { if (typeof calOver === 'function') calOver(g, w, now) } catch (e) { console.error(e) }       // v0.58: the funnel, the meteor, their smoke
   try { if (typeof droneArt === 'function') droneArt(g, w, now, x0, x1, y0, y1) } catch (e) { console.error(e) }       // v0.48: delivery drones
   if (w.play && w.play.on && typeof playDraw === 'function') playDraw(g, w, now);
   if (w.festival) bunting(g, w, now);
@@ -609,6 +611,7 @@ function render(w, sel, now) {
     g.fillStyle = 'rgba(255,255,255,.85)';
     for (const p of R.snow) { p.y += p.s * 0.004 * (R.vh / 600 + 0.5); p.x += Math.sin(now / 1500 + p.d) * 0.0004 + 0.0003; if (p.y > 1) { p.y = -0.02; p.x = Math.random() } if (p.x > 1) p.x = 0; g.fillRect(p.x * R.vw, p.y * R.vh, 1.5 + p.s, 1.5 + p.s) }
   }
+  try { if (typeof calSky === 'function') calSky(g, w) } catch (e) { console.error(e) }       // v0.58: a disaster darkens the sky
   try { if (typeof stationArt === 'function') stationArt(g, w, now, dark) } catch (e) { console.error(e) }       // v0.48: the orbital station
   try { drawBeauty(g, w, tlx, tly, z, dark) } catch (e) { console.error(e) }
   try { pinsUpdate(w, real); drawPins(g, real, tlx, tly, z) } catch (e) { R.pins = []; console.error(e) }
@@ -639,6 +642,7 @@ function drawBeauty(g, w, tlx, tly, z, dark) {
 function inViewR(b, x0, x1, y0, y1) { return b.x + b.w >= x0 && b.x <= x1 && b.y + b.h >= y0 && b.y <= y1 }
 function scarArt(g, sc, w) {
   const T = CFG.T, X = sc.x * T, Y = sc.y * T, Wd = sc.w * T, Ht = sc.h * T, f = Math.min(1, (sc.until - w.tick) / (CFG.TPD * 3));
+  if (sc.k === 'wind') { g.globalAlpha = f; for (let k = 0; k < 9; k++) rc(g, k % 2 ? '#8a5a33' : '#6b4526', X + ((hash2(sc.x + k, sc.y) >> 3) % Math.max(1, Wd - 7)), Y + 6 + ((hash2(sc.y + k, sc.x) >> 3) % Math.max(1, Ht - 8)), 7, 2); g.globalAlpha = 1; return }       // blown down, not burnt
   g.globalAlpha = 0.5 + 0.5 * f; rc(g, '#2b2624', X, Y, Wd, Ht); rc(g, '#403733', X + 3, Y + 4, Wd - 8, 4); g.globalAlpha = 1;
   if (f > 0.4) for (let k = 0; k < 4; k++) rc(g, '#ff7a2a', X + ((hash2(sc.x + k, sc.y) >> 3) % (Wd - 2)), Y + ((hash2(sc.y + k, sc.x) >> 3) % (Ht - 2)), 2, 2);
 }
