@@ -599,12 +599,26 @@ function designCard(w) {
   if (play) h += `<div class="hint" style="margin-top:6px">${i18n('Approve automatically:')}</div><div class="hint">${Object.keys(DESIGN_KINDS).map(k => `<label style="margin-right:8px;white-space:nowrap"><input type="checkbox" data-drule="${k}"${D.rules && D.rules[k] ? ' checked' : ''}> ${escapeHtml(i18n(DESIGN_KINDS[k]))}</label>`).join('')}</div>`;
   return h + '</div>';
 }
+/* v0.58 (#414): one line on homes: how many, how full, and what is wrong. Tap "empty" to visit the empty homes one by one. In a big town the crowd is not placed in houses, so "empty" is only counted while everyone is in play. */
+const emptyHomes = w => crowdSize(w) ? [] : w.houses().filter(h => !h.occ.length);
+function housingLine(w) {
+  const n = w.houses().length, beds = w.beds(), over = w.pop - beds, empty = emptyHomes(w); if (!n && !w.pop) return '';
+  const warn = t => `<span style="color:#e0b86a">${t}</span>`, bits = [`${i18n('Homes')} <b>${n}</b>`, `${i18n('beds')} <b>${beds}</b>`];
+  bits.push(over > 0 ? warn(i18n('{n} more people than beds', { n: over })) : i18n('{n}% in use', { n: beds ? Math.round(100 * w.pop / beds) : 0 }));
+  if (empty.length) bits.push(`<a class="lnk" data-empty="1" href="#">${i18n('{n} empty', { n: empty.length })}</a>`);
+  return `<div class="hint housing" style="margin-bottom:4px">${bits.join(' · ')}</div>`;
+}
+let _emptyAt = 0;
+$('cityCard').addEventListener('click', e => {
+  const a = e.target.closest('a[data-empty]'); if (!a || !world) return; e.preventDefault(); const list = emptyHomes(world); if (!list.length) return;
+  const o = list[_emptyAt++ % list.length], T = CFG.T; selected = o; follow = false; R.cam.x = (o.x + 0.5) * T; R.cam.y = (o.y + 0.5) * T; if (R.cam.z < 1.2) R.cam.z = 1.2; clampCam(); pinAdd(o.x, o.y, 2, true); updateUI();
+});
 function renderCity() {
-  const w = world, el = $('cityCard'); if (!el) return; if (!w._lv) { el.innerHTML = '<div class="hint">The town is still too small to map.</div>'; return }
+  const w = world, el = $('cityCard'); if (!el) return; if (!w._lv) { el.innerHTML = housingLine(w) + '<div class="hint">The town is still too small to map.</div>'; return }
   const s = cityStats(w), b = s.bias, tot = s.beds.reduce((a, c) => a + c, 0) || 1, lay = b.compact > 0.75 ? 'tight and orderly' : b.compact > 0.5 ? 'fairly compact' : b.compact > 0.3 ? 'loose' : 'spread out';
   const why = []; if (w.rx && w.rx.A > 0.6) why.push('strong authority'); if (w.rx && w.rx.A < 0.25) why.push('little central authority'); if (w.settings.philosophy === 'martial') why.push('a martial outlook'); if (w.settings.philosophy === 'mercantile') why.push('a love of the shore and market'); if (typeof threatLevel === 'function' && threatLevel(w) > 0.35) why.push('danger from outside');
   const bits = []; if (s.cleared.farm) bits.push(`${s.cleared.farm} field${s.cleared.farm === 1 ? '' : 's'} given up to building`); if (s.cleared.ruin) bits.push(`${s.cleared.ruin} ruin${s.cleared.ruin === 1 ? '' : 's'} cleared`); if (s.paved) bits.push(`${s.paved} path tiles paved where people walk`); if (s.surfaced) bits.push(`${s.surfaced} busy road tiles improved`);
-  let html = `<div class="hint" style="margin-bottom:4px"${bits.length ? ` title="So far: ${bits.join(', ')}."` : ''}>The town is laid out <b>${lay}</b>${why.length ? ' (' + why.join(', ') + ')' : ''}.</div>`;
+  let html = housingLine(w) + `<div class="hint" style="margin-bottom:4px"${bits.length ? ` title="So far: ${bits.join(', ')}."` : ''}>The town is laid out <b>${lay}</b>${why.length ? ' (' + why.join(', ') + ')' : ''}.</div>`;
   html += `<div class="hint">Homes by style (beds)</div><div style="display:flex;height:9px;border-radius:3px;overflow:hidden;margin:2px 0 3px">${s.beds.map((n, i) => n ? `<i title="${HOUSE_STYLES[i]}: ${s.byStyle[i]} homes, ${n} beds" style="width:${(100 * n / tot).toFixed(1)}%;background:${STYLE_COL[i]}"></i>` : '').join('')}</div>`;
   html += `<div class="hint">${s.byStyle.map((n, i) => n ? `<span style="color:${STYLE_COL[i]}">■</span> ${n} ${HOUSE_STYLES[i].toLowerCase()}${n === 1 ? '' : 's'}` : '').filter(Boolean).join(' · ') || 'No homes yet.'}</div>`;
   html += `<div class="hint" style="margin-top:4px">Homes in the old core <b>${s.core}</b> · inner ring <b>${s.inner}</b> · outer ring <b>${s.outer}</b>${s.hamlets.length ? ' · hamlets <b>' + s.hamlet + '</b>' : ''}. Land value at homes <b>${s.avgLv}</b> of ${s.vmax} at the dearest ground.</div>`;
@@ -961,7 +975,7 @@ function familyBlock(w, s, home) {
     ['Home', home ? `<a class="lnk" data-bid="${home.id}">cabin at ${home.x},${home.y}</a>${mates.length ? ' with ' + mates.map(v => vlink(v)).join(', ') : ''}` : 'none'], fav ? ['Often found at', escapeHtml(fav)] : null,
     s.isAdult() && (s.role || s.trade || s.side) ? ['Job', escapeHtml(i18n(jobOf(w, s).name)) + (!s.role && (s.trade || s.side) && s.shop ? ' · own shop' : '') + (s.role && s.side ? ' · ' + i18n('side job') + ': ' + escapeHtml(i18n(jobNamed(w, s.side, s.id).name)) : '')] : null, s.isAdult() && dreamText(s) ? ['Dream', escapeHtml(dreamText(s))] : null,
     s.isAdult() && s.hobby ? ['Hobby', HOBBIES[s.hobby].label] : null, s.status !== undefined && s.isAdult() ? ['Standing', STATUS_WORDS(s.status) + (wealthOf(s) >= 1 ? ' · means ' + (wealthOf(s) < 8 ? 'modest' : wealthOf(s) < 30 ? 'comfortable' : 'considerable') : '')] : null, (() => { const ps = propsOf(w, s); return ps.length ? ['Owns', ps.map(b => b.type === 'house' ? 'a home' : 'a field').join(' and ')] : null })(), (() => { const f = feudOf(w, s); return f ? ['Feud', `${f.ka.has(s.id) ? escapeHtml(f.nb) : escapeHtml(f.na)}'s kin, over ${escapeHtml(f.cause)} (${Math.round(f.heat * 100)}% hot)`] : null })(),
-    s.output ? ['Work output', `${Math.round(s.output)} units gathered`] : null, s.came ? ['Came from', (s.came.from ? escapeHtml(s.came.from) : i18n('the road, as a traveller')) + ', ' + ydTag(s.came.d)] : null, ['Born', dateText(Math.max(0, Math.round(w.day - s.age * CFG.LIFE_BASE)))]];
+    s.output ? ['Work output', `${Math.round(s.output)} units gathered`] : null, s.came ? ['Came from', (s.came.from ? escapeHtml(s.came.from) : i18n('the road, as a traveller')) + ', ' + ydTag(s.came.d)] : null, ['Born', Math.round(w.day - s.age * CFG.LIFE_BASE) < 1 ? i18n('before the village began') : dateText(Math.round(w.day - s.age * CFG.LIFE_BASE))]];
   return sec('Family &amp; life', `<div class="kvl">${rows.filter(Boolean).map(([k, v]) => `<div><span class="hint">${k}</span><span>${v}</span></div>`).join('')}</div>`);
 }
 /* ---- v0.39.3 (#170): ships, visitors and the things on the ground can be selected too ---- */
