@@ -77,9 +77,9 @@ fi
 TRAILER="Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01EvsuWaMaRoMJQAB9iM4xPe"
 if [ -n "$DRY" ]; then SHA=$(git rev-parse --short HEAD); say "dry run: no commit, no push (using $SHA)"; else
-  git add -A && git commit -q -m "$V: $MSG
+  git add -A; git diff --cached --quiet || git commit -q -m "$V: $MSG
 
-$TRAILER" || die "nothing to commit?"
+$TRAILER" || die "the commit failed"
   git push -q origin main || die "the push was rejected or failed. NOTHING was closed. Run: git fetch origin main; git log --oneline HEAD..origin/main (then merge or rebase by hand)."
   git fetch -q origin main; [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "GitHub main is not this commit after the push. NOTHING was closed."
   SHA=$(git rev-parse --short HEAD); say "pushed: $(git log --oneline -1)"
