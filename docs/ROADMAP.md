@@ -7,11 +7,9 @@ Current version: **v0.57** · [all milestones](https://github.com/Zaat/village-s
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
 ## Planned releases after v0.57
-- **v0.58 Rewind and disasters** (planned): a rolling rewind of the last years (#250), disasters (#239, #359, #262) and difficulty that grows with the village (#358), after a design talk.
-
-## Later, numbers to be agreed
-- **Goods and the city's shape** (planned; one rebaseline): goods across the water and visible trading voyages (#349), more vehicles (#350), the transport parts left over (#348, #351), making room for civic buildings (#353) with the squares fix (#352), #333, #292, and extra real lighthouses with effects.
-- **Growing pains** (planned; one calibration): #242, #322, #319, and how often natural disasters strike.
+- **v0.58 Rewind and disasters** (planned): go back up to ten years (#250), five disasters to begin with (fire, tornado, earthquake, flood, meteor; #359), villagers who fight fires (#262), housing figures (#414) and small fixes.
+- **v0.59 Challenge** (planned; one calibration): difficulty that grows with the town (#358), how often natural disasters strike, moods that vary more.
+- **v0.60 The living city** (planned; one rebaseline): goods across the water and visible trading voyages (#349), more vehicles (#350), jobs that change with the age (#380), room for civic buildings (#353), the outskirts (#333), narrow water crossings (#239).
 
 ## Left from the colony (v0.54 shipped the colony as a place to build up)
 - **Moon mine (#243).** Not built.
