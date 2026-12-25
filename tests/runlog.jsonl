@@ -356,3 +356,4 @@
 {"t":"2026-12-25T11:14:43.644Z","mode":"list","kind":"node","n":1,"failed":1,"wall":93,"work":93,"jobs":2,"bad":["golden"]}
 {"t":"2026-12-25T19:57:25.265Z","mode":"list","kind":"node","n":6,"failed":0,"wall":146,"work":280,"jobs":2,"bad":[]}
 {"t":"2026-12-25T20:15:10.965Z","mode":"list","kind":"node","n":6,"failed":0,"wall":143,"work":272,"jobs":2,"bad":[]}
+{"t":"2026-12-25T21:18:24.065Z","mode":"list","kind":"node","n":1,"failed":1,"wall":91,"work":91,"jobs":2,"bad":["golden"]}

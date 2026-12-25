@@ -57,7 +57,7 @@ class Animal {
     if ((w.tick + this.id) % 5 === 0) {
       let best = null, bd = 1e9;
       for (const v of w.vills) {
-        if ((v.sleeping && v.home != null) || v.trap || (v.hurt && (v.hurt.bed || v.hurt.by || w.vills.some(o => o !== v && !casDown(o) && !o.isChild() && Math.hypot(o.x - v.x, o.y - v.y) < 6)))) continue; const d = Math.hypot(v.x - this.x, v.y - this.y);
+        if ((v.sleeping && v.home != null) || v.trap || v.hurt) continue; const d = Math.hypot(v.x - this.x, v.y - this.y);
         if (d < (bear ? 6 : 9) && d < bd && (bear ? this.hunger > 60 && (v.isChild() || !w.vills.some(o => o !== v && !o.isChild() && Math.hypot(o.x - v.x, o.y - v.y) < 4)) : (v.isChild() || w.season === 3 || this.hunger > 90 || !w.vills.some(o => o !== v && !o.isChild() && Math.hypot(o.x - v.x, o.y - v.y) < 4)))) { bd = d; best = v }       // the "alone" scan only for the few villagers in range
       }
       for (const a of w.animals) if (a.alive && (a.kind === 'deer' || a.kind === 'rabbit')) { const d = Math.hypot(a.x - this.x, a.y - this.y); if (d < 12 && d * 0.7 < bd) { bd = d * 0.7; best = a } }

@@ -8,7 +8,7 @@
    One system for every cause: disasters, wolves, bears, hunger, cold, old age. The townspeople who are only counted (crowd.js) are not part of it.
    Everything here is decided from fixed numbers per person, so it is the same after a reload. Drawing is in casualtyart.js.
    ========================================================================== */
-const CAS = { hurtAt: 22, ownDay: 0.02, bed: 0.0075, hosp: 0.014, up: 70, yards: 3, yard: [[5, 4, 26], [4, 3, 34], [3, 2, 34], [5, 4, 80], [3, 2, 80], [2, 2, 80]], stale: 5 };
+const CAS = { hurtAt: 22, ownDay: 0.011, bed: 0.0075, hosp: 0.014, up: 70, yards: 3, yard: [[5, 4, 26], [4, 3, 34], [3, 2, 34], [5, 4, 80], [3, 2, 80], [2, 2, 80]], stale: 5 };
 const casOf = w => w.cas || (w.cas = { bodies: [], graves: [], yards: [], n: 0, saved: 0 });
 const casDown = v => !!(v.trap || v.hurt);
 const casWho = (w, id) => w.vills.find(v => v.id === id);
@@ -27,7 +27,7 @@ const casTrappedIn = (w, e) => w.vills.filter(v => v.trap && v.trap.e === e.hid)
 /* too badly hurt to stand */
 function casHurt(w, v, kind) {
   if (!v.alive || v.hurt || v.boat) return; v.trap = null; v.abort(0); v.sleeping = false; v.fighting = false; v.steps = []; v.cur = null; v.path = [];
-  v.health = Math.max(6, Math.min(v.health, 30)); v.hurt = { k: kind, t: w.tick, by: 0, bed: 0, bad: calHash(v.id, (w.tick >> 5) & 0xffff) }; v.label = 'Badly hurt';
+  v.health = Math.max(16, Math.min(v.health, 30)); v.hurt = { k: kind, t: w.tick, by: 0, bed: 0, bad: calHash(v.id, (w.tick >> 5) & 0xffff) }; v.label = 'Badly hurt';
 }
 /* one tick for somebody who is trapped or hurt: called instead of the ordinary day (villager.js) */
 function casLie(w, v) {
@@ -45,7 +45,7 @@ function casLie(w, v) {
   if (b) {
     const hosp = b.type === 'hospital', med = w.has('medicine'); v.label = hosp ? 'Recovering in the hospital' : 'Recovering in bed'; v.hunger = Math.max(v.hunger, 45); v.energy = Math.min(100, v.energy + 0.05);
     if ((w.tick + v.id) % 400 === 0 && w.stock.food > 0) w.stock.food--;       // somebody brings them a meal
-    const lost = H.bad < (hosp ? 0.04 : med ? 0.1 : 0.2); v.health += lost ? -CAS.bed * 0.8 : hosp ? CAS.hosp : CAS.bed * (med ? 1.25 : 0.85);
+    const lost = H.bad < (hosp ? 0.03 : med ? 0.07 : 0.12); v.health += lost ? -CAS.bed * 0.8 : hosp ? CAS.hosp : CAS.bed * (med ? 1.25 : 0.85);
     if (v.health <= 0) return casDie(w, v);
     if (v.health >= CAS.up) { v.hurt = null; v.label = 'Back on their feet'; v.mood = Math.min(100, v.mood + 10); v.story(`Recovered from ${casFrom(H.k)}.`); w.sayAt(v, `${v.name} has recovered and is back on their feet.`) }
     return;
@@ -77,7 +77,7 @@ function casYard(w) {
   const reach = new Uint8Array(W * H), Q = [(from.y | 0) * W + (from.x | 0)]; reach[Q[0]] = 1;       // only ground people can walk to
   for (let q = 0; q < Q.length; q++) { const i = Q[q], x = i % W; for (const j of [x > 0 ? i - 1 : i, x < W - 1 ? i + 1 : i, i - W, i + W]) if (j >= 0 && j < W * H && !reach[j] && w.walkable(j)) { reach[j] = 1; Q.push(j) } }
   let best = null, bw = 0, bh = 0; const R0 = 11 + Math.min(16, Math.sqrt(w.buildings.size) * 0.9);
-  for (const [sw, sh, far] of CAS.yard) {       // a full town settles for a small plot, or one further out
+  for (const [sw, sh, far] of w.vills.length < 40 ? CAS.yard.slice(2, 3).concat(CAS.yard) : CAS.yard) {       // a full town settles for a small plot, or one further out
     bw = sw; bh = sh; let bs = 1e9;
     for (let y = 4; y < H - bh - 4; y++) for (let x = 4; x < W - bw - 4; x++) {
       const d = Math.hypot(x + bw / 2 - w.cx, y + bh / 2 - w.cy); if (d < 7 || d > R0 + far) continue; let ok = true, trees = 0;
