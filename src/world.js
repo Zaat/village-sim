@@ -339,6 +339,7 @@ class World {
   kill(v, why) {
     const lead = !!(this.gov && this.gov.council && this.gov.council.some(c => c.id === v.id));
     try { onChiefDeath(this, v) } catch (e) { this.fault('succession', e) }
+    try { casDeath(this, v, why) } catch (e) { this.fault('casualties', e) }       // v0.58: they are laid to rest
     v.alive = false; v.endJob(); this.vills.splice(this.vills.indexOf(v), 1); this.deaths++; noteFlow(this, 'died'); this.causes[why] = (this.causes[why] || 0) + 1; try { noteDeath(this, v, why) } catch (e) { this.fault('deathlog', e) }
     for (const h of this.houses()) { const k = h.occ.indexOf(v.id); if (k >= 0) h.occ.splice(k, 1) }
     const grieve = (id, d, days, txt) => { const o = this.vills.find(x => x.id === id); if (o) { o.mournUntil = this.tick + CFG.TPD * days; o.mood = Math.max(0, o.mood - d); o.story(txt); remember(this, o, 'lost', v); experience(o, 'loss', d / 20) } };
@@ -386,7 +387,7 @@ class World {
     this.ledgerTag = '';
     animalsNewDay(this);
     townNewDay(this);
-    calamityDay(this);
+    calamityDay(this); casDay(this);
     try { energyDay(this) } catch (e) { this.fault('energy', e) }
     techDay(this);
     tradeDay(this);
@@ -503,6 +504,7 @@ class World {
     if (this.tick % 60 === 0) this.section('planner', () => planTown(this));
     if (this.tick % 40 === 7) this.section('city', () => cityTick(this));
     if (this.tick % FIRE_STEP === 37) this.section('fire', () => fireTick(this));
+    if (this.cas && this.cas.bodies.length) this.section('casualties', () => casTick(this));
     if (this.cal && this.cal.cur) this.section('calamity', () => calamityTick(this));
     if (this.tick % 400 === 0) this.section('groups', () => updateGroups(this));
     if (this.tick % 20 === 0) this.section('voices', () => voicesTick(this));

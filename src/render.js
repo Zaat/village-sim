@@ -495,10 +495,12 @@ function separateVillagers(w) {
   for (const v of vs) { const tx = Math.max(-0.3, Math.min(0.3, v._tx)), ty = Math.max(-0.18, Math.min(0.18, v._ty)); v.sx = (v.sx || 0) + (tx - (v.sx || 0)) * 0.15; v.sy = (v.sy || 0) + (ty - (v.sy || 0)) * 0.15 }
 }
 function drawVillager(g, v, w, now, sel) {
+  if ((v.trap || v.hurt) && typeof casLying === 'function') return casLying(g, v, w, now, sel);       // v0.58
   const x = Math.round((v.x + (v.sx || 0)) * CFG.T), y = Math.round((v.y + (v.sy || 0)) * CFG.T), st = v.stage(), k = { infant: 0.5, child: 0.7, youth: 0.88, adult: 1, elder: 0.96 }[st], s = w.season;
   if (!v.boat) rc(g, 'rgba(0,0,0,.22)', x - 4 * k, y - 1, 8 * k, 2);
   if (sel === v) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 7, 3.5, 0, 0, 7); g.stroke() }
   const shirt = (v.sex === 'f' ? SHIRTS_F : SHIRTS_M)[v.look % 5], skin = SKIN[(v.look >> 3) % 5], hair = st === 'elder' ? '#b9bdc2' : HAIR[(v.look >> 5) % 6], gcol = R.gcol && R.gcol.get(v.group);
+  if (v.bear && typeof casLitter === 'function') casLitter(g, v, w, x, y);
   g.save(); g.translate(x, y); g.scale(v.dir * k, k);
   if (v.sleeping) {
     rc(g, '#8a6a4a', -6, -3, 12, 3); rc(g, shirt, -5, -6, 7, 4); rc(g, skin, 3, -6, 4, 4); rc(g, hair, 3, -7, 4, 2); g.restore();
@@ -518,6 +520,7 @@ function drawVillager(g, v, w, now, sel) {
     if (L) { rc(g, L[2], -3, -7, 6, 3); if (work) { rc(g, '#6b4f36', 5, -3, 7, 3); rc(g, L[1], 5, -4, 7, 1); rc(g, 'rgba(0,0,0,.25)', 6, -1, 1, 1); rc(g, 'rgba(0,0,0,.25)', 10, -1, 1, 1); const [shape, col] = L; if (shape === 'hammer') { rc(g, '#7a5a3a', 4, -11, 1, 4); rc(g, col, 3, -12, 3, 2) } else if (shape === 'needle') { rc(g, col, 4, -10, 3, 1); rc(g, '#d34', 7, -10, 1, 1) } else if (shape === 'pot') { rc(g, col, 4, -9, 3, 3); rc(g, 'rgba(0,0,0,.25)', 4, -7, 3, 1) } else if (shape === 'loaf') { rc(g, col, 4, -9, 4, 2) } else if (shape === 'book') { rc(g, col, 4, -10, 3, 3); rc(g, '#3f6fb0', 4, -10, 1, 3) } else if (shape === 'cross') { rc(g, col, 5, -11, 1, 4); rc(g, col, 4, -10, 3, 1) } else if (shape === 'gem') { rc(g, col, 5, -10, 2, 2); rc(g, '#fff', 5, -10, 1, 1) } else if (shape === 'spear') { rc(g, '#7a5a3a', 5, -15, 1, 9); rc(g, col, 4, -17, 3, 2) } else if (shape === 'coin') { rc(g, col, 4, -9, 3, 3) } else if (shape === 'note') { rc(g, col, 5, -12, 1, 4); rc(g, col, 6, -12, 2, 1) } else if (shape === 'heart') { rc(g, col, 4, -11, 2, 1); rc(g, col, 6, -11, 2, 1); rc(g, col, 4, -10, 4, 2) } else { rc(g, col, 4, -9, 3, 3) } } }
   }
   if (v.cur && (v.cur.pail || v.cur.splash)) { rc(g, '#6b4f36', 4, -6, 4, 4); rc(g, '#8fd0ff', 4, -6, 4, 1); rc(g, '#c9b48a', 5, -8, 2, 1) }       // v0.58: a bucket for the fire
+  if (v.cur && (v.cur.dig || v.cur.grave)) { rc(g, '#7a5a3a', 4, -10 + sw * 2, 1, 7); rc(g, '#8f979e', 3, -4 + sw * 2, 3, 3) }       // v0.58: a spade
   if (v.carry) { const c = v.carry.kind === 'wood' ? '#8a5a2b' : v.carry.kind === 'stone' ? '#aab2b8' : '#e0623a'; rc(g, c, -6, -10, 4, 3); rc(g, 'rgba(0,0,0,.25)', -6, -8, 4, 1) }
   if (v.preg > 0) rc(g, shirt, -4, -6, 8, 2);
   if (R.crown && R.crown.has(v.id)) { rc(g, '#ffd24a', -2, -18, 5, 1); rc(g, '#ffd24a', -2, -19, 1, 1); rc(g, '#ffd24a', 0, -20, 1, 2); rc(g, '#ffd24a', 2, -19, 1, 1) }
@@ -564,6 +567,7 @@ function render(w, sel, now) {
   for (const sc of w.scars) if (w.tick < sc.until && inViewR(sc, x0, x1, y0, y1)) scarArt(g, sc, w);
   if (w.rubble) for (const r of w.rubble) if (inViewR(r, x0, x1, y0, y1)) rubbleArt(g, w, r);
   try { if (typeof calGround === 'function') calGround(g, w) } catch (e) { console.error(e) }       // v0.58: craters and the tornado's track
+  try { if (typeof casGround === 'function') casGround(g, w, now) } catch (e) { console.error(e) }       // v0.58: graves, and the dead who wait to be fetched
   const rows = []; for (let y = y0; y <= y1 + 3; y++) rows[y] = [];
   const inView = (bx, by, bw, bh) => bx + bw >= x0 && bx <= x1 && by + bh >= y0 && by <= y1 + 3;
   for (const b of w.buildings.values()) { if (!inView(b.x, b.y, b.w, b.h)) continue; if (b.stilt) stiltBase(g, w, b, now); if (b.terrace) terraceBase(g, w, b); if (b.type === 'farm') farmArt(g, w, b, now); else if (b.type === 'dock') dockArt(g, w, b, now); else if (b.type === 'market') marketArt(g, w, b, now); else if (b.type === 'plaza') plazaArt(g, w, b, now, dark); else { const rr = rows[Math.max(y0, Math.min(y1 + 3, b.y + b.h - 1))]; if (rr) rr.push({ y: (b.y + b.h) * T, fn: () => { drawBuilding(g, w, b, now, dark); wearArt(g, b, now); abandonedArt(g, b) } }) } }
@@ -577,7 +581,7 @@ function render(w, sel, now) {
   for (const a of w.animals) { if (!a.alive) continue; const ty = Math.floor(a.y); if (rows[ty] && a.x / 1 >= x0 - 1 && a.x <= x1 + 1) rows[ty].push({ y: a.y * T, fn: () => drawAnimal(g, a, w, now, sel) }) }
   try { if (typeof hillRows === 'function') hillRows(g, w, rows, x0, x1, y0, y1, now) } catch (e) { console.error(e) }       // v0.53: quarry pits, reservoirs, masts
   try { if (typeof linkRows === 'function') linkRows(g, w, rows, x0, x1, y0, y1, now) } catch (e) { console.error(e) }       // v0.53: ferries and trains
-  for (const v of w.vills) { if (v.ride && w.tick >= v.ride.dep) continue; if (v.cur && v.cur.shelter && sel !== v) continue; const ty = Math.floor(v.y); if (rows[ty] && v.x >= x0 - 1 && v.x <= x1 + 1) rows[ty].push({ y: v.y * T, fn: () => drawVillager(g, v, w, now, sel) }) }
+  for (const v of w.vills) { if (v.ride && w.tick >= v.ride.dep) continue; if (v.cur && v.cur.shelter && sel !== v) continue; if (v.hurt && (v.hurt.bed || v.hurt.by) && sel !== v) continue; const ty = Math.floor(v.y); if (rows[ty] && v.x >= x0 - 1 && v.x <= x1 + 1) rows[ty].push({ y: v.y * T, fn: () => drawVillager(g, v, w, now, sel) }) }
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) if (w.feat[y * W + x]) drawFeature(g, w, x, y, now);
     const r = rows[y]; if (r && r.length) { r.sort((a, b) => a.y - b.y); for (const it of r) it.fn() }

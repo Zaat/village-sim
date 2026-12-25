@@ -103,7 +103,7 @@ function momDescribe(w, e) {
   if (/is at the gates/.test(s)) return R('At the Gates', momSent(s, 1), 80);
   if (/takes the village\. Its people are absorbed/.test(s)) return R('The Village Is Taken In', 'Its people are absorbed and the old ways end.', 100, { key: 'absorbed', once: true, p: 1 });
   if (/^Quiet streets/.test(s)) return R('Quiet Streets', momSent(s, 1), 35);
-  if ((m = /^(.+?) (passed away peacefully of old age|was killed by .+|was mauled by .+|froze to death|succumbed to the fever|was lost at sea|starved|fell in battle|was killed in .+?)\.?$/.exec(s)) && e.g === 'people') return R(`The Death of ${m[1]}`, `A leader of the village ${m[2].replace(/^(was|were) /, '').replace(/\.+$/, '')}.`, 50);
+  if ((m = /^(.+?) (passed away peacefully of old age|was killed by .+|died of wounds from .+|died trapped in .+|was mauled by .+|froze to death|succumbed to the fever|was lost at sea|starved|fell in battle|was killed in .+?)\.?$/.exec(s)) && e.g === 'people') return R(`The Death of ${m[1]}`, `A leader of the village ${m[2].replace(/^(was|were) /, '').replace(/\.+$/, '')}.`, 50);
   const cs = MOM_CATCH[e.g] || MOM_CATCH.people;
   return R(cs[momHash(e.i, 3) % cs.length], momSent(s, 1), 30);
 }

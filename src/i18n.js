@@ -80,6 +80,7 @@ const I18N = {
     'Space to skip': 'Espacio para saltar', 'Pause the game': 'Pausar el juego', 'Slow the game to 1×': 'Bajar el juego a 1×', 'Do nothing': 'No hacer nada',
     'A fire has broken out, so the camera moved to it': 'Ha estallado un incendio y la cámara se ha movido hasta allí',
     'Wreckage': 'Escombros',
+    'Graveyard': 'Cementerio', 'graves': 'tumbas', 'grave': 'tumba',
     'What is left of a fallen building': 'Lo que queda de un edificio caído',
     'Nothing can be built here until people have cleared it away.': 'Aquí no se puede construir nada hasta que la gente lo despeje.',
     'A tornado is forming, so the camera moved to it': 'Se está formando un tornado y la cámara se ha movido hasta allí',

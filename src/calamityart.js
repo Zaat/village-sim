@@ -89,12 +89,12 @@ function calFireAir(g, w, now) {
 /* ---------------- on the ground, under buildings and people ---------------- */
 function calGround(g, w) {
   const C = w.cal; if (!C) return; const T = CFG.T;
-  for (const e of C.wrecks || []) { calHeap(g, w, e); calTent(g, w, e.tent) }
-  for (const e of C.redo || []) calTent(g, w, e.tent);
   for (const m of C.marks) {
     if (m.k === 'track') calTrack(g, w, m);
     else if (m.k === 'crater') calCrater(g, w, m);
   }
+  for (const e of C.wrecks || []) { calHeap(g, w, e); calTent(g, w, e.tent) }
+  for (const e of C.redo || []) calTent(g, w, e.tent);
   const c = C.cur; if (!c || c.k !== 'meteor' || calPhase(w) == null || w.tick >= c.t2) return;
   const q = Math.min(1, 0.16 / (Math.max(0, (c.t2 - calT(w)) / 450) + 0.16) * 1.12 - 0.12); if (q <= 0.02) return;       // the glow and the shadow of what is coming, growing as it nears
   calBlob(g, `rgba(255,150,60,${(0.2 * q).toFixed(3)})`, c.x * T, c.y * T, 30 + 46 * q, 17 + 25 * q);
@@ -146,52 +146,39 @@ function calTrack(g, w, m) {
 }
 /* The crater is painted once, pixel by pixel, and kept: a bowl with one lit and one shaded wall, layers of earth showing in its sides, a raised uneven rim,
    and rays of earth flung outwards that break up into clods. The colours step through a short ramp with a checker between steps, the way pixel art shades a curve.
-   Over the following year the thrown earth sinks in and grass creeps back; the bowl itself stays. */
-const CAL_EARTH = [[30, 22, 19], [42, 31, 25], [56, 41, 32], [73, 53, 39], [92, 68, 48], [112, 85, 60], [134, 104, 74], [158, 127, 92], [183, 153, 113]], CAL_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+   Over the following year the thrown earth washes away; the bowl itself stays until the village levels it. */
+const CRATER_DEEP = true, CRATER_EARTH = true;       // both off: the plain flat version (C3 on the sheet Albert saw)
+const CAL_CR = { rim: '#a07f55', up: '#7f5c39', mid: '#6b4a2c', low: '#573a21', dark: '#432c1a', hi: '#c9ab78', loose: '#ad8c5e' };
+/* flat 2-pixel shapes in the game's own earth colours. This map is seen slightly from the front, so the lower rings sit lower on the screen: a tall far wall and a thin near one. */
 function calCraterPic(w, m, bucket) {
-  const T = CFG.T, R0 = m.r * 15.6, reach = Math.ceil(R0 * 2.7), S = reach * 2, cv = document.createElement('canvas'); cv.width = cv.height = S; const q = calRnd((m.t | 0) + 6), im = new ImageData(S, S), D = im.data;
-  const ph = [q() * 6.28, q() * 6.28, q() * 6.28, q() * 6.28], edge = a => 1 + 0.035 * Math.sin(a * 3 + ph[0]) + 0.028 * Math.sin(a * 5 + ph[1]) + 0.018 * Math.sin(a * 9 + ph[2]) + 0.012 * Math.sin(a * 17 + ph[3]);
-  const lat = new Float32Array(4096); for (let k = 0; k < 4096; k++) lat[k] = q(); const L = (x, y) => lat[((y & 63) << 6) | (x & 63)], noise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = calEase(x - xi), fy = calEase(y - yi); return (L(xi, yi) * (1 - fx) + L(xi + 1, yi) * fx) * (1 - fy) + (L(xi, yi + 1) * (1 - fx) + L(xi + 1, yi + 1) * fx) * fy };
-  const rays = []; let a0 = q() * 6.28; while (rays.length < 13) { a0 += 0.28 + q() * 0.44; rays.push([a0 % 6.2832, 1.6 + q() * 1.05, 0.05 + q() * 0.075]) }
-  const old = Math.min(1, bucket / 6), wet = m.wet;
-  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
-    const dx = px + 0.5 - reach, dy = (py + 0.5 - reach) / 0.82, d0 = Math.hypot(dx, dy) / R0; if (d0 > 2.7) continue;
-    const a = Math.atan2(dy, dx), rr = d0 / edge(a), wx = m.x * T + px - reach, wy = m.y * T + py - reach, tx = Math.floor(wx / T), ty = Math.floor(wy / T);
-    if (tx < 0 || ty < 0 || tx >= CFG.W || ty >= CFG.H || calWater(w.terr[ty * CFG.W + tx]) || (wet && rr < 0.93)) continue;
-    const by = CAL_BAYER[((py & 3) << 2) | (px & 3)] / 16, n1 = noise(px / 7, py / 7), n2 = noise(px / 2.6 + 20, py / 2.6 + 9), lit = (Math.cos(a) * 0.62 + Math.sin(a) * 0.78); let v, al = 255;       // light falls from the upper left
-    if (rr < 1.0) {
-      const wall = calEase((rr - 0.36) / 0.5), band = Math.sin(rr * 26 + n1 * 2.4) * 0.35 * wall;       // floor, then the wall with its layers of earth
-      v = 1.5 + n1 * 0.9 + 1.0 * calEase((0.2 - rr) / 0.2) + wall * (1.7 + lit * 2.1) + band + (n2 - 0.5) * 0.9; if (rr > 0.93) v += 0.8;
-    } else if (rr < 1.13) v = 5.2 - lit * 1.5 + (n2 - 0.5) * 1.3 - (rr - 1.0) * 5;       // the raised lip catches the light on the other side
-    else {
-      let cover = Math.max(0, 1.18 - (rr - 1.13) * 2.9) + (n1 - 0.5) * 0.7;
-      for (const [ra, len, wd] of rays) { let da = Math.abs(a - ra); if (a < 0) da = Math.min(da, Math.abs(a + 6.2832 - ra)); if (da > 3.1416) da = 6.2832 - da; const f = (rr - 1) / (len - 1); if (f > 1) continue; const wide = wd * (1.9 - f * 1.35), k = Math.exp(-((da / wide) ** 2)); cover = Math.max(cover, k * (1.45 - f * 1.05) + (n2 - 0.5) * 0.8 * k * (0.4 + f) + (n1 - 0.55) * 0.7 * k * (0.4 + f)) }
-      cover *= 1 - 0.85 * old; if (cover < 0.16 + by * 0.5) continue; v = 4.1 - lit * 0.5 + (n1 - 0.5) * 2 + (n2 - 0.5) * 1.4 - (rr < 1.35 ? (1.35 - rr) * 3 * (1 - old) : 0); al = Math.min(255, 120 + cover * 170);
-    }
-    const c = CAL_EARTH[Math.max(0, Math.min(8, Math.floor(v + by)))], o = (py * S + px) * 4, moss = old > 0.15 && rr > 0.34 && n1 * 0.7 + n2 * 0.3 > 1.02 - old * 0.42 - (rr > 0.9 ? 0.1 : 0);
-    if (moss) { const gc = [[96, 146, 66], [96, 146, 66], [168, 152, 66], [206, 214, 220]][w.season], h = n2 > 0.5 ? 1 : 0.84; D[o] = gc[0] * h; D[o + 1] = gc[1] * h; D[o + 2] = gc[2] * h } else { D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2] } D[o + 3] = al;
+  const T = CFG.T, R0 = m.r * T, half = T * Math.ceil(m.r * 2 + 1), S = half * 2, ox = Math.floor(m.x) * T - half, oy = Math.floor(m.y) * T - half, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const g = cv.getContext('2d'), st = 2, C = CAL_CR, old = bucket / 6, q = calRnd((m.t | 0) + 6), ph = [q() * 6, q() * 6, q() * 6], put = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b) };
+  const land = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return tx >= 0 && ty >= 0 && tx < CFG.W && ty < CFG.H && !calWater(w.terr[ty * CFG.W + tx]) };
+  const shape = a => 1 + 0.045 * Math.sin(a * 3 + ph[0]) + 0.03 * Math.sin(a * 5 + ph[1]) + 0.015 * Math.sin(a * 8 + ph[2]);
+  const dist = (px, py, sh) => { const dx = ox + px - m.x * T, dy = (oy + py - m.y * T - sh * R0) * 1.14; return Math.hypot(dx, dy) / R0 / shape(Math.atan2(dy, dx)) };
+  const sh = CRATER_DEEP ? [0, 0.12, 0.2] : [0, 0, 0], lev = (px, py) => { const d = dist(px, py, 0); if (d < 0.92) return dist(px, py, sh[2]) < 0.47 ? 4 : dist(px, py, sh[1]) < 0.71 ? 3 : 2; return d < 1.04 ? 1 : 0 };
+  const patches = []; for (let i = 0; i < 11; i++) { const a = i * 0.571 + q() * 0.5, d = R0 * (0.99 + q() * 0.06); for (let u = 0; u < 3; u++) { const z = R0 * (0.07 + q() * 0.09) * (1 - old); if (CRATER_EARTH && old < 1) patches.push([Math.cos(a + u * 0.11) * d, Math.sin(a + u * 0.11) * d / 1.14, z]) } }       // a little loose earth thrown over the lip; within a year it has washed away and the clean crater is left
+  const n = S / st, G = new Int8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * st + 1, y = j * st + 1; let l = land(ox + x, oy + y) ? lev(x, y) : -1; if (l === 0) for (const [a, b, z] of patches) { const dx = ox + x - m.x * T - a, dy = (oy + y - m.y * T - b) * 1.5; if (dx * dx + dy * dy < z * z * 1.6) { l = 5; break } } G[j * n + i] = l }
+  const L = (i, j) => i < 0 || j < 0 || i >= n || j >= n ? 0 : G[j * n + i], col = [null, C.rim, C.up, C.mid, C.low, C.loose];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let l = L(i, j); if (l <= 0) continue; if (m.wet && l < 5) l = 1; const x = i * st, y = j * st; put(col[l], x, y, st, st) }
+  if (!m.wet) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const l = L(i, j); if (l < 2 || l > 4) continue; const out = (a, b) => { const z = L(i + a, j + b); return z === 1 || z === 0 || z === 5 };
+    if (l === 2 && (out(0, -1) || out(-1, 0))) put(C.dark, i * st, j * st, st, st); else if (l === 2 && (out(0, 1) || out(1, 0))) put(C.hi, i * st, j * st, st, st);
+    else if (CRATER_DEEP) for (let z = 1; z <= Math.round(R0 * 0.07); z++) if (out(-Math.round(z * 0.5), -z)) { put('rgba(40,24,12,.34)', i * st, j * st, st, st); break }       // one flat shadow under the far lip
   }
-  const g = cv.getContext('2d'); g.putImageData(im, 0, 0);
-  const land = (x, y) => { const i = Math.floor((m.y * T + y - reach) / T) * CFG.W + Math.floor((m.x * T + x - reach) / T); return !calWater(w.terr[i]) };
-  for (let k = 0; k < 34; k++) {       // boulders on the lip and clods at the ends of the rays: a lit face, a dark side, a shadow
-    const ray = rays[k % 13], far = k > 15, a = far ? ray[0] + (q() - 0.5) * 0.12 : q() * 6.28, r = R0 * (far ? 1.15 + (ray[1] - 1.1) * q() : 0.98 + q() * 0.2), sz = far ? 2 + (q() * 3 | 0) : 4 + (q() * 5 | 0), x = Math.round(reach + Math.cos(a) * r), y = Math.round(reach + Math.sin(a) * r * 0.82), h = Math.max(2, Math.round(sz * 0.75)); if (!land(x, y) || (far && old > q() + 0.2)) continue;
-    calPx(g, 'rgba(0,0,0,.28)', x + 1, y + h - 1, sz + 1, 2); calPx(g, '#6a4f39', x, y, sz, h); calPx(g, '#93734f', x, y, sz - 1, h - 1); if (sz > 3) { calPx(g, '#b89a72', x + 1, y, sz - 3, 1); calPx(g, '#6a4f39', x - 1, y + 1, 1, h - 2) }
-  }
-  return { cv, reach };
+  for (let ty = 0; ty < S / T; ty++) for (let tx = 0; tx < S / T; tx++) for (let z = 0; z < 2; z++) { const h = calHash(tx * 3 + z, ty + 31), X = tx * T + (h * 97 % 12 | 0), Y = ty * T + (h * 811 % 14 | 0), l = L(X / st | 0, Y / st | 0); if (l < 1 || L((X + 3) / st | 0, Y / st | 0) !== l) continue; put(z ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.18)', X, Y, z ? 2 : 3, 1) }       // the same specks as the ground around it
+  const cx = half + (m.x % 1) * T, cy = half + (m.y % 1) * T; for (let i = 0; i < Math.round(m.r * 6 * (1 - old)); i++) { const a = q() * 6.28, d = R0 * (1.1 + q() * q() * 0.8), X = Math.round(cx + Math.cos(a) * d), Y = Math.round(cy + Math.sin(a) * d * 0.87), z = 2 + (q() * 4 | 0); if (X < 4 || Y < 4 || X > S - 8 || Y > S - 8 || !land(ox + X, oy + Y)) continue; put('rgba(0,0,0,.18)', X, Y + z - 1, z + 1, 1); put(C.up, X, Y, z, z - 1); put(C.hi, X, Y, z - 1, 1) }
+  if (!m.wet) for (const [dx, dy, z] of [[-15, 1, 7], [4, 7, 8], [12, -8, 6], [-3, -9, 5]]) { const f = m.r / 4.1, X = cx + dx * f | 0, Y = cy + dy * f + R0 * sh[2] | 0; put('rgba(0,0,0,.2)', X + 1, Y + z - 2, z + 1, 1); put('#5f656b', X, Y + z - 3, z, 1); put('#8a9097', X, Y, z, z - 3); put('#b5bbc2', X, Y, z - 1, 1); put('#aab0b6', X, Y, 1, z - 3) }
+  return { cv, ox, oy };
 }
 function calCrater(g, w, m) {
-  const T = CFG.T, X = m.x * T, Y = m.y * T, s = m.r / 4.4, age = w.tick - m.t;
+  const T = CFG.T, X = m.x * T, Y = m.y * T, age = w.tick - m.t;
   if (!m.wet && w.terr[(m.y | 0) * CFG.W + (m.x | 0)] !== TERR.ROCK) return;       // levelled since
   const P = CALA.pics || (CALA.pics = new Map()), bucket = Math.min(6, Math.floor(Math.max(0, w.day - m.day) / 6)), key = `${w.seed}:${m.t}:${m.x}`, ver = bucket + ':' + w.season + ':' + (w.terrVer || 0); let p = P.get(key);
   if (!p || p.ver !== ver) { if (P.size > 14) P.clear(); p = calCraterPic(w, m, bucket); p.ver = ver; P.set(key, p) }
-  g.drawImage(p.cv, Math.round(X) - p.reach, Math.round(Y) - p.reach); if (m.wet) return;
-  const q = calRnd((m.t | 0) + 60), hot = Math.max(0, 1 - age / (CFG.TPD * 2)), now = R.animNow || 0;
-  if (hot > 0) {       // the floor still glows through its cracks
-    calBlob(g, `rgba(255,96,24,${(0.2 * hot * (0.85 + 0.15 * Math.sin(now / 240))).toFixed(3)})`, X, Y + 4 * s, 34 * s, 20 * s);
-    for (let k = 0; k < 7; k++) { let a = k * 0.9 + q() * 0.5, x = X + Math.cos(a) * 3 * s, y = Y + 4 * s + Math.sin(a) * 2 * s; for (let i = 0; i < 9 * s; i++) { a += (q() - 0.5) * 0.9; x += Math.cos(a) * 2.4; y += Math.sin(a) * 1.8; g.globalAlpha = hot * (0.6 + 0.4 * Math.sin(now / 190 + k * 2 + i * 0.5)) * (1 - i / (11 * s)); calPx(g, i < 3 ? '#ffd070' : i < 6 ? '#ff8a30' : '#c8401c', x, y, 2, 2) } } g.globalAlpha = 1;
-  }
-  const metal = ['#8ea2b6', '#c9d6e2', '#5f7388'];
-  for (const [dx, dy, z] of [[-13, 3, 7], [-5, 10, 6], [7, 1, 8], [14, 11, 6], [0, -5, 5], [-19, 12, 5], [21, 3, 6]]) { const x = X + dx * s, y = Y + dy * s; calPx(g, 'rgba(0,0,0,.35)', x + 1, y + 3, z, 3); calPx(g, metal[2], x, y, z, 5); calPx(g, metal[0], x, y - 1, z - 1, 4); calPx(g, metal[1], x + 1, y - 1, z - 4, 1) }
+  g.drawImage(p.cv, p.ox, p.oy); const hot = Math.max(0, 1 - age / (CFG.TPD * 2)), now = R.animNow || 0; if (m.wet || !hot) return;
+  const q = calRnd((m.t | 0) + 60), R0 = m.r * T; for (let k = 0; k < Math.round(m.r * 5); k++) { const a = q() * 6.28, d = Math.sqrt(q()) * R0 * 0.4, f = 0.5 + 0.5 * Math.sin(now / 260 + k * 1.7); g.globalAlpha = hot * (0.45 + 0.55 * f); calPx(g, f > 0.6 ? '#ffb14a' : '#e0622a', X + Math.cos(a) * d, Y + R0 * 0.16 + Math.sin(a) * d * 0.8, 2, 2) }       // embers on the floor for two days
+  g.globalAlpha = 1;
 }
 
 /* ---------------- over everything on the map ---------------- */

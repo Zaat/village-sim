@@ -77,6 +77,7 @@ function tileText(w, i, x, y) {
 function puTilePanel(w, s) {
   const i = s.y * CFG.W + s.x, f = w.feat[i], bp = w.bpAt.get(i), lit = typeof coastAt === 'function' && coastAt(w, s.x, s.y);
   if (lit) return `<h3>Landmark</h3><div class="big">${i18n(lit[0])}</div><div class="hint">${i18n(lit[1])}</div>`;
+  if (bp && bp.yard) { const C = w.cas, k = C.yards.indexOf(bp), gs = C.graves.filter(g => g.y === k), last = gs.slice(-5).reverse(); return `<h3>${i18n('Graveyard')}</h3><div class="big">${gs.length} ${i18n(gs.length === 1 ? 'grave' : 'graves')}</div><div class="hint">${last.map(g => `${escapeHtml(g.n)}, ${g.age} · ${ydText(g.day)}`).join('<br>')}</div>` }
   if (bp && bp.wreck) return `<h3>${i18n('Wreckage')}</h3><div class="big">${i18n('What is left of a fallen building')}</div><div class="hint">${i18n('Nothing can be built here until people have cleared it away.')} ${Math.round(100 * (1 - bp.left / bp.n))}%</div>`;
   const fn = f === FEAT.OAK ? 'An oak' : f === FEAT.PINE ? 'A pine' : f === FEAT.STONE ? 'A rock outcrop' : f === FEAT.BUSH ? 'A berry bush' : '', left = f ? ` · ${Math.round(w.res[i])} left` : '';
   let h = `<h3>Ground</h3><div class="big">${bp ? 'Building site: ' + escapeHtml(PU_NAMES[bp.type] || bp.type) : fn || (TERR_NAMES[w.terr[i]] || 'Ground')}</div><div class="hint">Tile ${s.x}, ${s.y}${fn && !bp ? left : ''}${w.road[i] ? ' · road' : ''}${w.play && w.play.zones[i] ? ' · ' + PLAY_ZONES[w.play.zones[i]] + ' zone' : ''}</div>`;

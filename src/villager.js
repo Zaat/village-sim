@@ -90,6 +90,7 @@ class Villager {
   traitWords() { const o = []; for (const t of TRAITS) { if (this.trait[t] > 0.66) o.push(TRAIT_WORDS[t][1]); else if (this.trait[t] < 0.34) o.push(TRAIT_WORDS[t][0]) } return o }
 
   update() {
+    if (this.trap || this.hurt) return casLie(this.w, this);       // v0.58: casualties.js
     const w = this.w, child = this.isChild();
     this.hunger = Math.max(0, this.hunger - (this.sleeping ? 0.02 : 0.04) * (child ? 0.6 : 1) * (w.settings.survival ? 1.25 : 1) * (w.concerns && ordersOf(w).ration ? 0.8 : 1));
     this.energy = this.sleeping ? Math.min(100, this.energy + 0.15) : Math.max(0, this.energy - 0.025);
@@ -175,6 +176,7 @@ class Villager {
     if (this.inb) { w.inbound[this.inb.kind] -= this.inb.amt; this.inb = null }
     if (this.haul) { if (!this.haul.done && this.haul.bp.alive) this.haul.bp.inc[this.haul.type] -= this.haul.amt; this.haul = null }
     if (this.bpWork) { this.bpWork.workers--; this.bpWork = null }
+    if (this.digs || this.bear) casEndJob(w, this);
     this.fireB = 0; if (this.wreck) { this.wreck.hands = Math.max(0, (this.wreck.hands || 0) - 1); this.wreck = null }
     if (this.repairB) { if (this.repairB.repairer === this.id) this.repairB.repairer = 0; if (this.repairPaid) { w.stock.wood += this.repairPaid.w; w.stock.stone += this.repairPaid.s; this.repairB.skipUntil = w.tick + 2400; this.repairPaid = null } this.repairB = null }       // a job that fell through is refunded, and that building is left alone for a while
     if (w.trade2 && w.trade2.active && w.trade2.active.skipper === this.id && this.jobKind === 'trade') { this.cart = false; tripEnd(w, 'abort') }
@@ -210,7 +212,9 @@ class Villager {
     if (this.hunger < (w.gov.welfare ? 55 : 40) && w.stock.food > 0) return this.planEat();
     if (w.cal && w.cal.cur && w.cal.cur.called && calShelterNow(w)) return this.planShelter();
     if (this.energy > 12 && this.isAdult() && !this.boat && planFireFight(w, this)) return;       // v0.58: a fire is fought at any hour
+    if ((w.cas || (w.cal && (w.cal.wrecks || []).length)) && casHelp(w, this)) return;       // v0.58: dig out the living, carry the hurt, bury the dead
     if (w.isNight() || this.energy < 18) return this.planSleep();
+    if (this.grave && casVisit(w, this)) return;
     if (this.stocksUntil > w.tick) return this.planStocks();
     if (this.strikeUntil > w.tick) return this.planStrike();
     if (this.age < CFG.INFANT_DAYS) return this.planWander(3, true);

@@ -57,17 +57,18 @@ class Animal {
     if ((w.tick + this.id) % 5 === 0) {
       let best = null, bd = 1e9;
       for (const v of w.vills) {
-        if (v.sleeping && v.home != null) continue; const d = Math.hypot(v.x - this.x, v.y - this.y);
+        if ((v.sleeping && v.home != null) || v.trap || (v.hurt && (v.hurt.bed || v.hurt.by || w.vills.some(o => o !== v && !casDown(o) && !o.isChild() && Math.hypot(o.x - v.x, o.y - v.y) < 6)))) continue; const d = Math.hypot(v.x - this.x, v.y - this.y);
         if (d < (bear ? 6 : 9) && d < bd && (bear ? this.hunger > 60 && (v.isChild() || !w.vills.some(o => o !== v && !o.isChild() && Math.hypot(o.x - v.x, o.y - v.y) < 4)) : (v.isChild() || w.season === 3 || this.hunger > 90 || !w.vills.some(o => o !== v && !o.isChild() && Math.hypot(o.x - v.x, o.y - v.y) < 4)))) { bd = d; best = v }       // the "alone" scan only for the few villagers in range
       }
       for (const a of w.animals) if (a.alive && (a.kind === 'deer' || a.kind === 'rabbit')) { const d = Math.hypot(a.x - this.x, a.y - this.y); if (d < 12 && d * 0.7 < bd) { bd = d * 0.7; best = a } }
+      const lying = casPrey(w, this); if (lying && !(best && bd < 3)) best = lying;       // v0.58: a body nobody fetched
       this.target = best;
     }
     const t = this.target;
     if (t && t.alive !== false) {
       const d = Math.hypot(t.x - this.x, t.y - this.y);
       if (d < 1.3) {
-        if (t instanceof Villager) { t.health -= bear ? 0.5 : 0.35; if (bear) this.hunger -= 0.6; t.cause = bear ? 'bear' : 'wolf'; if (w.tick % 40 === 0) { w.sayAt(t, `${bear ? 'A bear' : 'A wolf'} is attacking ${t.name}!`); nudge(w, 'defense', 0.012) } }
+        if (t instanceof Villager) { t.health -= bear ? 0.5 : 0.35; if (bear) this.hunger -= 0.6; t.cause = bear ? 'bear' : 'wolf'; if (!t.hurt && t.health < CAS.hurtAt && t.health > 0 && t.isAdult()) { casHurt(w, t, t.cause); w.sayAt(t, `${t.name} is badly hurt.`); this.target = null } if (w.tick % 40 === 0) { w.sayAt(t, `${bear ? 'A bear' : 'A wolf'} is attacking ${t.name}!`); nudge(w, 'defense', 0.012) } }
         else if (this.w.tick % 6 === 0) { t.alive = false; this.hunger = 0 }
       } else this.stepTo(t.x, t.y, bear ? 0.07 : 0.1);
     } else this.wander(bear ? 0.035 : 0.05, bear ? 5 : 9);

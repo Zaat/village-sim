@@ -78,7 +78,7 @@ function calAlarm(w, c) {
   c.called = true;
   const at = { x: c.x | 0, y: c.y | 0 };
   w.emit('event', c.k === 'tornado' ? (c.s < 0.33 ? 'The sky darkens and a small funnel cloud is forming. People run for shelter.' : c.s > 0.7 ? 'The sky turns black and a huge funnel cloud is forming. People run for their lives.' : 'The sky turns dark and a funnel cloud is forming. People run for shelter.') : 'A bright light is growing in the sky. A meteor is coming, and people flee from where it will fall.', { kind: c.k, start: true, at });
-  for (const v of w.vills) if (v.alive && (!v.sleeping || c.k === 'meteor') && !v.boat && !v.ride && v.jobKind !== 'expedition') v.abort(0);
+  for (const v of w.vills) if (v.alive && !casDown(v) && (!v.sleeping || c.k === 'meteor') && !v.boat && !v.ride && v.jobKind !== 'expedition') v.abort(0);
 }
 /* where the funnel is, p from 0 (touches down) to 1 (lifts) */
 function tornadoAt(c, p) {
@@ -96,7 +96,7 @@ function calamityTick(w) {
     if (w.tick === c.t1) calMark(w, { k: 'track', x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, x: c.x, y: c.y, r: c.r, ph: c.ph, t: c.t1, t2: c.t2, day: w.day, seed: c.id, logs: [] });
     if (w.tick >= c.t1 && w.tick < c.t2 && (w.tick - c.t1) % 3 === 0) tornadoStrike(w, c, (w.tick - c.t1) / (c.t2 - c.t1));
   } else if (w.tick === c.t2) meteorStrike(w, c);
-  if (w.tick === c.t2 + 1) calReport(w, c);
+  if (w.tick === c.t2 + 1) { calReport(w, c); let up = 0; for (const e of (C.wrecks || [])) if (e.dig > 0) for (const v of w.vills) if (up < 16 && v.sleeping && v.isAdult() && !casDown(v) && Math.hypot(v.x - e.x, v.y - e.y) < 14) { up++; v.abort(0) } }       // cries for help wake the neighbours
   if (w.tick >= c.t3) C.cur = null;
 }
 
@@ -108,6 +108,7 @@ function calKill(w, c, v) {
 function calHurt(w, c, v, amt) {
   if (!v.alive) return; v.health -= amt; v.mood = Math.max(0, v.mood - 15);
   if (v.health <= 0) return calKill(w, c, v);
+  if (v.health < 42 && !v.hurt && !v.trap) { const hp = v.health; casHurt(w, v, c.k); v.health = Math.max(12, hp * 0.6); c.tally.hurt = (c.tally.hurt || 0) + 1 }
   v.story(c.k === 'tornado' ? 'Was hurt in the tornado.' : 'Was hurt when the meteor struck.');
 }
 const calSheltered = v => !!((v.cur && v.cur.shelter) || v.sleeping);
@@ -122,15 +123,16 @@ function calDamage(w, c, b, amt) {
     c.tally.stores++; const part = 0.4 / (1 + w.of('store').length);
     w.stock.food -= Math.round(w.stock.food * part); w.stock.wood -= Math.round(w.stock.wood * part);
   } else c.tally.other++;
-  calWreck(w, c, box, type, b, cnt);
-  for (const v of near) if (calHash(v.id, c.t0 + 5) < 0.08) calKill(w, c, v); else calHurt(w, c, v, 18);
+  const e = calWreck(w, c, box, type, b, cnt);
+  /* of those inside, a few are killed at once, some are buried alive, the rest get out with cuts and bruises (casualties.js) */
+  for (const v of near) { const u = calHash(v.id, c.t0 + 5); if (u < 0.05) calKill(w, c, v); else if (u < 0.45) { casTrap(w, v, e, c.k); if (v.trap) c.tally.trapped = (c.tally.trapped || 0) + 1 } else calHurt(w, c, v, 18) }
   return true;
 }
 /* a fallen building leaves a heap of wreckage: nothing can be built there until people have cleared it away */
 function calWreck(w, c, box, type, b, cnt) {
   const C = w.cal; C.had = C.had || {}; C.had[type] = Math.max(C.had[type] || 0, cnt); const same = e => e.x === box.x && e.y === box.y; w.scars = w.scars.filter(e => !same(e)); if (w.rubble) w.rubble = w.rubble.filter(e => !same(e));
-  const n = Math.max(6, Math.round(box.w * box.h * ((b.style || 0) >= 2 ? 1.9 : 1.3))), e = { wreck: true, ...box, t: type, by: c.k, n, left: n, day: w.day, tk: w.tick };
-  if (b.dir) e.dir = b.dir; if (b.stilt) e.stilt = true; if (type === 'house') e.tent = calTentSpot(w, e); (C.wrecks || (C.wrecks = [])).push(e); calHold(w, e, true);
+  const n = Math.max(6, Math.round(box.w * box.h * ((b.style || 0) >= 2 ? 1.9 : 1.3))), e = { wreck: true, ...box, t: type, by: c.k, n, left: n, day: w.day, tk: w.tick, hid: (C.hid = (C.hid || 0) + 1) };
+  if (b.dir) e.dir = b.dir; if (b.stilt) e.stilt = true; if (type === 'house') e.tent = calTentSpot(w, e); (C.wrecks || (C.wrecks = [])).push(e); calHold(w, e, true); return e;
 }
 /* a family that lost its home camps close by until it is rebuilt */
 function calTentSpot(w, e) {
@@ -144,6 +146,7 @@ function calHold(w, e, on) {
 }
 function calCleared(w, e, salvage) {
   const C = w.cal, k = C.wrecks.indexOf(e); if (k < 0) return; C.wrecks.splice(k, 1); calHold(w, e, false);
+  for (const v of casTrappedIn(w, e)) casFreed(w, v); if (w.cas) for (const b of w.cas.bodies) if (b.e === e.hid) delete b.e;
   if (!salvage) return; w.stock.wood += Math.round(e.n / 2);
   (C.redo || (C.redo = [])).push({ t: e.t, x: e.x, y: e.y, w: e.w, h: e.h, day: w.day, ...(e.dir ? { dir: e.dir } : {}), ...(e.stilt ? { stilt: true } : {}), ...(e.tent != null ? { tent: e.tent } : {}) });
   if (!C.wrecks.length) w.emit('event', 'The last of the wreckage has been cleared away. Now the village can rebuild what fell.', { kind: 'cleared', at: { x: e.x, y: e.y } });
@@ -160,7 +163,7 @@ function calAfterwork(w, v) {
   const G = calGangs(w), far = b => Math.abs(v.x - b.x) + Math.abs(v.y - b.y);
   const torn = calTornOf(w).sort((a, b) => (b.type === 'house') - (a.type === 'house') || a.id - b.id).slice(0, G + 1).filter(b => !b.fire && !(b.repairer && b.repairer !== v.id && w.vills.some(x => x.id === b.repairer))).sort((a, b) => far(a) - far(b))[0];
   if (torn && far(torn) < 70 && v.planRepair(torn)) return true;
-  const heap = (C.wrecks || []).slice().sort(calHomeFirst).slice(0, G).filter(e => w.day - e.day >= (e.by === 'meteor' ? 3 : 1) && (e.hands || 0) < 2 && far(e) < 70).sort((a, b) => far(a) - far(b))[0]; if (!heap) return false;
+  const heap = (C.wrecks || []).slice().sort(calHomeFirst).slice(0, G).filter(e => !(e.dig > 0) && w.day - e.day >= (e.by === 'meteor' ? 3 : 1) && (e.hands || 0) < 2 && far(e) < 70).sort((a, b) => far(a) - far(b))[0]; if (!heap) return false;
   heap.hands = (heap.hands || 0) + 1; v.wreck = heap; v.jobKind = 'build'; const on = () => w.cal.wrecks.includes(heap);
   v.steps = [go(w.goalRect(heap), null, 'To the wreckage', { maxCost: 140, check: on }), work(v.wt(w.has('engines') ? 150 : 240, 'build'), 'Clearing the wreckage', () => { if (on()) v.gain('build') }, { check: on }),
     go((x, y, i) => w.nearStock(x, y, i), null, 'Carting rubble away', { maxCost: 140 }), work(12, 'Sorting what can be saved', () => { if (on() && --heap.left <= 0) calCleared(w, heap, true) })];
@@ -279,7 +282,7 @@ function meteorStrike(w, c) {
   }
   for (const v of w.vills.slice()) {
     if (!v.alive || v.boat) continue; const d = Math.hypot(v.x - cx, v.y - cy);
-    if (d <= r) calKill(w, c, v); else if (d <= r + 3 && !calSheltered(v)) { if (calHash(v.id, c.t0) < 0.25) calKill(w, c, v); else calHurt(w, c, v, 35) }
+    if (d <= r) { v.lost = true; calKill(w, c, v) } else if (d <= r + 3 && !calSheltered(v)) { if (calHash(v.id, c.t0) < 0.25) calKill(w, c, v); else calHurt(w, c, v, 35) }
   }
   for (const a of w.animals) if (a.alive && Math.hypot(a.x - cx, a.y - cy) <= r + 3) a.alive = false;
   calClear(w, cx, cy, r + 0.5, 1, true, c); calClear(w, cx, cy, r + 3, 0.6, false, c);
@@ -322,6 +325,7 @@ function meteorLand(w, c) {
   w.scars = w.scars.filter(e => rectDist(e, cx, cy) > r); if (w.rubble) w.rubble = w.rubble.filter(e => rectDist(e, cx, cy) > r);
   for (const e of (C.wrecks || []).slice()) if (Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < r + 0.8) calCleared(w, e, false);
   calMark(w, { k: 'crater', x: cx, y: cy, r, t: w.tick, day: w.day, wet: water > tiles.length * 0.3 }); c.water = water;
+  if (w.cas) for (const b of w.cas.bodies.slice()) if (Math.hypot(b.x - cx, b.y - cy) < r) { w.cas.bodies.splice(w.cas.bodies.indexOf(b), 1); casGrave(w, b, true) }
   for (const e of C.wrecks || []) if (e.tent != null && gone.has(e.tent)) { e.tent = -1; e.tent = calTentSpot(w, e) }       // nobody camps in the hole
   /* iron from the sky: a dry crater leaves ore to be worked */
   if (water < tiles.length * 0.3 && typeof EN === 'function') { const E = EN(w), q = Math.round(40 + r * 15); E.iron.left += q; E.iron.total += q; c.iron = q }
@@ -352,12 +356,14 @@ function calReport(w, c) {
   const parts = [];
   const n = (k, one, many) => { if (k) parts.push(`${k} ${k === 1 ? one : many}`) };
   n(t.homes, 'home', 'homes'); n(t.stores, 'storehouse', 'storehouses'); n(t.other, 'other building', 'other buildings'); n(t.fields, 'field', 'fields'); n(t.trees, 'tree', 'trees');
+  const under = w.vills.filter(v => v.trap).length, down = w.vills.filter(v => v.hurt).length;
+  const people = (under ? ` ${under} ${under === 1 ? 'person is' : 'people are'} trapped under the wreckage.` : '') + (down ? ` ${down} ${down === 1 ? 'is' : 'are'} badly hurt.` : '');
   const boats = t.boats ? ` ${t.boats} ${t.boats === 1 ? 'boat was' : 'boats were'} caught out on the water.` : '';
   const lost = parts.length ? parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0] : '';
   const torn = t.roofs ? ` ${t.roofs} ${t.roofs === 1 ? 'building was' : 'buildings were'} damaged and will need repairs.` : '';
   const dead = t.dead ? `${t.dead} ${t.dead === 1 ? 'person' : 'people'} died` : 'Nobody died';
   const head = c.k === 'tornado' ? (c.s < 0.33 ? 'The small tornado has passed.' : c.s > 0.7 ? 'The great tornado has passed.' : 'The tornado has passed.') : c.wet ? 'The meteor fell into the sea and sent a wave ashore.' : c.water > 6 ? 'The meteor struck, and water has filled the hole it left.' : 'The meteor struck and left a smoking crater' + (c.iron ? ' with iron in it.' : '.');
-  w.emit('event', `${head} ${dead}${lost ? `; ${lost} ${t.homes + t.stores + t.other + t.fields + t.trees === 1 ? 'was' : 'were'} lost` : ''}.${torn}${boats}`, { kind: 'disasterend', of: c.k, dead: t.dead, homes: t.homes, stores: t.stores, at: { x: c.x | 0, y: c.y | 0 } });
+  w.emit('event', `${head} ${dead}${lost ? `; ${lost} ${t.homes + t.stores + t.other + t.fields + t.trees === 1 ? 'was' : 'were'} lost` : ''}.${people}${torn}${boats}`, { kind: 'disasterend', of: c.k, dead: t.dead, homes: t.homes, stores: t.stores, at: { x: c.x | 0, y: c.y | 0 } });
   learn(w, 'storm', 0.2);
 }
 /* the townspeople not shown one by one take their share of the loss */
