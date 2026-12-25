@@ -62,6 +62,17 @@ const want = name => !only || only.includes(name);
     let b; try { b = await pw[name].launch() } catch (e) { continue }
     try { const p = await b.newPage(); await p.goto('file:///' + require('path').resolve(__dirname, '..', 'index.html').replace(/\\/g, '/')); await p.waitForTimeout(800); const L = require('../tests/lib'); worlds[name] = await p.evaluate('(() => { Object.assign(CFG, ' + JSON.stringify(L.OLD_PACE) + '); return (' + WORLD_PROBE + ')(' + DAYS + ',' + JSON.stringify(SEEDS) + ') })()') } finally { await b.close() }
   }
+  // engine shells without a browser, where installed: js115 (Firefox's engine, package libmozjs-115-dev), jsc (Safari's, libjavascriptcoregtk-bin)
+  for (const name of ['js115', 'jsc']) {
+    if (!want(name)) continue;
+    const L = require('../tests/lib'), os = require('os'), fs = require('fs'), path = require('path'), cp = require('child_process');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mathcheck-')), file = path.join(dir, 'w.js');
+    fs.writeFileSync(file, "if (typeof console === 'undefined') globalThis.console = { log: print, warn: print, error: print }; if (typeof performance === 'undefined') globalThis.performance = { now: () => Date.now() };\n" +
+      L.code('Object.assign(CFG, ' + JSON.stringify(L.OLD_PACE) + '); print(JSON.stringify((' + WORLD_PROBE + ')(' + DAYS + ',' + JSON.stringify(SEEDS) + ')));'));
+    try { worlds[name] = JSON.parse(cp.execFileSync(name, [file], { encoding: 'utf8', maxBuffer: 1 << 24 }).trim().split('\n').pop()) }
+    catch (e) { if (e.code !== 'ENOENT') { console.log(`(${name} could not run the simulation: ${String(e.message).slice(0, 200)})`); process.exitCode = 1 } }
+    finally { fs.rmSync(dir, { recursive: true, force: true }) }
+  }
   const names = Object.keys(results); if (!names.length) { console.log('nothing to compare'); process.exit(0) }
   const ref = results[names[0]]; let differ = 0;
   console.log(`values per engine: ${ref.data.length}`);

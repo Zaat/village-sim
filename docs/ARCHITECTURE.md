@@ -71,7 +71,7 @@
 | `tests/` | the release suites (listed in `tests/suites.json`), golden trajectories, the performance gate, Playwright page tests; old one-off scripts live in `tests/legacy/` |
 | `tools/checkpoint.js` | make and list the saved worlds in `tests/checkpoints/` that suites load instead of simulating the early game |
 | `tools/run.js` | the test runner behind `tools/check.sh` (affected suites, `full`, `resume`, `pages`, `presume`, `pquick`, timings, green stamp) |
-| `tools/mathcheck.js` | builds the same worlds in Node, Chromium, Firefox and WebKit and compares them bit for bit, and the sine and cosine values |
+| `tools/mathcheck.js` | builds the same worlds in Node, Chromium, Firefox and WebKit (and in the engine shells `js115` and `jsc` where installed) and compares them bit for bit; `src/detmath.js` gives sin, cos, pow, hypot, atan, log and exp the same results in every engine |
 | `.github/workflows/ci.yml` | runs the node suites, the page tests and the cross-engine check on every push |
 
 The simulation files never touch the DOM, so they run in Node for batch experiments.
