@@ -74,7 +74,7 @@ function brookPass(g, w, P, s) {
 function buildTerrain(w) {
   const { W, H, T } = CFG, s = w.season, P = PAL[s];
   if (!R.terr || R.terr.width !== W * T || R.terr.height !== H * T) { R.terr = document.createElement('canvas'); R.terr.width = W * T; R.terr.height = H * T }
-  if (R.mini) R.mini.style.height = Math.round(224 * H / W) + 'px';
+  if (R.mini) { R.mini.style.height = 'auto'; R.mini.style.aspectRatio = W + ' / ' + H }                /* v0.58 (#419): the style sheet sets the minimap's width; its height follows the map's shape */
   const g = R.terr.getContext('2d'), isW = i => w.terr[i] <= TERR.SHALLOW;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, t = w.terr[i], X = x * T, Y = y * T, h = hash2(x, y);
