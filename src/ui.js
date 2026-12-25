@@ -1487,6 +1487,11 @@ function toggleFullscreen() {
   } catch (e) { if (typeof puNote === 'function') puNote('Full screen is not available here.') }
 }
 document.addEventListener('fullscreenchange', () => { try { resizeRender(); clampCam() } catch (e) { } });
+/* v0.58 (#265): the Claude desktop app on a Mac keeps a hidden window-drag bar over the top of the page in full screen, and the mouse never reaches what lies under it.
+   Only there (the app names itself in the user agent) and only while the page fills the screen, the top controls move down (style.css, body.appbar). */
+function appBarNeeded(ua, o) { return /\bClaude\/\d/.test(ua) && /Macintosh/.test(ua) && !o.touch && o.sh - o.ih <= 80 && o.sw - o.iw <= 40 && o.sy <= 40 }
+function appBar() { document.body.classList.toggle('appbar', appBarNeeded(navigator.userAgent, { touch: navigator.maxTouchPoints > 0, sh: screen.height, ih: innerHeight, sw: screen.width, iw: innerWidth, sy: window.screenY })) }
+addEventListener('resize', appBar); appBar();
 
 /* ---------- v0.39 language layer, browser side ----------
    The language is the saved choice, else the browser's language list (src/i18n.js langDetect). Text that appears on the page is looked up by its exact English line;

@@ -473,3 +473,12 @@ body.col #colPanel .card h3,.launchcard .lc-title{font-size:11px;letter-spacing:
 body.col #colTabs button{border-radius:2px}body.col #colTabs button.on{color:#06231b}
 body.col #colPanel .hint{color:var(--mut)}body.col .colspark{background:#0e151d;border-radius:2px}
 .launchcard{--panel2:#1f2f3d;--line:#35536a;--mut:#93aabb;background:#16222e;border:1px solid #35536a;color:#e9f1f6;padding:10px 12px}.launchcard .hint{color:#93aabb}
+/* v0.58 (#265): in the Claude desktop app on a Mac in full screen, the app's hidden window-drag bar takes the mouse over the top ~41 px of the page, so the top controls move below it (class set by appBar in ui.js; nowhere else) */
+body.appbar #hud,body.appbar #ctl{top:60px}
+body.appbar #side{margin-top:48px}
+body.appbar #drawer{top:110px;max-height:calc(100% - 310px)}
+body.appbar #concernPanel{top:100px;max-height:calc(100% - 114px)}
+body.appbar #toasts,body.appbar #menu,body.appbar #sndPanel,body.appbar .pop,body.appbar #pnote,body.appbar #layBack{top:104px}
+body.appbar #resume{top:118px}
+body.appbar #photoSave{top:62px}
+body.appbar #nw,body.appbar #tree,body.appbar #over,body.appbar #modal,body.appbar #over_scorewin,body.appbar #swOv{padding-top:48px}
