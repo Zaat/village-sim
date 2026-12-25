@@ -36,7 +36,7 @@ function decisionsClick(e) {
 const folUI = { pending: null, prev: 0, active: 0 };
 function followMode() { const m = alertPrefs.follow || 'auto'; return m === 'auto' ? (inPlay() ? 'pause' : 'slow') : m }
 function followEvent(type, text, data) {
-  if (!data) return;
+  if (!data || (typeof tt !== 'undefined' && tt)) return;       // not for what happens inside a skip ahead
   if (data.kind === 'fire' && data.start && data.at) folUI.pending = { x: data.at.x + (data.at.w >> 1), y: data.at.y + (data.at.h >> 1), what: 'fire' };
   else if (data.kind === 'fireout' && folUI.active && !burningOf(world).length) folUI.pending = { end: true };
 }

@@ -98,8 +98,7 @@
   "shortage_quiet",
   "links",
   "workers_line",
-  "hamlet_join"
- ],
+  "hamlet_join", "rewind"],
  "first": [
   "save",
   "golden",
@@ -174,8 +173,7 @@
   "ui_limit_card",
   "ui_achieve",
   "ui_saves_icons",
-  "ui_popups"
- ],
+  "ui_popups", "ui_rewind"],
  "ui_only": [
   "render",
   "colonyart",

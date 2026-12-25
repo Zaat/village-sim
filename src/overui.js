@@ -182,7 +182,7 @@ function overCheck() {
   if (!world || !world.over || world.over.ack || overUp) { stageCheck(); return }
   if (world.over.kind === 'victory' && filmPending(world)) return;
   overUp = true; setSpeed(0); const w = world, o = w.over, s = statsSummary(w), ex = o.kind === 'extinct', win = o.kind === 'victory';
-  if (!win) { winParts(false); $('over_again').style.display = $('over_new').style.display = ''; $('over_visit').style.display = 'none'; $('over_again').classList.add('on'); $('over').classList.remove('win'); try { overLossShow(w, o, s); overSeed(w); $('over').style.display = 'flex'; return } catch (e) { console.error(e); $('over').classList.remove('lost') } }       // v0.47: the ending report; the older plain text below is the fallback if it ever fails
+  $('over_back').style.display = 'none'; if (!win) { rwList(w.uid).then(l => { if (overUp && world === w && l.length) $('over_back').style.display = '' }).catch(() => { }); winParts(false); $('over_again').style.display = $('over_new').style.display = ''; $('over_visit').style.display = 'none'; $('over_again').classList.add('on'); $('over').classList.remove('win'); try { overLossShow(w, o, s); overSeed(w); $('over').style.display = 'flex'; return } catch (e) { console.error(e); $('over').classList.remove('lost') } }       // v0.47: the ending report; the older plain text below is the fallback if it ever fails
   if (win) { winShow(w, 'big', o.cid); return }
   overPlain(w, o, s, ex);
 }

@@ -138,7 +138,7 @@ function renderEvents() { if (!world) return; renderEvNow(); renderEvFeed(); ren
 /* ---- clicks ---- */
 (function () {
   const sc = document.getElementById('sumCard'), goM = e => { const b = e.target.closest('.evgo'); if (b && world && b.dataset.cid != null) { evShowColony(+b.dataset.cid); return true } if (b && world) { evShowAt(+b.dataset.x, +b.dataset.y); return true } return false };
-  if (sc) sc.addEventListener('click', e => { if (goM(e)) return; if (e.target.closest('#sumUndo')) { sc.style.display = 'none'; undoTimeTravel(); return } if (e.target.closest('#sumClose')) sc.style.display = 'none' });
+  if (sc) sc.addEventListener('click', e => { if (goM(e)) return; if (e.target.closest('#sumUndo')) { sc.style.display = 'none'; rwBack(rwId(world.uid, 'skip')); ttToggle(true); e.stopPropagation(); return } if (e.target.closest('#sumClose')) sc.style.display = 'none' });
 })();
 (function () {
   const feed = document.getElementById('feedCard'), years = document.getElementById('yearsCard'), talk = document.getElementById('talkCard'); if (!feed) return;

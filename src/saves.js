@@ -96,7 +96,7 @@ async function savesGet(id) {
 }
 /* every record without its data, newest first */
 async function savesList() {
-  const all = await idbDo('readonly', s => s.getAll());
+  const all = await idbDo('readonly', s => s.getAll(IDBKeyRange.upperBound('rw', true)));       // rewind points ('rw:…', rewind.js) are not saves to list
   return (all || []).map(r => ({ id: r.id, name: r.name, meta: r.meta, at: r.at, bytes: r.data ? (r.data.length || r.data.byteLength || 0) : 0 })).sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 const savesDelete = id => idbDo('readwrite', s => s.delete(id));

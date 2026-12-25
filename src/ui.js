@@ -124,7 +124,7 @@ $('set_open').addEventListener('change', e => {            // a sandbox switch: 
 function adoptWorld(w) {
   try { $('mapnow').innerHTML = `<span>${MAP_TYPES[w.arch].label}</span> · ${CFG.W}×${CFG.H} · <span>seed</span> ${w.seed}. <span>${MAP_TYPES[w.arch].blurb}</span>` } catch (e) { }       // v0.57 (#382): each part on its own, so Spanish finds it
   if (tt) { tt = null; $('ttGo').disabled = false; $('ttCancel').disabled = true; $('ttSel').disabled = false }
-  colGoHome(); world = w; world.seenFrom = w.day; world.spd = speed; world.mind = mindApi; selected = null; follow = false; R.terrKey = ''; renderWorldLine(); puWorld(); if (typeof sndWorld === 'function') sndWorld(w);
+  colGoHome(); if (!w.uid) w.uid = w.loadedFrom ? 'old-' + w.seed + '-' + CFG.W : rwNewUid(); world = w; world.seenFrom = w.day; world.spd = speed; world.mind = mindApi; selected = null; follow = false; R.terrKey = ''; renderWorldLine(); puWorld(); if (typeof sndWorld === 'function') sndWorld(w);
   world.listeners.push(followEvent);
   world.listeners.push(type => { if (type === 'season' && !tt && autosaveOn && $('autosave').checked) saveToStorage(false) });
   world.dbg.onFault = () => dbgPersist(world); world.profReset();
@@ -1360,18 +1360,18 @@ let last = performance.now(), acc = 0, uiAcc = 0, miniAcc = 0, lastFrameAt = per
 let tt = null;
 let ttStarting = false;
 async function startTimeTravel(days) {
-  if (tt || ttStarting || !world) return; const w = world, prevSpeed = speed; ttStarting = true; setSpeed(0);       // paused first, so the copy kept for Undo is exactly where the skip starts
-  try { await savesPut('undo', 'Before time travel', { ...saveMeta(w), speed: prevSpeed }, JSON.stringify(serializeWorld(w))) } catch (e) { ttStarting = false; setSpeed(prevSpeed); $('ttInfo').textContent = 'Could not keep a copy to undo with, so nothing was skipped. Use Export file, then try again.'; return }
+  if (tt || ttStarting || !world) return; const w = world, prevSpeed = speed; ttStarting = true; setSpeed(0);       // paused first, so the point kept is exactly where the skip starts
+  try { await rwKeep(w, 'skip', { speed: prevSpeed }) } catch (e) { ttStarting = false; setSpeed(prevSpeed); $('ttInfo').textContent = 'Could not keep a point to go back to, so nothing was skipped. Use Export file, then try again.'; return }
   ttStarting = false; if (world !== w || tt) return;
   tt = { target: w.tick + days * CFG.TPD, start: w.tick, days, prevSpeed, t0: performance.now(), day0: w.day, pop0: w.pop, deaths0: w.deaths, chron0: w.chron ? w.chron.events.length : 0, known0: new Set(Object.keys(w.tech.known)), done0: new Set(Object.keys(w.proj.done)), logMark: (w.chron && w.chron.events[0]) || null };
-  setSpeed(0); $('ttUndo').disabled = true; $('ttGo').disabled = true; $('ttCancel').disabled = false; $('ttSel').disabled = true; $('ttResult').innerHTML = '';
+  setSpeed(0); $('ttGo').disabled = true; $('ttCancel').disabled = false; $('ttSel').disabled = true; $('ttResult').innerHTML = '';
 }
 function stepTimeTravel() {
   const w = world, T = tt, t0 = performance.now();
   try { while (w.tick < T.target && !T.cancel && performance.now() - t0 < 24) w.step() } catch (e) { dbgNote('timetravel', e); dbgPersist(w); T.cancel = true }
   const p = Math.min(1, (w.tick - T.start) / (T.target - T.start)), el = (performance.now() - T.t0) / 1000;
   $('ttBar').style.width = Math.round(p * 100) + '%'; $('ttInfo').textContent = `Y${w.year} D${((w.day - 1) % (CFG.DPS * 4)) + 1}: ${Math.round(p * 100)}% · ${Math.round(el)}s${p > 0.05 ? ' · about ' + Math.round(el / p * (1 - p)) + 's left' : ''}`;
-  if (w.tick >= T.target || T.cancel) finishTimeTravel();
+  rwTick(); if (w.tick >= T.target || T.cancel) finishTimeTravel();
 }
 function finishTimeTravel() {
   const w = world, T = tt; tt = null; setSpeed(T.prevSpeed > 0 ? T.prevSpeed : 10);
@@ -1381,14 +1381,36 @@ function finishTimeTravel() {
   const spanDays = w.day - T.day0, esc = escapeHtml;
   $('ttInfo').textContent = T.cancel ? 'Stopped early.' : 'Done.';
   $('ttResult').innerHTML = `<b>${spanDays} days passed.</b> Population ${T.pop0} → ${w.pop}, ${w.deaths - T.deaths0} died.${newTech.length ? `<br>Discovered: ${esc(newTech.join(', '))}.` : ''}${newProj.length ? `<br>Built: ${esc(newProj.join(', '))}.` : ''}${w.gov.ruling ? `<br>${esc(w.gov.ruling.name)} leads the council.` : ''}${evs.length ? '<br>' + evs.map(e => '· ' + esc(e.text.length > 90 ? e.text.slice(0, 87) + '…' : e.text)).join('<br>') : ''}`;
-  w.say(`Time travel: ${spanDays} days passed.`); $('ttUndo').disabled = false; try { renderRunSummary(Math.max(1, w.day - spanDays), w.day, true) } catch (e) { dbgNote('summary', e) }
+  w.say(`Time travel: ${spanDays} days passed.`); rwRender(); try { renderRunSummary(Math.max(1, w.day - spanDays), w.day, true) } catch (e) { dbgNote('summary', e) }
 }
-async function undoTimeTravel() {
-  if (tt || ttStarting) return;
-  try { const r = await savesGet('undo'); if (!r) { $('ttInfo').textContent = 'No earlier copy found.'; return } adoptWorld(deserializeWorld(JSON.parse(r.text))); setSpeed(10); $('ttResult').textContent = ''; $('ttUndo').disabled = true; $('ttInfo').textContent = 'Back to before the skip.'; $('ttBar').style.width = '0' }
-  catch (e) { $('ttInfo').textContent = 'Could not restore: ' + ((e && e.message) || e) }
+/* ---- going back (v0.58, #250, #416): the yearly points of rewind.js, offered in the Time travel panel ---- */
+const rwSeen = { w: null, year: 0, first: false };       // which world is being watched for the turn of a year
+function rwStore() { const w = world; rwKeep(w, 'y', { speed: speed || 10 }).then(() => { if (w === world) rwRender() }).catch(e => dbgNote('rewind', e)) }
+function rwTick() {
+  const w = world; if (!w || w.over) return;
+  if (rwSeen.w !== w) { rwSeen.w = w; rwSeen.year = w.year; rwSeen.first = w.day <= 8 }
+  if (rwSeen.first && w.day >= 2) { rwSeen.first = false; if (w.day <= 8) rwStore() }       // a new village: its first days are a point too (day 2, so a world thrown away at once leaves none)
+  if (w.year !== rwSeen.year) { rwSeen.year = w.year; rwStore() }
 }
-$('ttUndo').onclick = undoTimeTravel;
+async function rwRender() {
+  const el = $('rwList'); if (!el || $('ttPop').style.display === 'none') return; const w = world; let list = [];
+  try { list = rwOffer(await rwList(w.uid), w.day) } catch (e) { dbgNote('rewind', e) }
+  if (w !== world) return;
+  el.innerHTML = list.length ? list.map(r => `<button data-rw="${escapeHtml(r.id)}">${escapeHtml(r.kind === 'y' ? i18n('Year {y} · {n} people', { y: r.meta.year, n: r.meta.pop }) : i18n(r.kind === 'skip' ? 'Before your last skip · year {y}' : 'Where you were · year {y}', { y: r.meta.year }))}</button>`).join('')
+    : `<div class="hint">${i18n('A point is kept at the start of each year, for the last 10.')}</div>`;
+}
+async function rwBack(id) {
+  if (tt || ttStarting) return; const cur = world;
+  try {
+    const r = await savesGet(id); if (!r) { $('ttInfo').textContent = i18n('No earlier copy found.'); return }
+    const w = deserializeWorld(JSON.parse(r.text));       // read first: if it cannot be read, nothing changes
+    if (!cur.over) await rwKeep(cur, 'back', { speed: speed || 10 });
+    overHide(); adoptWorld(w); rwSeen.w = w; rwSeen.year = w.year; rwSeen.first = false; setSpeed((r.meta && r.meta.speed) || 10);
+    $('ttResult').textContent = ''; $('ttBar').style.width = '0'; $('ttInfo').textContent = i18n('Back in year {y}.', { y: w.year }); if (autosaveOn && $('autosave').checked) saveToStorage(false); rwRender();
+  } catch (e) { dbgNote('rewind', e); $('ttInfo').textContent = i18n('Could not go back:') + ' ' + ((e && e.message) || e) }
+}
+$('rwList').addEventListener('click', e => { const b = e.target.closest('button[data-rw]'); if (!b) return; e.stopPropagation(); rwBack(b.dataset.rw) });       // the list is redrawn, so the click must not reach the close-on-outside check
+$('over_back').onclick = e => { e.stopPropagation(); overHide(); if (world && world.over) world.over.ack = true; ttToggle(true) };
 $('ttGo').onclick = () => startTimeTravel(+$('ttSel').value); $('ttCancel').onclick = () => { if (tt) tt.cancel = true };
 /* v0.56 (#386): when a mission rocket lifts off and you are just watching (10x or slower, nothing selected, no input for a few seconds), the camera glides to it and back. Any touch of the controls ends it. */
 const TOUR_IN = 900;
@@ -1419,7 +1441,7 @@ function frame(now) {
       acc += dt / 1000 * CFG.TPS * speed; let n = Math.floor(acc); acc -= n; const t0 = performance.now(); let ran = 0;
       const budget = speed >= 100 ? 28 : 14;      /* v0.40: at 100x the budget is 28 ms (was 45) and a frame also stops when a heavy tick (the recent worst) would no longer fit, so long frames stay near 30 ms */
        try { while (n-- > 0) { const a0 = performance.now(); world.step(); ran++; const a1 = performance.now(); tickMax = Math.max(tickMax * 0.97, a1 - a0); if (a1 - t0 + (speed >= 100 ? tickMax : 0) > budget) { acc = Math.min(acc + Math.max(0, n), 4); break } } } catch (e) { dbgNote('step', e); dbgPersist(world) }
-      DBG.tpf = (DBG.tpf || 0) * 0.9 + ran * 0.1; if (ran > 0) worked = true; if (ran > 0) DBG.stepMs = DBG.stepMs ? DBG.stepMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0       // the time of the frames that ticked: empty frames at 1x no longer pull it to zero
+      DBG.tpf = (DBG.tpf || 0) * 0.9 + ran * 0.1; if (ran > 0) { worked = true; rwTick() } if (ran > 0) DBG.stepMs = DBG.stepMs ? DBG.stepMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0       // the time of the frames that ticked: empty frames at 1x no longer pull it to zero
     }
     if (R.vehFollow != null) { const vp = R.vehPos; if (!vp || now - vp.t > 2500) { R.vehFollow = null; R.vehPos = null } else { const cc = R.cam; cc.x += (vp.x - cc.x) * Math.min(1, dt / 220); cc.y += (vp.y - cc.y) * Math.min(1, dt / 220) } }
     const pan = 520 * (keys['shift'] ? 2.6 : 1) * dt / 1000 / R.cam.z, c = R.cam;       // v0.55 (#356): hold Shift to pan faster
@@ -1644,7 +1666,7 @@ function findToggle(force) {
 }
 function ttToggle(force) {
   const el = $('ttPop'); if (!el) return; const on = force === undefined ? el.style.display === 'none' : force; if (!on) { if (!tt) el.style.display = 'none'; return }
-  popClose('findPop'); el.style.display = 'block'; if ($('ttInfo') && !tt && /Ready/.test($('ttInfo').textContent)) $('ttInfo').textContent = '';
+  popClose('findPop'); el.style.display = 'block'; if ($('ttInfo') && !tt && /Ready/.test($('ttInfo').textContent)) $('ttInfo').textContent = ''; rwRender();
 }
 document.addEventListener('click', e => { if (!e.target.closest) return; const inMenu = e.target.closest('#menu') || e.target.closest('#menuBtn'); if (!e.target.closest('#findPop') && !inMenu) popClose('findPop'); if (!e.target.closest('#ttPop') && !inMenu && !tt) popClose('ttPop') });
 addEventListener('keydown', e => {

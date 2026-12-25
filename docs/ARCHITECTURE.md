@@ -34,7 +34,8 @@
 | `src/events.js` | the event record (`w.ev`): group, size and place of every event, the feed, the years table and the Now summary |
 | `src/eventsui.js` | browser only: the Events tab (Now, Events, Years) and the map pins |
 | `src/debug.js` | diagnostics: error history, performance numbers (including the main loop's ticks per frame), the full copyable report |
-| `src/saves.js` | browser only: compressed saves in IndexedDB (autosave, backup, ten named saves, the time-travel Undo copy); reads plain older saves |
+| `src/saves.js` | browser only: compressed saves in IndexedDB (autosave, backup, ten named saves); reads plain older saves |
+| `src/rewind.js` | restore points (one a year, before a skip, where you were): which are kept and offered; stored through saves.js |
 | `src/save.js` | snapshot and restore a whole village (terrain regenerates from the seed; everything else is stored) |
 | `src/stats.js` | statistics kept for the whole run: dozens of series sampled every four days, event counters, yearly rates |
 | `src/statsui.js` | the Stats tab (chart, presets, events table) and the hover history graph on stat names |

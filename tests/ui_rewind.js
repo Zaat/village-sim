@@ -1,0 +1,32 @@
+// v0.58 (#250, #416): Time travel keeps a point each year, goes back to it and forward again, survives a reload, never offers another village's points; the game-over screen offers Go back
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m) } };
+  const p = await b.newPage({ viewport: { width: 1300, height: 850 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file:///' + __dirname.replace(/\\/g, '/') + '/../index.html'); await p.evaluate(() => { localStorage.clear(); indexedDB.deleteDatabase('villagesim') }); await p.reload(); await p.waitForFunction(() => window.__sim);
+  const rows = () => p.evaluate(() => [...document.querySelectorAll('#rwList button')].map(b => b.textContent));
+  const day = () => p.evaluate(() => __sim.world.day), open = async () => { await p.evaluate(() => ttToggle(true)); await p.waitForTimeout(250) };
+  await p.evaluate(() => { newWorld(777, { type: 'lakeland', size: 'compact' }); setSpeed(10) }); await p.waitForFunction(() => __sim.world.day >= 3, null, { timeout: 60000 }); await p.evaluate(() => setSpeed(0)); await open();
+  ok((await rows()).length === 1, 'a new village has its first point: ' + await rows());
+  ok(await p.evaluate(() => $('ttSel').getBoundingClientRect().width >= 110), 'the span choice is not squeezed');
+  await p.selectOption('#ttSel', '160'); await p.click('#ttGo'); await p.waitForFunction(() => $('ttInfo').textContent === 'Done.', null, { timeout: 280000 }); await p.evaluate(() => setSpeed(0)); await p.waitForTimeout(600); await open();
+  let r = await rows(); ok(r.filter(t => /^Year \d+ · \d+ people$/.test(t)).length >= 5 && r.some(t => /^Before your last skip · year 1$/.test(t)), 'five years give a point each, and one from before the skip: ' + r.join(' | '));
+  ok(await p.evaluate(() => !!$('sumUndo')), 'the fast-forward summary has its Undo'); await p.click('#sumUndo'); await p.waitForFunction(() => __sim.world.year === 1, null, { timeout: 20000 }); await p.evaluate(() => setSpeed(0)); await p.waitForTimeout(400); await open();
+  ok((await rows()).some(t => /^Where you were · year 6$/.test(t)), 'Undo goes to before the skip and can itself be taken back'); await p.click('#rwList button:has-text("Where you were")'); await p.waitForFunction(() => __sim.world.year === 6, null, { timeout: 20000 }); await p.evaluate(() => setSpeed(0)); await p.waitForTimeout(400); await open();
+  const d1 = await day(), pop1 = await p.evaluate(() => __sim.world.pop);
+  await p.click('#rwList button:has-text("Year 3 ·")'); await p.waitForFunction(() => __sim.world.year === 3, null, { timeout: 20000 }); await p.evaluate(() => setSpeed(0)); await p.waitForTimeout(400);
+  ok(await day() < d1, 'going back to year 3 goes back'); ok(await p.evaluate(() => getComputedStyle($('ttPop')).display !== 'none'), 'the panel stays open');
+  r = await rows(); ok(!r.some(t => /^Year [4-9] ·/.test(t)) && r.some(t => /^Where you were · year 6$/.test(t)), 'later years are not offered, where you were is: ' + r.join(' | '));
+  await p.click('#rwList button:has-text("Where you were")'); await p.waitForFunction(d => __sim.world.day >= d, d1, { timeout: 20000 }); await p.evaluate(() => setSpeed(0)); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => __sim.world.pop) === pop1, 'and it comes back as it was');
+  await p.evaluate(() => saveToStorage(false)); await p.waitForTimeout(800); await p.reload(); await p.waitForFunction(() => window.__sim && __sim.world.year >= 5, null, { timeout: 30000 }); await p.evaluate(() => setSpeed(0)); await open();
+  r = await rows(); ok(r.length >= 5, 'after a reload the points are still offered: ' + r.join(' | '));
+  await p.evaluate(() => { newWorld(12, { type: 'lakeland', size: 'compact' }); setSpeed(0) }); await open(); r = await rows(); ok(r.length === 0, 'another village has none of them: ' + r.join(' | '));
+  ok(await p.evaluate(async () => (await savesList()).every(s => !s.id.startsWith('rw:'))), 'points are not listed as saves');
+  await p.evaluate(() => { setSpeed(10) }); await p.waitForFunction(() => __sim.world.day >= 3, null, { timeout: 60000 }); await p.evaluate(() => { setSpeed(0); ttToggle(false); world.vills.length = 0; world.crowd = null; for (let i = 0; i < 2400 && !world.over; i++) world.step(); updateUI() }); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => !!world.over && getComputedStyle($('over_back')).display !== 'none'), 'the game-over screen offers Go back');
+  await p.click('#over_back'); await p.waitForTimeout(400); ok(await p.evaluate(() => getComputedStyle($('over')).display === 'none' && getComputedStyle($('ttPop')).display !== 'none'), 'it opens the panel');
+  await p.click('#rwList button'); await p.waitForFunction(() => !__sim.world.over && __sim.world.vills.length > 0, null, { timeout: 20000 }); ok(true, 'and the village lives again');
+  ok(errs.length === 0, 'no page errors: ' + errs.slice(0, 3).join(' | '));
+  await b.close(); console.log(fail ? 'FAILED ' + fail : 'ui_rewind passed'); process.exit(fail ? 1 : 0);
+})();
