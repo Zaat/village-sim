@@ -173,7 +173,7 @@
   "ui_limit_card",
   "ui_achieve",
   "ui_saves_icons",
-  "ui_popups", "ui_rewind"],
+  "ui_popups", "ui_rewind", "ui_disaster"],
  "ui_only": [
   "render",
   "colonyart",

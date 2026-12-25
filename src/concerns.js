@@ -329,6 +329,7 @@ function concernRecord(w, C, c) {
   const b = c.base || concernBase(w), S = w.strife, op = typeof outpostsAlive === 'function' && w.out ? outpostsAlive(w).length : 0;
   const bad = (S && (S.secessions || 0) > b.sec) || op < b.op || (b.pop >= 20 && w.pop <= b.pop * 0.8);
   const tried = (c.acts || []).some(a => a.status !== 'declined' && a.status !== 'lapsed');
+  if (c.mine) return { out: tried ? 'answered' : 'eased', pts: 0 };       // v0.58: a disaster the player started is not scored
   const out = bad ? 'bad' : tried ? 'answered' : 'eased', pts = concernPoints(c, w.day), mult = out === 'answered' ? 1 : out === 'eased' ? 0.5 : -1;
   const e = { t: c.title, k: c.key, s: c.since, d: w.day, days: w.day - c.since, sev: c.max, out, p: pts, got: pts * mult };
   C.log.push(e); if (C.log.length > 240) C.log.shift(); return { out, pts };

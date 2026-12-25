@@ -87,7 +87,7 @@ const CAL_SIZES = { small: 0.15, medium: 0.5, large: 0.92 };
 function launchCalamity(w, kind, x, y, size) {
   if (kind === 'fire') {
     const b = [...w.buildings.values()].filter(b => b.type !== 'campfire' && b.type !== 'farm' && b.type !== 'plaza' && b.type !== 'dock' && !b.fire).map(b => [rectDist(b, x, y), b]).filter(e => e[0] < 5).sort((p, q) => p[0] - q[0])[0];
-    if (!b) return { ok: false, why: 'There is no building here to burn.' }; igniteFire(w, b[1], 'hand'); if (size === 'large') { b[1].fire.lv = 2; for (const o of [...w.buildings.values()].filter(o => o !== b[1] && o.type === 'house' && !o.fire && rectDist(o, x, y) < 7).slice(0, 2)) igniteFire(w, o, 'hand') } else if (size === 'medium') b[1].fire.lv = 2;
+    if (!b) return { ok: false, why: 'There is no building here to burn.' }; CAL(w).hand = w.day; igniteFire(w, b[1], 'hand'); if (size === 'large') { b[1].fire.lv = 2; for (const o of [...w.buildings.values()].filter(o => o !== b[1] && o.type === 'house' && !o.fire && rectDist(o, x, y) < 7).slice(0, 2)) igniteFire(w, o, 'hand') } else if (size === 'medium') b[1].fire.lv = 2;
     w.emit('event', `Fire! A ${buildingWord(b[1])} has caught fire.`, { kind: 'fire', at: b[1], bid: b[1].id, start: true, mine: true }); return { ok: true };
   }
   if (w.cal && w.cal.cur) return { ok: false, why: 'One disaster at a time. Wait until this one is over.' };
@@ -111,7 +111,8 @@ function calConcern(w) {
 /* looked at every second of village time while anything is going on; the daily round in concerns.js closes and records it */
 function calWatch(w) {
   const C = w.concerns; if (!C) return; const f = calConcern(w), c = C.list.find(x => x.key === 'disaster'); if (f) concernPut(w, C, f); else if (c) c.miss = Math.max(c.miss, 2);
-  const L = w.cal && w.cal.last; if (L && !L.told && !w.cal.cur && !calTrapped(w)) { L.told = 1; calSum(w, L) }
+  const L = w.cal && w.cal.last, now = f && C.list.find(x => x.key === 'disaster'); if (now && ((w.cal && w.cal.cur && w.cal.cur.mine) || (L && L.mine && w.day - L.day < 8) || (w.cal && w.day - (w.cal.hand ?? -99) < 3))) now.mine = true;
+  if (L && !L.told && !w.cal.cur && !calTrapped(w)) { L.told = 1; calSum(w, L) }
 }
 
 /* ----- the end: what it cost in one short card, a day of mourning, and help from friends ----- */
