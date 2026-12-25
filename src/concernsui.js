@@ -9,7 +9,7 @@
    it to 1× (a setting, off by default). Reads world.concerns only.
    ========================================================================== */
 const ALERT_KEY = 'villagesim.alerts';
-const alertPrefs = { mode: 'off', toasts: true, smart: false, follow: 'auto', ach: true };
+const alertPrefs = { mode: 'auto', toasts: true, smart: false, follow: 'auto', ach: true };
 try { Object.assign(alertPrefs, JSON.parse(localStorage.getItem(ALERT_KEY) || '{}')) } catch (e) { }
 const saveAlertPrefs = () => { try { localStorage.setItem(ALERT_KEY, JSON.stringify(alertPrefs)) } catch (e) { } };
 const cnUI = { open: false, detOpen: new Set(), sig: '', toasts: new Map(), dismissed: new Set(), note: '' };
@@ -50,7 +50,7 @@ function concernIconKey(c) {
 function concernsInit() {
   $('hudConcern').onclick = () => toggleConcerns();
   $('cnClose').onclick = () => toggleConcerns(false);
-  $('alertMode').value = alertPrefs.mode; $('alertToasts').checked = alertPrefs.toasts;
+  $('alertMode').value = alertPrefs.mode || 'auto'; $('alertToasts').checked = alertPrefs.toasts;
   $('alertSmart').checked = !!alertPrefs.smart; $('alertSmart').onchange = e => { alertPrefs.smart = e.target.checked; saveAlertPrefs(); clearToasts() };
   $('alertMode').onchange = e => { alertPrefs.mode = e.target.value; saveAlertPrefs() };
   $('followMode').value = alertPrefs.follow || 'auto'; $('followMode').onchange = e => { alertPrefs.follow = e.target.value; saveAlertPrefs() };
@@ -189,7 +189,7 @@ function renderConcerns(force) {
   while (C.pending.length) {
     const p = C.pending.shift(); cnUI.dismissed.delete(p.id); if (!list.some(c => c.id === p.id)) continue; addToast(p);
     if (typeof tt !== 'undefined' && tt) continue;                                   // a fast-forward test is running
-    if (alertPrefs.mode === 'pause' && speed > 0) setSpeed(0); else if (alertPrefs.mode === 'slow' && speed > 1) setSpeed(1);
+    const m = urgentMode(); if (m === 'pause' && speed > 0) setSpeed(0); else if (m === 'slow' && speed > 1) setSpeed(1);
   }
   for (const id of [...cnUI.toasts.keys()]) if (id > 0 && !list.some(c => c.id === id && c.sev >= 2)) removeToast(id);
   while (C.done && C.done.length) { const d = C.done.shift(); if (!cnUI.open && alertPrefs.toasts && !(typeof tt !== 'undefined' && tt)) settledToast(d) }

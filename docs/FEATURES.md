@@ -161,14 +161,14 @@ The newest sections are first. For one page per release with screenshots see [do
 - Town services: school (writing), hospital (hospitals), theatre (philosophy, needs a plaza), public baths (aqueducts), fire station (guilds), police station (law codes) and a warehouse quay beside a dock (seatrade, cranes from the later ages). The village builds the first of each when the town is big enough and more where 30% or more of homes are out of reach. Each covers homes within a radius that grows with the age; overlap adds a little.
 - Effects: schools speed research; hospitals cut fever and child deaths; baths a little health and mood; theatres mood; fire stations fight blazes and cut fires; police cut thefts (with Crime and conflict on); the quay adds storage. The City card shows the coverage of each.
 - Fires burn, grow and may spread to buildings within a few tiles; neighbours or the fire station put them out; stone barely burns. They appear in Events and burn visibly on the map.
-- Follow big events (Settings, Alerts and decisions): in Play the camera goes to a new fire and the game pauses (or slows to 1x, or does nothing); Watch stays put on Automatic. A tip explains it once.
+- Auto-pause, Disasters (Settings, Alerts and decisions): the camera goes to a new fire. Automatic pauses in Play and slows to 1x in Watch; Pause, Slow down and Keep playing do as they say. A tip explains it once.
 - Fire engines, ambulances, patrol cars, pupils, artists, bathers and a medevac helicopter in the modern age, drawn only on screen and capped.
 - One main lighthouse at the most exposed spot near a dock, never two within 30 tiles. Service walls are stone near rock and timber in forest; the warehouse stands on stilts over water.
 - The villagers-in-play count is gone from the cards (it stays in the Diagnostics report). Spanish for all new text.
 
 ## Decisions and neighbours (new in 0.45)
 
-- In Play with "Pause the game and ask me" or "Slow the game to 1× and ask me" (Settings, Alerts and decisions), neighbours' questions wait on a card: pick an option or "Let the council decide". One card at a time, a short breather after each, and a year to answer before the council does. "Just notify" (the default) never asks.
+- With Auto-pause, Urgent concerns on Pause or Slow down (Automatic does this in Play; Settings, Alerts and decisions), neighbours' questions wait on a card: pick an option or "Let the council decide". One card at a time, a short breather after each, and a year to answer before the council does. "Just notify" (the default) never asks.
 - On a neighbour you have met, Play shows four moves: send a gift, demand tribute (weaker neighbours only), send a spy, steal by night. Each has a cost, odds on the button and a cooldown, and none work against a treaty friend. In Watch the council tries one now and then.
 - Villagers ask: shelter for travellers, a wedding across a feud, a feast, a shrine, a craftsman's new method (about once a decade in a town of 25 or more).
 - Uranium is a finite seam burned by power stations once fission is known, until renewables take over; electronics (metal and power, after the transistor) are spent by the data centre, which gives only half its research boost without them.
@@ -191,7 +191,7 @@ The newest sections are first. For one page per release with screenshots see [do
 - A "Run to…" menu in the control bar runs time to the next season, year, decade, milestone or discovery and shows what happened. Time Travel shows the same summary, with an Undo button that is always visible.
 - The Events feed keeps what mattered (about six lines a day) and counts the small things; the Everything chip lists them all.
 - Zoomed out the town has soft edges and golden-hour light; N shows villager names, P is photo mode (panels hidden, a caption, Save picture), V follows a vehicle, and a train and a jet appear once the village has railways and jetliners.
-- Speed-aware notices (Settings, off by default) group critical concerns into one notice at speed or in big towns.
+- Speed-aware notices (Settings, off by default) group urgent concerns into one notice at speed or in big towns.
 - Cards: the Population card grows to fit; resource rows show only what is usable; the notice is short ("Fuel failing: coal left 40%"); causes of death and the population trend show graphs on hover.
 
 ## Economy and transport (0.42)

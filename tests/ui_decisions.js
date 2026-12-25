@@ -1,4 +1,4 @@
-// v0.45: the question card (answer, let the council decide, Just notify) and the Play buttons on the neighbour card
+// v0.45: the question card (answer, let the council decide, Keep playing) and the Play buttons on the neighbour card
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m) } };
@@ -13,9 +13,9 @@ const { chromium } = require('playwright');
   // let the council decide
   await p.evaluate(() => { world.dec.rest = 0; window.__ans = []; ask(world, { kind: 'diplomacy', player: true, topic: 'Second?', options: [{ id: 'a', text: 'Yes' }, { id: 'b', text: 'No' }], default: 'b', apply: (id, sp, r, src) => window.__ans.push(id + ':' + src) }); decisionsRender() });
   await p.click('#toasts .decide [data-council]'); ok(JSON.stringify(await p.evaluate(() => window.__ans)) === '["b:rules"]', 'Let the council decide applies the default');
-  // Just notify: nothing asks
+  // Keep playing: nothing asks
   const quiet = await p.evaluate(() => { alertPrefs.mode = 'off'; decisionsRender(); world.dec.rest = 0; window.__ans = []; ask(world, { kind: 'diplomacy', player: true, topic: 'Third?', options: [{ id: 'a', text: 'Yes' }, { id: 'b', text: 'No' }], default: 'b', apply: (id, sp, r, src) => window.__ans.push(id) }); decisionsRender(); return { ans: window.__ans, card: !!document.querySelector('#toasts .decide') } });
-  ok(quiet.ans.length === 1 && !quiet.card, 'Just notify never asks: ' + JSON.stringify(quiet));
+  ok(quiet.ans.length === 1 && !quiet.card, 'Keep playing never asks: ' + JSON.stringify(quiet));
   // the neighbour card buttons
   await p.evaluate(() => { showTab('world'); updateUI(); renderNeigh() });
   const mv = await p.evaluate(() => [...document.querySelectorAll('#neighCard .movebar button')].map(b => b.dataset.move + (b.disabled ? '!' : '')));
