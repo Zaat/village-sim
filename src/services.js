@@ -210,7 +210,7 @@ function flammable(b) {
 const burningOf = w => { const a = []; for (const b of w.buildings.values()) if (b.fire) a.push(b); return a };
 function igniteFire(w, b, how) {
   ensureStats(w, b); if (b.fire) return false;
-  b.fire = { t0: w.tick, n: 0, lv: 1 }; w._bv = (w._bv | 0) + 1;
+  b.fire = { t0: w.tick, n: 0, lv: how === 'meteor' ? 2 : 1 }; w._bv = (w._bv | 0) + 1;
   let up = 0; for (const v of w.vills) if (up < 7 && v.alive && v.isAdult() && v.sleeping && !v.boat && Math.hypot(v.x - b.x, v.y - b.y) < 16) { up++; v.abort(0) }       // v0.58: shouting wakes the neighbours
   return true;
 }

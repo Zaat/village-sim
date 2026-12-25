@@ -521,15 +521,15 @@ class Villager {
   }
   /* mend the most worn building, if the stores can pay for it (`only`: the one the player named) */
   planRepair(only) {
-    const w = this.w; let best = null, br = only ? 0.96 : 0.75;
-    for (const b of (only ? [only] : w.buildings.values())) { if (b.maxHp === undefined || b.type === 'campfire') continue; if ((!only && (b.skipUntil || 0) > w.tick) || (b.repairer && b.repairer !== this.id && w.vills.some(x => x.id === b.repairer && x.alive))) continue; const r = b.hp / b.maxHp; if (r < br) { br = r; best = b } }
-    if (!best) return false;
-    const mw = Math.ceil(best.maxHp * 0.12 / 25), ms = (best.style === 2 || PROJECTS[best.type]) ? Math.ceil(best.maxHp * 0.06 / 25) : 0;
+    const w = this.w; let best = null, br = only ? 0.96 : 0.75; const torn = w.cal && w.cal.marks.length ? new Set(w.cal.marks.map(m => m.b)) : null;       // v0.58: buildings hurt in a disaster are mended by the gangs, step by step (calamity.js)
+    for (const b of (only ? [only] : w.buildings.values())) { if (b.maxHp === undefined || b.type === 'campfire' || (!only && torn && torn.has(b.id))) continue; if ((!only && (b.skipUntil || 0) > w.tick) || (b.repairer && b.repairer !== this.id && w.vills.some(x => x.id === b.repairer && x.alive))) continue; const r = b.hp / b.maxHp; if (r < br) { br = r; best = b } }
+    if (!best) return false; const slow = torn && torn.has(best.id), step = slow ? 0.04 : 0.2;
+    const part = slow ? 0.3 : 1, mw = Math.ceil(best.maxHp * 0.12 / 25 * part), ms = (best.style === 2 || PROJECTS[best.type]) ? Math.ceil(best.maxHp * 0.06 / 25 * part) : 0;
     if (w.stock.wood < mw + 4 || w.stock.stone < ms) return false;
     w.stock.wood -= mw; w.stock.stone -= ms; best.repairer = this.id; this.repairB = best; this.repairPaid = { w: mw, s: ms }; this.jobKind = 'build';
     const near = w.goalRect(best);
     this.steps = [go(near, null, 'To the worn building', { maxCost: 120, check: () => best.repairer === this.id && w.buildings.has(best.id) }),
-      work(this.wt(70, 'build'), 'Repairing the ' + (best.type === 'house' ? 'home' : best.type), () => { if (!w.buildings.has(best.id)) return; best.hp = Math.min(best.maxHp, best.hp + best.maxHp * 0.2); best.repairs = (best.repairs || 0) + 1; best.last = `repaired on day ${w.day}`; this.repairPaid = null; this.gain('build') }, { check: () => w.buildings.has(best.id) })];
+      work(this.wt(slow ? 120 : 70, 'build'), 'Repairing the ' + (best.type === 'house' ? 'home' : best.type), () => { if (!w.buildings.has(best.id)) return; best.hp = Math.min(best.maxHp, best.hp + best.maxHp * step); best.repairs = (best.repairs || 0) + 1; best.last = `repaired on day ${w.day}`; this.repairPaid = null; this.gain('build') }, { check: () => w.buildings.has(best.id) })];
     return true;
   }
 }

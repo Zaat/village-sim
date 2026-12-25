@@ -443,7 +443,7 @@ function bpArt(g, w, bp, now) {
 }
 function drawBuilding(g, w, b, now, dark) {
   if (b.type === 'house') houseArt(g, w, b, dark > 0.3, now); else if (b.type === 'store') storeArt(g, w, b, now); else if (b.type === 'campfire') campfireArt(g, w, b, now, dark); else if (b.type === 'logcamp') logcampArt(g, w, b, now); else if (b.type === 'minecamp') minecampArt(g, w, b, now); else if (b.type === 'lodge') lodgeArt(g, w, b, now); else if (PROJECTS[b.type]) projectArt(g, w, b, now, dark); else if (b.type === 'tavern') tavernArt(g, w, b, now, dark); else if (b.type === 'workshop') workshopArt(g, w, b, now, dark); else if (b.type === 'power') powerArt(g, w, b, now, dark); else if (SERVICES[b.type]) serviceArt(g, w, b, now, dark);
-  if (b.fire) fireArt(g, w, b, now);
+  if (b.fire) blazeArt(g, w, b, now);       // v0.58: calamityart.js
 }
 
 /* ---------- animals & villagers ---------- */
@@ -608,6 +608,7 @@ function render(w, sel, now) {
     g.restore();
   }
   try { if (typeof lampGlow === 'function') lampGlow(g, w, tlx, tly, z, dark, x0, x1, y0, y1) } catch (e) { console.error(e) }       // v0.48: street lamps at night
+  try { if (typeof calGlow === 'function') calGlow(g, w, tlx, tly, z, dark, now) } catch (e) { console.error(e) }       // v0.58: fires light up the night
   if (w.season === 3) {
     g.fillStyle = 'rgba(255,255,255,.85)';
     for (const p of R.snow) { p.y += p.s * 0.004 * (R.vh / 600 + 0.5); p.x += Math.sin(now / 1500 + p.d) * 0.0004 + 0.0003; if (p.y > 1) { p.y = -0.02; p.x = Math.random() } if (p.x > 1) p.x = 0; g.fillRect(p.x * R.vw, p.y * R.vh, 1.5 + p.s, 1.5 + p.s) }
@@ -903,17 +904,6 @@ function quarterArt(g, w, b, now, dark) {
   g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.strokeRect(X + Wd * 0.3, Y + Ht * 0.46, Wd * 0.4, Ht * 0.24); g.beginPath(); g.moveTo(X + Wd / 2, Y + Ht * 0.46); g.lineTo(X + Wd / 2, Y + Ht * 0.7); g.stroke();
   for (const [px, py] of [[X + 3, Y + 4], [X + Wd - 5, Y + 4], [X + 3, Y + Ht - 12], [X + Wd - 5, Y + Ht - 12]]) { rc(g, '#555', px, py, 2, 12); rc(g, lit ? '#fff6c0' : '#bbb', px - 2, py - 2, 6, 3); if (lit) { g.fillStyle = 'rgba(255,246,192,.13)'; g.beginPath(); g.arc(px + 1, py + 4, 20, 0, 7); g.fill() } }
 }
-/* a building on fire: flames that flicker, glowing windows, smoke that climbs and leans; stronger as the blaze grows */
-function fireArt(g, w, b, now) {
-  const X = b.x * CFG.T, Y = b.y * CFG.T, Wd = b.w * CFG.T, Ht = b.h * CFG.T, lv = (b.fire && b.fire.lv) || 1, n = 3 + lv * 2;
-  g.fillStyle = `rgba(255,120,30,${0.10 + 0.05 * lv})`; g.beginPath(); g.ellipse(X + Wd / 2, Y + Ht * 0.6, Wd * 0.8, Ht * 0.7, 0, 0, 7); g.fill();
-  for (let k = 0; k < n; k++) {
-    const ph = (now / (110 + 30 * (k % 3)) + k * 1.7), fx = X + 4 + ((k * 53) % Math.max(8, Wd - 8)), fh = 6 + 4 * lv + 4 * Math.sin(ph) + (k % 3) * 2, fy = Y + Ht * 0.45 + ((k * 29) % 12) - 2;
-    rc(g, '#d8341a', fx, fy - fh, 5, fh); rc(g, '#f08a1c', fx + 1, fy - fh * 0.7, 3, fh * 0.7); rc(g, '#ffe070', fx + 2, fy - fh * 0.4, 1, fh * 0.4);
-  }
-  for (let k = 0; k < 3 + lv; k++) { const p = ((now / 1300) + k / (3 + lv)) % 1; g.fillStyle = `rgba(70,70,76,${0.55 * (1 - p)})`; const sz = 4 + p * 9; g.fillRect(X + Wd * 0.3 + p * 14 + k * 4, Y - 4 - p * (26 + 8 * lv), sz, sz) }
-}
-
 /* ---- fog of war and neighbouring settlements ---- */
 function updateFog(w) {
   const { W, H } = CFG; if (!R.fog || R.fog.width !== W || R.fog.height !== H) { R.fog = document.createElement('canvas'); R.fog.width = W; R.fog.height = H; R.fogWorld = null }

@@ -28,6 +28,7 @@ function edgeMask(w) {
 const nearTown = (em, x, y) => { const gx = Math.floor(x / EDGE.cell), gy = Math.floor(y / EDGE.cell); return gx >= 0 && gy >= 0 && gx < em.gw && gy < em.gh && em.m[gy * em.gw + gx] === 1 };
 const edgeReach = em => Math.max(320, Math.round(em.far * 2.2 + 80));       // the walking flood must cover the whole town once it has spread
 function placeBuilding(w, type, wide, at, noLot) {       // `at` (a hamlet) restricts the search to the ground around it
+  if (calWaiting(w, type)) return null;       // v0.58: what fell in a disaster is rebuilt where it stood, before anything new of its kind
   const [bw, bh] = CFG.SIZE[type], L = CFG.LATTICE, cands = [], { W, H } = CFG, pop = w.pop, sc = wide ? clamp(Math.sqrt(pop / 1200), 1, 2) : 1, k = wide ? 1.9 * sc : 1, dmax = at ? 200 : wide ? 74 * sc : 40;       // a bigger town reaches further for ground (a city of thousands covers more land than a village)
   const isle = at && typeof isleHam === 'function' && isleHam(w, at), ir = isle ? clamp(12 + 0.9 * homesNear(w, at.x, at.y, 30).n, 12, 42) : 0;       // v0.49: an island settlement searches a window that grows with its homes
   let ax0 = at ? at.x - (isle ? ir : 10) : w.cx - Math.round(45 * k), ax1 = at ? at.x + (isle ? ir : 10) : w.cx + Math.round(45 * k), ay0 = at ? at.y - (isle ? ir * 0.8 : 8) : w.cy - Math.round(36 * k), ay1 = at ? at.y + (isle ? ir * 0.8 : 8) : w.cy + Math.round(36 * k);
@@ -105,6 +106,7 @@ function spareSite(w, kind) {
 }
 /* when the dry ground is full: the nearer of a terrace on the rock and a stilt home on the shallows */
 function placeSpare(w) {
+  if (calWaiting(w, 'house')) return null;
   const t = spareSite(w, 'terrace'), s = spareSite(w, 'stilt'), c = t && (!s || t.score <= s.score) ? t : s; if (!c) return null;
   const first = !w.houses().some(h => h[c.kind]);
   const bp = makeBp(w, 'house', c.x, c.y); bp[c.kind] = true; bp.cost = c.kind === 'stilt' ? stiltCost(bp.cost) : terraceCost(bp.cost);
