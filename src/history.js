@@ -106,7 +106,7 @@ const DEATH_KINDS = {
   fight: { label: 'Fighting', col: '#e07a6a', tip: 'Raids, war and unrest: soldiers, watchtowers, treaties and a calmer council.' }
 };
 function deathKey(why) {
-  return /tornado|meteor|earthquake/.test(why) ? 'disaster' : /everyday illness/.test(why) ? 'sickness' : /old age/.test(why) ? 'age' : /starv/.test(why) ? 'starved' : /froze/.test(why) ? 'cold' : /wolf|bear/.test(why) ? 'wolf' : /fever|plague|sick/.test(why) ? 'fever' : /sea/.test(why) ? 'sea' : /raid|battle|unrest/.test(why) ? 'fight' : 'age';
+  return /tornado|meteor|earthquake|flood/.test(why) ? 'disaster' : /everyday illness/.test(why) ? 'sickness' : /old age/.test(why) ? 'age' : /starv/.test(why) ? 'starved' : /froze/.test(why) ? 'cold' : /wolf|bear/.test(why) ? 'wolf' : /fever|plague|sick/.test(why) ? 'fever' : /sea/.test(why) ? 'sea' : /raid|battle|unrest/.test(why) ? 'fight' : 'age';
 }
 /* v0.40: the all-time column is summed from the same per-year tally as "this year" and "last year", so a row can never read 0 in all while it has deaths this year. (It used to re-read the raw cause text, which files the crowd's ordinary illness under "Fever season".) Saves with no yearly tally fall back to the raw text. */
 function deathTotals(w) {

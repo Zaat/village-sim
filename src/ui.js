@@ -1396,7 +1396,7 @@ async function rwRender() {
   const el = $('rwList'); if (!el || $('ttPop').style.display === 'none') return; const w = world; let list = [];
   try { list = rwOffer(await rwList(w.uid), w.day) } catch (e) { dbgNote('rewind', e) }
   if (w !== world) return;
-  el.innerHTML = list.length ? list.map(r => `<button data-rw="${escapeHtml(r.id)}">${escapeHtml(r.kind === 'y' ? i18n('Year {y} · {n} people', { y: r.meta.year, n: r.meta.pop }) : i18n(r.kind === 'skip' ? 'Before your last skip · year {y}' : 'Where you were · year {y}', { y: r.meta.year }))}</button>`).join('')
+  el.innerHTML = list.length ? list.map(r => `<button data-rw="${escapeHtml(r.id)}">${escapeHtml(r.kind === 'y' ? i18n('Year {y} · {n} people', { y: r.meta.year, n: r.meta.pop }) : i18n(r.kind === 'launch' ? 'Before the disaster you started · year {y}' : r.kind === 'skip' ? 'Before your last skip · year {y}' : 'Where you were · year {y}', { y: r.meta.year }))}</button>`).join('')
     : `<div class="hint">${i18n('A point is kept at the start of each year, for the last 10.')}</div>`;
 }
 async function rwBack(id) {

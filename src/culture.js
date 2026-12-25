@@ -6,7 +6,7 @@
        slow "culture" score; the score feeds the library's science;
      - science: scholars add a little to the research in hand once the village
        has a library, a school of thought or a lot of curious minds;
-     - disasters: spring floods and plague (a council decision: quarantine or not);
+     - disasters: plague (floods are in quakeflood.js) (a council decision: quarantine or not);
      - guilds: a trade with enough members organises, pays dues, and its members
        are steadier;
      - outposts get a council head of their own, which steadies their loyalty;
@@ -92,12 +92,6 @@ function scienceDay(w) {
 /* ----- disasters ----- */
 function disasterDay(w) {
   const C = CUL(w), R = culR(w, 2); if (!w.settings.disasters || w.day < 20) return;
-  // spring flood
-  if (w.season === 0 && w.pop >= 12 && R() < 0.01 * (1 - 0.5 * lesson(w, 'storm'))) {
-    const sh = typeof weatherShield === 'function' ? weatherShield(w) : 0, fs = w.of('farm'); let n = 0; for (const b of fs) if (R() < 0.5 * (1 - sh)) { b.state = 0; b.g = 0; n++ }
-    const lost = Math.round(w.stock.food * (0.1 + 0.1 * R()) * (1 - sh)); w.stock.food -= lost; C.floods++; learn(w, 'storm', 0.15);
-    w.emit('event', `The spring melt floods the low ground: ${n} field${n === 1 ? '' : 's'} washed out and ${lost} food spoiled.${sh ? ' The satellites gave warning, so the worst was avoided.' : ''}`, { kind: 'flood' })
-  }
   // plague
   const P = C.plague;
   if (!P) {

@@ -29,6 +29,7 @@ const CONCERN_KINDS = {
   faction: 'A rival faction',
   outpost: 'An outpost is slipping away',
   plague: 'A plague is spreading',
+  disaster: 'Disaster',
   defence: 'The village is poorly defended',
   army: 'The army is going hungry',
   research: 'Research is held up',
@@ -64,7 +65,7 @@ const NO_ORDERS = { ration: false, food: false, fuel: false, stone: false, allha
 /* v0.47: days an order has left (0 = not in force), for the "in force" chips; orders that are one-off (feast, asks) have none */
 function orderLeft(w, id) {
   const O = w.concerns ? w.concerns.orders : null; if (!O) return 0;
-  const end = id === 'ration' ? O.ration : id === 'hands_food' ? O.food : id === 'hands_fuel' ? O.fuel : id === 'hands_stone' ? O.stone : id === 'hands_build' ? O.build : id === 'allhands' ? O.allhands : id === 'muster' ? O.muster : id === 'fortify' ? w.fortifyUntil : id === 'save_colony' ? O.save : id === 'feast' ? O.feast : id === 'prospect' ? (w.energy && w.energy.prospect) : 0;
+  const end = id === 'ration' ? O.ration : id === 'hands_food' ? O.food : id === 'hands_fuel' ? O.fuel : id === 'hands_stone' ? O.stone : id === 'hands_build' ? O.build : id === 'allhands' ? O.allhands : id === 'muster' ? O.muster : id === 'fortify' ? w.fortifyUntil : id === 'save_colony' ? O.save : id === 'feast' ? O.feast : id === 'prospect' ? (w.energy && w.energy.prospect) : id.startsWith('d_') ? O[id] : 0;
   return Math.max(0, (end || 0) - w.day);
 }
 
@@ -283,6 +284,17 @@ function concernSpot(w, key) {
 }
 /* ----- keeping the list: raise, update, resolve ----- */
 function concernTitle(k, c) { return c && c.title ? c.title : CONCERN_KINDS[k.split(':')[0]] || k }
+/* open a concern, or bring one that is open up to date (v0.58: a disaster opens its own at once, quakeflood.js) */
+function concernPut(w, C, f) {
+  let c = C.list.find(x => x.key === f.key);
+  if (!c) {
+    c = { adv: techAdvice(w, f.key.split(':')[0]), id: C.nid++, key: f.key, title: concernTitle(f.key, f), sev: f.sev, max: f.sev, since: w.day, text: f.text, why: f.why, fix: f.fix, m: f.m || null, trail: [], acts: [], miss: 0, at: f.at || concernSpot(w, f.key), base: concernBase(w), deep: 0 }; C.list.push(c); C.raised++; statCount(w, 'concern');
+    if (!f.quiet) announce(w, C, c, true);
+  } else {
+    const up = f.sev > c.sev; if (f.quiet) c.title = f.title; c.sev = f.sev; c.max = Math.max(c.max, f.sev); c.text = f.text; c.why = f.why; c.fix = f.fix; c.m = f.m || null; c.at = f.at || c.at || concernSpot(w, f.key); if (w.day % 8 === 0) c.adv = techAdvice(w, f.key.split(':')[0]); c.miss = 0; c.deep = Math.max(c.deep || 0, concernGauge(c).frac);
+    if (up && f.sev === 2 && !f.quiet) announce(w, C, c, false);
+  }
+}
 function concernsDay(w) {
   try { ledgerDay(w) } catch (e) { w.fault && w.fault('ledger', e) }
   const C = CN(w), pop = w.pop;
@@ -290,17 +302,10 @@ function concernsDay(w) {
   C.pop.push(pop); if (C.pop.length > 192) C.pop.shift();
   if (w.day % 4 === 0) { C.snap.push({ d: w.day, c: { ...w.causes } }); if (C.snap.length > 12) C.snap.shift() }
   if (w.day < 12) return;
-  const found = []; popRules(w, C, found); foodRules(w, C, found); fuelRules(w, C, found); shortageRules(w, C, found); energyRules(w, C, found); housingRules(w, C, found); unityRules(w, C, found); outpostRules(w, C, found); warRules(w, C, found); plagueRules(w, C, found); stuckRules(w, C, found); limitRules(w, C);
+  const found = []; popRules(w, C, found); foodRules(w, C, found); fuelRules(w, C, found); shortageRules(w, C, found); energyRules(w, C, found); housingRules(w, C, found); unityRules(w, C, found); outpostRules(w, C, found); warRules(w, C, found); plagueRules(w, C, found); { const f = calConcern(w); if (f) found.push(f) } stuckRules(w, C, found); limitRules(w, C);
   const seen = new Set();
   for (const f of found) {
-    seen.add(f.key); let c = C.list.find(x => x.key === f.key);
-    if (!c) {
-      c = { adv: techAdvice(w, f.key.split(':')[0]), id: C.nid++, key: f.key, title: concernTitle(f.key, f), sev: f.sev, max: f.sev, since: w.day, text: f.text, why: f.why, fix: f.fix, m: f.m || null, trail: [], acts: [], miss: 0, at: f.at || concernSpot(w, f.key), base: concernBase(w), deep: 0 }; C.list.push(c); C.raised++; statCount(w, 'concern');
-      announce(w, C, c, true);
-    } else {
-      const up = f.sev > c.sev; c.sev = f.sev; c.max = Math.max(c.max, f.sev); c.text = f.text; c.why = f.why; c.fix = f.fix; c.m = f.m || null; c.at = f.at || c.at || concernSpot(w, f.key); if (w.day % 8 === 0) c.adv = techAdvice(w, f.key.split(':')[0]); c.miss = 0; c.deep = Math.max(c.deep || 0, concernGauge(c).frac);
-      if (up && f.sev === 2) announce(w, C, c, false);
-    }
+    seen.add(f.key); concernPut(w, C, f);
   }
   for (const c of C.list) if (seen.has(c.key)) { c.trail = c.trail || []; c.trail.push(c.m ? c.m.v : 0); if (c.trail.length > 16) c.trail.shift(); settleActs(w, c); c.urgent = concernUrgent(w, c) }
   try { councilSelfDay(w, C) } catch (e) { w.fault && w.fault('councilself', e) }

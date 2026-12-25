@@ -1,7 +1,7 @@
 /* Village Sim © 2026 Zaat · MIT license (see LICENSE) */
 'use strict';
 /* ==========================================================================
-   calamity.js — v0.58 the rare great disasters: tornado and meteor (#359).
+   calamity.js — v0.58 the rare great disasters: tornado and meteor here, earthquake and flood in quakeflood.js (#359).
    Only with Disasters switched on, never in the first three years, about one
    in fifteen to twenty years. Each runs in three parts, timed by the village
    clock: a warning (people take shelter), the strike, and the dust settling.
@@ -28,7 +28,7 @@ const CAL = w => w.cal || (w.cal = initCal(w));
 function calPhase(w) { const c = w.cal && w.cal.cur; return !c || w.tick < c.t0 ? null : w.tick < c.t1 ? 'warn' : w.tick < c.t2 ? 'strike' : 'after' }
 const calShelterNow = w => { const p = calPhase(w); return p === 'warn' || p === 'strike' };
 
-const calOld = (w, m) => m.k !== 'crater' && w.day - m.day > (m.k === 'track' ? 40 : m.k === 'torn' ? 128 : 3);
+const calOld = (w, m) => m.k !== 'crater' && w.day - m.day > (m.k === 'track' || m.k === 'crack' ? 40 : m.k === 'torn' ? 128 : 3);
 /* once a new day */
 function calamityDay(w) {
   if (w.day < CAL_FIRST * CAL_DPY()) return;
@@ -38,7 +38,8 @@ function calamityDay(w) {
   const g = CAL_GAP[w.settings.hardship == null ? 1 : w.settings.hardship] || CAL_GAP[1];
   C.next = w.day + Math.round((12 + calR(C) * 10) * CAL_DPY() * g[0]);
   if (!w.settings.disasters || w.pop < 12) return;
-  startCalamity(w, calR(C) < 0.25 ? 'meteor' : 'tornado');
+  const u = calR(C), k = u < 0.2 ? 'meteor' : u < 0.52 ? 'tornado' : u < 0.76 ? 'quake' : 'flood';
+  if (!startCalamity(w, k) && k === 'flood') startCalamity(w, 'tornado');       // nowhere near water
 }
 
 /* a spot on land near the village, for the target of a disaster */
@@ -64,12 +65,14 @@ function startCalamity(w, kind, opts = {}) {
       x0: lim(p.x - dx * L / 2, CFG.W), y0: lim(p.y - dy * L / 2, CFG.H), x1: lim(p.x + dx * L / 2, CFG.W), y1: lim(p.y + dy * L / 2, CFG.H),
       t1: c.t0 + 240, t2: c.t0 + 240 + run, t3: c.t0 + 240 + run + 180
     });
-  } else {
+  } else if (kind === 'quake') quakeSetup(w, c, aim || calSpot(w, C, 1, 13));
+  else if (kind === 'flood') { if (!floodSetup(w, c, aim || { x: w.cx, y: w.cy })) return false }
+  else {
     const p = aim || calSpot(w, C, 6, 22), sat = typeof weatherShield === 'function' && weatherShield(w) > 0, warn = sat ? 2 * CFG.TPD : 420;
     Object.assign(c, { x: p.x, y: p.y, r: 2.5 + 2.7 * s, t1: c.t0 + warn, t2: c.t0 + warn + 70, t3: c.t0 + warn + 70 + 800, sat });
   }
   C.days = (C.days || []).filter(d => w.day - d < 40 * CAL_DPY()); c.again = C.days.some(d => w.day - d < 10 * CAL_DPY()) || C.days.length >= 2; C.days.push(w.day);       // the second in ten years, or the third in forty: the music knows
-  C.cur = c; C.since = w.day;
+  C.cur = c; C.since = w.day; if (kind === 'flood') CUL(w).floods++;
   if (c.sat) { c.called = false; w.emit('event', 'Satellites have spotted a meteor heading for the island. It will strike in about two days.', { kind: 'meteorseen', at: { x: c.x | 0, y: c.y | 0 } }) }
   else calAlarm(w, c);
   return true;
@@ -78,8 +81,8 @@ function startCalamity(w, kind, opts = {}) {
 function calAlarm(w, c) {
   c.called = true;
   const at = { x: c.x | 0, y: c.y | 0 };
-  w.emit('event', c.k === 'tornado' ? (c.s < 0.33 ? 'The sky darkens and a small funnel cloud is forming. People run for shelter.' : c.s > 0.7 ? 'The sky turns black and a huge funnel cloud is forming. People run for their lives.' : 'The sky turns dark and a funnel cloud is forming. People run for shelter.') : 'A bright light is growing in the sky. A meteor is coming, and people flee from where it will fall.', { kind: c.k, start: true, at });
-  for (const v of w.vills) if (v.alive && !casDown(v) && (!v.sleeping || c.k === 'meteor') && !v.boat && !v.ride && v.jobKind !== 'expedition') v.abort(0);
+  w.emit('event', c.k === 'quake' ? (c.s > 0.7 ? 'The ground heaves and roars. A great earthquake shakes the village.' : c.s < 0.33 ? 'The ground trembles. A small earthquake shakes the village.' : 'The ground shakes. An earthquake has struck the village.') : c.k === 'flood' ? (c.s > 0.7 ? 'The water is rising fast. A great flood is coming over the low ground.' : 'The water is rising over its banks. People leave the low ground.') : c.k === 'tornado' ? (c.s < 0.33 ? 'The sky darkens and a small funnel cloud is forming. People run for shelter.' : c.s > 0.7 ? 'The sky turns black and a huge funnel cloud is forming. People run for their lives.' : 'The sky turns dark and a funnel cloud is forming. People run for shelter.') : 'A bright light is growing in the sky. A meteor is coming, and people flee from where it will fall.', { kind: c.k, start: true, at });
+  for (const v of w.vills) if (v.alive && !casDown(v) && (!v.sleeping || c.k !== 'tornado') && !v.boat && !v.ride && v.jobKind !== 'expedition') v.abort(0);
 }
 /* where the funnel is, p from 0 (touches down) to 1 (lifts) */
 function tornadoAt(c, p) {
@@ -96,29 +99,32 @@ function calamityTick(w) {
   if (c.k === 'tornado') {
     if (w.tick === c.t1) calMark(w, { k: 'track', x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, x: c.x, y: c.y, r: c.r, ph: c.ph, t: c.t1, t2: c.t2, day: w.day, seed: c.id, logs: [] });
     if (w.tick >= c.t1 && w.tick < c.t2 && (w.tick - c.t1) % 3 === 0) tornadoStrike(w, c, (w.tick - c.t1) / (c.t2 - c.t1));
-  } else if (w.tick === c.t2) meteorStrike(w, c);
-  if (w.tick === c.t2 + 1) { calReport(w, c); let up = 0; for (const e of (C.wrecks || [])) if (e.dig > 0) for (const v of w.vills) if (up < 16 && v.sleeping && v.isAdult() && !casDown(v) && Math.hypot(v.x - e.x, v.y - e.y) < 14) { up++; v.abort(0) } }       // cries for help wake the neighbours
+  } else if (c.k === 'quake') { if (w.tick >= c.t1 && w.tick < c.t2 && (w.tick - c.t1) % 4 === 0) quakeStrike(w, c); if (w.tick === c.t2) { C.echo = { at: c.t2 + 700 + Math.round(500 * calHash(c.id, w.seed & 0xffff)), x: c.x, y: c.y, r: c.r * 0.8 }; calMark(w, { k: 'crack', x: c.x, y: c.y, r: c.r, t: c.t1, day: w.day, seed: c.id }) } }
+  else if (c.k === 'flood') { if (w.tick >= c.t1 && w.tick <= c.t2 && (w.tick - c.t1) % 10 === 0) floodStrike(w, c) }
+  else if (w.tick === c.t2) meteorStrike(w, c);
+  if (w.tick === c.t2 + 1) { C.last = { k: c.k, s: c.s, id: c.id, x: c.x, y: c.y, day: w.day, mine: c.mine, t: c.tally }; calReport(w, c); let up = 0; for (const e of (C.wrecks || [])) if (e.dig > 0) for (const v of w.vills) if (up < 16 && v.sleeping && v.isAdult() && !casDown(v) && Math.hypot(v.x - e.x, v.y - e.y) < 14) { up++; v.abort(0) } }       // cries for help wake the neighbours
   if (w.tick >= c.t3) C.cur = null;
 }
 
 /* ----- harm ----- */
 function calKill(w, c, v) {
   if (!v.alive) return; c.tally.dead++;
-  w.kill(v, c.k === 'tornado' ? 'was killed by a tornado' : 'was killed by a meteor strike');
+  w.kill(v, CAL_WHY[c.k]);
 }
 function calHurt(w, c, v, amt) {
   if (!v.alive) return; v.health -= amt; v.mood = Math.max(0, v.mood - 15);
   if (v.health <= 0) return calKill(w, c, v);
   if (v.health < 42 && !v.hurt && !v.trap) { const hp = v.health; casHurt(w, v, c.k); v.health = Math.max(12, hp * 0.6); c.tally.hurt = (c.tally.hurt || 0) + 1 }
-  v.story(c.k === 'tornado' ? 'Was hurt in the tornado.' : 'Was hurt when the meteor struck.');
+  v.story(CAL_TALE[c.k]);
 }
 const calSheltered = v => !!((v.cur && v.cur.shelter) || v.sleeping);
 /* damage one building, counting what it cost if it falls */
 function calDamage(w, c, b, amt) {
   if (b.type === 'campfire') return false;
   const beds = b.type === 'house' ? bedsOf(b) : 0, box = { x: b.x, y: b.y, w: b.w, h: b.h }, type = b.type;
-  const near = w.vills.filter(v => v.alive && calSheltered(v) && w.nearRect(v.x | 0, v.y | 0, box)), cnt = w.of(type).length;
-  if (!damageBuilding(w, b, amt, c.k)) { c.tally.roofs++; calMark(w, { k: 'torn', b: b.id, t: w.tick, day: w.day, by: c.k }); return false }
+  const near = w.vills.filter(v => v.alive && !casDown(v) && (c.k === 'quake' ? c.inb.some(e => e[0] === v.id && e[1] === b.id) : calSheltered(v) && w.nearRect(v.x | 0, v.y | 0, box))), cnt = w.of(type).length;
+  if (!damageBuilding(w, b, amt, c.k)) { if ((c.k === 'quake' && b.hp > b.maxHp * 0.6) || (c.k === 'flood' && b.hp > b.maxHp * 0.75)) return false;       // cracks in the plaster: seen to with the ordinary upkeep
+    c.tally.roofs++; calMark(w, { k: 'torn', b: b.id, t: w.tick, day: w.day, by: c.k }); return false }
   if (beds) { c.tally.homes++; c.lostBeds = (c.lostBeds || 0) + beds }
   else if (type === 'store' || type === 'granary') {
     c.tally.stores++; const part = 0.4 / (1 + w.of('store').length);
@@ -126,7 +132,8 @@ function calDamage(w, c, b, amt) {
   } else c.tally.other++;
   const e = calWreck(w, c, box, type, b, cnt);
   /* of those inside, a few are killed at once, some are buried alive, the rest get out with cuts and bruises (casualties.js) */
-  for (const v of near) { const u = calHash(v.id, c.t0 + 5); if (u < 0.05) calKill(w, c, v); else if (u < 0.45) { casTrap(w, v, e, c.k); if (v.trap) c.tally.trapped = (c.tally.trapped || 0) + 1 } else calHurt(w, c, v, 18) }
+  const brace = calOrder(w, 'd_shelter') ? 0.4 : 1;
+  for (const v of near) { const u = calHash(v.id, c.t0 + 5); if (u < 0.05 * brace) calKill(w, c, v); else if (u < 0.45 * brace) { casTrap(w, v, e, c.k); if (v.trap) c.tally.trapped = (c.tally.trapped || 0) + 1 } else calHurt(w, c, v, 18) }
   return true;
 }
 /* a fallen building leaves a heap of wreckage: nothing can be built there until people have cleared it away */
@@ -193,12 +200,12 @@ function calRebuild(w) {
 /* people run for water and throw it on a burning building, whatever started it (#262). Up to seven to a fire; the crowd and the fire brigade help on top (services.js). */
 function planFireFight(w, v) {
   const fires = burningOf(w); if (!fires.length) return false;
-  let b = null, bd = 34; for (const f of fires) { const n = w.vills.filter(o => o !== v && o.fireB === f.id).length; if (n >= 7) continue; const d = Math.hypot(v.x - f.x, v.y - f.y) + n * 1.5; if (d < bd) { bd = d; b = f } }
+  const all = calOrder(w, 'd_fire'); let b = null, bd = all ? 90 : 34; for (const f of fires) { const n = w.vills.filter(o => o !== v && o.fireB === f.id).length; if (n >= (all ? 14 : 7)) continue; const d = Math.hypot(v.x - f.x, v.y - f.y) + n * 1.5; if (d < bd) { bd = d; b = f } }
   if (!b) return false;
   const W = CFG.W, wet = (x, y, i) => calWater(w.terr[i + 1]) || calWater(w.terr[i - 1]) || calWater(w.terr[i + W]) || calWater(w.terr[i - W]), on = () => w.buildings.has(b.id) && !!b.fire;
   v.fireB = b.id; v.jobKind = 'firefight'; if (v.id % 4 === 0) v.emote = '!';
-  v.steps = [go((x, y, i) => w.storeAdj[i] === 1 || wet(x, y, i), null, 'Running for water', { maxCost: 60, check: on }), work(8, 'Filling a bucket', null, { check: on }),
-    go(w.goalRect(b), null, 'Running to the fire', { maxCost: 90, check: on, pail: true }), work(16, 'Throwing water on the fire', () => { if (on()) { b.fire.wet = (b.fire.wet || 0) + 1; v.energy -= 2 } }, { check: on, splash: { x: b.x + b.w / 2, y: b.y + b.h * 0.6 } })];
+  v.steps = [go((x, y, i) => w.storeAdj[i] === 1 || wet(x, y, i), null, 'Running for water', { maxCost: all ? 140 : 60, check: on }), work(8, 'Filling a bucket', null, { check: on }),
+    go(w.goalRect(b), null, 'Running to the fire', { maxCost: all ? 160 : 90, check: on, pail: true }), work(16, 'Throwing water on the fire', () => { if (on()) { b.fire.wet = (b.fire.wet || 0) + 1; v.energy -= 2 } }, { check: on, splash: { x: b.x + b.w / 2, y: b.y + b.h * 0.6 } })];
   return true;
 }
 /* every day: old heaps nobody could reach sink into ordinary rubble, mended roofs stop showing, and the council looks at a flooded crater */
@@ -207,7 +214,7 @@ function calMendDay(w) {
   for (const e of (C.wrecks || []).slice()) if (w.day - e.day > 128) { calCleared(w, e, false); if (w.rubble) w.rubble.push({ x: e.x, y: e.y, w: e.w, h: e.h, d: w.day, t: e.t }) }
   for (const v of w.vills) v.fireB = v.jobKind === 'firefight' ? v.fireB : 0;
   if (C.marks.some(m => m.k === 'torn')) C.marks = C.marks.filter(m => { if (m.k !== 'torn') return true; const b = w.buildings.get(m.b); return b && b.hp < b.maxHp * 0.95 });
-  calRebuild(w);
+  calRebuild(w); calAfterDay(w);
   for (const m of C.marks) if (m.k === 'crater' && m.wet && !m.plan && w.day - m.day >= 4) calMarina(w, m);
 }
 /* a crater the sea has filled: a village that knows boats keeps the water as a harbour basin; otherwise it is left, and may be filled in when land runs short (terraform.js) */
@@ -359,12 +366,13 @@ function calReport(w, c) {
   n(t.homes, 'home', 'homes'); n(t.stores, 'storehouse', 'storehouses'); n(t.other, 'other building', 'other buildings'); n(t.fields, 'field', 'fields'); n(t.trees, 'tree', 'trees');
   const under = w.vills.filter(v => v.trap).length, down = w.vills.filter(v => v.hurt).length;
   const people = (under ? ` ${under} ${under === 1 ? 'person is' : 'people are'} trapped under the wreckage.` : '') + (down ? ` ${down} ${down === 1 ? 'is' : 'are'} badly hurt.` : '');
+  const spoiled = t.spoiled ? ` ${t.spoiled} food was spoiled.` : '';
   const boats = t.boats ? ` ${t.boats} ${t.boats === 1 ? 'boat was' : 'boats were'} caught out on the water.` : '';
   const lost = parts.length ? parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0] : '';
   const torn = t.roofs ? ` ${t.roofs} ${t.roofs === 1 ? 'building was' : 'buildings were'} damaged and will need repairs.` : '';
   const dead = t.dead ? `${t.dead} ${t.dead === 1 ? 'person' : 'people'} died` : 'Nobody died';
-  const head = c.k === 'tornado' ? (c.s < 0.33 ? 'The small tornado has passed.' : c.s > 0.7 ? 'The great tornado has passed.' : 'The tornado has passed.') : c.wet ? 'The meteor fell into the sea and sent a wave ashore.' : c.water > 6 ? 'The meteor struck, and water has filled the hole it left.' : 'The meteor struck and left a smoking crater' + (c.iron ? ' with iron in it.' : '.');
-  w.emit('event', `${head} ${dead}${lost ? `; ${lost} ${t.homes + t.stores + t.other + t.fields + t.trees === 1 ? 'was' : 'were'} lost` : ''}.${people}${torn}${boats}`, { kind: 'disasterend', of: c.k, dead: t.dead, homes: t.homes, stores: t.stores, at: { x: c.x | 0, y: c.y | 0 } });
+  const head = c.k === 'quake' ? (c.s > 0.7 ? 'The great earthquake is over.' : c.s < 0.33 ? 'The small earthquake is over.' : 'The earthquake is over.') : c.k === 'flood' ? 'The water has stopped rising, but the low ground is under it.' : c.k === 'tornado' ? (c.s < 0.33 ? 'The small tornado has passed.' : c.s > 0.7 ? 'The great tornado has passed.' : 'The tornado has passed.') : c.wet ? 'The meteor fell into the sea and sent a wave ashore.' : c.water > 6 ? 'The meteor struck, and water has filled the hole it left.' : 'The meteor struck and left a smoking crater' + (c.iron ? ' with iron in it.' : '.');
+  w.emit('event', `${head} ${dead}${lost ? `; ${lost} ${t.homes + t.stores + t.other + t.fields + t.trees === 1 ? 'was' : 'were'} lost` : ''}.${people}${torn}${boats}${spoiled}`, { kind: 'disasterend', of: c.k, dead: t.dead, homes: t.homes, stores: t.stores, at: { x: c.x | 0, y: c.y | 0 } });
   learn(w, 'storm', 0.2);
 }
 /* the townspeople not shown one by one take their share of the loss */
@@ -373,6 +381,6 @@ function calCrowdLoss(w, c, n) {
   const k = Math.min(C.kids, Math.round(n * 0.2)), e = Math.min(C.elders, Math.round(n * 0.2)), a = Math.min(C.adults, n - k - e), dead = k + e + a;
   C.kids -= k; C.elders -= e; C.adults -= a; C.n = C.kids + C.adults + C.elders; C.died += dead; w.deaths += dead; c.tally.dead += dead;
   noteFlow(w, 'died', dead); statCount(w, 'died', dead);
-  const why = c.k === 'tornado' ? 'was killed by a tornado' : 'was killed by a meteor strike', Y = (w.dyr[w.year] = w.dyr[w.year] || {});
+  const why = CAL_WHY[c.k], Y = (w.dyr[w.year] = w.dyr[w.year] || {});
   w.causes[why] = (w.causes[why] || 0) + dead; Y.disaster = (Y.disaster || 0) + dead; Y.adult = (Y.adult || 0) + a; Y.child = (Y.child || 0) + k; Y.elder = (Y.elder || 0) + e;
 }

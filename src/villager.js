@@ -210,7 +210,7 @@ class Villager {
     const w = this.w;
     if (this.checkDanger()) return;
     if (this.hunger < (w.gov.welfare ? 55 : 40) && w.stock.food > 0) return this.planEat();
-    if (w.cal && w.cal.cur && w.cal.cur.called && calShelterNow(w)) return this.planShelter();
+    if (w.cal && w.cal.cur && w.cal.cur.called && calShelterNow(w)) { if (w.cal.cur.k !== 'flood' || !calDry(w, this)) return this.planShelter() }
     if (this.energy > 12 && this.isAdult() && !this.boat && planFireFight(w, this)) return;       // v0.58: a fire is fought at any hour
     if ((w.cas || (w.cal && (w.cal.wrecks || []).length)) && casHelp(w, this)) return;       // v0.58: dig out the living, carry the hurt, bury the dead
     if (w.isNight() || this.energy < 18) return this.planSleep();
@@ -243,6 +243,7 @@ class Villager {
   /* v0.58: a disaster is coming: into the nearest house for a tornado, well away from where it will fall for a meteor */
   planShelter() {
     const w = this.w, c = w.cal.cur; this.jobKind = 'shelter'; if (this.id % 3 === 0) this.emote = '!';
+    if (c.k === 'quake' || c.k === 'flood') { const to = calRefuge(w, this, c); this.steps = [...(to ? [go(to, null, c.k === 'quake' ? 'Running into the open' : 'Moving to high ground', { maxCost: 120 })] : []), work(Math.max(20, c.t2 - w.tick), c.k === 'quake' ? 'Waiting in the open' : 'Watching the water from dry ground', null, { until: () => !calShelterNow(w) })]; return }
     const goal = c.k === 'meteor' ? (x, y, i) => w.bldAdj[i] === 1 && Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.r + 4 : (x, y, i) => w.bldAdj[i] === 1;
     this.steps = [go(goal, null, 'Running for shelter', { maxCost: 220 }), work(Math.max(20, c.t2 - w.tick), 'Taking shelter', null, { shelter: true, until: () => !calShelterNow(w) })];
   }

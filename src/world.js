@@ -506,6 +506,8 @@ class World {
     if (this.tick % FIRE_STEP === 37) this.section('fire', () => fireTick(this));
     if (this.cas && this.cas.bodies.length) this.section('casualties', () => casTick(this));
     if (this.cal && this.cal.cur) this.section('calamity', () => calamityTick(this));
+    if (this.cal && this.cal.echo) this.section('aftershock', () => quakeEcho(this));
+    if (this.tick % 20 === 0) this.section('disasterwatch', () => calWatch(this));
     if (this.tick % 400 === 0) this.section('groups', () => updateGroups(this));
     if (this.tick % 20 === 0) this.section('voices', () => voicesTick(this));
     if (!this.holidayDone && this.tod > 0.68) this.section('holiday', () => resolveHoliday(this));

@@ -89,6 +89,7 @@ function calFireAir(g, w, now) {
 /* ---------------- on the ground, under buildings and people ---------------- */
 function calGround(g, w) {
   const C = w.cal; if (!C) return; const T = CFG.T;
+  qkGround(g, w);
   for (const m of C.marks) {
     if (m.k === 'track') calTrack(g, w, m);
     else if (m.k === 'crater') calCrater(g, w, m);
@@ -119,9 +120,9 @@ function calHeap(g, w, e) {
   calPx(g, 'rgba(84,68,50,.5)', X + 1, Y + Ht * 0.3, Wd - 2, Ht * 0.66); calPx(g, 'rgba(84,68,50,.4)', X - 3, Y + Ht * 0.42, Wd + 6, Ht * 0.44);
   calPx(g, burnt ? '#4a4038' : '#8d8478', X + 4, Y + Ht * 0.36, Wd - 8, Ht * 0.52); for (let k = 0; k < 7; k++) calPx(g, burnt ? '#3a302a' : '#776e63', X + 4 + q() * (Wd - 14), Y + Ht * (0.38 + q() * 0.46), 6, 2);       // the bare floor
   if (e.t !== 'dock' && left > 0.4) for (const [x, y, h] of [[0.04, 0.4, 13], [0.17, 0.38, 7], [0.3, 0.38, 4], [0.84, 0.4, 9], [0.7, 0.38, 5], [0.04, 0.84, 6], [0.84, 0.86, 10], [0.7, 0.88, 4]]) { calPx(g, '#6f747a', X + Wd * x, Y + Ht * y - h, 7, h + 3); calPx(g, '#9aa0a6', X + Wd * x, Y + Ht * y - h, 7, 2); calPx(g, 'rgba(0,0,0,.25)', X + Wd * x + 4, Y + Ht * y - h + 2, 2, h + 1) }
-  const pal = burnt ? ['#3a2c24', '#5a4030', '#6f747a', '#2c1f1a', '#8a5a33'] : ['#8a5a33', '#6b4526', '#b04a36', '#7d848b', '#c9b48a', '#5b6a74'], n = Math.round((10 + e.w * e.h * 3.2) * (0.2 + 0.8 * left));
-  for (let k = 0; k < n; k++) { const ax = q(), ay = q(), sz = q(), x = X - 4 + ax * (Wd + 4), y = Y + Ht * (0.26 + ay * 0.72), up = k % 5 === 0; calPx(g, 'rgba(0,0,0,.2)', x + 1, y + 2, up ? 2 : 4 + sz * 7, 1); calPx(g, pal[(q() * pal.length) | 0], x, y, up ? 2 : 3 + sz * 7, up ? 4 + sz * 5 : 2) }
-  for (let k = 0; k < 4 * left; k++) { const x = X + q() * Wd * 0.7, y = Y + Ht * (0.35 + q() * 0.4), d = q() < 0.5 ? 1 : -1; for (let i = 0; i < 9; i++) calPx(g, i % 3 ? '#7a4f2c' : '#94643a', x + i * 2, y + d * i, 3, 2) }       // fallen beams
+  const pal = burnt ? ['#3a2c24', '#5a4030', '#6f747a', '#2c1f1a', '#8a5a33'] : ['#8a5a33', '#6b4526', '#b04a36', '#7d848b', '#c9b48a', '#5b6a74'], n = Math.round((7 + e.w * e.h * 2.1) * (0.2 + 0.8 * left));
+  for (let k = 0; k < n; k++) { const ax = q(), ay = q(), sz = q(), x = X + 1 + ax * (Wd - 6), y = Y + Ht * (0.34 + ay * 0.58), up = k % 5 === 0; calPx(g, 'rgba(0,0,0,.2)', x + 1, y + 2, up ? 2 : 4 + sz * 7, 1); calPx(g, pal[(q() * pal.length) | 0], x, y, up ? 2 : 3 + sz * 7, up ? 4 + sz * 5 : 2) }
+  for (let k = 0; k < 2 * left; k++) { const x = X + q() * Wd * 0.6, y = Y + Ht * (0.35 + q() * 0.4), d = q() < 0.5 ? 1 : -1; for (let i = 0; i < 9; i++) calPx(g, i % 3 ? '#7a4f2c' : '#94643a', x + i * 2, y + d * i, 3, 2) }       // fallen beams
 }
 /* the torn-up strip behind the funnel: bare earth and splinters that grow over in time */
 function calTrack(g, w, m) {
@@ -193,7 +194,7 @@ function calOver(g, w, now) {
   }
   for (const e of C.wrecks || []) if (e.by === 'meteor' && w.tick - e.tk < CFG.TPD * 1.5) calSmoke(g, (e.x + e.w / 2) * CFG.T, (e.y + e.h * 0.5) * CFG.T, now + e.x * 700, 7, 44, 6, 0.4 * (1 - (w.tick - e.tk) / (CFG.TPD * 1.5)), 74);
   const c = C.cur; if (!c || w.tick < c.t0) return;
-  if (c.k === 'tornado') calFunnel(g, w, c, now); else calMeteor(g, w, c, now);
+  if (c.k === 'tornado') calFunnel(g, w, c, now); else if (c.k === 'meteor') calMeteor(g, w, c, now); else if (c.k === 'flood') fldOver(g, w, c); else qkDust(g, w, c, now);
 }
 /* water thrown from a bucket at a burning building */
 function calBuckets(g, w, now) {
@@ -206,6 +207,7 @@ function calBuckets(g, w, now) {
 function calTorn(g, w, m) {
   const b = w.buildings.get(m.b); if (!b || b.fire || b.type === 'farm' || b.type === 'dock' || (b.maxHp && b.hp >= b.maxHp)) return;
   const T = CFG.T, X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, q = calRnd(b.id * 61 + 7);
+  if (m.by === 'flood') { if (w.cal.cur && w.cal.cur.k === 'flood') return; calPx(g, 'rgba(92,70,46,.62)', X + 3, Y + H - 9, W - 6, 6); calPx(g, 'rgba(122,96,64,.7)', X + 3, Y + H - 10, W - 6, 1); for (let k = 0; k < 6; k++) calPx(g, k % 2 ? '#7a6040' : '#5c462e', X + q() * W, Y + H - 3 + q() * 4, 4 + q() * 5, 2); return }       // the line the water left on the walls, and mud at the door
   const x = X + W * (0.22 + q() * 0.3), y = Y + H * (0.2 + q() * 0.15), hw = Math.min(14, W * 0.34);
   calPx(g, '#241c18', x, y, hw, 6); calPx(g, '#241c18', x + 2, y - 2, hw - 6, 2); calPx(g, '#241c18', x + 3, y + 6, hw - 5, 2);
   calPx(g, '#a87a48', x - 1, y + 2, hw + 3, 1); calPx(g, '#6b4a2a', x + hw * 0.5, y - 3, 1, 10);
@@ -365,7 +367,7 @@ function calSplash(g, w, m, now) {
 /* ---------------- the colour of the sky (screen space) ---------------- */
 function calSky(g, w) {
   const c = w.cal && w.cal.cur; if (!c || w.tick < c.t0) return;
-  const ph = calPhase(w);
+  const ph = calPhase(w); if (c.k === 'quake') return; if (c.k === 'flood') return fldSky(g, w, c);
   if (c.k === 'tornado') {
     const a = ph === 'warn' ? calEase((w.tick - c.t0) / 200) : ph === 'strike' ? 1 : 1 - calEase((w.tick - c.t2) / (c.t3 - c.t2) * 1.2);
     if (a > 0.01) { g.fillStyle = `rgba(20,28,44,${(0.34 * a).toFixed(3)})`; g.fillRect(0, 0, R.vw, R.vh) }
@@ -377,7 +379,8 @@ function calSky(g, w) {
 }
 /* the ground shakes for a moment after the strike */
 function calShake(w) {
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, k = still ? null : qkShake(w); if (k) return k;
   const c = w.cal && w.cal.cur; if (!c || c.k !== 'meteor') return [0, 0];
-  const t = w.tick - c.t2; if (t < 0 || t > 40 || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) return [0, 0];
+  const t = w.tick - c.t2; if (t < 0 || t > 40 || still) return [0, 0];
   const a = 5 * (1 - t / 40); return [Math.sin(t * 2.7) * a, Math.cos(t * 3.9) * a * 0.6];
 }

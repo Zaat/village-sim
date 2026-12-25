@@ -89,7 +89,7 @@ const TERR_NAMES = ['Deep water', 'Shallow water', 'Sand', 'Grass', 'Rock', 'Mou
 
 /* ---------- the toolbar, panels and command bar ---------- */
 function puRefresh() {
-  const on = puOn(), tb = $('ptool'); if (!tb) return; $('ptools').style.display = on ? 'inline-flex' : 'none';
+  const on = puOn(), tb = $('ptool'); if (!tb) return; if (typeof dzSync === 'function') dzSync(); $('ptools').style.display = on ? 'inline-flex' : 'none';
   document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', (b.dataset.mode === 'play') === on));
   if (!on) { $('ppanel').style.display = 'none'; $('pcmd').style.display = 'none'; $('pmenu').style.display = 'none'; return }
   tb.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === PU.tool));
@@ -240,6 +240,7 @@ function puUp(e) {
     PU.sel = e.ctrlKey || e.metaKey ? [...new Set([...puGroup(), ...inb])] : inb; selected = PU.sel[0] || null; if (selected) showTab('village'); puNote(PU.sel.length ? `${PU.sel.length} selected. Right-click to order, or use the bar below.` : 'Nobody in the box.'); puRefresh(); updateUI(); return true;
   }
   if (PU.dragG) { PU.dragG = null; puGhostCheck(); puRefresh(); return true }
+  if (PU.tool === 'disaster' && !(cv._moved > 5)) { const t = puTile(sx, sy); dzLaunch(t.x + 0.5, t.y + 0.5); return true }
   if (PU.tool === 'build' && !(cv._moved > 5)) {
     const t = puTile(sx, sy); PU.hover = { x: t.x, y: t.y, sx, sy }; puGhostCheck();
     if (e.pointerType === 'mouse') puPlaceAt(); else { PU.pend = true; puConfPos(); puRefresh() }     // touch: the tap only sets the ghost down; the tick confirms it
@@ -284,6 +285,7 @@ function playDraw(g, w, now) {
   for (const f of PU.fx) { const a = (now - f.t) / 900; if (a > 1) continue; g.strokeStyle = `rgba(255,216,102,${1 - a})`; g.beginPath(); g.arc(f.x * T, f.y * T, 4 + a * 14, 0, 7); g.stroke() } PU.fx = PU.fx.filter(f => now - f.t < 900);
   const h = PU.hover; if (PU.pend) puConfPos();
   if (PU.tool === 'build' && h && PU.ok && PU.gx != null) { const [bw, bh] = CFG.SIZE[PU.type]; g.fillStyle = PU.ok.ok ? 'rgba(80,220,120,.38)' : 'rgba(235,80,80,.38)'; g.fillRect(PU.gx * T, PU.gy * T, bw * T, bh * T); g.strokeStyle = PU.ok.ok ? '#6bff9b' : '#ff7070'; g.strokeRect(PU.gx * T + .5, PU.gy * T + .5, bw * T - 1, bh * T - 1) }
+  if (PU.tool === 'disaster' && h) dzAim(g, h, now);
   if (PU.paint) { g.fillStyle = PU.tool === 'road' ? 'rgba(210,190,150,.7)' : 'rgba(' + (PU_ZCOL[PU.zone] || '255,255,255') + ',.5)'; for (const [x, y] of PU.paint.tiles) g.fillRect(x * T, y * T, T, T) }
   else if ((PU.tool === 'road' || PU.tool === 'zone') && h) { g.strokeStyle = '#fff'; const tiles = PU.tool === 'road' ? [[h.x, h.y]] : puBrushTiles(h.x, h.y, PU.brush); for (const [x, y] of tiles) g.strokeRect(x * T + .5, y * T + .5, T - 1, T - 1) }
   if (selected && selected.tile) { g.strokeStyle = '#fff'; g.strokeRect(selected.x * T + .5, selected.y * T + .5, T - 1, T - 1) }

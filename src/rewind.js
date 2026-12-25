@@ -13,7 +13,7 @@ function rwDrop(ids, day) {
 /* what the panel offers on day `day`: the yearly points up to now (newest first), the point before the last skip if it is not ahead of now, and where you were before going back */
 function rwOffer(list, day) {
   const years = list.filter(r => r.kind === 'y' && r.meta.day <= day).sort((a, b) => b.meta.day - a.meta.day);
-  return years.concat(list.filter(r => r.kind === 'skip' && r.meta.day <= day), list.filter(r => r.kind === 'back'));
+  return years.concat(list.filter(r => (r.kind === 'skip' || r.kind === 'launch') && r.meta.day <= day), list.filter(r => r.kind === 'back'));
 }
 const rwRange = uid => IDBKeyRange.bound('rw:' + uid + ':', 'rw:' + uid + ':\uffff');
 /* keep a point of world w now. The world is copied before anything is awaited, so it is the world of this very moment. */

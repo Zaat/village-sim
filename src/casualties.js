@@ -8,11 +8,11 @@
    One system for every cause: disasters, wolves, bears, hunger, cold, old age. The townspeople who are only counted (crowd.js) are not part of it.
    Everything here is decided from fixed numbers per person, so it is the same after a reload. Drawing is in casualtyart.js.
    ========================================================================== */
-const CAS = { hurtAt: 22, ownDay: 0.011, bed: 0.0075, hosp: 0.014, up: 70, yards: 3, yard: [[5, 4, 26], [4, 3, 34], [3, 2, 34], [5, 4, 80], [3, 2, 80], [2, 2, 80]], stale: 5 };
+const CAS = { hurtAt: 22, ownDay: 0.011, bed: 0.0075, hosp: 0.014, up: 70, yards: 3, yard: [[5, 4, 26, 2], [4, 3, 34, 2], [3, 2, 34, 2], [5, 4, 80, 2], [3, 2, 80, 1], [2, 2, 80, 1], [2, 2, 80, 0]], stale: 5 };
 const casOf = w => w.cas || (w.cas = { bodies: [], graves: [], yards: [], n: 0, saved: 0 });
 const casDown = v => !!(v.trap || v.hurt);
 const casWho = (w, id) => w.vills.find(v => v.id === id);
-const casFrom = k => k === 'tornado' ? 'the tornado' : k === 'meteor' ? 'the meteor strike' : k === 'bear' ? 'a bear attack' : k === 'wolf' ? 'a wolf attack' : k === 'quake' ? 'the earthquake' : 'an accident';
+const casFrom = k => k === 'tornado' ? 'the tornado' : k === 'meteor' ? 'the meteor strike' : k === 'bear' ? 'a bear attack' : k === 'wolf' ? 'a wolf attack' : k === 'quake' ? 'the earthquake' : k === 'flood' ? 'the flood' : 'an accident';
 
 /* ----- being caught ----- */
 /* somebody inside or beside a building that has just come down on them; e is its heap of wreckage */
@@ -34,7 +34,7 @@ function casLie(w, v) {
   v.age += 1 / (CFG.TPD * CFG.LIFE_BASE); if (v.preg > 0) { v.preg--; if (v.preg === 0) w.birth(v) }
   if (v.trap) {
     const e = w.cal && (w.cal.wrecks || []).find(o => o.hid === v.trap.e); if (!e) return casFreed(w, v);
-    v.health -= v.trap.d; v.label = 'Trapped under the wreckage'; if (v.health <= 0) w.kill(v, `died trapped in the wreckage after ${casFrom(v.trap.k)}`); return;
+    v.health -= v.trap.d; v.label = 'Trapped under the wreckage'; if (v.health <= 0) { casCount(w); w.kill(v, `died trapped in the wreckage after ${casFrom(v.trap.k)}`) } return;
   }
   const H = v.hurt;
   if (H.by) {       // on the way: they are where their bearer is
@@ -52,10 +52,12 @@ function casLie(w, v) {
   }
   v.label = 'Badly hurt, waiting for help'; v.health -= CAS.ownDay * (w.cold ? 1.6 : 1); if (v.health <= 0) casDie(w, v);
 }
-function casDie(w, v) { w.kill(v, `died of wounds from ${casFrom(v.hurt ? v.hurt.k : v.trap.k)}`) }
+/* deaths in the days after belong to the same disaster */
+function casCount(w) { const L = w.cal && w.cal.last; if (L && w.day - L.day < 8) L.t.dead++ }
+function casDie(w, v) { if (v.hurt && CAL_WHY[v.hurt.k]) casCount(w); w.kill(v, `died of wounds from ${casFrom(v.hurt ? v.hurt.k : v.trap.k)}`) }
 /* the wreckage above them is gone */
 function casFreed(w, v) {
-  const T = v.trap, hrs = Math.max(1, Math.round((w.tick - T.t) / CFG.TPD * 24)); v.trap = null; casOf(w).saved++; if (w.cal && w.cal.since != null) w.cal.dug = (w.cal.dug || 0) + 1;
+  const T = v.trap, hrs = Math.max(1, Math.round((w.tick - T.t) / CFG.TPD * 24)); v.trap = null; casOf(w).saved++; if (w.cal && w.cal.last) w.cal.last.dug = (w.cal.last.dug || 0) + 1;
   v.story(`Was pulled alive from the wreckage after ${hrs} hour${hrs === 1 ? '' : 's'}.`); casAshore(w, v); if (v.health < 48) { const hp = v.health; casHurt(w, v, T.k); v.health = hp } else { v.label = 'Pulled alive from the wreckage'; v.wait = 30 }
 }
 /* to the nearest spot they can be reached or walk away from */
@@ -77,11 +79,11 @@ function casYard(w) {
   const reach = new Uint8Array(W * H), Q = [(from.y | 0) * W + (from.x | 0)]; reach[Q[0]] = 1;       // only ground people can walk to
   for (let q = 0; q < Q.length; q++) { const i = Q[q], x = i % W; for (const j of [x > 0 ? i - 1 : i, x < W - 1 ? i + 1 : i, i - W, i + W]) if (j >= 0 && j < W * H && !reach[j] && w.walkable(j)) { reach[j] = 1; Q.push(j) } }
   let best = null, bw = 0, bh = 0; const R0 = 11 + Math.min(16, Math.sqrt(w.buildings.size) * 0.9);
-  for (const [sw, sh, far] of w.vills.length < 40 ? CAS.yard.slice(2, 3).concat(CAS.yard) : CAS.yard) {       // a full town settles for a small plot, or one further out
+  for (const [sw, sh, far, gap] of w.vills.length < 40 ? CAS.yard.slice(2, 3).concat(CAS.yard) : CAS.yard) {       // a full town settles for a small plot, or one further out
     bw = sw; bh = sh; let bs = 1e9;
     for (let y = 4; y < H - bh - 4; y++) for (let x = 4; x < W - bw - 4; x++) {
       const d = Math.hypot(x + bw / 2 - w.cx, y + bh / 2 - w.cy); if (d < 7 || d > R0 + far) continue; let ok = true, trees = 0;
-      for (let dy = -1; dy <= bh && ok; dy++) for (let dx = -1; dx <= bw; dx++) { const i = (y + dy) * W + x + dx, rim = dy < 0 || dx < 0 || dy === bh || dx === bw; if (rim) { if (w.bmap[i] && dy === bh) { ok = false; break } continue } if (w.terr[i] !== TERR.GRASS || w.bmap[i] || w.bpAt.has(i) || w.road[i] || w.claim[i] >= 0 || w.feat[i] === FEAT.STONE) { ok = false; break } if (w.feat[i]) trees++ }
+      for (let dy = -gap; dy < bh + gap && ok; dy++) for (let dx = -gap; dx < bw + gap; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const i = Y * W + X; if (dy < 0 || dx < 0 || dy >= bh || dx >= bw) { if (w.bmap[i] || (w.bpAt.has(i) && w.bpAt.get(i).type !== 'road')) { ok = false; break } continue } if (w.terr[i] !== TERR.GRASS || w.bmap[i] || w.bpAt.has(i) || w.road[i] || w.claim[i] >= 0 || w.feat[i] === FEAT.STONE) { ok = false; break } if (w.feat[i]) trees++ }       // gap: open ground between the fence and the nearest wall
       if (!ok) continue; let got = false; for (let dx = 0; dx < bw && !got; dx++) got = !!(reach[(y + bh) * W + x + dx] || reach[(y + bh - 1) * W + x + dx]); if (!got) continue; const s = Math.abs(d - R0) + trees * 0.4 + (old ? Math.hypot(x - old.x, y - old.y) * 0.6 : 0) + calHash(x, y) * 1.5; if (s < bs) { bs = s; best = { x, y } }
     }
     if (best) break;
@@ -108,10 +110,10 @@ function casHelp(w, v) {
   const far = o => Math.hypot(v.x - o.x, v.y - o.y);
   /* 1 dig out the living: up to five to a heap, day or night */
   if (cal && (cal.wrecks || []).some(e => e.dig > 0)) {
-    const e = cal.wrecks.filter(e => e.dig > 0 && (e.diggers || 0) < 5 && far(e) < 55).sort((a, b) => (far(a) + (a.diggers || 0) * 6) - (far(b) + (b.diggers || 0) * 6))[0];
+    const all = calOrder(w, 'd_search'), e = cal.wrecks.filter(e => e.dig > 0 && (e.diggers || 0) < (all ? 9 : 5) && far(e) < (all ? 160 : 55)).sort((a, b) => (far(a) + (a.diggers || 0) * 6) - (far(b) + (b.diggers || 0) * 6))[0];
     if (e) {
       e.diggers = (e.diggers || 0) + 1; v.digs = e; v.jobKind = 'rescue'; const on = () => cal.wrecks.includes(e) && e.dig > 0;
-      v.steps = [go(w.goalRect(e), null, 'Running to the wreckage', { maxCost: 130, check: on }), work(v.wt(55, 'build'), 'Digging for survivors', () => { if (on() && --e.dig <= 0) casOpen(w, e, v) }, { check: on, dig: true })]; return true;
+      v.steps = [go(w.goalRect(e), null, 'Running to the wreckage', { maxCost: all ? 260 : 130, check: on }), work(v.wt(55, 'build'), 'Digging for survivors', () => { if (on() && --e.dig <= 0) casOpen(w, e, v) }, { check: on, dig: true })]; return true;
     }
   }
   /* 2 carry the hurt to a bed */

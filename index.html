@@ -15,7 +15,7 @@
     <div id="hud"><span id="hudDate"></span><span id="hudTime"></span><span id="hudWarn" style="display:none"></span><span id="hudRes"></span></div>
     <button id="hudConcern" style="display:none" title="Concerns">⚑ 0</button>
     <button id="layBack"></button>
-    <div id="toasts"></div>
+    <div id="toasts"></div><div id="dzCard" role="status" style="display:none"></div>
     <div id="concernPanel" style="display:none"><div class="cnhead"><b>Concerns</b><button id="cnClose" title="Close">✕</button></div><div id="cnBody"></div></div>
     <div id="ctl">
       <button id="playBtn" title="Pause or resume (Space)">⏸</button>
@@ -24,7 +24,7 @@
       <select id="runTo" title="Run to… then show what happened (it never stops on its own otherwise)" aria-label="Run to"><option value="">Run to…</option><option value="season">Next season</option><option value="year">Next year</option><option value="decade">Next decade</option><option value="milestone">Next milestone</option><option value="finding">Next discovery</option></select>
       <span id="rate" class="rate wide"></span>
       <span class="sep"></span>
-      <button id="worldChip" style="display:none" title="Switch between the village and the colony (C)"></button><div id="worldMenu" role="menu" style="display:none"></div><button id="sndBtn" title="Music is off (M)">♪</button><button id="gear" title="Settings, saving, Claude counsel and diagnostics (G)">⚙<span class="wide"> Settings</span></button><button id="menuBtn" title="Menu: new world, save, settings, how to play, about">☰</button>
+      <button id="worldChip" style="display:none" title="Switch between the village and the colony (C)"></button><div id="worldMenu" role="menu" style="display:none"></div><button id="dzBtn" aria-haspopup="menu" title="Start a disaster"><svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle cx="5" cy="10" r="4" fill="currentColor"/><path d="M8 6 L14 0 M9.5 8.5 L14 4 M6 5 L10 1" stroke="currentColor" stroke-width="1.6"/></svg></button><div id="dzMenu" role="menu" style="display:none"></div><button id="sndBtn" title="Music is off (M)">♪</button><button id="gear" title="Settings, saving, Claude counsel and diagnostics (G)">⚙<span class="wide"> Settings</span></button><button id="menuBtn" title="Menu: new world, save, settings, how to play, about">☰</button>
     </div>
     <div id="sndPanel" style="display:none"><b id="sndName">No track yet</b><div class="hint" id="sndSub"></div><div class="sndrow"><button id="sndOnOff">Turn on</button><button id="sndSkip" title="Next track">Skip</button><button id="sndUp" title="I like this one">Like</button><button id="sndDown" title="Not for me">Dislike</button></div><label class="sndrow"><span class="hint">Volume</span><input type="range" id="sndVol" min="0" max="100" value="60"></label><div id="sndShareRow" style="display:none" class="sndrow"><label class="hint"><input type="checkbox" id="sndShare"> Share my ratings (just the track number and a thumb)</label></div><div class="hint">Made in your browser as you play. Press M to turn it on or off.</div></div>
     <div id="ptool">
@@ -96,7 +96,7 @@
       <div id="ttRow" style="display:flex;gap:6px;align-items:center"><select id="ttSel"><option value="8">One season</option><option value="32" selected>One year</option><option value="64">Two years</option><option value="160">Five years</option><option value="320">Ten years (slow)</option></select><button id="ttGo">Fast-forward</button><button id="ttCancel" disabled>Stop</button></div>
       <div class="bar" style="margin-top:8px"><i id="ttBar" style="background:var(--acc);width:0"></i></div><div class="hint" id="ttInfo"></div><div id="ttResult" class="hint"></div>
       <div id="rwHead">Go back</div><div id="rwList"></div></div>
-    <div id="menu" style="display:none"><button data-mn="new">New world…</button><button data-mn="scen">Scenarios…</button><button data-mn="ending" id="mn_end" style="display:none">The ending report…</button><hr><button data-mn="save">Save now</button><button data-mn="load" id="mn_load">Saves…</button><button data-mn="export">Export file</button><button data-mn="import">Import file</button><div class="hint msave" id="saveInfo">Nothing saved yet.</div><hr><button data-mn="find" title="Find a kind of building and jump to it (/)">Find…</button><button data-mn="tt" title="Skip ahead and see what the village becomes">Time travel…</button><button data-mn="settings">Settings</button><button data-mn="fullscreen" id="mn_fs">Full screen (X)</button><hr><button data-mn="help">How to play</button><button data-mn="about">About</button><div class="mver" id="menuVer"></div></div>
+    <div id="menu" style="display:none"><button data-mn="new">New world…</button><button data-mn="scen">Scenarios…</button><button data-mn="ending" id="mn_end" style="display:none">The ending report…</button><hr><button data-mn="save">Save now</button><button data-mn="load" id="mn_load">Saves…</button><button data-mn="export">Export file</button><button data-mn="import">Import file</button><div class="hint msave" id="saveInfo">Nothing saved yet.</div><hr><button data-mn="find" title="Find a kind of building and jump to it (/)">Find…</button><button data-mn="tt" title="Skip ahead and see what the village becomes">Time travel…</button><button data-mn="disaster" id="mn_dz">Start a disaster…</button><button data-mn="settings">Settings</button><button data-mn="fullscreen" id="mn_fs">Full screen (X)</button><hr><button data-mn="help">How to play</button><button data-mn="about">About</button><div class="mver" id="menuVer"></div></div>
     <div id="modal" style="display:none"><div class="nwbox"><div class="drawerhead"><h3 id="modal_t"></h3><button id="modal_x" title="Close (Esc)">✕</button></div><div id="modal_b" class="mbody"></div></div></div>
     <div id="over" style="display:none"><div class="nwbox">
       <canvas id="over_hero" width="640" height="150"></canvas><div id="over_rib"></div><div id="over_kicker"></div>
@@ -227,6 +227,7 @@
 <script src="src/bridges.js"></script>
 <script src="src/terraform.js"></script>
 <script src="src/calamity.js"></script>
+<script src="src/quakeflood.js"></script>
 <script src="src/casualties.js"></script>
 <script src="src/discovery.js"></script>
 <script src="src/timber.js"></script>
@@ -263,6 +264,7 @@
 <script src="src/render.js"></script>
 <script src="src/launchart.js"></script>
 <script src="src/calamityart.js"></script>
+<script src="src/quakefloodart.js"></script>
 <script src="src/casualtyart.js"></script>
 <script src="src/cutscene.js"></script>
 <script src="src/films.js"></script>
@@ -284,6 +286,7 @@
 <script src="src/voicesui.js"></script>
 <script src="src/eventsui.js"></script>
 <script src="src/playui.js"></script>
+<script src="src/disasterui.js"></script>
 <script src="src/overui.js"></script>
 <script src="src/helpui.js"></script>
 <script src="src/sound.js"></script>

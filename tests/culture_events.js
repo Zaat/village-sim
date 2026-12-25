@@ -19,10 +19,7 @@ const errs = w => [...w.dbg.errors.values()].map(e => e.where + ' ' + e.msg).joi
   const w = clone(); w.tech.focus = Object.keys(ctx.TECHS).find(id => !w.tech.known[id]); const p0 = w.tech.points; w.day; adv(w, 4 - (w.day % 4)); const C = ctx.CUL(w); C.score = 80; ctx.scienceDay(w);
   ok(w.tech.points > p0, 'culture and curiosity add to the research in hand'); w.tech.focus = null; const p1 = w.tech.points; adv(w, 4); ctx.scienceDay(w); ok(w.tech.points === p1, 'no research, no boost');
 }
-{ // floods
-  const w = clone(); const C = ctx.CUL(w); let f = 0; for (let y = 0; y < 60 && !f; y++) for (let d = 0; d < 32; d++) { w.tick = 1200 * (128 * (y + 4) + d + 1); ctx.disasterDay(w); if (C.floods) { f = 1; break } }
-  ok(C.floods >= 1, 'spring floods happen'); const w2 = clone({ disasters: false }); const C2 = ctx.CUL(w2); for (let y = 0; y < 20; y++) for (let d = 0; d < 32; d++) { w2.tick = 1200 * (128 * (y + 4) + d + 1); ctx.disasterDay(w2) } ok(C2.floods === 0 && !C2.plague, 'no disasters when switched off');
-}
+// floods: tests/quakeflood.js (v0.58)
 { // plague
   const w = clone(); const C = ctx.CUL(w); while (w.vills.length < 31) break; const R = ctx.culR(w, 9); ctx.startPlague(w, C, R);
   ok(ctx.plagueSick(w) === 1 && C.plagues === 1, 'plague starts with one case'); const found = []; ctx.plagueRules(w, {}, found); ok(found.some(f => f.key === 'plague') && !!ctx.CONCERN_KINDS.plague, 'plague is a concern');
