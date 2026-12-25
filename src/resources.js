@@ -12,9 +12,9 @@ const RESOURCES = {
   wood: { name: 'Wood', col: '#a8743c', want: w => w.season === 3 ? winterWood(w) * Math.max(1, CFG.DPS - w.seasonDay + 1) : fuelWant(w, [0.2, 0.5, 1][w.season] || 1), use: 'houses, boats, and firewood all winter', subs: 'coal, better hearths, timber by boat' },
   stone: { name: 'Stone', col: '#9aa3ab', want: w => resourceTargets(w).tgt.stone * 0.5, use: 'walls, roads, quays and great works', subs: 'salvage from old buildings, deep rock, trade' },
   metal: { name: 'Metal', col: '#8aa0b8', want: w => metalWant(w), use: 'power stations, foundries and steel homes', subs: 'salvage from old buildings' },
-  fuel: { name: 'Fuel', col: '#7d7a86', want: w => Math.round(heatNeed(w) * CFG.DPS * (ENERGY.share.coal + ENERGY.share.peat)), use: 'winter heat (coal and peat, counted as firewood-equivalents); wood covers the rest', subs: 'wood, power stations' }
+  fuel: { name: 'Coal', col: '#7d7a86', want: w => Math.round(heatNeed(w) * CFG.DPS * (ENERGY.share.coal + ENERGY.share.peat)), use: 'winter heat (coal and peat, counted as firewood-equivalents); wood covers the rest', subs: 'wood, power stations' }
 };
-/* v0.42: what a store holds. Fuel is the coal and peat in the stores in firewood-equivalents (the heat they give); metal and the others are plain stocks. */
+/* v0.42: what a store holds. 'fuel' (shown as Coal since v0.58, #421) is the coal and peat in the stores in firewood-equivalents (the heat they give); metal and the others are plain stocks. */
 function stockOf(w, id) { if (id === 'fuel') { const E = EN(w); return Math.round(E.coal.stock * ENERGY.heat.coal + E.peat.stock * ENERGY.heat.peat) } return w.stock[id] || 0 }
 const resShown = (w, id) => id === 'metal' ? w.has('ironwork') : id === 'fuel' ? w.has('mining') || stockOf(w, 'fuel') >= 5 : true;
 /* net change per day over the last two samples of the stock series (they are 4 days apart) */

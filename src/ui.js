@@ -1071,12 +1071,9 @@ function drawChart() {
   const h = world.hist, cw = cssW, ch = cssH; cc.clearRect(0, 0, cw, ch); if (h.length < 2) return;
   const n = h.length, maxP = Math.max(10, ...h.map(p => p.pop)), maxF = Math.max(40, ...h.map(p => p.food)), bw = (cw - 2) / (n - 1), cols = ['#2e4a2a', '#4a4a22', '#4a3622', '#2a3a4a'];
   cc.globalAlpha = 0.5; for (let i = 0, j; i < n; i = j) { j = i; while (j < n && h[j].season === h[i].season) j++; const x0 = i ? 1 + i * bw : 0, x1 = j >= n ? cw : 1 + j * bw; cc.fillStyle = cols[h[i].season]; cc.fillRect(x0, 0, x1 - x0, ch) } cc.globalAlpha = 1;       // one band per run of a season: no faint seams between samples
-  const top = 15, line = (key, max, col) => { cc.strokeStyle = col; cc.lineWidth = 1.5; cc.beginPath(); h.forEach((p, i) => { const X = i / (n - 1) * (cw - 2) + 1, Y = ch - 3 - (p[key] / max) * (ch - 3 - top); i ? cc.lineTo(X, Y) : cc.moveTo(X, Y) }); cc.stroke() };
-  line('food', maxF, '#e0a458'); line('pop', maxP, '#8fd18b');
-  // v0.41: the food balance per day (the stores now against a day ago): above the line the fields keep up, below it the stores are being eaten
-  const per = 12, bal = h.map((p, i) => i >= per ? p.food - h[i - per].food : 0), maxB = Math.max(8, ...bal.map(Math.abs)), mid = Math.round((ch + top) / 2);       // v0.56 (#395): the label has its own strip above the lines
-  cc.strokeStyle = 'rgba(196,204,211,.25)'; cc.lineWidth = 1; cc.setLineDash([3, 3]); cc.beginPath(); cc.moveTo(0, mid + 0.5); cc.lineTo(cw, mid + 0.5); cc.stroke(); cc.setLineDash([]);
-  cc.strokeStyle = '#6fb7e0'; cc.lineWidth = 1.2; cc.beginPath(); bal.forEach((b, i) => { const X = i / (n - 1) * (cw - 2) + 1, Y = mid - (b / maxB) * ((ch - top) / 2 - 4); i ? cc.lineTo(X, Y) : cc.moveTo(X, Y) }); cc.stroke();
+  const top = 15, line = (key, max, col) => { cc.strokeStyle = col; cc.lineWidth = 1.5; cc.beginPath(); h.forEach((p, i) => { const X = i / (n - 1) * (cw - 2) + 1, Y = ch - 3 - ((p[key] || 0) / max) * (ch - 3 - top); i ? cc.lineTo(X, Y) : cc.moveTo(X, Y) }); cc.stroke() };
+  // v0.58 (#418): wood (on its own scale, like food) in place of the food balance
+  line('food', maxF, '#e0a458'); line('wood', Math.max(40, ...h.map(p => p.wood || 0)), '#6fb7e0'); line('pop', maxP, '#8fd18b');
   cc.fillStyle = '#c4ccd3'; cc.font = '10px sans-serif'; cc.fillText('pop max ' + maxP.toLocaleString(), 4, 11);
 }
 

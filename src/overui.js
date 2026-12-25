@@ -201,7 +201,7 @@ function overPlain(w, o, s, ex) {
 const OV_BIG = n => !Number.isFinite(n) ? '–' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1000 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n * 10) / 10);
 const OV_TABS = {
   people: { label: 'People', lines: [['pop', 'Population', '#8fd18b'], ['births', 'Births', '#e5c07b'], ['deaths', 'Deaths', '#e06c75']] },
-  food: { label: 'Food and fuel', lines: [['food', 'Food', '#e0a458'], ['fuel', 'Fuel', '#6aa7d0'], ['wood', 'Wood', '#b8896a']] },
+  food: { label: 'Food and fuel', lines: [['food', 'Food', '#e0a458'], ['fuel', 'Coal', '#6aa7d0'], ['wood', 'Wood', '#b8896a']] },
   deaths: { label: 'Deaths by cause', stack: [['d_age', 'Old age', '#9aa5ae'], ['d_hunger', 'Hunger', '#e0a458'], ['d_cold', 'Cold', '#6a8fd0'], ['d_illness', 'Illness', '#c678dd'], ['d_other', 'Fighting, wolves, sea', '#e07a6a']] },
   society: { label: 'Society', lines: [['mood', 'Mood', '#e5c07b'], ['unity', 'Unity', '#61afef'], ['soldiers', 'Soldiers', '#e06c75'], ['sick', 'Plague', '#c678dd']] }
 };
