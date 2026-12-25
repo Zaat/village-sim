@@ -826,15 +826,13 @@ function renderRegime() {
 /* v0.40 growth: a small coloured chip (arrow and yearly rate) on the population heading row beside the mood, so it takes no new space. The line below, which was already there, keeps last year's births, arrivals, deaths and departures, and when the village is not growing it says why instead. */
 function growthParts(w) { return [[flowYear(w, 'born'), 'born'], [flowYear(w, 'arrived'), 'arrived'], [flowYear(w, 'died'), 'died'], [flowYear(w, 'left'), 'left']].filter(p => p[0] > 0).map(p => `${p[0]} ${p[1]}`) }
 function growthChip(w) {
-  const g = growthStatus(w), icon = { growing: '▲', slowing: '↗', flat: '→', falling: '▼', new: '…' }[g.state], pct = g.state === 'new' ? '' : ' ' + (Math.round(g.rate * 100) > 0 ? '+' : '') + Math.round(g.rate * 100) + '%';
+  const g = growthStatus(w), icon = { growing: '▲', slowing: '↗', flat: '→', falling: '▼' }[g.state], pct = ' ' + (Math.round(g.rate * 100) > 0 ? '+' : '') + Math.round(g.rate * 100) + '%';
+  if (!w.pop || g.state === 'new') return '';                  // v0.58 (#420): nothing to say yet, or nobody left
   const bo = flowYear(w, 'born'), ar = flowYear(w, 'arrived'), di = flowYear(w, 'died'), le = flowYear(w, 'left'), gain = bo + ar, loss = di + le, net = gain - loss, L = [];
-  if (g.state === 'new') L.push('Growth: not enough history yet.');
-  else {
-    L.push(`${g.word}: ${pct.trim()} a year`);
-    L.push(`Past year: ${net > 0 ? '+' : net < 0 ? '−' : ''}${Math.abs(net)} people (${gain} gained, ${loss} lost)`);
-    if (gain) L.push(`  Gained: ${[bo && bo + ' born', ar && ar + ' arrived'].filter(Boolean).join(', ')}`);
-    if (loss) L.push(`  Lost: ${[di && di + ' died', le && le + ' left'].filter(Boolean).join(', ')}`);
-  }
+  L.push(`${g.word}: ${pct.trim()} a year`);
+  L.push(`Past year: ${net > 0 ? '+' : net < 0 ? '−' : ''}${Math.abs(net)} people (${gain} gained, ${loss} lost)`);
+  if (gain) L.push(`  Gained: ${[bo && bo + ' born', ar && ar + ' arrived'].filter(Boolean).join(', ')}`);
+  if (loss) L.push(`  Lost: ${[di && di + ' died', le && le + ' left'].filter(Boolean).join(', ')}`);
   if (g.reasons.length) L.push('Why: ' + g.reasons.join(', '));
   return `<span class="gchip" data-spark="pop" data-tip="${escapeHtml(L.join('\n'))}" style="color:${g.col};border-color:${g.col}66;background:${g.col}1f">${icon}${pct}</span>`;
 }
@@ -845,9 +843,10 @@ function colTrend(c) {
   return `<span class="gchip" style="color:${{ growing: '#8fd18b', falling: '#e8896f', flat: '#9aa7b4' }[k]}">${{ growing: '▲', falling: '▼', flat: '→' }[k]} ${r > 0 ? '+' : ''}${k === 'flat' ? 0 : r}%</span>`;
 }
 function flowLine(w) {       // v0.56 (#390): a word or two on the card, the why on hover
-  if (!w.flow) return ''; const g = growthStatus(w), parts = growthParts(w), line = (t, why) => `<div class="hint flow" title="${escapeHtml(why)}">${escapeHtml(t)}</div>`;
+  if (!w.flow || !w.pop) return ''; const g = growthStatus(w), parts = growthParts(w), line = (t, why) => `<div class="hint flow" title="${escapeHtml(why)}">${escapeHtml(t)}</div>`;
   if (g.state !== 'growing' && g.state !== 'new' && g.reasons.length) return line({ falling: 'Shrinking', flat: 'Holding steady', slowing: 'Growth is slowing' }[g.state] || 'Not growing', g.reasons.join(' and '));
-  return parts.length ? line('Growing', 'This past year: ' + parts.join(', ')) : '';
+  const up = flowYear(w, 'born') + flowYear(w, 'arrived') > flowYear(w, 'died') + flowYear(w, 'left');     // a young village has no rate yet: the word only when it really gained people
+  return parts.length && (g.state !== 'new' || up) ? line('Growing', 'This past year: ' + parts.join(', ')) : '';
 }
 /* families, wealth and feuds */
 function renderLives() {

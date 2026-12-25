@@ -498,3 +498,5 @@ html,body{overscroll-behavior:none}#side{overscroll-behavior:contain}
 }
 @container (max-width:560px){#ctl #runTo{width:80px}}
 @media (orientation:landscape) and (max-height:520px){@container (max-width:560px){#ctl{top:44px;left:8px}#hud{top:8px}}}
+/* v0.58 (#420): status words on the village and colony cards are in lower case, like "mood joyful" */
+.popline .flow{text-transform:lowercase}
