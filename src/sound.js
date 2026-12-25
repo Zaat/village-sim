@@ -22,8 +22,8 @@ const sndSave = () => { try { localStorage.setItem(SND_KEY, JSON.stringify(SND.r
 const sndRec = seed => SND.ratings[seed] || (SND.ratings[seed] = { r: 0, skips: 0, plays: 0 });
 
 /* the audio graph: voices -> bus -> (dry + reverb) -> soft compressor -> master -> speakers */
-function sndGraph() {
-  const c = SND.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+function sndGraph(ctx) {
+  const c = SND.ctx = ctx || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
   const master = c.createGain(); master.gain.value = SND.vol * 0.8; const comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.3;
   const bus = c.createGain(), wet = c.createGain(), conv = c.createConvolver(); wet.gain.value = 0.34;
   const len = c.sampleRate * 3.4, ir = c.createBuffer(2, len, c.sampleRate), rr = sndRng(99);
@@ -79,7 +79,8 @@ function sndStep(tr, step, t, rr) {
   }
 }
 function sndPump() {
-  if (!SND.on || !SND.ctx || !SND.track) return; const c = SND.ctx, tr = SND.track, rr = SND.rr, dt = sndSpb(tr) / 2;
+  if (!SND.on || !SND.ctx) return; if (typeof disPump === 'function' && disPump(SND.world, SND.ctx.currentTime)) { SND.nextT = 0; return }       // v0.58: a disaster has its own music (disastersound.js)
+  if (!SND.track) return; const c = SND.ctx, tr = SND.track, rr = SND.rr, dt = sndSpb(tr) / 2;
   if (SND.nextT < c.currentTime) SND.nextT = c.currentTime + 0.1;
   while (SND.nextT < c.currentTime + 0.6) { sndStep(tr, SND.step, SND.nextT, rr); SND.step++; SND.nextT += dt }
   while (SND.q.length && SND.q[0].at <= c.currentTime + 0.5) sndPlaySwell(SND.q.shift());

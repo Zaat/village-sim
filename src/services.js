@@ -211,6 +211,7 @@ const burningOf = w => { const a = []; for (const b of w.buildings.values()) if 
 function igniteFire(w, b, how) {
   ensureStats(w, b); if (b.fire) return false;
   b.fire = { t0: w.tick, n: 0, lv: 1 }; w._bv = (w._bv | 0) + 1;
+  let up = 0; for (const v of w.vills) if (up < 7 && v.alive && v.isAdult() && v.sleeping && !v.boat && Math.hypot(v.x - b.x, v.y - b.y) < 16) { up++; v.abort(0) }       // v0.58: shouting wakes the neighbours
   return true;
 }
 const buildingWord = b => b.type === 'house' ? 'cabin' : b.type === 'store' ? 'storehouse' : (SERVICES[b.type] ? svcName(b).toLowerCase() : (typeof BUILDING_NAMES !== 'undefined' && BUILDING_NAMES[b.type] ? BUILDING_NAMES[b.type].toLowerCase() : b.type));
@@ -230,7 +231,8 @@ function fireTick(w) {
     /* put out? neighbours first, the station if there is one */
     const hasStn = svcAt(w, 'firestation', Math.round(cx), Math.round(cy)), helpers = fireHelpers(w, b);
     const water = 0.03 * (w.has('cisterns') ? 1 : 0) + 0.04 * (w.has('aqueducts') ? 1 : 0), lvPen = 1 + 0.35 * (F.lv - 1);
-    const pStn = hasStn ? Math.min(0.75, 0.4 * hasStn) / lvPen : 0, pVil = Math.min(0.3, 0.03 + 0.02 * Math.min(8, helpers) + water) / lvPen, roll = R();
+    const pStn = hasStn ? Math.min(0.75, 0.4 * hasStn) / lvPen : 0, wet = Math.min(6, F.wet || 0), pVil = Math.min(0.75, 0.02 + 0.008 * Math.min(8, helpers) + 0.07 * wet + water) / lvPen, roll = R();
+    F.wet = wet * 0.6;       // v0.58: buckets really thrown on it (planFireFight); water dries off between rounds
     if (F.n >= 1 && roll < pStn + (1 - pStn) * pVil) {
       const byStn = roll < pStn; delete b.fire; w._bv = (w._bv | 0) + 1;
       if (hasStn) { const stn = svcNearest(w, 'firestation', Math.round(cx), Math.round(cy)); if (stn && byStn) { recordOutput(w, stn, 1); statCount(w, 'fires_fought') } }

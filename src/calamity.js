@@ -19,7 +19,7 @@ function calR(C) {
 /* a fixed yes/no for one tile or one person, the same before and after a reload */
 const calHash = (a, b) => { let h = Math.imul(a ^ 0x27D4EB2D, 0x9E3779B1) ^ Math.imul(b + 11, 0x85EBCA6B); h = Math.imul(h ^ (h >>> 15), 0x45D9F3B); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
 function initCal(w) {
-  const C = { rs: (w.seed ^ 0x7047A4D0) | 0, next: 0, cur: null, n: 0, marks: [], lv: {} };
+  const C = { rs: (w.seed ^ 0x7047A4D0) | 0, next: 0, cur: null, n: 0, marks: [], lv: {}, wrecks: [] };
   C.next = Math.max(w.day, CAL_FIRST * CAL_DPY()) + Math.round(calR(C) * 16 * CAL_DPY());
   return C;
 }
@@ -28,11 +28,12 @@ const CAL = w => w.cal || (w.cal = initCal(w));
 function calPhase(w) { const c = w.cal && w.cal.cur; return !c || w.tick < c.t0 ? null : w.tick < c.t1 ? 'warn' : w.tick < c.t2 ? 'strike' : 'after' }
 const calShelterNow = w => { const p = calPhase(w); return p === 'warn' || p === 'strike' };
 
-const calOld = (w, m) => m.k !== 'crater' && w.day - m.day > (m.k === 'track' ? 40 : m.k === 'torn' ? 12 : 3);
+const calOld = (w, m) => m.k !== 'crater' && w.day - m.day > (m.k === 'track' ? 40 : m.k === 'torn' ? 60 : 3);
 /* once a new day */
 function calamityDay(w) {
   if (w.day < CAL_FIRST * CAL_DPY()) return;
   const C = CAL(w); if (C.marks.some(m => calOld(w, m))) C.marks = C.marks.filter(m => !calOld(w, m));
+  calMendDay(w);
   if (C.cur || w.day < C.next) return;
   const g = CAL_GAP[w.settings.hardship == null ? 1 : w.settings.hardship] || CAL_GAP[1];
   C.next = w.day + Math.round((12 + calR(C) * 10) * CAL_DPY() * g[0]);
@@ -59,7 +60,7 @@ function startCalamity(w, kind, opts = {}) {
     if (!p) p = hs.length && calR(C) < 0.75 ? (h => ({ x: h.x + h.w / 2, y: h.y + h.h / 2 }))(hs[(calR(C) * hs.length) | 0]) : calSpot(w, C, 4, 18);
     const a = calR(C) * 6.2832, L = 40, dx = Math.cos(a), dy = Math.sin(a), lim = (v, n) => Math.max(3, Math.min(n - 4, v));
     Object.assign(c, {
-      x: p.x, y: p.y, r: 1.7 + calR(C) * 1.1, ph: calR(C) * 6.2832,
+      x: p.x, y: p.y, r: 2.3 + calR(C) * 1.1, ph: calR(C) * 6.2832,
       x0: lim(p.x - dx * L / 2, CFG.W), y0: lim(p.y - dy * L / 2, CFG.H), x1: lim(p.x + dx * L / 2, CFG.W), y1: lim(p.y + dy * L / 2, CFG.H),
       t1: c.t0 + 240, t2: c.t0 + 240 + 330, t3: c.t0 + 240 + 330 + 180
     });
@@ -92,9 +93,9 @@ function calamityTick(w) {
   if (w.tick < c.t0) return;
   if (!c.called && w.tick >= c.t1 - 420) calAlarm(w, c);
   if (c.k === 'tornado') {
+    if (w.tick === c.t1) calMark(w, { k: 'track', x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, x: c.x, y: c.y, r: c.r, ph: c.ph, t: c.t1, t2: c.t2, day: w.day, seed: c.id, logs: [] });
     if (w.tick >= c.t1 && w.tick < c.t2 && (w.tick - c.t1) % 3 === 0) tornadoStrike(w, c, (w.tick - c.t1) / (c.t2 - c.t1));
   } else if (w.tick === c.t2) meteorStrike(w, c);
-  if (c.k === 'tornado' && w.tick === c.t1) calMark(w, { k: 'track', x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, x: c.x, y: c.y, r: c.r, ph: c.ph, t: c.t1, t2: c.t2, day: w.day, seed: c.id });
   if (w.tick === c.t2 + 1) calReport(w, c);
   if (w.tick >= c.t3) C.cur = null;
 }
@@ -121,9 +122,72 @@ function calDamage(w, c, b, amt) {
     c.tally.stores++; const part = 0.4 / (1 + w.of('store').length);
     w.stock.food -= Math.round(w.stock.food * part); w.stock.wood -= Math.round(w.stock.wood * part);
   } else c.tally.other++;
-  if (c.k === 'tornado') for (const list of [w.scars, w.rubble]) { const e = list && list[list.length - 1]; if (e && e.x === box.x && e.y === box.y) e.k = 'wind' }       // drawn blown down, not burnt
+  calWreck(w, c, box, type);
   for (const v of near) if (calHash(v.id, c.t0 + 5) < 0.08) calKill(w, c, v); else calHurt(w, c, v, 18);
   return true;
+}
+/* a fallen building leaves a heap of wreckage: nothing can be built there until people have cleared it away */
+function calWreck(w, c, box, type) {
+  const C = w.cal, same = e => e.x === box.x && e.y === box.y; w.scars = w.scars.filter(e => !same(e)); if (w.rubble) w.rubble = w.rubble.filter(e => !same(e));
+  const n = Math.max(3, Math.round(box.w * box.h * 0.7)), e = { wreck: true, ...box, t: type, by: c.k, n, left: n, day: w.day }; (C.wrecks || (C.wrecks = [])).push(e); calHold(w, e, true);
+}
+function calHold(w, e, on) {
+  for (let dy = 0; dy < e.h; dy++) for (let dx = 0; dx < e.w; dx++) { const i = (e.y + dy) * CFG.W + e.x + dx; if (on) { if (!w.bpAt.has(i) && !w.bmap[i]) w.bpAt.set(i, e) } else if (w.bpAt.get(i) === e) w.bpAt.delete(i) }
+}
+function calCleared(w, e, salvage) {
+  const C = w.cal, k = C.wrecks.indexOf(e); if (k < 0) return; C.wrecks.splice(k, 1); calHold(w, e, false);
+  if (salvage) { w.stock.wood += e.n; if (!C.wrecks.length) w.emit('event', 'The last of the wreckage has been cleared away. The village can build again where homes fell.', { kind: 'cleared', at: { x: e.x, y: e.y } }) }
+}
+/* what an able villager does first after a disaster: torn roofs, then the wreckage. Half the hands stay at their own work so nobody goes hungry. */
+function calAfterwork(w, v) {
+  if (!v.isAdult() || v.boat || v.energy < 25) return false;
+  const C = w.cal; if (!C || (C.cur && calShelterNow(w)) || ((v.id & 1) && v.role !== 'builder')) return false;
+  const far = b => Math.abs(v.x - b.x) + Math.abs(v.y - b.y);
+  let best = null, bd = 60;
+  for (const m of C.marks) if (m.k === 'torn') { const b = w.buildings.get(m.b); if (!b || b.fire || b.hp >= b.maxHp * 0.95 || (b.repairer && b.repairer !== v.id)) continue; const d = far(b); if (d < bd) { bd = d; best = b } }
+  if (best && v.planRepair(best)) return true;
+  let heap = null; bd = 60; for (const e of C.wrecks || []) { if ((e.hands || 0) >= 3) continue; const d = far(e) + (e.hands || 0) * 4; if (d < bd) { bd = d; heap = e } }
+  if (!heap) return false;
+  heap.hands = (heap.hands || 0) + 1; v.wreck = heap; v.jobKind = 'build';
+  v.steps = [go(w.goalRect(heap), null, 'To the wreckage', { maxCost: 120, check: () => w.cal.wrecks.includes(heap) }), work(v.wt(150, 'build'), 'Clearing the wreckage', () => { if (!w.cal.wrecks.includes(heap)) return; v.gain('build'); if (--heap.left <= 0) calCleared(w, heap, true) }, { check: () => w.cal.wrecks.includes(heap) })];
+  return true;
+}
+/* people run for water and throw it on a burning building, whatever started it (#262). Up to seven to a fire; the crowd and the fire brigade help on top (services.js). */
+function planFireFight(w, v) {
+  const fires = burningOf(w); if (!fires.length) return false;
+  let b = null, bd = 34; for (const f of fires) { const n = w.vills.filter(o => o !== v && o.fireB === f.id).length; if (n >= 7) continue; const d = Math.hypot(v.x - f.x, v.y - f.y) + n * 1.5; if (d < bd) { bd = d; b = f } }
+  if (!b) return false;
+  const W = CFG.W, wet = (x, y, i) => calWater(w.terr[i + 1]) || calWater(w.terr[i - 1]) || calWater(w.terr[i + W]) || calWater(w.terr[i - W]), on = () => w.buildings.has(b.id) && !!b.fire;
+  v.fireB = b.id; v.jobKind = 'firefight'; if (v.id % 4 === 0) v.emote = '!';
+  v.steps = [go((x, y, i) => w.storeAdj[i] === 1 || wet(x, y, i), null, 'Running for water', { maxCost: 60, check: on }), work(8, 'Filling a bucket', null, { check: on }),
+    go(w.goalRect(b), null, 'Running to the fire', { maxCost: 90, check: on, pail: true }), work(16, 'Throwing water on the fire', () => { if (on()) { b.fire.wet = (b.fire.wet || 0) + 1; v.energy -= 2 } }, { check: on, splash: { x: b.x + b.w / 2, y: b.y + b.h * 0.6 } })];
+  return true;
+}
+/* every day: old heaps nobody could reach sink into ordinary rubble, mended roofs stop showing, and the council looks at a flooded crater */
+function calMendDay(w) {
+  const C = w.cal; if (!C) return;
+  for (const e of (C.wrecks || []).slice()) if (w.day - e.day > 60) { calCleared(w, e, false); if (w.rubble) w.rubble.push({ x: e.x, y: e.y, w: e.w, h: e.h, d: w.day, t: e.t }) }
+  for (const v of w.vills) v.fireB = v.jobKind === 'firefight' ? v.fireB : 0;
+  if (C.marks.some(m => m.k === 'torn')) C.marks = C.marks.filter(m => { if (m.k !== 'torn') return true; const b = w.buildings.get(m.b); return b && b.hp < b.maxHp * 0.95 });
+  for (const m of C.marks) if (m.k === 'crater' && m.wet && !m.plan && w.day - m.day >= 4) calMarina(w, m);
+}
+/* a crater the sea has filled: a village that knows boats keeps the water as a harbour basin; otherwise it is left, and may be filled in when land runs short (terraform.js) */
+function calMarina(w, m) {
+  m.plan = 'left'; if (!w.has('boats') || w.pop < 20) return;
+  const { W, H } = CFG, out = []; const docks = w.of('dock');
+  for (let y = Math.floor(m.y - m.r - 3); y <= m.y + m.r + 3; y++) for (let x = Math.floor(m.x - m.r - 3); x <= m.x + m.r + 3; x++) {
+    if (x < 9 || y < 9 || x >= W - 9 || y >= H - 9) continue; const i = y * W + x, t = w.terr[i];
+    if ((t !== TERR.SAND && t !== TERR.GRASS && t !== TERR.ROCK) || w.feat[i] || w.bmap[i] || w.bpAt.has(i) || docks.some(d => Math.hypot(d.x - x, d.y - y) < 4)) continue;
+    for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      let n = 0, deep = 0; for (let k = 1; k <= 8; k++) { const q = w.terr[(y + uy * k) * W + x + ux * k]; if (!calWater(q)) break; n = k; if (q === TERR.DEEP) deep++ }
+      if (n >= 5 && deep >= 2) out.push({ x, y, dir: [ux, uy], s: n + deep - Math.hypot(x - w.cx, y - w.cy) * 0.1 });
+    }
+  }
+  out.sort((a, b) => b.s - a.s);
+  for (const c of out.slice(0, 6)) if (w.search(w.cx - 1, w.cy, (x, y) => x === c.x && y === c.y, 160)) {
+    w.road[c.y * W + c.x] = 0; makeBp(w, 'dock', c.x, c.y, { dir: c.dir, urgent: true }); m.plan = 'marina';
+    w.emit('council', 'The council decides to keep the water where the meteor fell. A dock will turn the crater into a marina.', { at: { x: c.x, y: c.y } }); return;
+  }
 }
 const rectDist = (b, x, y) => Math.hypot(Math.max(b.x - x, 0, x - (b.x + b.w)), Math.max(b.y - y, 0, y - (b.y + b.h)));
 /* trees, bushes and (for a meteor) rocks within r of a point */
@@ -131,20 +195,21 @@ function calClear(w, x, y, r, part, stones, c) {
   const { W, H } = CFG;
   for (let ty = Math.max(0, Math.floor(y - r)); ty <= Math.min(H - 1, Math.floor(y + r)); ty++) for (let tx = Math.max(0, Math.floor(x - r)); tx <= Math.min(W - 1, Math.floor(x + r)); tx++) {
     const i = ty * W + tx, f = w.feat[i]; if (!f || (f === FEAT.STONE && !stones) || Math.hypot(tx + 0.5 - x, ty + 0.5 - y) > r || calHash(i, c.t0) >= part) continue;
-    if (f === FEAT.OAK || f === FEAT.PINE) c.tally.trees++;
+    if (f === FEAT.OAK || f === FEAT.PINE) { c.tally.trees++; const m = c.k === 'tornado' && w.cal.marks.find(e => e.k === 'track' && e.seed === c.id); if (m && m.logs.length < 80) m.logs.push(i) }
     w.clearTile(i);
   }
 }
 function tornadoStrike(w, c, p) {
   const at = tornadoAt(c, p), r = c.r;
   for (const b of [...w.buildings.values()]) {
-    if (rectDist(b, at.x, at.y) > r * 0.8 || c.hit.includes(b.id) || b.type === 'campfire') continue;
+    if (rectDist(b, at.x, at.y) > r || c.hit.includes(b.id) || b.type === 'campfire') continue;
     c.hit.push(b.id); ensureStats(w, b);
     if (b.type === 'farm') { if (b.state === 1 || b.g > 0) c.tally.fields++; b.state = 0; b.g = 0; continue }
-    const stone = (b.style || 0) >= 2, u = calHash(b.id, c.t0);
-    calDamage(w, c, b, baseHp(b) * (stone ? 0.08 + 0.25 * u : 0.7 + 0.8 * u));
+    /* the heart of the path flattens wood outright and brings down most stone; the edge tears roofs off */
+    const stone = (b.style || 0) >= 2, u = calHash(b.id, c.t0), core = rectDist(b, at.x, at.y) < r * 0.55;
+    calDamage(w, c, b, b.maxHp * (core ? (stone ? 0.8 + 0.8 * u : 1.1 + u) : stone ? 0.4 + 0.7 * u : 0.7 + 0.8 * u));
   }
-  calClear(w, at.x, at.y, r, 0.7, false, c);
+  calClear(w, at.x, at.y, r, 0.92, false, c);
   for (const v of w.vills.slice()) {
     if (!v.alive || v.boat || v.ride || Math.hypot(v.x - at.x, v.y - at.y) > r || c.seen.includes(v.id) || calSheltered(v)) continue;
     c.seen.push(v.id);
@@ -212,6 +277,7 @@ function meteorLand(w, c) {
   bridgeCaches(w);
   /* nothing is left standing, not even rubble, where the ground itself is gone */
   w.scars = w.scars.filter(e => rectDist(e, cx, cy) > r); if (w.rubble) w.rubble = w.rubble.filter(e => rectDist(e, cx, cy) > r);
+  for (const e of (C.wrecks || []).slice()) if (Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < r + 0.8) calCleared(w, e, false);
   calMark(w, { k: 'crater', x: cx, y: cy, r, t: w.tick, day: w.day, wet: water > tiles.length * 0.3 }); c.water = water;
   /* iron from the sky: a dry crater leaves ore to be worked */
   if (water < tiles.length * 0.3 && typeof EN === 'function') { const E = EN(w), q = Math.round(40 + r * 15); E.iron.left += q; E.iron.total += q; c.iron = q }

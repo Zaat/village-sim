@@ -79,15 +79,15 @@
  },
  "v2 island": {
   "day": 31,
-  "pop": 15,
-  "births": 7,
+  "pop": 14,
+  "births": 6,
   "deaths": 0,
   "houses": 6,
   "blds": 15,
   "tech": 0,
-  "stock": "food:141,metal:0,stone:39,wood:88",
-  "ids": "29,30,31,32,33,34,35,36,41,42,60,61,62,66,67",
-  "pos": 29080,
+  "stock": "food:145,metal:0,stone:39,wood:88",
+  "ids": "29,30,31,32,33,34,35,36,41,42,60,61,62,68",
+  "pos": 27286,
   "faults": 0
  },
  "v2 archipelago": {
@@ -118,15 +118,15 @@
  },
  "v2 peninsula": {
   "day": 31,
-  "pop": 17,
+  "pop": 16,
   "births": 8,
-  "deaths": 0,
+  "deaths": 1,
   "houses": 6,
   "blds": 16,
   "tech": 0,
-  "stock": "food:184,metal:0,stone:39,wood:103",
-  "ids": "73,74,75,76,77,78,79,80,127,137,154,155,156,157,158,159,164",
-  "pos": 29722,
+  "stock": "food:162,metal:0,stone:43,wood:82",
+  "ids": "73,74,75,76,77,78,79,127,137,154,155,156,160,165,166,170",
+  "pos": 27836,
   "faults": 0
  },
  "v2 lakeland": {

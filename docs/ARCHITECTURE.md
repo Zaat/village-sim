@@ -49,6 +49,7 @@
 | `src/timber.js` | wood brought from far shores by boat |
 | `src/calamity.js` | the rare great disasters (tornado, meteor): when they come, warning, shelter, damage, the crater, what it cost |
 | `src/calamityart.js` | how they look: the funnel and its track, the falling meteor, crater, smoke, darkened sky |
+| `src/disastersound.js` | the alert music and the wind, roar, impact and collapse sounds of a disaster; made in code like all sound |
 | `src/terraform.js` | works that reshape the land: grading, drainage, terraces, dikes, reclamation |
 | `src/bridges.js` | spanning a strait or river so the village can reach land it cannot walk to |
 | `src/outposts.js` | settlements founded by the village and how loyal they stay |

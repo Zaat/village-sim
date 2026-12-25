@@ -175,6 +175,7 @@ class Villager {
     if (this.inb) { w.inbound[this.inb.kind] -= this.inb.amt; this.inb = null }
     if (this.haul) { if (!this.haul.done && this.haul.bp.alive) this.haul.bp.inc[this.haul.type] -= this.haul.amt; this.haul = null }
     if (this.bpWork) { this.bpWork.workers--; this.bpWork = null }
+    this.fireB = 0; if (this.wreck) { this.wreck.hands = Math.max(0, (this.wreck.hands || 0) - 1); this.wreck = null }
     if (this.repairB) { if (this.repairB.repairer === this.id) this.repairB.repairer = 0; if (this.repairPaid) { w.stock.wood += this.repairPaid.w; w.stock.stone += this.repairPaid.s; this.repairB.skipUntil = w.tick + 2400; this.repairPaid = null } this.repairB = null }       // a job that fell through is refunded, and that building is left alone for a while
     if (w.trade2 && w.trade2.active && w.trade2.active.skipper === this.id && this.jobKind === 'trade') { this.cart = false; tripEnd(w, 'abort') }
     if (this.boat) { const b = this.boat, d = w.buildings.get(b.dock); if (b.state === 'out' && d) { this.x = d.x + 0.5; this.y = d.y + 0.5 } b.home(); this.boat = null }
@@ -208,11 +209,13 @@ class Villager {
     if (this.checkDanger()) return;
     if (this.hunger < (w.gov.welfare ? 55 : 40) && w.stock.food > 0) return this.planEat();
     if (w.cal && w.cal.cur && w.cal.cur.called && calShelterNow(w)) return this.planShelter();
+    if (this.energy > 12 && this.isAdult() && !this.boat && planFireFight(w, this)) return;       // v0.58: a fire is fought at any hour
     if (w.isNight() || this.energy < 18) return this.planSleep();
     if (this.stocksUntil > w.tick) return this.planStocks();
     if (this.strikeUntil > w.tick) return this.planStrike();
     if (this.age < CFG.INFANT_DAYS) return this.planWander(3, true);
     if (this.isChild()) return this.planWander(7, true);
+    if (calAfterwork(w, this)) return;                       // v0.58: mend torn roofs, clear wreckage
     if (this.order && playPlan(w, this)) return;                       // the player's order (v0.35)
     const inCouncil = w.gov.council.some(c => c.id === this.id);
     if (w.tod > 0.52 && w.tod < 0.72 && (w.festival || (inCouncil && w.meetingDay === w.day && !w.meetingDone) || (this.social < 95 && w.r() < 0.35 + 0.55 * this.trait.soc))) return this.planFire();
@@ -235,7 +238,7 @@ class Villager {
   }
   /* v0.58: a disaster is coming: into the nearest house for a tornado, well away from where it will fall for a meteor */
   planShelter() {
-    const w = this.w, c = w.cal.cur; this.jobKind = 'shelter'; this.emote = '!';
+    const w = this.w, c = w.cal.cur; this.jobKind = 'shelter'; if (this.id % 3 === 0) this.emote = '!';
     const goal = c.k === 'meteor' ? (x, y, i) => w.bldAdj[i] === 1 && Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.r + 4 : (x, y, i) => w.bldAdj[i] === 1;
     this.steps = [go(goal, null, 'Running for shelter', { maxCost: 220 }), work(Math.max(20, c.t2 - w.tick), 'Taking shelter', null, { shelter: true, until: () => !calShelterNow(w) })];
   }

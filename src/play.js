@@ -57,7 +57,7 @@ function playOrder(w, ids, o) {
 /* what a click or tap at a tile would order, given who is selected: the default for that spot */
 function playOrderAt(w, tx, ty) {
   const { W, H } = CFG; if (tx < 0 || ty < 0 || tx >= W || ty >= H) return null;
-  const i = ty * W + tx, bp = w.bpAt.get(i); if (bp) return { k: 'build', id: bp.id, x: bp.x, y: bp.y, label: 'Build here' };
+  const i = ty * W + tx, bp = w.bpAt.get(i); if (bp && !bp.wreck) return { k: 'build', id: bp.id, x: bp.x, y: bp.y, label: 'Build here' };
   const bid = w.bmap[i]; if (bid) { const b = w.buildings.get(bid); if (b) { if (b.maxHp !== undefined && b.hp < b.maxHp * 0.95 && b.type !== 'campfire') return { k: 'repair', id: b.id, x: b.x, y: b.y, label: 'Repair' }; if (b.type === 'farm') return { k: 'farm', x: b.x, y: b.y, label: 'Farm this field' } } }
   const f = w.feat[i];
   if (f === FEAT.OAK || f === FEAT.PINE) return { k: 'gather', kind: 'wood', x: tx, y: ty, label: 'Cut wood here' };

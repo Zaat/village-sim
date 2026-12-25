@@ -517,6 +517,7 @@ function drawVillager(g, v, w, now, sel) {
     const L = tradeLook(w, v);
     if (L) { rc(g, L[2], -3, -7, 6, 3); if (work) { rc(g, '#6b4f36', 5, -3, 7, 3); rc(g, L[1], 5, -4, 7, 1); rc(g, 'rgba(0,0,0,.25)', 6, -1, 1, 1); rc(g, 'rgba(0,0,0,.25)', 10, -1, 1, 1); const [shape, col] = L; if (shape === 'hammer') { rc(g, '#7a5a3a', 4, -11, 1, 4); rc(g, col, 3, -12, 3, 2) } else if (shape === 'needle') { rc(g, col, 4, -10, 3, 1); rc(g, '#d34', 7, -10, 1, 1) } else if (shape === 'pot') { rc(g, col, 4, -9, 3, 3); rc(g, 'rgba(0,0,0,.25)', 4, -7, 3, 1) } else if (shape === 'loaf') { rc(g, col, 4, -9, 4, 2) } else if (shape === 'book') { rc(g, col, 4, -10, 3, 3); rc(g, '#3f6fb0', 4, -10, 1, 3) } else if (shape === 'cross') { rc(g, col, 5, -11, 1, 4); rc(g, col, 4, -10, 3, 1) } else if (shape === 'gem') { rc(g, col, 5, -10, 2, 2); rc(g, '#fff', 5, -10, 1, 1) } else if (shape === 'spear') { rc(g, '#7a5a3a', 5, -15, 1, 9); rc(g, col, 4, -17, 3, 2) } else if (shape === 'coin') { rc(g, col, 4, -9, 3, 3) } else if (shape === 'note') { rc(g, col, 5, -12, 1, 4); rc(g, col, 6, -12, 2, 1) } else if (shape === 'heart') { rc(g, col, 4, -11, 2, 1); rc(g, col, 6, -11, 2, 1); rc(g, col, 4, -10, 4, 2) } else { rc(g, col, 4, -9, 3, 3) } } }
   }
+  if (v.cur && (v.cur.pail || v.cur.splash)) { rc(g, '#6b4f36', 4, -6, 4, 4); rc(g, '#8fd0ff', 4, -6, 4, 1); rc(g, '#c9b48a', 5, -8, 2, 1) }       // v0.58: a bucket for the fire
   if (v.carry) { const c = v.carry.kind === 'wood' ? '#8a5a2b' : v.carry.kind === 'stone' ? '#aab2b8' : '#e0623a'; rc(g, c, -6, -10, 4, 3); rc(g, 'rgba(0,0,0,.25)', -6, -8, 4, 1) }
   if (v.preg > 0) rc(g, shirt, -4, -6, 8, 2);
   if (R.crown && R.crown.has(v.id)) { rc(g, '#ffd24a', -2, -18, 5, 1); rc(g, '#ffd24a', -2, -19, 1, 1); rc(g, '#ffd24a', 0, -20, 1, 2); rc(g, '#ffd24a', 2, -19, 1, 1) }
@@ -642,7 +643,6 @@ function drawBeauty(g, w, tlx, tly, z, dark) {
 function inViewR(b, x0, x1, y0, y1) { return b.x + b.w >= x0 && b.x <= x1 && b.y + b.h >= y0 && b.y <= y1 }
 function scarArt(g, sc, w) {
   const T = CFG.T, X = sc.x * T, Y = sc.y * T, Wd = sc.w * T, Ht = sc.h * T, f = Math.min(1, (sc.until - w.tick) / (CFG.TPD * 3));
-  if (sc.k === 'wind') { g.globalAlpha = f; for (let k = 0; k < 9; k++) rc(g, k % 2 ? '#8a5a33' : '#6b4526', X + ((hash2(sc.x + k, sc.y) >> 3) % Math.max(1, Wd - 7)), Y + 6 + ((hash2(sc.y + k, sc.x) >> 3) % Math.max(1, Ht - 8)), 7, 2); g.globalAlpha = 1; return }       // blown down, not burnt
   g.globalAlpha = 0.5 + 0.5 * f; rc(g, '#2b2624', X, Y, Wd, Ht); rc(g, '#403733', X + 3, Y + 4, Wd - 8, 4); g.globalAlpha = 1;
   if (f > 0.4) for (let k = 0; k < 4; k++) rc(g, '#ff7a2a', X + ((hash2(sc.x + k, sc.y) >> 3) % (Wd - 2)), Y + ((hash2(sc.y + k, sc.x) >> 3) % (Ht - 2)), 2, 2);
 }
