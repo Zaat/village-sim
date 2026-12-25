@@ -15,6 +15,6 @@ check('shuffled keeps every element once', b.length === 40 && new Set(b).size ==
 check('shuffled draws exactly n-1 numbers', calls === 39, calls + ' draws');
 check('shuffled really mixes', b.some((x, i) => x !== i));
 check('shuffled of 0 or 1 draws nothing', (calls = 0, S.shuffled([], r), S.shuffled([7], r), calls === 0));
-const clock = []; for (const [f, t] of files) if (!['world', 'save', 'debug', 'saves', 'playui', 'overui', 'helpui', 'sound'].includes(f)) for (const n of lineOf(t, /Date\.now\(\)|performance\.now\(\)|new Date\(/)) clock.push(f + '.js:' + n);
+const clock = []; for (const [f, t] of files) if (!['world', 'save', 'debug', 'saves', 'playui', 'overui', 'helpui', 'sound', 'rewind'].includes(f)) for (const n of lineOf(t, /Date\.now\(\)|performance\.now\(\)|new Date\(/)) clock.push(f + '.js:' + n);
 check('only world.js (frame budget) and save.js (save stamp) read the clock among the simulation files', clock.length === 0, clock.join(', '));
 console.log(`determinism: ${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

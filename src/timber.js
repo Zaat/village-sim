@@ -24,9 +24,9 @@ function timberAround(w, x, y, r) {
   return n;
 }
 /* the shore a boat could fetch timber from: the nearest water tile with enough trees beside it, away from where the woodcutters already go */
-function timberPath(w, boat) {
-  const start = Math.floor(boat.my) * CFG.W + Math.floor(boat.mx);
-  return waterRoute(w, start, (x, y) => Math.hypot(x - w.cx, y - w.cy) > 9 && timberAround(w, x, y, 2) >= TIMBER.minTrees);
+function timberPath(w, boat, seen) {       // seen: water already searched in vain from another boat; whatever floats on it would find nothing either (v0.58: this was a pause of over a second on a full island)
+  const start = Math.floor(boat.my) * CFG.W + Math.floor(boat.mx); if (seen && seen[start]) return null;
+  return waterRoute(w, start, (x, y) => { if (seen) seen[y * CFG.W + x] = 1; return Math.hypot(x - w.cx, y - w.cy) > 9 && timberAround(w, x, y, 2) >= TIMBER.minTrees });
 }
 /* a woodcutter with no tree in reach: can a boat help? Returns true when the villager has been given the trip. */
 function timberStart(w, v) {
@@ -35,7 +35,7 @@ function timberStart(w, v) {
   if (w.stock.wood >= Math.max(w.pop * 3, fuelWant(w, 0.9))) return false;               // well supplied: no need
   const boats = w.boats.filter(b => b.crew == null && b.state === 'moored' && !b.noSea && w.buildings.get(b.dock)).sort((a, b) => shipOf(b).cap - shipOf(a).cap);
   if (!boats.length) { t.why = w.boats.length ? 'every boat is busy' : 'no boat'; t.next = w.day + TIMBER.cooldown; return false }
-  let boat = null, path = null; for (const b of boats) { const p = timberPath(w, b); if (p) { boat = b; path = p; break } }
+  let boat = null, path = null; const seen = new Uint8Array(CFG.W * CFG.H); for (const b of boats) { const p = timberPath(w, b, seen); if (p) { boat = b; path = p; break } }
   if (!path) { t.why = 'no shore with trees within reach of the water'; t.none++; t.next = w.day + TIMBER.cooldown * 2; return false }
   const dock = w.buildings.get(boat.dock), { W } = CFG, len = path.length, trip = Math.ceil(len / shipOf(boat).speed), end = path[len - 1], ex = end % W, ey = (end / W) | 0;
   const load = Math.max(8, Math.round(shipOf(boat).cap * (1 + 0.4 * techFx(w, 'sea')))), at = p => { const c = path[Math.min(len - 1, Math.floor(p * len))]; if (v.hunger < 45) v.hunger = 45; if (v.energy < 40) v.energy = 40; boat.x = (c % W) + 0.5; boat.y = ((c / W) | 0) + 0.5; v.x = boat.x; v.y = boat.y; const nx = path[Math.min(len - 1, Math.floor(p * len) + 1)]; if (nx !== undefined && nx % W !== c % W) { v.dir = nx % W > c % W ? 1 : -1; boat.dir = v.dir } };

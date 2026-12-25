@@ -357,3 +357,6 @@
 {"t":"2026-12-25T19:57:25.265Z","mode":"list","kind":"node","n":6,"failed":0,"wall":146,"work":280,"jobs":2,"bad":[]}
 {"t":"2026-12-25T20:15:10.965Z","mode":"list","kind":"node","n":6,"failed":0,"wall":143,"work":272,"jobs":2,"bad":[]}
 {"t":"2026-12-25T21:18:24.065Z","mode":"list","kind":"node","n":1,"failed":1,"wall":91,"work":91,"jobs":2,"bad":["golden"]}
+{"t":"2026-12-25T21:56:32.411Z","mode":"list","kind":"node","n":12,"failed":2,"wall":236,"work":463,"jobs":2,"bad":["concerns","voices"]}
+{"t":"2026-12-25T22:00:23.612Z","mode":"list","kind":"node","n":12,"failed":1,"wall":225,"work":415,"jobs":2,"bad":["determinism"]}
+{"t":"2026-12-25T22:11:47.831Z","mode":"list","kind":"node","n":3,"failed":0,"wall":116,"work":189,"jobs":2,"bad":[]}

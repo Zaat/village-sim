@@ -78,13 +78,15 @@ function casYard(w) {
   const { W, H } = CFG, old = C.yards[C.yards.length - 1], from = w.vills.find(v => v.isAdult() && !v.boat && !casDown(v) && w.walkable((v.y | 0) * W + (v.x | 0))); if (!from) return oldestYard(C);
   const reach = new Uint8Array(W * H), Q = [(from.y | 0) * W + (from.x | 0)]; reach[Q[0]] = 1;       // only ground people can walk to
   for (let q = 0; q < Q.length; q++) { const i = Q[q], x = i % W; for (const j of [x > 0 ? i - 1 : i, x < W - 1 ? i + 1 : i, i - W, i + W]) if (j >= 0 && j < W * H && !reach[j] && w.walkable(j)) { reach[j] = 1; Q.push(j) } }
+  /* running sums over the map, so any plot is judged in one step: ground a grave cannot use, walls, trees, and ground people can stand on */
+  const N = W + 1, sum = f => { const S = new Int32Array(N * (H + 1)); for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += f(y * W + x) ? 1 : 0; S[(y + 1) * N + x + 1] = S[y * N + x + 1] + row } } return S }, box = (S, x, y, a, b) => S[(y + b) * N + x + a] - S[y * N + x + a] - S[(y + b) * N + x] + S[y * N + x];
+  const bad = sum(i => w.terr[i] !== TERR.GRASS || w.bmap[i] || w.bpAt.has(i) || w.road[i] || w.claim[i] >= 0 || w.feat[i] === FEAT.STONE), wall = sum(i => w.bmap[i] || (w.bpAt.has(i) && w.bpAt.get(i).type !== 'road')), tree = sum(i => w.feat[i]), near = sum(i => reach[i]);
   let best = null, bw = 0, bh = 0; const R0 = 11 + Math.min(16, Math.sqrt(w.buildings.size) * 0.9);
-  for (const [sw, sh, far, gap] of w.vills.length < 40 ? CAS.yard.slice(2, 3).concat(CAS.yard) : CAS.yard) {       // a full town settles for a small plot, or one further out
+  for (const [sw, sh, far, gap] of w.vills.length < 40 ? CAS.yard.slice(2, 3).concat(CAS.yard) : CAS.yard) {       // a full town settles for a small plot, or one further out; gap: open ground between the fence and the nearest wall
     bw = sw; bh = sh; let bs = 1e9;
     for (let y = 4; y < H - bh - 4; y++) for (let x = 4; x < W - bw - 4; x++) {
-      const d = Math.hypot(x + bw / 2 - w.cx, y + bh / 2 - w.cy); if (d < 7 || d > R0 + far) continue; let ok = true, trees = 0;
-      for (let dy = -gap; dy < bh + gap && ok; dy++) for (let dx = -gap; dx < bw + gap; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const i = Y * W + X; if (dy < 0 || dx < 0 || dy >= bh || dx >= bw) { if (w.bmap[i] || (w.bpAt.has(i) && w.bpAt.get(i).type !== 'road')) { ok = false; break } continue } if (w.terr[i] !== TERR.GRASS || w.bmap[i] || w.bpAt.has(i) || w.road[i] || w.claim[i] >= 0 || w.feat[i] === FEAT.STONE) { ok = false; break } if (w.feat[i]) trees++ }       // gap: open ground between the fence and the nearest wall
-      if (!ok) continue; let got = false; for (let dx = 0; dx < bw && !got; dx++) got = !!(reach[(y + bh) * W + x + dx] || reach[(y + bh - 1) * W + x + dx]); if (!got) continue; const s = Math.abs(d - R0) + trees * 0.4 + (old ? Math.hypot(x - old.x, y - old.y) * 0.6 : 0) + calHash(x, y) * 1.5; if (s < bs) { bs = s; best = { x, y } }
+      if (box(bad, x, y, bw, bh) || box(wall, x - gap, y - gap, bw + 2 * gap, bh + 2 * gap) || !box(near, x, y + bh - 1, bw, 2)) continue; const d = Math.hypot(x + bw / 2 - w.cx, y + bh / 2 - w.cy); if (d < 7 || d > R0 + far) continue;
+      const s = Math.abs(d - R0) + box(tree, x, y, bw, bh) * 0.4 + (old ? Math.hypot(x - old.x, y - old.y) * 0.6 : 0) + calHash(x, y) * 1.5; if (s < bs) { bs = s; best = { x, y } }
     }
     if (best) break;
   }

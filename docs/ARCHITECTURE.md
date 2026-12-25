@@ -47,8 +47,13 @@
 | `src/economy.js` | what the crowd's work yields, so crowd and villagers follow the same rules |
 | `src/districts.js` | the town read as 16x16 districts (nothing stored) |
 | `src/timber.js` | wood brought from far shores by boat |
-| `src/calamity.js` | the rare great disasters (tornado, meteor): when they come, warning, shelter, damage, the crater, what it cost |
+| `src/calamity.js` | the rare great disasters (tornado and meteor; the shared clock, wreckage and rebuilding): when they come, warning, shelter, damage, the crater, what it cost |
 | `src/calamityart.js` | how they look: the funnel and its track, the falling meteor, crater, smoke, darkened sky |
+| `src/quakeflood.js` | earthquake and flood, disasters started by hand, the disaster concern and its orders, the sum at the end, mourning, help from neighbours |
+| `src/quakefloodart.js` | cracks, dust and shaking; flood water, rain, water at the walls (display only) |
+| `src/casualties.js` | people who are trapped, badly hurt or dead: digging out, carrying to a bed, burial, the graveyard; wolves may take a body |
+| `src/casualtyart.js` | how they look: lying hurt, an arm out of the rubble, the litter, graves (display only, no blood) |
+| `src/disasterui.js` | the disaster button and list (Play only), aiming, and the card when one is over |
 | `src/disastersound.js` | the alert music and the wind, roar, impact and collapse sounds of a disaster; made in code like all sound |
 | `src/terraform.js` | works that reshape the land: grading, drainage, terraces, dikes, reclamation |
 | `src/bridges.js` | spanning a strait or river so the village can reach land it cannot walk to |
