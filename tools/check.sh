@@ -5,6 +5,7 @@
 #  pages         browser page tests (playwright); run before every x.y release
 #  suite names   just those suites, e.g.  tools/check.sh regime_events strife_events
 D="$(cd "$(dirname "$0")" && pwd)"
+node "$D/undef.js" || exit 1      # undefined names, a few seconds
 if [ "$1" = full ]; then       # "full" means full: the page tests are part of it
   shift; node "$D/run.js" full "$@"; a=$?; node "$D/run.js" pages "$@"; b=$?; exit $((a || b))
 fi

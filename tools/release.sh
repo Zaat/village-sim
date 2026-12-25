@@ -58,6 +58,7 @@ NOW=$(node tools/run.js hash); GREEN=$(node -e "try{console.log(require('./tests
 PG=$(node -e "try{console.log(require('./tests/.stamp.json').pagesHash)}catch(e){console.log('none')}"); SH=$(node tools/run.js simhash)
 NEEDNODE=""; NEEDPAGES=""; PATCHQ=""; [ "$NOW" = "$GREEN" ] || NEEDNODE=1
 case "$V" in v*.*.*) [ -z "$NEEDNODE" ] || { NEEDNODE=""; PATCHQ=1; };; *) [ "$PG" = "$SH" ] || NEEDPAGES=1;; esac       # v0.49 (#285): a patch (x.y.z) runs only the suites its changed files can affect plus the save/golden smoke; an x.y release runs everything
+node tools/undef.js > /dev/null || PROBS+=("undefined names in src (node tools/undef.js lists them)")
 if [ ${#PROBS[@]} -gt 0 ]; then say "NOT READY: ${#PROBS[@]} problem(s):"; for p in "${PROBS[@]}"; do say "  - $p"; done; exit 1; fi
 say "checklist ok for $V (milestone $MSN: $MTITLE)"
 [ -n "$PATCHQ" ] && say "tests: patch gate: only the suites the changed files can affect, plus the save and golden smoke (a few minutes)"
