@@ -63,14 +63,12 @@ function entryF(g,k,x,y){if(k==='air'||k==='water'){DR(g,'rgba(40,15,20,.38)',x-
 FITX.air=5;FITX.water=8;FITW.air=[-29,33];FITW.water=[-28,30];
 function doorF(g,x,y){DR(g,OUTC,x-5,y-10,10,10);DR(g,'#7b8ea0',x-4,y-9,8,9);DR(g,'#9db0c0',x-4,y-9,8,1);DR(g,GL,x-2,y-7,4,3);DR(g,'#ffe08a',x+2,y-3,1,1);DR(g,'#d9cbb8',x-5,y,10,1)}
 function wallF(g,k,x,y){if(k==='air'){DR(g,CR,x-22,y,21,10);DR(g,CRS,x-1,y,4,10);DR(g,OUTC,x-20,y+1,8,7);DR(g,'#39424f',x-19,y+2,6,5);DR(g,'#c9ced4',x-17,y+2,1,5);DR(g,'#c9ced4',x-19,y+4,6,1)}else{DR(g,CR,x-22,y+2,18,8);DR(g,CRS,x-4,y+2,4,8);DR(g,OUTC,x-21,y+3,6,5);DR(g,GL,x-20,y+4,4,3)}}
-function buildF(g,k,x,y,front){const q=x+FITX[k];if(k==='food')greenF(g,q,y-11);if(k==='dome')domeF(g,q,y-9,18);if(k==='shop'){shopF(g,q,y-13);shutF(g,q,y-13)}if(k==='air'){airF(g,q,y-10);wallF(g,'air',q,y-10)}if(k==='water'){waterF(g,q,y-10);wallF(g,'water',q,y-10)}
- if(front)entryF(g,'x',x,y);else if(k==='air'||k==='water')doorF(g,x,y);else if(k!=='shop')hatchF(g,x,y)}
 // round 5: air and water plant six pixels wider so window and entrance have room; greenhouse and dome have no door of their own
 FITW.air=[-35,33];FITW.water=[-36,30];
 wallF=function(g,k,x,y){const a=k==='air',t=a?-6:-3,r=a?-10:-7,L=a?-27:-28,st=a?'#9fdcff':'#3f8fd0',sy=a?-3:0,R=a?3:0;DR(g,SHD,x+L+1,y+11,8,2);DR(g,OUTC,x+L-1,y+t-1,8,12-t);DR(g,CR,x+L,y+r+6,R-L-4,4-r);DR(g,CRS,x+R-4,y+sy+2,4,8-sy);DR(g,st,x+L,y+sy,R-L,2);DR(g,OUTC,x+L-2,y+r-1,8,7);DR(g,'#e3eaee',x+L-1,y+r,9,1);DR(g,'#b9c3cb',x+L-1,y+r+1,9,4);DR(g,OUTC,x+L+6,y+r+5,3,1);
  if(a){DR(g,OUTC,x-25,y+1,8,7);DR(g,'#39424f',x-24,y+2,6,5);DR(g,'#c9ced4',x-22,y+2,1,5);DR(g,'#c9ced4',x-24,y+4,6,1);DR(g,OUTC,x-17,y-18,5,9);DR(g,'#b9c3cb',x-16,y-17,3,8);DR(g,'#e8873a',x-16,y-15,3,1)}else{DR(g,OUTC,x-26,y+3,7,5);DR(g,GL,x-25,y+4,5,3);DR(g,'#fff',x-25,y+4,1,2)}};
-buildF=function(g,k,x,y,front,r){const q=x+FITX[k];if(k==='food')greenF(g,q,y-11);if(k==='dome')domeF(g,q,y-9,r||18);if(k==='shop'){shopF(g,q,y-13);shutF(g,q,y-13)}if(k==='air'){airF(g,q,y-10);wallF(g,'air',q,y-10)}if(k==='water'){waterF(g,q,y-10);wallF(g,'water',q,y-10)}
- if(front)entryF(g,'x',x,y);else if(k==='air'||k==='water')doorF(g,x,y)};
+function buildF(g,k,x,y,front,r){const q=x+FITX[k];if(k==='food')greenF(g,q,y-11);if(k==='dome')domeF(g,q,y-9,r||18);if(k==='shop'){shopF(g,q,y-13);shutF(g,q,y-13)}if(k==='air'){airF(g,q,y-10);wallF(g,'air',q,y-10)}if(k==='water'){waterF(g,q,y-10);wallF(g,'water',q,y-10)}
+ if(front)entryF(g,'x',x,y);else if(k==='air'||k==='water')doorF(g,x,y)}
 
 function reactorF(g,x,y){shad(g,x-18,y+10,38);bx(g,x-18,y+2,36,10,CR,CRS,'#fff');for(let d=-16;d<=0;d++){const w=Math.round(14*Math.sqrt(1-d*d/289));DR(g,OUTC,x-w-1,y+d+2,w*2+2,1);DR(g,d<-10?'#e3eaee':'#b9c3cb',x-w,y+d+2,w*2,1);DR(g,'#8d969f',x+w-4,y+d+2,4,1)}DR(g,'#e8873a',x-13,y-4,26,2);DR(g,OUTC,x-6,y-22,12,9);DR(g,'#d9d0c2',x-5,y-21,10,7);DR(g,'#7fe0ff',x-9,y+5,18,3)}
 /* a building going up: a floor, the wall as far as it has come, scaffold and a small crane */
