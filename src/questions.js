@@ -23,8 +23,8 @@ const QUESTIONS = {
       return { topic: i18n('{n} travellers have reached the edge of the village, tired and hungry, and ask for shelter. They would work for their keep.', { n }), options: [{ id: 'yes', text: i18n('Take them in (they cost about {c} food at first)', { c: n * 6 }) }, { id: 'no', text: i18n('Send them on their way') }], default: warm > 0.45 && w.stock.food > w.pop * 2 ? 'yes' : 'no',
         apply: (id, src) => { if (id === 'no') { for (const v of w.vills) if (v.isAdult() && v.trait.kind > 0.6) v.mood = Math.max(0, v.mood - 2); return `to turn the travellers away.` }
           const spot = ringSpot(w, 22, 30); if (!spot) return `to take the travellers in, but they found no path in.`; give(w, 'food', n * 6); const names = [];
-          for (let i = 0; i < n; i++) { const v = new Villager(w, qR(w, 5 + i) < 0.5 ? 'f' : 'm', CFG.ADULT_DAYS + qR(w, 20 + i) * 22, spot.x, spot.y); v.hunger = 80; v.story('Reached the village as a stranger and was given shelter.'); w.vills.push(v); names.push(v.name) }
-          noteFlow(w, 'arrived', n); w.say(`${names.join(', ')} are given shelter in the village.`); return `to take in ${n} travellers.` } }
+          for (let i = 0; i < n; i++) { const v = new Villager(w, qR(w, 5 + i) < 0.5 ? 'f' : 'm', CFG.ADULT_DAYS + qR(w, 20 + i) * 22, spot.x, spot.y); v.hunger = 80; v.story('Reached the village as a stranger and was given shelter.'); v.came = { d: w.day }; w.vills.push(v); names.push(v.name) }
+          noteFlow(w, 'arrived', n); w.say(`${names.join(', ')} are given shelter in the village.`, spot, 'event', { kind: 'newcomers' }); return `to take in ${n} travellers.` } }
     }
   },
   wedding: {

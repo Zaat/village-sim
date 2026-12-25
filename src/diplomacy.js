@@ -27,9 +27,9 @@ function initNeighbour(w, n, R) {
   const ids = Object.keys(TECHS);
   if (P.knows) n.knows = P.knows.filter(id => TECHS[id]); else n.knows = ['tools', 'carpentry', 'oral', 'pottery'];
 }
-function dlog(w, n, text, kind) {
+function dlog(w, n, text, kind, at) {
   n.hist.unshift(`D${w.day}: ${text}`); if (n.hist.length > 5) n.hist.pop();
-  if (['contact', 'treaty', 'raid', 'leader', 'teach', 'migrants', 'tribute', 'aid', 'gift', 'demand', 'spy', 'steal'].includes(kind)) w.emit('diplomacy', text, { n, kind }); else w.say(text);      // routine visits go in the log, milestones in the chronicle
+  if (['contact', 'treaty', 'raid', 'leader', 'teach', 'migrants', 'tribute', 'aid', 'gift', 'demand', 'spy', 'steal'].includes(kind)) w.emit('diplomacy', text, { n, kind, at }); else w.say(text);      // routine visits go in the log, milestones in the chronicle
 }
 function ask(w, req, rulesApply) {
   if (!w.gov.council.length) return req.apply(req.default, [], '', 'rules');
@@ -107,9 +107,9 @@ function envoyVisit(w, n) {
 function migrantVisit(w, n) {
   const free = w.beds() - w.pop; if (free < 2) return false; const dock = byLand(n) ? ringSpot(w, 22, 30) : w.of('dock')[0]; if (!dock) return false;
   startVisit(w, n, 'migrants', 2); const k = Math.min(free, 2 + ((w.r() * 3) | 0)), names = [];
-  for (let i = 0; i < k; i++) { const v = new Villager(w, w.r() < 0.5 ? 'f' : 'm', CFG.ADULT_DAYS + w.r() * 22, dock.x, dock.y); v.hunger = 85; v.story(`${byLand(n) ? 'Walked' : 'Sailed'} from ${n.name} to make a new home here.`); w.vills.push(v); names.push(v.name) }
+  for (let i = 0; i < k; i++) { const v = new Villager(w, w.r() < 0.5 ? 'f' : 'm', CFG.ADULT_DAYS + w.r() * 22, dock.x, dock.y); v.hunger = 85; v.story(`${byLand(n) ? 'Walked' : 'Sailed'} from ${n.name} to make a new home here.`); v.came = { d: w.day, from: n.name }; w.vills.push(v); names.push(v.name) }
   n.pop = Math.max(6, n.pop - k); n.rel += 2; noteFlow(w, 'arrived', k);
-  dlog(w, n, `${names.join(', ')} ${byLand(n) ? 'walk' : 'sail'} from ${n.name} to settle here.`, 'migrants'); return true;
+  dlog(w, n, `${names.join(', ')} ${byLand(n) ? 'walk' : 'sail'} from ${n.name} to settle here.`, 'migrants', { x: dock.x, y: dock.y }); return true;
 }
 function teachVisit(w, n) {
   const avail = techAvailableRaw(w).filter(id => n.knows.includes(id)).sort((a, b) => TECHS[a].cost - TECHS[b].cost); if (!avail.length) return false;

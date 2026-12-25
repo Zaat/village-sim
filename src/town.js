@@ -361,8 +361,8 @@ function townNewDay(w) {
   if (cap > pop + 1 && gp > -0.75 && w.r() < CFG.IMM_CHANCE * (projBuilt(w, 'monument') ? 1.35 : 1) * (projBuilt(w, 'airport') ? 1.2 : 1) * renownMul(w) * (1 + 0.8 * gp) / (w.settings.survival ? 2 : 1) * hardOf(w).imm * clamp(((w.prosp == null ? 1 : w.prosp) - 0.5) * 1.3, 0, 1.4) * (pop < 70 ? 1 : 120 / (120 + pop - 70)) * (pop < 8 && d >= 24 ? 2.5 : 1)) {            // travelers seek a home (a failing village with room and food is where survivors turn up: the way out of a collapse)
     const sp = ringSpot(w, 24, 32), n = 1 + ((w.r() * CFG.IMM_MAX) | 0);
     if (sp) {
-      const names = []; for (let k = 0; k < n; k++) { const v = new Villager(w, w.r() < 0.5 ? 'f' : 'm', CFG.ADULT_DAYS + w.r() * 18, sp.x, sp.y); v.hunger = 85; v.story('Arrived at the village as a traveler seeking shelter.'); remember(w, v, 'arrive'); w.vills.push(v); names.push(v.name) }
-      noteFlow(w, 'arrived', n); w.emit('event', `${names.join(', ')} arrive${n === 1 ? 's' : ''} seeking shelter, and ${n === 1 ? 'is' : 'are'} welcomed.`, { kind: 'newcomers', names });
+      const names = []; for (let k = 0; k < n; k++) { const v = new Villager(w, w.r() < 0.5 ? 'f' : 'm', CFG.ADULT_DAYS + w.r() * 18, sp.x, sp.y); v.hunger = 85; v.story('Arrived at the village as a traveler seeking shelter.'); v.came = { d: w.day }; remember(w, v, 'arrive'); w.vills.push(v); names.push(v.name) }
+      noteFlow(w, 'arrived', n); w.emit('event', `${names.join(', ')} arrive${n === 1 ? 's' : ''} seeking shelter, and ${n === 1 ? 'is' : 'are'} welcomed.`, { kind: 'newcomers', names, at: { x: sp.x, y: sp.y } });       // v0.58 (#417): the pin goes where they walked in
     }
   }
   if (dis && pop >= 14 && s >= 2 && w.r() < 0.045 * sv * hd.sick * clamp(pop / 40, 0.4, 1) * (1 - 0.3 * lesson(w, 'fever'))) {               // a fever sweeps through; the weak and hungry suffer most

@@ -379,7 +379,7 @@ function updateUI() {
   const ages = `${stg.infant || 0} infants · ${stg.child || 0} children · ${stg.youth || 0} youths · ${stg.adult || 0} adults · ${stg.elder || 0} elders`;       // v0.56 (#385): a hover, not a line
   const shown = id => stockOf(w, id) >= 1 || (id === 'metal' && w.has('ironwork') && resourceInfo(w, 'metal').state !== 'ok');
   $('statCard').innerHTML = `<div class="vhead"><div class="big">${escapeHtml(villageName(w))}</div><span class="hint vmood">${i18n('mood')} ${i18n(moodWord(mood))}</span>
-    ${popRow(w.pop, growthChip(w), flowLine(w), ages)}</div>
+    ${popRow(w.pop, growthChip(w), flowLine(w), ages + (growthParts(w).length ? '\n' + i18n('Past year') + ': ' + growthParts(w).join(', ') : ''))}</div>
     ${resRow2(w, 'food', w.capOf('food'))}${resRow2(w, 'wood', w.capOf('wood'))}${resRow2(w, 'stone', w.capOf('stone'))}${shown('fuel') ? resRow2(w, 'fuel', w.capOf('wood')) : ''}${shown('metal') ? resRow2(w, 'metal', w.capOf('metal')) : ''}`;
   $('sel').style.display = selected ? '' : 'none';
   if (curTab === 'progress') { renderRanks(); renderTech(); renderEcon(); renderTreasury(); renderHarbour(); renderDisc(); renderProjects() } else if (curTab === 'world') { renderChron(); renderOutposts(); renderNeigh(); renderWar(); renderCity() } else if (curTab === 'society') { renderRegime(); renderCouncil(); renderLiv(); renderLives(); renderGroups(); renderCulture(); renderDeaths() }       // only the visible tab is redrawn
@@ -961,7 +961,7 @@ function familyBlock(w, s, home) {
     ['Home', home ? `<a class="lnk" data-bid="${home.id}">cabin at ${home.x},${home.y}</a>${mates.length ? ' with ' + mates.map(v => vlink(v)).join(', ') : ''}` : 'none'], fav ? ['Often found at', escapeHtml(fav)] : null,
     s.isAdult() && (s.role || s.trade || s.side) ? ['Job', escapeHtml(i18n(jobOf(w, s).name)) + (!s.role && (s.trade || s.side) && s.shop ? ' · own shop' : '') + (s.role && s.side ? ' · ' + i18n('side job') + ': ' + escapeHtml(i18n(jobNamed(w, s.side, s.id).name)) : '')] : null, s.isAdult() && dreamText(s) ? ['Dream', escapeHtml(dreamText(s))] : null,
     s.isAdult() && s.hobby ? ['Hobby', HOBBIES[s.hobby].label] : null, s.status !== undefined && s.isAdult() ? ['Standing', STATUS_WORDS(s.status) + (wealthOf(s) >= 1 ? ' · means ' + (wealthOf(s) < 8 ? 'modest' : wealthOf(s) < 30 ? 'comfortable' : 'considerable') : '')] : null, (() => { const ps = propsOf(w, s); return ps.length ? ['Owns', ps.map(b => b.type === 'house' ? 'a home' : 'a field').join(' and ')] : null })(), (() => { const f = feudOf(w, s); return f ? ['Feud', `${f.ka.has(s.id) ? escapeHtml(f.nb) : escapeHtml(f.na)}'s kin, over ${escapeHtml(f.cause)} (${Math.round(f.heat * 100)}% hot)`] : null })(),
-    s.output ? ['Work output', `${Math.round(s.output)} units gathered`] : null, ['Born', dateText(Math.max(0, Math.round(w.day - s.age * CFG.LIFE_BASE)))]];
+    s.output ? ['Work output', `${Math.round(s.output)} units gathered`] : null, s.came ? ['Came from', (s.came.from ? escapeHtml(s.came.from) : i18n('the road, as a traveller')) + ', ' + ydTag(s.came.d)] : null, ['Born', dateText(Math.max(0, Math.round(w.day - s.age * CFG.LIFE_BASE)))]];
   return sec('Family &amp; life', `<div class="kvl">${rows.filter(Boolean).map(([k, v]) => `<div><span class="hint">${k}</span><span>${v}</span></div>`).join('')}</div>`);
 }
 /* ---- v0.39.3 (#170): ships, visitors and the things on the ground can be selected too ---- */

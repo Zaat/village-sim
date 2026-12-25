@@ -1,6 +1,6 @@
 {
  "golden": 75.9,
- "save": 25.7,
+ "save": 50.1,
  "routes": 22.8,
  "maps": 10.9,
  "animals": 2.2,
@@ -104,7 +104,7 @@
  "ui_space": 9.6,
  "decisions": 58.1,
  "uranium": 1.1,
- "questions": 44,
+ "questions": 79.3,
  "ui_events_years": 3,
  "ui_decisions_narrow": 19.4,
  "ui_decisions": 6.2,

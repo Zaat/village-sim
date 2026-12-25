@@ -26,7 +26,7 @@ function unpackArr(str, len) {
   for (let i = 0; i + 1 < bin.length && p < len; i += 2) { const v = bin.charCodeAt(i), n = bin.charCodeAt(i + 1); for (let k = 0; k < n && p < len; k++) u[p++] = v }
   return u;
 }
-const VILL_KEYS = ['fav', 'strikeUntil', 'char', 'life', 'id', 'sex', 'age', 'name', 'x', 'y', 'look', 'trait', 'skill', 'role', 'hunger', 'energy', 'social', 'health', 'carry', 'label', 'home', 'sleeping', 'preg', 'father', 'lastBirth', 'wait', 'dir', 'family', 'partner', 'kids', 'parentIds', 'mood', 'debates', 'desire', 'nextDesire', 'bio', 'mem', 'reputation', 'record', 'duty', 'stocksUntil', 'group', 'friends', 'enemies', 'won', 'mournUntil', 'op', 'cause', '_st', 'coins', 'output', 'earned', 'hobby', 'wealth', 'status', 'hobbyDay', 'trade', 'side', 'asp', 'tskill', 'tradeSince', 'inc', 'shop', 'trial'];
+const VILL_KEYS = ['fav', 'strikeUntil', 'char', 'life', 'id', 'sex', 'age', 'name', 'x', 'y', 'look', 'trait', 'skill', 'role', 'hunger', 'energy', 'social', 'health', 'carry', 'label', 'home', 'sleeping', 'preg', 'father', 'lastBirth', 'wait', 'dir', 'family', 'partner', 'kids', 'parentIds', 'mood', 'debates', 'desire', 'nextDesire', 'bio', 'mem', 'reputation', 'record', 'duty', 'stocksUntil', 'group', 'friends', 'enemies', 'won', 'mournUntil', 'op', 'cause', '_st', 'coins', 'output', 'earned', 'hobby', 'wealth', 'status', 'hobbyDay', 'trade', 'side', 'asp', 'tskill', 'tradeSince', 'inc', 'shop', 'trial', 'came'];
 const ANIMAL_KEYS = ['id', 'kind', 'x', 'y', 'hp', 'tx', 'ty', 'wait', 'life', 'hunger', 'dir', 'sex', 'moving', 'fleeing'];
 const pickKeys = (o, keys) => { const r = {}; for (const k of keys) if (o[k] !== undefined) r[k] = o[k]; return r };
 
