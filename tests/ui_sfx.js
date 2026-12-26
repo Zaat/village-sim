@@ -32,8 +32,11 @@ const json = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'checkpoints',
   ok(await p.evaluate(() => CS.on), 'the colony film plays'); await p.evaluate(() => { window.__nz = 0 });
   await p.waitForTimeout(16000); ok((await nz()) >= 8, 'the film sounds its launch and touch-down: ' + (await nz()));
   await p.keyboard.press('Space'); await p.waitForTimeout(300); ok(await p.evaluate(() => !CS.on), 'Space skips the film');
+  // v0.58 (#425): the colony song starts with the film and plays on after it; the skip button ends it, and with the sound off it never starts
+  const sg = await p.evaluate(() => ({ on: SONG.on, k: SONG.k, n: SONG.ev && SONG.ev.length, name: document.querySelector('#sndName').textContent })); ok(sg.on && sg.k > 40 && sg.k < sg.n && sg.name === 'The colony song', 'the colony song plays on after the film: ' + JSON.stringify(sg));
+  await p.waitForTimeout(1500); ok(await p.evaluate(k => SONG.k > k, sg.k), 'the song goes on'); await p.evaluate(() => document.getElementById('sndSkip').onclick()); await p.waitForTimeout(400); ok(await p.evaluate(() => !SONG.on && SND.nextT > 0), 'skip ends the song and the ordinary music returns');
   // switching sound off stops the effects again
-  await p.evaluate(() => { sndSet(false); window.__nz = 0 }); await launch('crew'); await p.waitForTimeout(600); ok((await nz()) === 0, 'sound off again: silent');
+  await p.evaluate(() => { sndSet(false); window.__nz = 0 }); await launch('crew'); await p.waitForTimeout(600); ok((await nz()) === 0, 'sound off again: silent'); await p.evaluate(() => songPlay(world)); ok(await p.evaluate(() => !SONG.on), 'sound off: no song');
   ok(errs.length === 0, 'no page errors: ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fail ? 'ui_sfx: ' + fail + ' failed' : 'ui_sfx: all passed'); process.exit(fail ? 1 : 0);
 })();

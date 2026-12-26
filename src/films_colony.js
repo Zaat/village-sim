@@ -68,6 +68,6 @@ function filmColonyDraw(g, p, T) {
 const COL_PLACE = { moon: 'The Moon', mars: 'Mars', ice: 'An ice moon' };
 FILMS.colony = { name: 'The colony', sub: 'A new home', len: COL_LEN, draw: filmColonyDraw,
   title: info => colInfo(info).name, line: info => i18n(COL_PLACE[csBody(colInfo(info).body).key]),
-  cues: [[450, () => FILM_SND('sndHatch', false)], [COL_LIFT - 960, () => FILM_SND('sndLaunch', 'colony', 6500)], [3200, () => FILM_SND('sndHatch', true)], [COL_LIFT + 150, () => FILM_SND('sndCheer', 3, 2.2)],
+  cues: [[1, () => FILM_SND('songPlay', CS.w)], [450, () => FILM_SND('sndHatch', false)], [COL_LIFT - 960, () => FILM_SND('sndLaunch', 'colony', 6500)], [3200, () => FILM_SND('sndHatch', true)], [COL_LIFT + 150, () => FILM_SND('sndCheer', 3, 2.2)],
     [COL_APEX + 900, () => FILM_SND('sndBlips', [520, 660, 780], 0.22, 0.05)], [COL_DESC - 300, () => FILM_SND('sndBlips', [780, 660, 880], 0.18, 0.05)], [COL_DESC + 1200, () => FILM_SND('sndLaunch', 'sounding', 2600)],
     [COL_DOWN, () => FILM_SND('sndLanding')], [COL_DOWN + 500, () => FILM_SND('sndHatch', false)], [COL_DOWN + 2800, () => FILM_SND('sndCheer', 3, 2.2)]] };
