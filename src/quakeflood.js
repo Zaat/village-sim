@@ -88,7 +88,7 @@ function calRefuge(w, v, c) {
   return null;
 }
 /* a house nobody can reach with dry feet */
-function fldCut(w, b) { for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) { const i = y * CFG.W + x; if (w.bldAdj[i] && w.walkable(i) && !w.wet[i]) return false } return true }
+function fldCut(w, b) { for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) { const i = y * CFG.W + x; if (w.bldAdj[i] && w.walkable(i) && !w.under[i]) return false } return true }
 const calDry = (w, v) => !fldLow(w.cal.cur).has((v.y | 0) * CFG.W + (v.x | 0));
 
 /* ----- started by hand (Play): a kind, a spot and a strength. A fire is an ordinary fire in the building nearest the spot. ----- */

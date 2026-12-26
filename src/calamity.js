@@ -94,7 +94,7 @@ function tornadoAt(c, p) {
 /* every tick while one is under way */
 function calamityTick(w) {
   const C = w.cal, c = C.cur; if (!c) return;
-  if (c.k === 'flood' && (!w.wet || w.tick % 10 === c.t1 % 10)) fldSync(w);
+  if (c.k === 'flood' && (!w.under || w.tick % 10 === c.t1 % 10)) fldSync(w);
   if (w.tick < c.t0) return;
   if (!c.called && w.tick >= c.t1 - 420) calAlarm(w, c);
   if (c.k === 'tornado') {
@@ -104,7 +104,7 @@ function calamityTick(w) {
   else if (c.k === 'flood') { if (w.tick >= c.t1 && w.tick <= c.t2 && (w.tick - c.t1) % 10 === 0) floodStrike(w, c) }
   else if (w.tick === c.t2) meteorStrike(w, c);
   if (w.tick === c.t2 + 1) { C.last = { at: w.tick, k: c.k, s: c.s, id: c.id, x: c.x, y: c.y, day: w.day, mine: c.mine, t: c.tally }; calReport(w, c); let up = 0; for (const e of (C.wrecks || [])) if (e.dig > 0) for (const v of w.vills) if (up < 16 && v.sleeping && v.isAdult() && !casDown(v) && Math.hypot(v.x - e.x, v.y - e.y) < 14) { up++; v.abort(0) } }       // cries for help wake the neighbours
-  if (w.tick >= c.t3) { C.cur = null; w.wet = null }
+  if (w.tick >= c.t3) { C.cur = null; w.under = null }
 }
 
 /* ----- harm ----- */

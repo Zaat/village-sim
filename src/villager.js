@@ -144,7 +144,7 @@ class Villager {
     const w = this.w; let nxt = this.path[0]; if (nxt === undefined) return;
     if (this.ride) { lkRide(this); return }       // v0.53: on a ferry or a train
     if (w._fx) { const es = w._fx.get(this.ty * CFG.W + this.tx), e = es && es.find(q => q.to === nxt); if (e) { lkBoard(this, e); return } }       // the next step is a ride: wait at the landing for the boat or the train
-    if (w.wet && w.wet[nxt] && !w.wet[this.ty * CFG.W + this.tx] && !(this.cur.goal && this.cur.goal.wade)) { this.abort(4); return }       // v0.58: the water has cut the way off
+    if (w.under && w.under[nxt] && !w.under[this.ty * CFG.W + this.tx] && !(this.cur.goal && this.cur.goal.wade)) { this.abort(4); return }       // v0.58: the water has cut the way off
     if (w.passable(nxt)) w.clearTile(nxt);      // cutting through thick brush
     if (!w.walkable(nxt)) {
       const st = this.cur; if (!st.goal) { this.abort(); return }
@@ -256,7 +256,7 @@ class Villager {
   planSleep() {
     const w = this.w; this.jobKind = 'sleep'; w.assignHome(this);
     const hb = this.home != null ? w.buildings.get(this.home) : null;
-    const cut = hb && w.wet && fldCut(w, hb), goal = cut ? (x, y, i) => w.bldAdj[i] === 1 && !w.wet[i] : hb ? w.goalRect(hb) : (x, y, i) => w.nearStock(x, y, i);
+    const cut = hb && w.under && fldCut(w, hb), goal = cut ? (x, y, i) => w.bldAdj[i] === 1 && !w.under[i] : hb ? w.goalRect(hb) : (x, y, i) => w.nearStock(x, y, i);
     this.steps = [go(goal, null, cut ? 'Looking for a dry place to sleep' : 'Heading to bed'), work(1200, cut ? 'Sleeping at a neighbour\'s' : 'Sleeping', null, { sleep: true, until: () => (!w.isNight() && this.energy >= 55) || this.energy >= 100 })];
   }
   planWander(r, home) {

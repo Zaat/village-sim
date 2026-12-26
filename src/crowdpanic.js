@@ -38,10 +38,10 @@ function drawCrowdPanic(g, w, inView, T, now, mode) {
           else if (kind === 6 && mode === 'out') { q = len; st = 'circle' } else { q = len; run = false; st = kind === 7 ? 'call' : 'stare' }
         } else st = 'run';
       }
-      let a = Math.max(0, Math.min(len, Math.floor(q))); if (w.wet) while (a < len && w.wet[way[a]]) { a++; q = a } if (w.wet && w.wet[way[a]]) continue; const i0 = way[a], i1 = way[Math.min(len, a + 1)], f = Math.max(0, Math.min(1, q - a));
+      let a = Math.max(0, Math.min(len, Math.floor(q))); if (w.under) while (a < len && w.under[way[a]]) { a++; q = a } if (w.under && w.under[way[a]]) continue; const i0 = way[a], i1 = way[Math.min(len, a + 1)], f = Math.max(0, Math.min(1, q - a));
       let x = (i0 % W) + 0.5 + ((i1 % W) - (i0 % W)) * f + (((hh >> 2) % 5) - 2) * 0.09, y = ((i0 / W) | 0) + 0.5 + (((i1 / W) | 0) - ((i0 / W) | 0)) * f + (((hh >> 4) % 5) - 2) * 0.07;
       if (st === 'huddle') { const an = hh % 63 / 10, d = 0.45 + ((hh >> 7) % 10) / 16; x += Math.cos(an) * d; y += Math.sin(an) * d * 0.7 } else if (st === 'circle') { const an = t / 9 + s; x += Math.cos(an) * 0.8; y += Math.sin(an) * 0.5 }
-      if (!inView(x | 0, y | 0, 1, 1) || (w.wet && w.wet[(y | 0) * W + (x | 0)]) || !w.walkable((y | 0) * W + (x | 0))) continue;
+      if (!inView(x | 0, y | 0, 1, 1) || (w.under && w.under[(y | 0) * W + (x | 0)]) || !w.walkable((y | 0) * W + (x | 0))) continue;
       const ax = Math.round(x * T), ay = Math.round(y * T), step = run ? ((now / (mode === 'out' || mode === 'in' ? 95 : 140) + s) | 0) % 2 : 0, jit = !run && mode === 'out' && kind > 7 ? Math.round(Math.sin(now / 45 + s) * 0.6) : 0;
       cwFigure(g, ax + jit, ay, s, small, step, step); if (st === 'run' && kind > 2 || st === 'circle' || st === 'call') cpArms(g, ax, ay + small, s, true); else if (st === 'huddle') cpArms(g, ax, ay + small, s, false);
       if (mode === 'out' && hh % 9 === 0 && ((now / 700 + s) | 0) % 3 === 0) { g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(ax - 2, ay - 21, 5, 8); g.fillStyle = '#d2452e'; g.fillRect(ax, ay - 20, 1, 4); g.fillRect(ax, ay - 15, 1, 1) }

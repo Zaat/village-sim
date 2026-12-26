@@ -5,20 +5,20 @@
    a brave one runs towards it, others stand well back and stare, and people huddle together. Afterwards they are shaken for a while: they look for each other,
    stand before the ruins, sit down in shock. It holds for every kind, and in a small way for a single burning house.
    All of it is made of ordinary steps (villager.js) and picked from fixed numbers per person, so it is the same after a reload.
-   Flood water is here too: w.wet marks the tiles under water, and nobody walks into it except those who go to fetch the hurt.
+   Flood water is here too: w.under marks the tiles under water, and nobody walks into it except those who go to fetch the hurt.
    ========================================================================== */
 const fearU = (v, id, n) => calHash(v.id * 17 + n * 5, id * 131 + 7);
 
 /* ----- the water: a map of wet tiles, kept up to date every ten ticks while a flood is on, null otherwise (not saved: worked out from the clock) ----- */
 function fldSync(w) {
-  const c = w.cal && w.cal.cur; if (!c || c.k !== 'flood' || w.tick < c.t1) { w.wet = null; return }
-  const at = c.t1 + Math.floor((w.tick - c.t1) / 10) * 10, up = fldLevel(w, c, at) * c.D; let M = w.wet; if (!M) M = w.wet = new Uint8Array(CFG.W * CFG.H); for (const [i, d] of c.low) M[i] = d <= up ? 1 : 0;
+  const c = w.cal && w.cal.cur; if (!c || c.k !== 'flood' || w.tick < c.t1) { w.under = null; return }
+  const at = c.t1 + Math.floor((w.tick - c.t1) / 10) * 10, up = fldLevel(w, c, at) * c.D; let M = w.under; if (!M) M = w.under = new Uint8Array(CFG.W * CFG.H); for (const [i, d] of c.low) M[i] = d <= up ? 1 : 0;
 }
-const fldDark = (w, b) => !!(w.wet && w.wet[Math.min(CFG.H - 1, b.y + b.h) * CFG.W + b.x + (b.w >> 1)]);       // water at the door: nobody has a lamp on
-const isWet = (w, x, y) => !!(w.wet && w.wet[(y | 0) * CFG.W + (x | 0)]);
+const fldDark = (w, b) => !!(w.under && w.under[Math.min(CFG.H - 1, b.y + b.h) * CFG.W + b.x + (b.w >> 1)]);       // water at the door: nobody has a lamp on
+const isWet = (w, x, y) => !!(w.under && w.under[(y | 0) * CFG.W + (x | 0)]);
 
 /* ----- small building blocks ----- */
-const fearOk = (w, i) => { if (!w.walkable(i) || (w.wet && w.wet[i])) return false; const c = w.cal && w.cal.cur; return !(c && c.k === 'flood' && calShelterNow(w) && fldLow(c).has(i)) };       // never towards ground the water will reach
+const fearOk = (w, i) => { if (!w.walkable(i) || (w.under && w.under[i])) return false; const c = w.cal && w.cal.cur; return !(c && c.k === 'flood' && calShelterNow(w) && fldLow(c).has(i)) };       // never towards ground the water will reach
 const exactly = (x, y) => { const f = (a, b) => a === x && b === y; f.rect = { x, y, w: 1, h: 1 }; return f };
 /* a few short dashes round the spot they are on */
 function fearHops(w, v, n, r, label, id, k0) {

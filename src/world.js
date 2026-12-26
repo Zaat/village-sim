@@ -31,7 +31,7 @@ class World {
     this.shade = new Uint8Array(N); this.fish = new Uint8Array(N).fill(CFG.FISH_MAX); this.claim = new Int32Array(N).fill(-1);
     this.grid = []; this.wolfList = []; for (let i = 0; i < Math.ceil(CFG.W / 6) * Math.ceil(CFG.H / 6); i++) this.grid.push([]); this._hk = new Float32Array(N * 4 + 16); this._hv = new Int32Array(N * 4 + 16); this._d = new Float32Array(N); this._p = new Int32Array(N); this._seen = new Int32Array(N); this._ds = new Int32Array(N); this._st = 0;
     this.buildings = new Map(); this.bnext = 1; this.bps = []; this.bpAt = new Map(); this.bpnext = 1;
-    this.regrow = []; this.young = []; this.wet = 0; this.log = []; this.hist = []; this.listeners = []; this.connected = new Set();
+    this.regrow = []; this.young = []; this.wet = 0; this.under = null; this.log = []; this.hist = []; this.listeners = []; this.connected = new Set();
     this.vills = []; this.animals = []; this.nextId = 1; this.tick = 0; this.rel = new Map();
     this.ledgerTag = ''; this.stock = ledgerStock(this, { ...CFG.START_STOCK }); if (this.settings.survival) for (const k in this.stock) this.stock[k] = Math.floor(this.stock[k] * 0.6); this.inbound = { wood: 0, stone: 0, food: 0 };
     this.nameUse = 0; this.births = 0; this.deaths = 0; this.causes = {}; this.dlog = []; this.dyr = {};
@@ -230,7 +230,7 @@ class World {
     if (this._nodes > SEARCH_BUDGET) { this.deferredSearch = true; this.dbg.deferred = (this.dbg.deferred || 0) + 1; return null }       // too many map floods this tick: the caller waits and tries again
     const { W, H } = CFG, dist = this._d, prev = this._p, seen = this._seen, ds = this._ds, hk = this._hk, hv = this._hv, st = ++this._st;
     const rc = goal.rect, fx = this._fx, hf = rc && !fx ? (x, y) => 0.55 * Math.max(0, (x < rc.x ? rc.x - x : x >= rc.x + rc.w ? x - (rc.x + rc.w - 1) : 0) + (y < rc.y ? rc.y - y : y >= rc.y + rc.h ? y - (rc.y + rc.h - 1) : 0) - 1) : null;       // the cheapest step costs 0.55 (a road), so this never overestimates
-    const s = sy * W + sx, wet = this.wet && !this.wet[s] && !goal.wade ? this.wet : null; dist[s] = 0;       // v0.58: nobody walks into flood water, but whoever stands in it may walk out
+    const s = sy * W + sx, wet = this.under && !this.under[s] && !goal.wade ? this.under : null; dist[s] = 0;       // v0.58: nobody walks into flood water, but whoever stands in it may walk out
     seen[s] = st; prev[s] = -1; let hs = 1; hk[0] = hf ? hf(sx, sy) : 0; hv[0] = s;
     while (hs > 0) {
       const u = hv[0]; hs--;
@@ -262,7 +262,7 @@ class World {
     const n = Math.ceil(len / 0.2), px = -dy / len * 0.3, py = dx / len * 0.3;
     for (let k = 1; k < n; k++) {
       const t = k / n, x = x0 + dx * t, y = y0 + dy * t;
-      for (let m = -1; m <= 1; m++) { const i = Math.floor(y + py * m) * W + Math.floor(x + px * m); if (!this.walkable(i) || (this.wet && this.wet[i])) return false; const tr = this.terr[i]; if (tr !== TERR.GRASS && tr !== TERR.SAND) return false }
+      for (let m = -1; m <= 1; m++) { const i = Math.floor(y + py * m) * W + Math.floor(x + px * m); if (!this.walkable(i) || (this.under && this.under[i])) return false; const tr = this.terr[i]; if (tr !== TERR.GRASS && tr !== TERR.SAND) return false }
     }
     return true;
   }
