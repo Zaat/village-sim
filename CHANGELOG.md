@@ -4,7 +4,7 @@ Each release is one step of a village simulation growing into a civilization sim
 
 ### v0.58 — Rewind and disasters
 
-![A tornado tears through the middle of a town: houses break up in the dust, and tents stand where families have lost their homes](docs/screenshots/v0.58-tornado.png)
+![A pale tornado touches down in the middle of a town: houses break up in the dust at its foot, and tents stand where families have lost their homes](docs/screenshots/v0.58-tornado.png)
 
 **Rewind (#250, #416).** Time travel now also goes back. The game keeps a point at the start of each of the last ten years, one before every skip ahead, and one of where you were before going back.
 

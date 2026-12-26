@@ -54,7 +54,7 @@ Village Sim is still growing, and every report makes it better. You do not need 
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
-<a href="docs/releases/v0.58.md"><img src="docs/screenshots/v0.58-tornado.png" width="560" alt="A tornado tears through the middle of a town: houses break up in the dust, and tents stand where families have lost their homes"></a>
+<a href="docs/releases/v0.58.md"><img src="docs/screenshots/v0.58-tornado.png" width="560" alt="A pale tornado touches down in the middle of a town: houses break up in the dust at its foot, and tents stand where families have lost their homes"></a>
 
 **[v0.58 Rewind and disasters](docs/releases/v0.58.md)**
 

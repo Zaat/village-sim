@@ -220,19 +220,34 @@ function calTorn(g, w, m) {
   const c = calBits(b.type, b.style, b.id);       // a little heap of its own slates and splinters below the hole, thinning out to the sides
   for (let k = 0; k < 13; k++) { const u = (q() + q() + q()) / 3, d = Math.abs(u - 0.5) * 2, px = x + hw / 2 + (u - 0.5) * W * 1.3, py = Y + H - 2 + q() * 4 - (1 - d) * 2, sz = 2 + ((q() * 2.4) | 0); calPx(g, 'rgba(0,0,0,.22)', px, py + 2, sz, 1); calPx(g, c[k % 5], px, py, sz, 2) }
 }
-/* The tornado is drawn as moving air, not as a solid thing: a see-through veil with ragged edges, dozens of short strands of wind that spiral up it,
+/* The tornado is drawn as moving air, not as a solid thing: a pale cone with ragged edges (calCone), dozens of short strands of wind that spiral up it,
    dust boiling at its foot, a torn cloud above, and long gusts sweeping the village around it. */
 const CAL_AIR = { dust: ['#d9c3a0', '#b89a74', '#8f7354'], pale: ['#eef2f4', '#d3dbe2', '#b4bfca'], dark: ['#4a5262', '#5c6576', '#3a4152'], spray: ['#f2fbff', '#cfe8f4', '#9cc8de'] };
+/* the funnel itself: rows of nine tones from the lit left side to the shaded right side, bands of cloud wound round it that climb and turn, ragged see-through edges, and brown with earth where it touches the ground (white with spray at sea) */
+const CAL_CONE = (() => { const key = [[201, 209, 218], [232, 236, 240], [218, 224, 230], [178, 189, 201], [138, 150, 165]], out = []; for (let k = 0; k < 9; k++) { const f = k / 2, a = Math.min(3, f | 0); out.push(key[a].map((v, i) => v + (key[a + 1][i] - v) * (f - a))) } return out })(), CAL_CUT = [0, 0.07, 0.17, 0.3, 0.43, 0.55, 0.66, 0.77, 0.88, 1];
+function calCone(g, X, Y, H, low, mx, rad, alpha, sm, now) {
+  const x2 = v => Math.round(v / 2) * 2, to = [184 + 30 * sm, 154 + 82 * sm, 116 + 130 * sm];
+  for (let h = Math.ceil(low / 2) * 2; h < H; h += 2) {
+    const q = h / H, r = rad(q); if (r < 0.8) continue; const y = Math.round(Y - h), e1 = 1 + Math.sin(h * 0.23 + now / 120) * 0.05 + Math.sin(h * 0.09 - now / 190) * 0.05, e2 = 1 + Math.sin(h * 0.19 - now / 130) * 0.05 + Math.sin(h * 0.08 + now / 210) * 0.05;
+    const L = X + mx(q) - r * e1, W = r * (e1 + e2), k0 = Math.max(0, 1 - q / 0.22) * (0.55 - 0.15 * sm), sw = Math.sin(h * 0.11 - now / 160) * 0.05, al = alpha * 0.8 * Math.min(1, (1 - q) * 5);
+    for (let k = 0; k < 9; k++) { const bend = sw * Math.sin(CAL_CUT[k] * 3.1416), a = x2(L + W * (CAL_CUT[k] + bend)), b = x2(L + W * (CAL_CUT[k + 1] + sw * Math.sin(CAL_CUT[k + 1] * 3.1416))); if (b <= a) continue; const c = CAL_CONE[k]; g.fillStyle = `rgb(${c.map((v, i) => Math.round(v + (to[i] - v) * k0)).join(',')})`; g.globalAlpha = al; g.fillRect(a, y, b - a, 2) }
+    for (let s = -1; s <= 1; s += 2) { const f = (0.05 + 0.09 * Math.abs(Math.sin(h * 0.31 + s - now / 170)) + 0.06 * Math.abs(Math.sin(h * 0.07 + s * 2 + now / 260))) * W, edge = s < 0 ? L : L + W; g.fillStyle = s < 0 ? '#d3dae1' : '#8b97a6'; g.globalAlpha = al * 0.42; g.fillRect(x2(s < 0 ? edge - f * 0.6 : edge), y, Math.max(2, x2(f * 0.6)), 2); g.globalAlpha = al * 0.2; g.fillRect(x2(s < 0 ? edge - f * 1.4 : edge + f * 0.6), y, Math.max(2, x2(f * 0.8)), 2) }
+    for (let xx = 2; xx < W - 2; xx += 4) {
+      const f = xx / W, arc = Math.sqrt(Math.max(0, 1 - (2 * f - 1) * (2 * f - 1))), z = (h * 0.9 + arc * r * 0.42 + f * 16 - now / 34) / 27, u = z - Math.floor(z), m = Math.floor(z); if (u > 0.16 + 0.1 * Math.sin(m * 2.7 + f * 5)) continue;
+      const lit = ((m % 3) + 3) % 3 === 0; g.fillStyle = lit ? '#ffffff' : '#6f7b8c'; g.globalAlpha = al * (lit ? 0.45 : 0.3) * (0.35 + 0.65 * Math.min(1, f * 5, (1 - f) * 5)); g.fillRect(x2(L + xx), y, 4, 2);
+    }
+  }
+}
 function calFunnel(g, w, c, now) {
   const T = CFG.T, ph = calPhase(w), H = 176, tk = calT(w);
-  let p = 0, low = 0, thin = 1, alpha = 1, rope = 1, foot = 0;
-  if (ph === 'warn') { low = H * (1 - calEase((tk - (c.t1 - 150)) / 150)); foot = calEase((tk - (c.t1 - 60)) / 60) * 0.7 }
-  else if (ph === 'strike') { p = Math.min(1, (tk - c.t1) / (c.t2 - c.t1)); foot = 0.7 + 0.3 * calEase((tk - c.t1) / 40); thin = 0.75 + 0.25 * calEase((tk - c.t1) / 60) }
-  else { p = 1; const q = (tk - c.t2) / (c.t3 - c.t2); thin = 1 - 0.8 * calEase(q * 1.5); rope = 1 + 2.2 * calEase(q * 1.4); low = H * 0.75 * calEase((q - 0.15) * 1.3); alpha = 1 - calEase((q - 0.4) / 0.55); foot = 1 - calEase(q * 2) }
+  let p = 0, low = 0, thin = 1, alpha = 1, rope = 1, foot = 0, tip = 1; const run = c.t2 - c.t1;       // every value below is the same on both sides of a change of phase, so nothing jumps when it touches down; tip: how far the foot has opened out from a point
+  if (ph === 'warn') { low = H * (1 - calEase((tk - (c.t1 - 150)) / 150)); foot = calEase((tk - (c.t1 - 60)) / 60) * 0.7; thin = 1 - 0.25 * calEase((tk - (c.t1 - 150)) / 150); tip = 0; const d = Math.max(0, Math.min(1, (c.t1 - tk) / 70)); p = -(70 / run) * (d - d * d / 2) }       // it is already moving when it comes down
+  else if (ph === 'strike') { p = Math.min(1, (tk - c.t1) / run); tip = calEase((tk - c.t1) / 50); foot = 0.7 + 0.3 * calEase((tk - c.t1) / 40); thin = 0.75 + 0.25 * calEase((tk - c.t1) / 60) }
+  else { p = 1; const q = (tk - c.t2) / (c.t3 - c.t2); thin = 1 - 0.8 * calEase(q * 1.5); rope = 1 + 2.2 * calEase(q * 1.4); low = H * 0.75 * calEase((q - 0.15) * 1.3); alpha = 1 - calEase((q - 0.4) / 0.55); tip = 1 - calEase(low / 24); foot = 1 - calEase(q * 2) }
   const at = tornadoAt(c, p), X = at.x * T, Y = at.y * T, big = (0.42 + c.r * 0.23) * (0.68 + 0.32 * (c.wk || 1)), lean = c.x1 < c.x0 ? 1 : -1;
   const cloud = ph === 'warn' ? calEase((tk - c.t0) / (c.t1 - c.t0)) : alpha; if (cloud <= 0.01) return;
-  const mx = q => (Math.sin(q * 3.3 - now / 620 + c.ph) * 13 * rope * (0.25 + q * 0.75) + Math.sin(q * 7.5 - now / 290) * 3.5 * q - Math.sin(c.ph - now / 620) * 3) + lean * q * q * 30;
-  const rad = q => (9 + 15 * q + 48 * q * q * q) * big * thin * Math.min(1, Math.max(0, (q * H - low) / 34 + (low < 2 ? 1 : 0)));
+  const mx = q => (Math.sin(q * 4 - now / 620 + c.ph) * 15 * rope * (0.25 + q * 0.75) + Math.sin(q * 7.5 - now / 290) * 3.5 * q - Math.sin(c.ph - now / 620) * 3) + lean * q * q * 30;
+  const rad = q => (6 + 24 * q + 42 * Math.pow(q, 2.6)) * big * thin * Math.min(1, Math.max(0, (q * H - low) / 40 + tip));
   /* over water it turns into a waterspout: the colour changes over a second, not at the shoreline */
   if (CALA.sid !== c.id) { CALA.sid = c.id; CALA.sea = 0; CALA.sn = now } const wetNow = calWater(w.terr[(at.y | 0) * CFG.W + (at.x | 0)]); CALA.sea += ((wetNow ? 1 : 0) - CALA.sea) * (1 - Math.exp(-Math.max(0, Math.min(200, now - CALA.sn)) / 420)); CALA.sn = now;
   const sm = CALA.sea, sea = sm > 0.5, rnd = calRnd(c.id * 131 + 5), dust = sea ? CAL_AIR.spray : CAL_AIR.dust, mixc = (a, b) => a + (b - a) * sm;
@@ -248,21 +263,12 @@ function calFunnel(g, w, c, now) {
     }
   };
   const S = []; for (let k = 0; k < 120; k++) S.push([rnd(), rnd(), rnd(), rnd(), rnd()]);
-  const strands = front => S.forEach((e, k) => {
+  const strands = front => S.forEach((e, k) => { if (k > 70 && k % 5) return;
     const u = Math.pow((e[0] + now / (5200 + e[1] * 5200)) % 1, 1.25), spin = now / (150 + u * 330), edge = Math.min(1, u * 7, (1 - u) * 6), hue = u < 0.3 + 0.35 * sm ? dust : k % 3 === 0 ? CAL_AIR.dark : CAL_AIR.pale;
-    strand(u, e[2] * 6.2832 + spin, 0.9 + e[3] * 1.9, k % 5 ? 0.72 + e[4] * 0.36 : 1.12 + e[4] * 0.45, 5 + e[1] * 13, hue[k % hue.length], alpha * edge * (front ? 0.9 : 0.4) * (k % 5 ? 1 : 0.6), front, k % 4 ? 2 : 3);
+    strand(u, e[2] * 6.2832 + spin, 0.9 + e[3] * 1.9, k % 5 ? 0.72 + e[4] * 0.36 : 1.12 + e[4] * 0.45, 5 + e[1] * 13, hue[k % hue.length], alpha * edge * (front ? 0.5 : 0.4) * (k % 5 ? 1 : 0.6), front, k % 4 ? 2 : 3);
   });
-  if (foot > 0.01) calDust(g, X, Y, now, big * (0.5 + thin * 0.5), foot, sea, c, false);
-  strands(false);
-  for (let h = Math.ceil(low / 2) * 2; h < H; h += 2) {       // the veil: three breaths of colour, brown with earth below, slate above
-    const q = h / H, r = rad(q), x = X + mx(q), m = Math.min(1, q * 2.2), top = Math.min(1, (1 - q) * 6), col = [mixc(186 - 62 * m, 206 - 58 * m), mixc(160 - 26 * m, 230 - 66 * m), mixc(128 + 20 * m, 240 - 54 * m)];
-    g.fillStyle = `rgb(${col[0] | 0},${col[1] | 0},${col[2] | 0})`;
-    const e1 = 1 + Math.sin(h * 0.29 + now / 95) * 0.1 + Math.sin(h * 0.12 - now / 150) * 0.12, e2 = 1 + Math.sin(h * 0.23 - now / 110) * 0.1 + Math.sin(h * 0.1 + now / 170) * 0.13;
-    g.globalAlpha = alpha * top * 0.2; g.fillRect(Math.round(x - r * 1.12 * e1), Math.round(Y - h), Math.round(r * 1.12 * (e1 + e2)), 2);
-    g.globalAlpha = alpha * top * 0.32; g.fillRect(Math.round(x - r * 0.86 * e2), Math.round(Y - h), Math.round(r * 0.86 * (e1 + e2)), 2);
-    g.globalAlpha = alpha * top * 0.34; g.fillRect(Math.round(x - r * 0.42 * e1), Math.round(Y - h), Math.round(r * 0.98 * e2), 2);
-    g.fillStyle = '#2f3644'; g.globalAlpha = alpha * top * 0.26; g.fillRect(Math.round(x + r * 0.3 * e2), Math.round(Y - h), Math.round(r * 0.52 * e1), 2);       // its shaded side
-  }
+  if (foot > 0.01) calDust(g, X, Y, now, big * (0.5 + thin * 0.5) * 0.72, foot, sea, c, false);
+  strands(false); calCone(g, X, Y, H, low, mx, rad, alpha, sm, now);
   strands(true);
   if (sm > 0.05) {       // the bright column of water it draws up, and rings of waves running out from its foot
     for (let h = low; h < H * 0.72; h += 3) { const q = h / H, r = rad(q) * 0.3 + 2; g.globalAlpha = alpha * sm * 0.5 * (1 - q / 0.72); calPx(g, ((h / 3 | 0) + (now / 70 | 0)) % 4 ? '#e9f7ff' : '#bfe2f2', X + mx(q) - r + Math.sin(h * 0.2 - now / 120) * 2, Y - h, r * 2, 3) }
@@ -270,15 +276,15 @@ function calFunnel(g, w, c, now) {
   }
   /* what it has torn loose goes round and up, and some of it is thrown clear */
   if (foot > 0.3) {
-    const col = sea ? ['#e8f6ff', '#9cc8de', '#bfe2f2', '#c8d4dc', '#e8f6ff', '#8a5a33', '#9fb4c8'] : ['#8a5a33', '#b04a36', '#5b6a74', '#3f7a35', '#c9b48a', '#4a3018', '#8b9096'], n = ph === 'strike' ? 64 : Math.round(34 * thin);
+    const col = sea ? ['#e8f6ff', '#9cc8de', '#bfe2f2', '#c8d4dc', '#e8f6ff', '#8a5a33', '#9fb4c8'] : ['#8a5a33', '#b04a36', '#5b6a74', '#3f7a35', '#c9b48a', '#4a3018', '#8b9096'], n = ph === 'warn' ? 26 : 64, more = ph === 'strike' ? calEase((tk - c.t1) / 70) : 1;
     for (let k = 0; k < n; k++) {
       const u = (rnd() + now / 3600) % 1, a = rnd() * 6.2832 + now / (190 + u * 260), out = 1.15 + rnd() * 0.9 + u * u * 1.2, r = (rad(Math.min(1, u * 0.8)) + 9) * out, sz = rnd(), turn = Math.sin(now / 90 + k * 2.1);
-      g.globalAlpha = alpha * Math.min(1, u * 8, (1 - u) * 4) * (Math.sin(a) > 0 ? 1 : 0.55);
+      g.globalAlpha = alpha * Math.min(1, u * 8, (1 - u) * 4) * (Math.sin(a) > 0 ? 1 : 0.55) * (k < 26 ? 1 : more * thin);
       const x = X + mx(u * 0.8) + Math.cos(a) * r, y = Y - u * 0.8 * H + Math.sin(a) * r * 0.22;
       calPx(g, col[k % 7], x, y, 2 + sz * 6 * Math.abs(turn), 2 + sz * 4 * (1 - Math.abs(turn)));
     }
   }
-  if (foot > 0.01) calDust(g, X, Y, now, big * (0.5 + thin * 0.5), foot, sea, c, true);
+  if (foot > 0.01) calDust(g, X, Y, now, big * (0.5 + thin * 0.5) * 0.72, foot, sea, c, true);
   calStormCloud(g, X + mx(1), Y - H, now, big, cloud, c);
   g.globalAlpha = 1;
 }
