@@ -593,10 +593,10 @@ function render(w, sel, now) {
   if (sel && sel.type && sel.w) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(sel.x * T - .5, sel.y * T - .5, sel.w * T + 1, sel.h * T + 1); const rise = sel.type === 'house' && (sel.style || 0) >= 6 ? ((sel.style === 8 ? 58 : sel.style === 7 ? 50 : 40) - 30) : 0;       /* v0.43 (#212): a tall building keeps its footprint box and gets a dashed outline up its full height, with the health bar at the top */
     if (rise > 0) { g.save(); g.setLineDash([3, 3]); g.strokeRect(sel.x * T - .5, sel.y * T - rise - .5, sel.w * T + 1, rise + 1); g.restore() } if (sel.maxHp) { const pr = Math.max(0, sel.hp / sel.maxHp); rc(g, 'rgba(0,0,0,.7)', sel.x * T, sel.y * T - rise - 6, sel.w * T, 4); rc(g, conditionColor(sel), sel.x * T + 1, sel.y * T - rise - 5, Math.round((sel.w * T - 2) * pr), 2) } }
   try { if (typeof launchArt === 'function') launchArt(g, w, real) } catch (e) { console.error(e) }       // v0.48: launches
+  if (w.festival) bunting(g, w, now);       // before the disasters: a funnel passes in front of the flags
   try { if (typeof calOver === 'function') calOver(g, w, now) } catch (e) { console.error(e) }       // v0.58: the funnel, the meteor, their smoke
   try { if (typeof droneArt === 'function') droneArt(g, w, now, x0, x1, y0, y1) } catch (e) { console.error(e) }       // v0.48: delivery drones
   if (w.play && w.play.on && typeof playDraw === 'function') playDraw(g, w, now);
-  if (w.festival) bunting(g, w, now);
   if (w.fog && w.seen) { updateFog(w); g.imageSmoothingEnabled = true; g.drawImage(R.fog, 0, 0, W * T, H * T); g.imageSmoothingEnabled = false }      // unexplored lands and sea stay in the mist, covering everything beneath
   try { hamletMarks(g, w, z) } catch (e) { console.error(e) }       // v0.53 (#335): a faint outline and name on every hamlet
   if (w.neigh) for (const n of w.neigh) if (n.found && Math.abs(n.x * T - c.x) < R.vw / z && Math.abs(n.y * T - c.y) < R.vh / z) neighLabel(g, n);
