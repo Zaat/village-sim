@@ -2,12 +2,11 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.57** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.58** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
-## Planned releases after v0.57
-- **v0.58 Rewind and disasters** (planned): go back up to ten years (#250), five disasters to begin with (fire, tornado, earthquake, flood, meteor; #359), villagers who fight fires (#262), housing figures (#414) and small fixes.
+## Planned releases after v0.58
 - **v0.59 Challenge** (planned; one calibration): difficulty that grows with the town (#358), how often natural disasters strike, moods that vary more.
 - **v0.60 The living city** (planned; one rebaseline): goods across the water and visible trading voyages (#349), more vehicles (#350), jobs that change with the age (#380), room for civic buildings (#353), the outskirts (#333), narrow water crossings (#239).
 
@@ -37,9 +36,15 @@ Issues: [#149](https://github.com/Zaat/village-sim/issues/149), [#151](https://g
 - **A volcano for Mars (#305).** Deferred from the colony look in v0.50: a pixel-art mountain with smooth flanks as a signature landmark. Nothing depends on it; it gets its own place from the seed and keeps clear of the bases and finds, so adding it moves nothing that is already there.
 
 ## Tooling and backlog (no release attached)
-- A date panel behind the date display (needs a discussion first), test impact analysis, more suites converted to checkpoints, telemetry beyond the world line, an immersive 3D view as a stretch idea.
+- A date panel behind the date display (needs a discussion first), test impact analysis, more suites converted to checkpoints, telemetry beyond the world line.
 
 Issues: [#3](https://github.com/Zaat/village-sim/issues/3), [#155](https://github.com/Zaat/village-sim/issues/155), [#156](https://github.com/Zaat/village-sim/issues/156), [#146](https://github.com/Zaat/village-sim/issues/146), [#6](https://github.com/Zaat/village-sim/issues/6), [#7](https://github.com/Zaat/village-sim/issues/7) · Milestone: [Backlog](https://github.com/Zaat/village-sim/milestone/58)
+
+## Agreed, after v0.58, no release number yet
+- **Small touches inspired by another open game (#427).** A rest between songs, a new world that opens from above, a camera that always glides, animals that run before a disaster, flowers on old scars, cloud shadows, passing showers, and more.
+- **A 3D trial page (#429).** One real village as a small model world, outside the game. The pixel art stays; the trial decides whether a 3D view is worth building.
+- **A day look for the interface (#428)** that follows the device.
+- **More disasters and more care for the hurt (#430, #431).**
 
 ## Ideas under discussion
 - **Late-game interest.** After the population plateaus the game can feel static. Ideas: near-term goals ("ambitions") that give a village something to aim for, new problems that appear with scale and need the energy ladder, and a second village on a neighbouring map.

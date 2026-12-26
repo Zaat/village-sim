@@ -291,3 +291,13 @@ The first land took its mountains straight from the high ground of one smooth no
 - **One Find box** (key /) covers people, buildings and jobs.
 - **The top bar keeps the date with the season,** one of the few places a player can read it without looking at the land.
 - **The bar is called Hunger:** a state reads better than "food", which is a thing.
+
+## 36. Rewind and disasters (v0.58)
+- **Going back keeps the world's dice.** What nature was going to do still happens after going back; a disaster the player started does not. Points live in the browser's save store: ten years, three villages.
+- **A disaster is announced, strikes and is worked off.** Strength decides harm. Hand-made disasters stay out of the score. Natural ones come about once in fifteen to twenty years, never in the first three, and can end a village.
+- **People react from where they stand.** Named villagers are simulated (`src/panic.js`); the counted crowd is display only (`src/crowdpanic.js`) and never jumps to a new place. Reactions come from a hash, not from the world's random stream, so a loaded save does the same.
+- **Real rescue, not decoration.** The trapped lose strength until they are dug out, the hurt recover or die, and the dead are buried. Children are never shown. Overall danger was kept close to v0.57 by measuring deaths before and after.
+- **Picture and sound hit together.** The blow is booked a moment ahead so it is heard when it is seen. The heavy music stays until the fires are out and nobody is trapped; only then comes the light piece.
+- **Music for a moment, not a mood.** The colony song starts with the film of a founding and plays on over the new colony. It is written in code like all other sound.
+- **The same seed gives the same village in every browser.** Powers, roots and angles in the simulation use our own maths (`src/detmath.js`).
+- **Remove what a key already does.** The one-day button left the control bar; Run to has Next day for phones.

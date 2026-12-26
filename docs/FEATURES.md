@@ -2,6 +2,18 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## Rewind and disasters (new in 0.58)
+
+- Rewind: Time travel now also goes back. The game keeps a point at the start of each of the last ten years, one before every skip ahead, and one of where you were before going back.
+- Five disasters: tornado, earthquake, flood, meteor and fire, each with its own warning, look, sound and damage. Strength decides the harm, and old or worn buildings suffer most. In Play you can start one yourself, in three sizes.
+- People react: they run, freeze, huddle or look for their family, each from the spot where they stand. They carry water to fires, stay out of flooded streets, and follow four new orders.
+- Rescue and graveyards: people buried under a fallen building can be dug out, the badly hurt are carried to a bed or the hospital, and the dead are laid to rest. Afterwards the village clears the wreckage, mourns, and may get help from a friendly neighbour.
+- Music that follows events: quiet before the blow, heavy while it lasts, and light while people clear up. Founding a colony has its own song.
+- Clearer village figures: one line on homes and beds, where newcomers came from, wood in the History graph, a Coal bar, and a growth word that stays silent when there is nothing to say.
+- Phones and full screen: a phone on its side shows the map and the panel together, the control bar stays on one line, and the tabs work in full screen in the Claude app on a Mac.
+- Tidier controls: plainer names for the notice settings, an icon for Run to with a new Next day, and one button less in the bar (the . key still moves one day).
+- The same world in every browser: a seed now gives the same village in Safari, Firefox and Chrome. Because of that, a seed can play out differently than in earlier versions.
+
 ## Colony and space age (new in 0.57)
 
 - **Films:** each space mission and each colony launch has its own short film with sound, played as one continuous shot; the colony film now follows the ship from boarding to landing (#364, #371).

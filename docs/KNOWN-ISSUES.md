@@ -5,9 +5,8 @@ What is known to be wrong, missing or deliberately limited, with the GitHub issu
 ## Bugs and open questions
 | What | Status | Issue |
 |---|---|---|
-| The same seed gives a different village in Safari and Firefox than in Chrome | Planned for v0.58 | v0.58 milestone |
 | The game ran at about 0.6× at 1× in the Claude app's built-in browser, which redraws 255 times a second; the drawing cap (v0.39.2) should have fixed it, and a slow run could not be reproduced at 1× or Max with the same save (it started paused because of the "resume automatically" setting) | Closed; a new Diagnostics report can reopen it | [#137](https://github.com/Zaat/village-sim/issues/137), [#171](https://github.com/Zaat/village-sim/issues/171) |
-| In the Claude app's built-in browser in full screen, the first two tabs show no hand cursor and do not respond | Not reproduced elsewhere. Diagnostics (v0.39.3) now report what sits on top of each tab and the cursor there; it stays open until a report shows the cause | [#265](https://github.com/Zaat/village-sim/issues/265), [#177](https://github.com/Zaat/village-sim/issues/177) |
+| In the Claude app on a Mac in full screen, the top 41 pixels of the page do not take clicks: the app keeps its own hidden bar there | Worked around in v0.58: the controls sit lower in that app only | [#265](https://github.com/Zaat/village-sim/issues/265) |
 | Housing stalled at 54 homes in one early run | Not reproduced; the housing diagnostic exists | [#6](https://github.com/Zaat/village-sim/issues/6) |
 
 ## Missing or unfinished

@@ -4,8 +4,8 @@
    The news list in ABOUT is rewritten at each release (tools/release.sh checks that its version matches APP_VERSION). */
 const ABOUT = {
   home: 'https://github.com/Zaat/village-sim', issues: 'https://github.com/Zaat/village-sim/issues/new/choose', changelog: 'https://github.com/Zaat/village-sim/blob/main/CHANGELOG.md', license: 'https://github.com/Zaat/village-sim/blob/main/LICENSE',
-  version: '0.57', name: 'Colony and space age',
-  news: ['Every space mission and colony launch has its own short film with sound. The colony has named people, new art and buildings you can click to look closer, and each new colony gets its own world. One Find box covers people, buildings and jobs, and the game over and victory screens are new.']
+  version: '0.58', name: 'Rewind and disasters',
+  news: ['Time travel now also goes back, up to ten years. Tornadoes, earthquakes, floods, meteors and fires can strike, and in Play you can start one yourself. People run, help each other, dig out the trapped and rebuild. The music follows what happens, and founding a colony has its own song.']
 
 };
 const HELP = `
