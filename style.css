@@ -506,5 +506,6 @@ html,body{overscroll-behavior:none}#side{overscroll-behavior:contain}
 @container (max-width:560px){body.dzon #dzBtn{display:none}body.dzon #mn_dz{display:block}#dzMenu [data-dz]{min-height:36px;align-items:center}}
 #dzCard{position:absolute;width:max-content;left:50%;top:64px;transform:translateX(-50%);z-index:7;max-width:calc(100% - 24px);padding:10px 34px 11px 14px;background:rgba(16,21,26,.95);border:1px solid var(--line);border-radius:10px}#dzCard h4{margin:0 0 7px;font-size:14px}#dzCard .dzn{display:flex;gap:16px}#dzCard .dzn div{display:flex;flex-direction:column}#dzCard .dzn b{font-size:19px;line-height:1.1}#dzCard .dzn span{font-size:11px;color:var(--mut,#9aa5ae)}#dzX{position:absolute;right:6px;top:6px;padding:1px 7px;border-color:transparent;background:none}
 @container (max-width:560px){#dzCard{top:max(108px,var(--ctlb,0px))}#dzCard .dzn{gap:12px}}body.appbar #dzCard{top:108px}body.photo #dzCard,body.photo #dzMenu{display:none!important}
-@container (max-width:560px){#ctl #runTo{flex:1 1 40px;width:40px;min-width:40px}#ctl #spLabel{min-width:42px;padding-left:4px;padding-right:4px}#ctl .stepper button:not(#spLabel){padding-left:6px;padding-right:6px}}
-@container (max-width:375px){#ctl{gap:3px;padding:4px}#ctl button{min-width:26px;padding-left:5px;padding-right:5px}}
+@container (max-width:560px){#ctl #runTo{width:clamp(40px,calc(100cqw - 322px),84px);min-width:40px}#ctl #spLabel{min-width:42px;padding-left:4px;padding-right:4px}#ctl .stepper button:not(#spLabel){padding-left:6px;padding-right:6px}}
+@container (max-width:375px){#ctl #runTo{width:clamp(40px,calc(100cqw - 310px),84px)}#ctl{gap:3px;padding:4px}#ctl button{min-width:26px;padding-left:5px;padding-right:5px}}
+@container (max-width:335px){#ctl #stepBtn{display:none}}
