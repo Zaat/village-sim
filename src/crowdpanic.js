@@ -1,51 +1,80 @@
 /* Village Sim © 2026 Zaat · MIT license (see LICENSE) */
 'use strict';
-/* crowdpanic.js — display only, v0.58 (#359): the townsfolk who are only counted (crowd.js) in a disaster. They pour out of their doors, run, dash back and forth, freeze, stare and huddle in the street;
-   in a storm or before a meteor they run home instead; in a flood those from the low streets wait on dry ground until the water has gone. Places come from the house and the village clock, so a paused picture stands still. */
-const CP = { id: null, bv: -1, fields: new Map(), n: 0 }, CP_CAP = 280, CP_AFTER = 460;
-/* what the street does now: 'out' into the open, 'in' to the doors, 'dazed' in the first hours, 'away' while the low streets are under water, null: an ordinary day */
-function cpMode(w) {
-  const C = w.cal, c = C && C.cur; if (c && c.called && w.tick >= c.t0) { if (w.tick < c.t2) return c.k === 'quake' || c.k === 'flood' ? 'out' : 'in'; if (c.k === 'flood') return 'away' } const L = C && C.last; return L && L.k !== 'flood' && w.tick - L.at < CP_AFTER ? 'dazed' : null;
+/* crowdpanic.js — display only, v0.58 (#359): the townsfolk who are only counted (crowd.js) in a disaster. Whoever is out of doors reacts from the very spot where they stood, whoever is at home pours out of the door:
+   they run, dash back and forth, freeze, stare and huddle; in a storm or before a meteor they run home instead; in a flood those in the low streets wait on dry ground until the water has gone.
+   Afterwards they go back to their day one by one. Places come from the ordinary round (cwPlace) and the village clock, so nobody jumps and a paused picture stands still. */
+const CP = { id: null, bv: -1, w: null, ways: new Map(), base: new Map(), n: 0 }, CP_CAP = 480, CP_AFTER = 460, CP_V = 0.14;
+/* what the street is doing: {c, k, t0, t2, at, in}, or null on an ordinary day */
+function cpNow(w) {
+  const C = w.cal, c = C && C.cur, L = C && C.last; if (R.speed > 30) return null; if (c && c.called && w.tick >= c.t0) return { c, k: c.k, id: c.id, t0: c.t0, t2: c.t2, t3: c.t3, inn: c.k === 'tornado' || c.k === 'meteor' };
+  return L && L.t0 && L.k !== 'flood' && w.tick - L.at < CP_AFTER ? { c: L, k: L.k, id: L.id, t0: L.t0, t2: L.at - 1, t3: L.at, inn: L.k === 'tornado' || L.k === 'meteor' } : null;
 }
-const cpC = w => w.cal.cur || w.cal.last;
-/* the ground that can be reached from a door, with the way back, and which of it is a good place to be */
-function cpField(w, h, c) {
-  if (CP.id !== c.id || CP.bv !== (w._bv | 0) || CP.w !== w) { CP.w = w; CP.id = c.id; CP.bv = w._bv | 0; CP.fields.clear() } let F = CP.fields.get(h.id); if (F !== undefined) return F; if (++CP.n > 10) return null;
-  const { W, H } = CFG, from = cwAdj(w, h); if (from < 0) { CP.fields.set(h.id, F = null); return F } const flood = c.k === 'flood' && c.low, low = flood ? fldLow(c) : null, pv = new Map([[from, -1]]), q = [from], good = [], cap = flood ? 900 : 120;
-  for (let k = 0; k < q.length && q.length < cap && good.length < (flood ? 26 : 60); k++) { const i = q[k], x = i % W; if (k > 3 && (flood ? !low.has(i) && !calWater(w.terr[i]) : !w.bldAdj[i] || k > 60)) good.push(i); for (const j of [i - 1, i + 1, i - W, i + W]) if (j > W && j < W * (H - 1) && Math.abs((j % W) - x) <= 1 && !pv.has(j) && w.walkable(j)) { pv.set(j, i); q.push(j) } }
-  F = { from, pv, good, ways: new Map(), low: !!(low && low.has(from)) }; CP.fields.set(h.id, F); return F;
+const cpEase = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) }, cpWait = hh => ((hh >>> 10) % 100) / 100, cpKind = hh => (hh >>> 6) % 10;
+/* when this one goes back to an ordinary day */
+const cpBack = (p, hh) => p.k === 'flood' ? p.t3 - 20 - cpWait(hh) * 260 : p.t2 + 50 + cpWait(hh) * (CP_AFTER - 70);
+/* where each of them was when it began (kept while it lasts), and the tile they set out from */
+function cpBase(w, h, hh, p) {
+  const key = h.id * 4096 + (hh & 4095); let b = CP.base.get(key); if (b) return b; const o = { x: 0, y: 0, dx: 0 }, tod = (((w.tod - (w.tick - p.t0) / CFG.TPD) % 1) + 1) % 1, W = CFG.W, door = cwAdj(w, h), here = cwPlace(w, h, w.crowd, cwHome(w, h, w.crowd), hh, tod, o);
+  const out = here; b = { out, x: o.x, y: o.y, mode: out ? o.mode : 'home', role: o.role, dx: o.dx, from: door };
+  if (out) { b.from = -1; const x = Math.floor(o.x), y = Math.floor(o.y); for (const [dx, dy] of [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const i = (y + dy) * W + x + dx; if (i > W && i < W * (CFG.H - 1) && w.walkable(i)) { b.from = i; break } } }
+  b.low = p.k === 'flood' && !!p.c.low && (fldLow(p.c).has(b.from) || fldLow(p.c).has(door)); CP.base.set(key, b); return b;
+}
+/* does this one take part, and has not yet gone back? Then the ordinary crowd leaves them out */
+const cpEnd = (b, p, hh) => p.k === 'flood' && !b.low ? p.t2 + 40 + cpWait(hh) * 200 : cpBack(p, hh);
+function cpHeld(w, h, hh, p) { const b = cpBase(w, h, hh, p); return (p.k !== 'flood' || b.low || b.out) && calT(w) < cpEnd(b, p, hh) }
+/* they fade in over most of a second when they take up their day again */
+function cpFresh(w, h, hh, p) { const b = cpBase(w, h, hh, p); return p.k !== 'flood' || b.low || b.out ? Math.min(1, (calT(w) - cpEnd(b, p, hh)) / 16) : 1 }
+/* the ground that can be reached from a tile, with the way back, and which of it is a good place to be */
+function cpField(w, from, flood) {
+  const key = from * 2 + (flood ? 1 : 0); let F = CP.ways.get(key); if (F !== undefined) return F; if (++CP.n > 12) return null;
+  const { W, H } = CFG, low = flood ? fldLow(w.cal.cur) : null, pv = new Map([[from, -1]]), q = [from], good = [], cap = flood ? 900 : 120;
+  for (let k = 0; k < q.length && q.length < cap && good.length < (flood ? 26 : 50); k++) { const i = q[k], x = i % W; if (k > 3 && (flood ? !low.has(i) && !calWater(w.terr[i]) : !w.bldAdj[i] || k > 60)) good.push(i); for (const j of [i - 1, i + 1, i - W, i + W]) if (j > W && j < W * (H - 1) && Math.abs((j % W) - x) <= 1 && !pv.has(j) && w.walkable(j)) { pv.set(j, i); q.push(j) } }
+  CP.ways.set(key, F = good.length ? { pv, good, ways: new Map() } : false); return F;
 }
 function cpWay(F, to) { let p = F.ways.get(to); if (p) return p; p = []; for (let i = to; i !== -1 && i !== undefined; i = F.pv.get(i)) p.push(i); p.reverse(); F.ways.set(to, p); return p }
-/* does this house belong to the drowned streets? its people are not on their ordinary round */
-const cpOut = (w, h) => { const c = w.cal && w.cal.cur; if (!c || c.k !== 'flood') return false; const F = cpField(w, h, c); return !!(F && F.low) };
+function cpHome(w, from, h) { const key = 'h' + from + '>' + h.id; let p = CP.ways.get(key); if (p !== undefined) return p; if (++CP.n > 12) return null; CP.ways.set(key, p = cwFlood(w, from, h) || false); return p }
 const cpArms = (g, ax, ay, s, up) => { g.fillStyle = CW_SKIN[(s >> 3) % 3]; g.fillRect(ax - 3, ay - (up ? 11 : 8), 1, 3); g.fillRect(ax + 3, ay - (up ? 11 : 8), 1, 3) };
-function drawCrowdPanic(g, w, inView, T, now, mode) {
-  const C = w.crowd, hs = w.houses(), c = cpC(w); if (!hs.length || !c) return; if (CW.w !== w) cwReset(w); if ((w._bv | 0) !== CW.bv) cwBuild(w); CP.n = 0;
-  const t = calT(w), W = CFG.W, per = C.n / hs.length, V = 0.14, t0 = mode === 'dazed' ? w.cal.last.at : c.t0, over = mode === 'dazed' ? t - t0 : 0; let drawn = 0;
+/* where one of them is at time t: {x, y, st, run}, or null when out of sight */
+function cpSpot(w, h, hh, b, p, t) {
+  const W = CFG.W, wait = cpWait(hh), kind = cpKind(hh), flood = p.k === 'flood' && b.low, still = { x: b.x, y: b.y, st: null, run: false }; let way, start, span = 0, st, huddle = kind < 3 || flood && kind < 6, t0 = p.t0, from = b.from, out = b.out;
+  if (p.inn && t < p.t2) {       // home, as fast as they can; some stand and stare first
+    if (!out) return null; start = t0 + wait * 80 + (kind > 7 ? 60 : 0); if (t < start || from < 0) return { ...still, st: kind > 7 ? 'stare' : null }; way = cpHome(w, from, h); if (!way) return { ...still, st: 'cower' }; const q = (t - start) * CP_V; if (q >= Math.max(1, way.length - 0.5)) return null;
+    return cpOn(way, q, b, hh, 'run', true);
+  }
+  if (p.inn) { t0 = p.t2; out = false; from = cwAdj(w, h); if (kind > 7) return null }       // out of the doors again to look
+  if (from < 0) return out ? { ...still, st: 'cower' } : null;
+  start = t0 + (p.inn ? 20 + wait * 130 : wait * (p.k === 'quake' ? 30 : 100)); if (t < start) return out ? still : null;
+  const F = cpField(w, from, flood); if (!F) return out ? { ...still, st: 'cower' } : null;
+  if (huddle) { if (out && !flood) { const cx = ((from % W) / 6 | 0) * 6 + 3, cy = ((from / W) / 6 | 0) * 6 + 3; let bd = 1e9, bi = F.good[0]; if (F.meet === undefined) { for (const i of F.good) { const d = Math.abs(i % W - cx) + Math.abs(((i / W) | 0) - cy); if (d < bd) { bd = d; bi = i } } F.meet = bi } way = cpWay(F, F.meet) } else way = cpWay(F, F.good[(h.id * 31) % Math.min(8, F.good.length)]) }
+  else way = cpWay(F, F.good[(hh >>> 5) % (out ? Math.min(16, F.good.length) : F.good.length)]);
+  const len = way.length - 1, u = t - start - len / CP_V, V = CP_V * 0.8; if (u < 0) return cpOn(way, (t - start) * CP_V, b, hh, 'run', true);
+  if (huddle) { const o = cpOn(way, len, b, hh, 'huddle', false), an = (hh >>> 3) % 63 / 10, d = (0.45 + ((hh >>> 7) % 10) / 16) * cpEase(u / 12); o.x += Math.cos(an) * d; o.y += Math.sin(an) * d * 0.7; return o }
+  const calm = p.t2 + 10 + wait * 90 - start - len / CP_V;       // from here on they settle down
+  if (kind < 6 && len > 2) {       // up and down, never settling while it lasts; the last run is finished before they stand still
+    span = Math.min(3, len); const per = (span * 2 + 3) / V, e = Math.min(u, Math.max(0, Math.ceil(calm / per) * per - 0.01)), z = (e * V) % (span * 2 + 3), d = z < span ? z : z < span + 1.5 ? span : z < span * 2 + 1.5 ? span * 2 + 1.5 - z : 0, run = u < Math.ceil(calm / per) * per && !(z >= span && z < span + 1.5) && z < span * 2 + 1.5; return cpOn(way, len - d, b, hh, run ? 'run' : 'stare', run);
+  }
+  if (kind === 6) { const r = 0.8 * cpEase(u / 14) * (1 - cpEase((u - Math.max(0, calm)) / 24)), o = cpOn(way, len, b, hh, r > 0.1 ? 'circle' : 'stare', r > 0.1), an = u / 9; o.x += Math.cos(an) * r; o.y += Math.sin(an) * r * 0.6; return o }
+  return cpOn(way, len, b, hh, kind === 7 && u < calm ? 'call' : 'stare', false);
+}
+/* a point along a way; the first tile eases over from the exact spot where they stood */
+function cpOn(way, q, b, hh, st, run) {
+  const W = CFG.W, len = way.length - 1, a = Math.max(0, Math.min(len, Math.floor(q))), f = Math.max(0, Math.min(1, q - a)), i0 = way[a], i1 = way[Math.min(len, a + 1)], wx = (((hh >>> 2) % 5) - 2) * 0.09, wy = (((hh >>> 4) % 5) - 2) * 0.07;
+  const o = { x: (i0 % W) + 0.5 + ((i1 % W) - (i0 % W)) * f + wx, y: ((i0 / W) | 0) + 0.5 + (((i1 / W) | 0) - ((i0 / W) | 0)) * f + wy, st, run, dx: (i1 % W) - (i0 % W) };
+  if (b.out && way[0] === b.from) { const e = 1 - cpEase(q / Math.max(1, Math.min(2, len))); o.x += (b.x - (way[0] % W) - 0.5 - wx) * e; o.y += (b.y - ((way[0] / W) | 0) - 0.5 - wy) * e } return o;
+}
+function drawCrowdPanic(g, w, inView, T, now, p) {
+  const C = w.crowd, hs = w.houses(); if (!hs.length) return; if (CW.w !== w) cwReset(w); if ((w._bv | 0) !== CW.bv) cwBuild(w);
+  if (CP.w !== w || CP.id !== p.id || Math.abs(CP.t0 - p.t0) > 1) { CP.w = w; CP.id = p.id; CP.t0 = p.t0; CP.base.clear(); CP.ways.clear(); CP.bv = w._bv | 0 } if (CP.bv !== (w._bv | 0)) { CP.bv = w._bv | 0; if (p.k !== 'quake') for (const k of CP.ways.keys()) if (CP.ways.get(k) === false) CP.ways.delete(k) }
+  CP.n = 0; const t = calT(w), W = CFG.W, near = (h) => inView(h.x - 9, h.y - 9, h.w + 18, h.h + 18) || cwNear(h, inView); let drawn = 0;
   for (const h of hs) {
-    if (drawn > CP_CAP) break; if (!inView(h.x - 9, h.y - 9, h.w + 18, h.h + 18)) continue; const F = cpField(w, h, c); if (!F || !F.good.length || (mode === 'away' && !F.low)) continue;
-    const k = Math.min(6, Math.max(0, Math.round(per + ((h.id * 7919) % 5 - 2) * 0.3))), meet = F.good[(h.id * 31) % Math.min(8, F.good.length)];
-    for (let i = 0; i < k; i++) {
-      const hh = hash2(h.id, i + 11), s = hh % 97, small = (s % 7) === 0 ? 2 : 0, kind = (hh >> 6) % 10, wait = ((hh >> 10) % 100) / 100, huddle = kind < 3 || mode === 'away' && kind < 6; if (mode === 'dazed' && wait * 150 > CP_AFTER - over) continue;       // one by one they go back in
-      const A = huddle ? meet : F.good[(hh >> 5) % F.good.length], way = cpWay(F, A), len = way.length - 1; let q, run = true, st = null, still = false;
-      if (mode === 'in') {       // from wherever they were, home; some stand and stare first
-        const start = c.t0 + wait * 90 + (kind > 7 ? 60 : 0); q = len - Math.max(0, t - start) * V; if (q <= 0 || t > c.t1 - 14) continue; if (t < start) { run = false; st = kind > 7 ? 'stare' : null }
-      } else {
-        const start = t0 + wait * (c.k === 'quake' ? 34 : 110); q = (t - start) * V; if (q < 0) { if (mode === 'out' && c.k === 'flood') q = 0; else continue; run = false }
-        if (q >= len) {
-          const u = (t - start) - len / V, r = mode === 'out' ? 1 : 0.45;
-          if (huddle) { q = len; run = false; st = 'huddle' } else if (kind < 6 && len > 2) { const span = Math.min(3, len), z = (u * V * r * 0.8) % (span * 2 + 3); q = len - (z < span ? z : z < span + 1.5 ? span : z < span * 2 + 1.5 ? span * 2 + 1.5 - z : 0); run = !(z >= span && z < span + 1.5) && z < span * 2 + 1.5; st = run && mode === 'out' ? 'run' : 'stare' }       // up and down, never settling
-          else if (kind === 6 && mode === 'out') { q = len; st = 'circle' } else { q = len; run = false; st = kind === 7 ? 'call' : 'stare' }
-        } else st = 'run';
-      }
-      let a = Math.max(0, Math.min(len, Math.floor(q))); if (w.under) while (a < len && w.under[way[a]]) { a++; q = a } if (w.under && w.under[way[a]]) continue; const i0 = way[a], i1 = way[Math.min(len, a + 1)], f = Math.max(0, Math.min(1, q - a));
-      let x = (i0 % W) + 0.5 + ((i1 % W) - (i0 % W)) * f + (((hh >> 2) % 5) - 2) * 0.09, y = ((i0 / W) | 0) + 0.5 + (((i1 / W) | 0) - ((i0 / W) | 0)) * f + (((hh >> 4) % 5) - 2) * 0.07;
-      if (st === 'huddle') { const an = hh % 63 / 10, d = 0.45 + ((hh >> 7) % 10) / 16; x += Math.cos(an) * d; y += Math.sin(an) * d * 0.7 } else if (st === 'circle') { const an = t / 9 + s; x += Math.cos(an) * 0.8; y += Math.sin(an) * 0.5 }
-      if (!inView(x | 0, y | 0, 1, 1) || (w.under && w.under[(y | 0) * W + (x | 0)]) || !w.walkable((y | 0) * W + (x | 0))) continue;
-      const ax = Math.round(x * T), ay = Math.round(y * T), step = run ? ((now / (mode === 'out' || mode === 'in' ? 95 : 140) + s) | 0) % 2 : 0, jit = !run && mode === 'out' && kind > 7 ? Math.round(Math.sin(now / 45 + s) * 0.6) : 0;
-      cwFigure(g, ax + jit, ay, s, small, step, step); if (st === 'run' && kind > 2 || st === 'circle' || st === 'call') cpArms(g, ax, ay + small, s, true); else if (st === 'huddle') cpArms(g, ax, ay + small, s, false);
-      if (mode === 'out' && hh % 9 === 0 && ((now / 700 + s) | 0) % 3 === 0) { g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(ax - 2, ay - 21, 5, 8); g.fillStyle = '#d2452e'; g.fillRect(ax, ay - 20, 1, 4); g.fillRect(ax, ay - 15, 1, 1) }
-      drawn++;
+    if (drawn > CP_CAP) break; if (!near(h)) continue; const n = cwCount(C, hs, h);
+    for (let i = 0; i < n; i++) {
+      const hh = hash2(h.id, i + 11), s = hh % 97, small = (s % 7) === 0 ? 2 : 0, kind = cpKind(hh); if (!cpHeld(w, h, hh, p)) continue; const b = cpBase(w, h, hh, p);
+      if (b.mode === 'walk' && !p.inn) { const veh = cwVehicleKind(w, b.role, s); if (veh && inView(b.x | 0, b.y | 0, 1, 1) && !(w.under && w.under[(b.y | 0) * W + (b.x | 0)])) cwVehicle(g, Math.round(b.x * T), Math.round(b.y * T), veh, b.dx >= 0 ? 1 : -1, 0, s) }       // the cart is left standing in the road
+      const o = cpSpot(w, h, hh, b, p, t); if (!o || !inView(o.x | 0, o.y | 0, 1, 1) || (w.under && w.under[(o.y | 0) * W + (o.x | 0)])) continue;
+      const ax = Math.round(o.x * T), ay = Math.round(o.y * T), step = o.run ? ((now / 95 + s) | 0) % 2 : 0, left = cpEnd(b, p, hh) - t; if (left < 16) g.globalAlpha = Math.max(0, left / 16); cwFigure(g, ax, ay, s, small, step, step);
+      if (o.st === 'run' && kind > 2 || o.st === 'circle' || o.st === 'call') cpArms(g, ax, ay + small, s, true); else if (o.st === 'huddle' && !o.run) cpArms(g, ax, ay + small, s, false);
+      g.globalAlpha = 1; drawn++;
     }
   }
   CW.stats.panic = drawn;

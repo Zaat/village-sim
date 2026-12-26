@@ -54,6 +54,9 @@
 | `src/casualties.js` | people who are trapped, badly hurt or dead: digging out, carrying to a bed, burial, the graveyard; wolves may take a body |
 | `src/casualtyart.js` | how they look: lying hurt, an arm out of the rubble, the litter, graves (display only, no blood) |
 | `src/disasterui.js` | the disaster button and list (Play only), aiming, and the card when one is over |
+| `src/aftersound.js` | the light piece played after a disaster while people clear up (called by disastersound.js) |
+| `src/panic.js` | how named villagers take a disaster: freeze, run, look for family, huddle, help, and the shaken hours after; the flood map (`w.under`) nobody walks into |
+| `src/crowdpanic.js` | display only: the same for the counted townsfolk, each from the spot where they stood |
 | `src/disastersound.js` | the alert music and the wind, roar, impact and collapse sounds of a disaster; made in code like all sound |
 | `src/terraform.js` | works that reshape the land: grading, drainage, terraces, dikes, reclamation |
 | `src/bridges.js` | spanning a strait or river so the village can reach land it cannot walk to |

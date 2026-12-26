@@ -44,7 +44,7 @@ const fearFace = (v, c) => () => { const x = c.k === 'tornado' && c.x0 != null ?
 
 /* ----- while it is coming and while it strikes ----- */
 function calPanic(w, v, c) {
-  v.jobKind = 'shelter'; if (v.id % 3 === 0) v.emote = '!'; const F = v.fear && v.fear.id === c.id ? v.fear : (v.fear = { id: c.id, n: 0, m: 0 }), n = F.n++, u = fearU(v, c.id, n), left = c.t1 - w.tick, open = c.k === 'quake' || c.k === 'flood', until = () => !calShelterNow(w), P = [];
+  v.jobKind = 'shelter'; const F = v.fear && v.fear.id === c.id ? v.fear : (v.fear = { id: c.id, n: 0, m: 0 }), n = F.n++, u = fearU(v, c.id, n), left = c.t1 - w.tick, open = c.k === 'quake' || c.k === 'flood', until = () => !calShelterNow(w), P = []; if (n === 0 && v.id % 8 === 0) v.emote = '!'; else if (v.emote === '!') v.emote = null;       // only the first fright shows it
   const to = open ? calRefuge(w, v, c) : null, wet = isWet(w, v.x, v.y);
   /* the first moments: not everybody does the sensible thing. Skipped when there is no time for it, and in the water */
   if (n === 0 && !wet && (open || left > 130)) {

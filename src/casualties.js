@@ -8,7 +8,7 @@
    One system for every cause: disasters, wolves, bears, hunger, cold, old age. The townspeople who are only counted (crowd.js) are not part of it.
    Everything here is decided from fixed numbers per person, so it is the same after a reload. Drawing is in casualtyart.js.
    ========================================================================== */
-const CAS = { hurtAt: 22, ownDay: 0.011, bed: 0.0075, hosp: 0.014, up: 70, yards: 3, yard: [[5, 4, 26, 2], [4, 3, 34, 2], [3, 2, 34, 2], [5, 4, 80, 2], [3, 2, 80, 1], [2, 2, 80, 1], [2, 2, 80, 0]], stale: 5 };
+const CAS = { hurtAt: 22, letGo: 0.35 /* how often a wolf or bear leaves somebody lying instead of finishing the attack: rarely, so that they stay as deadly as before v0.58 */, ownDay: 0.011, bed: 0.0075, hosp: 0.014, up: 70, yards: 3, yard: [[5, 4, 26, 2], [4, 3, 34, 2], [3, 2, 34, 2], [5, 4, 80, 2], [3, 2, 80, 1], [2, 2, 80, 1], [2, 2, 80, 0]], stale: 5 };
 const casOf = w => w.cas || (w.cas = { bodies: [], graves: [], yards: [], n: 0, saved: 0 });
 const casDown = v => !!(v.trap || v.hurt);
 const casWho = (w, id) => w.vills.find(v => v.id === id);
@@ -50,7 +50,7 @@ function casLie(w, v) {
     if (v.health >= CAS.up) { v.hurt = null; v.label = 'Back on their feet'; v.mood = Math.min(100, v.mood + 10); v.story(`Recovered from ${casFrom(H.k)}.`); w.sayAt(v, `${v.name} has recovered and is back on their feet.`) }
     return;
   }
-  v.label = 'Badly hurt, waiting for help'; v.health -= CAS.ownDay * (w.cold ? 1.6 : 1); if (v.health <= 0) casDie(w, v);
+  v.label = 'Badly hurt, waiting for help'; v.health -= CAS.ownDay * (w.cold ? 1.6 : 1) * (H.k === 'wolf' || H.k === 'bear' ? 1.3 : 1); if (v.health <= 0) casDie(w, v);
 }
 /* deaths in the days after belong to the same disaster */
 function casCount(w) { const L = w.cal && w.cal.last; if (L && w.day - L.day < 8) L.t.dead++ }

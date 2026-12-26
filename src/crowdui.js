@@ -128,17 +128,36 @@ function cwFigure(g, ax, ay, s, small, bob, step) {
   g.fillStyle = CW_SKIN[(s >> 3) % 3]; g.fillRect(ax - 1, ay - 10 + small - bob, 3, 3);
 }
 
-function drawCrowd(g, w, inView, T, now) {
+/* where one of the townsfolk is at this hour of the day (tod) and what they do there; false: indoors, or the way is not known yet */
+function cwPlace(w, h, C, home, hh, tod, P) {
+  const t = (tod + ((hh >> 8) % 40) / 1000) % 1; if (t >= CW_DAY.in) return false;        // a stagger of up to 0.04 of a day; asleep inside
+  const role = cwRole(C, ((hh >> 12) % 1000) / 1000), sites = role ? home.site[role] : null, site = sites && sites.length ? sites[(hh >> 4) % sites.length] : null, soc = home.soc, going = (hh >> 20) % 5 !== 0, wob = ((hh >> 2) % 5 - 2) * 0.09;       // one in five stays in of an evening
+  P.x = h.x + h.w / 2 + (((hh >> 5) % 9) - 4) * 0.3; P.y = h.y + h.h + 0.5 + (((hh >> 9) % 4)) * 0.28; P.mode = 'idle'; P.role = role; P.rolePlay = null; P.dx = 0;
+  const along = (r, p, rev) => { if (!r) return false; cwAt(r, rev ? 1 - p : p, P); P.x += wob; P.y += wob * 0.6; P.mode = 'walk'; return true };
+  if (site && t >= CW_DAY.leave && t < CW_DAY.finish) {
+    if (t < CW_DAY.arrive) return along(cwRoute(w, h, site), (t - CW_DAY.leave) / (CW_DAY.arrive - CW_DAY.leave), false);       // out to work
+    cwSpot(site, role, hh, P); P.mode = 'work'; P.rolePlay = role; return true;
+  }
+  if (soc && going && t >= CW_DAY.finish && t < CW_DAY.home) {
+    if (t < CW_DAY.social) return along(cwRoute(w, site || h, soc), (t - CW_DAY.finish) / (CW_DAY.social - CW_DAY.finish), false);
+    cwSpot(soc, 'serve', hh, P); P.mode = 'chat'; return true;
+  }
+  if (site && t >= CW_DAY.finish && t < CW_DAY.social) return along(cwRoute(w, h, site), (t - CW_DAY.finish) / (CW_DAY.social - CW_DAY.finish), true);       // home again, the way they came
+  if (t >= CW_DAY.home && soc && going) return along(cwRoute(w, h, soc), (t - CW_DAY.home) / (CW_DAY.in - CW_DAY.home), true);
+  return true;
+}
+const cwCount = (C, hs, h) => Math.min(8, Math.max(0, Math.round(C.n / hs.length + ((h.id * 7919) % 5 - 2) * 0.3)));       // how many of them live behind this door
+function drawCrowd(g, w, inView, T, now, panic) {
   const C = w.crowd, hs = w.houses(); if (!hs.length) return;
   if (CW.w !== w) cwReset(w);
   CW.floods = 0;
   const sp = R.speed === undefined ? 1 : R.speed, live = sp <= 30;      // fast play: the old still look at the doors, there is no time to follow anyone
   if ((w._bv | 0) !== CW.bv) cwBuild(w);
-  const per = C.n / hs.length, tod = w.tod, night = tod >= CW_DAY.in, st = CW.stats; st.figures = 0; st.walking = 0; st.working = 0;
-  const P = { x: 0, y: 0, dx: 0 }, Q = { x: 0, y: 0 };
+  const tod = w.tod, st = CW.stats; st.figures = 0; st.walking = 0; st.working = 0;
+  const P = { x: 0, y: 0, dx: 0 };
   for (const h of hs) {
-    if (!inView(h.x, h.y, h.w, h.h) && !(live && cwNear(h, inView))) continue; if (w.under && cpOut(w, h)) continue;       // v0.58: away from the flooded streets
-    const k = Math.min(8, Math.max(0, Math.round(per + ((h.id * 7919) % 5 - 2) * 0.3)));
+    if (!inView(h.x, h.y, h.w, h.h) && !(live && cwNear(h, inView))) continue;
+    const k = cwCount(C, hs, h);
     const home = live ? cwHome(w, h, C) : null, doorX = h.x + h.w / 2, doorY = h.y + h.h + 0.5;
     for (let i = 0; i < k; i++) {
       const hh = hash2(h.id, i + 11), s = hh % 97, small = (s % 7) === 0 ? 2 : 0;
@@ -147,36 +166,17 @@ function drawCrowd(g, w, inView, T, now) {
         const ax = Math.round((doorX + ((s % 9) - 4) * 0.34 + Math.sin(ph * 0.4) * 0.15) * T), ay = Math.round((doorY + (((s / 9) | 0) % 4) * 0.3) * T) - bob;
         cwFigure(g, ax, ay, s, small, 0, 0); st.figures++; continue;
       }
-      const t = (tod + ((hh >> 8) % 40) / 1000) % 1;                // a stagger of up to 0.04 of a day
-      if (t >= CW_DAY.in) continue;                                // asleep inside
-      const role = cwRole(C, ((hh >> 12) % 1000) / 1000), sites = role ? home.site[role] : null, site = sites && sites.length ? sites[(hh >> 4) % sites.length] : null;
-      const soc = home.soc, going = (hh >> 20) % 5 !== 0;          // one in five stays in of an evening
-      let x = doorX + (((hh >> 5) % 9) - 4) * 0.3, y = doorY + (((hh >> 9) % 4)) * 0.28, mode = 'idle', rolePlay = null, bob = 0, step = 0;
-      const wob = ((hh >> 2) % 5 - 2) * 0.09;
-      const walkAlong = (r, p, rev) => { cwAt(r, rev ? 1 - p : p, P); x = P.x + wob; y = P.y + wob * 0.6; mode = 'walk'; step = ((now / 140 + s) | 0) % 2; bob = step; st.walking++ };
-      if (site && t >= CW_DAY.leave && t < CW_DAY.finish) {
-        if (t < CW_DAY.arrive) {                                   // out to work
-          const r = cwRoute(w, h, site); if (!r) continue; walkAlong(r, (t - CW_DAY.leave) / (CW_DAY.arrive - CW_DAY.leave), false);
-        } else {                                                   // at work
-          cwSpot(site, role, hh, Q); x = Q.x; y = Q.y; mode = 'work'; rolePlay = role; st.working++;
-        }
-      } else if (soc && going && t >= CW_DAY.finish && t < CW_DAY.home) {
-        const from = site || h;
-        if (t < CW_DAY.social) { const r = cwRoute(w, from, soc); if (!r) continue; walkAlong(r, (t - CW_DAY.finish) / (CW_DAY.social - CW_DAY.finish), false) }
-        else { cwSpot(soc, 'serve', hh, Q); x = Q.x; y = Q.y; mode = 'chat' }
-      } else if (site && t >= CW_DAY.finish && t < CW_DAY.social) {   // home again, the way they came
-        const r = cwRoute(w, h, site); if (!r) continue; walkAlong(r, (t - CW_DAY.finish) / (CW_DAY.social - CW_DAY.finish), true);
-      } else if (t >= CW_DAY.home) {
-        if (soc && going) { const r = cwRoute(w, h, soc); if (!r) continue; walkAlong(r, (t - CW_DAY.home) / (CW_DAY.in - CW_DAY.home), true) }
-      }
+      if (panic && cpHeld(w, h, hh, panic)) continue;              // v0.58: drawn by crowdpanic.js instead
+      if (!cwPlace(w, h, C, home, hh, tod, P)) continue;
+      const { x, y, mode, role, rolePlay } = P, step = mode === 'walk' ? ((now / 140 + s) | 0) % 2 : 0, bob = step; if (mode === 'walk') st.walking++; else if (mode === 'work') st.working++;
       const gx = Math.floor(x), gy = Math.floor(y); if (!inView(gx, gy, 1, 1) || (w.under && w.under[gy * CFG.W + gx])) continue;
       const ph = (now / 700) + s, still = mode === 'idle' || mode === 'chat' ? (Math.abs(Math.sin(ph)) < 0.35 ? 1 : 0) : 0, sw = mode === 'work' ? ((now / 220 + s) | 0) % 2 : 0;
       const ax = Math.round(x * T), ay = Math.round(y * T);
-      const veh = mode === 'walk' ? cwVehicleKind(w, role, s) : null;
+      const veh = mode === 'walk' ? cwVehicleKind(w, role, s) : null; if (panic) g.globalAlpha = Math.max(0, cpFresh(w, h, hh, panic));
       if (veh) { cwVehicle(g, ax, ay, veh, P.dx >= 0 ? 1 : -1, now, s); st.vehicles = (st.vehicles || 0) + 1 }
       else cwFigure(g, ax, ay, s, small, mode === 'work' ? (rolePlay === 'food' ? 0 : sw) : mode === 'walk' ? bob : still, mode === 'walk' ? step : 0);
       if (rolePlay) cwTool(g, rolePlay, ax, ay, sw);
-      st.figures++;
+      if (panic) g.globalAlpha = 1; st.figures++;
     }
   }
   if (live) cwServices(g, w, inView, T, now, hs);

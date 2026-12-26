@@ -10,12 +10,12 @@ const CAL_TALE = { tornado: 'Was hurt in the tornado.', meteor: 'Was hurt when t
 const CAL_NAME = { tornado: 'the tornado', meteor: 'the meteor', quake: 'the earthquake', flood: 'the flood' };
 const calOrder = (w, id) => ((w.concerns && w.concerns.orders[id]) || 0) > w.day;
 
-/* ----- the earthquake: no warning but a low rumble for two seconds, then the full blow at once. The shock runs out from the middle; the old, the worn and the tall suffer most ----- */
-function quakeSetup(w, c, p) { const run = Math.round(130 + 130 * c.s); Object.assign(c, { x: p.x, y: p.y, r: 9 + 14 * c.s, t1: c.t0 + 42, t2: c.t0 + 42 + run, t3: c.t0 + 42 + run + 260 });
+/* ----- the earthquake: no warning but a low rumble for one second, then the full blow at once. The shock runs out from the middle; the old, the worn and the tall suffer most ----- */
+function quakeSetup(w, c, p) { const run = Math.round(130 + 130 * c.s); Object.assign(c, { x: p.x, y: p.y, r: 9 + 14 * c.s, t1: c.t0 + 20, t2: c.t0 + 20 + run, t3: c.t0 + 20 + run + 260 });
   c.inb = []; for (const v of w.vills) { if (v.boat || v.ride || casDown(v) || (!v.sleeping && calHash(v.id, c.t0 + 9) > 0.4)) continue; const x = v.x | 0, y = v.y | 0, i = y * CFG.W + x; if (!w.bldAdj[i]) continue; for (const j of [i - CFG.W, i - 1, i + 1, i + CFG.W]) if (w.bmap[j] && w.buildings.get(w.bmap[j]).type !== 'farm') { c.inb.push([v.id, w.bmap[j]]); break } }       // who was indoors when it began
 }
 function quakeStrike(w, c) {
-  const q = (w.tick - c.t1) / (c.t2 - c.t1), reach = c.r * Math.min(1, 0.3 + q * 1.05);
+  const q = (w.tick - c.t1) / (c.t2 - c.t1), reach = c.r * Math.min(1, q * 1.25);
   for (const b of [...w.buildings.values()]) {
     if (b.type === 'campfire' || b.type === 'farm' || c.hit.includes(b.id)) continue; const d = rectDist(b, c.x, c.y); if (d > reach) continue;
     c.hit.push(b.id); ensureStats(w, b); const u = calHash(b.id, c.t0), tall = b.type === 'house' && (b.style || 0) >= 6, hard = (0.4 + 0.95 * c.s) * Math.pow(1 - d / c.r, 0.6);
@@ -139,7 +139,7 @@ function calAfterDay(w) {
   }
   if (L.aid && w.day >= L.aid) {
     L.aid = 0; const n = (w.neigh || []).filter(n => n.met && n.rel >= 30 && n.kind !== 'raiders').sort((a, b) => b.rel - a.rel)[0]; if (!n) return;
-    const food = Math.min(Math.round(12 + Math.min(w.pop, 400) * 0.35), Math.max(0, w.capOf('food') - w.stock.food)), wood = Math.min(Math.round(14 + Math.min(w.pop, 400) * 0.3), Math.max(0, w.capOf('wood') - w.stock.wood)); w.stock.food += food; w.stock.wood += wood; n.rel = Math.min(100, n.rel + 3);
+    const food = Math.min(Math.round(12 + Math.min(w.pop, 400) * 0.35), Math.max(0, Math.floor(w.capOf('food') - w.stock.food))), wood = Math.min(Math.round(14 + Math.min(w.pop, 400) * 0.3), Math.max(0, Math.floor(w.capOf('wood') - w.stock.wood))); if (food + wood < 6) return; w.stock.food += food; w.stock.wood += wood; n.rel = Math.min(100, n.rel + 3);
     w.emit('event', `${n.name} heard about ${CAL_NAME[L.k]} and sent help: ${food} food and ${wood} wood.`, { kind: 'aid', at: { x: w.cx, y: w.cy } });
   }
 }

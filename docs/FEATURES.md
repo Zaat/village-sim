@@ -111,7 +111,7 @@ The newest sections are first. For one page per release with screenshots see [do
 - Achievements: 24 of them, from the village's own record (growth, ages, hardship lived through, the wider world, space, knowledge), listed in Stats and saved with each world. A new one shows a small notice that never pauses the game; a switch in Settings turns these off. An older save starts with what it has already earned, without a flurry of notices.
 - How big a city can grow: a large town grows at a pace set by how well it keeps order. The limit rises with watch houses and police stations that reach the homes, a firmer government and defence knowledge, so a well-kept city keeps growing (about doubling in 20 years) and a neglected one slows. There is no fixed pace and no floor.
 - What is holding the village back: one quiet card at the top of Concerns, "Village / Town / City is not expanding", names one cause (no room, no timber, too little order, research that nothing can open) and what could change it. "Got it" folds it.
-- A tidier control bar: pause and resume always in place (resume pulses gently while paused), the speed opens a menu of the six speeds, then step and Run to; Follow moved to the Inspector (F still works). On a phone the bar wraps to two rows.
+- A tidier control bar: pause and resume always in place (resume pulses gently while paused), the speed opens a menu of the six speeds, then Run to; Follow moved to the Inspector (F still works). On a phone the bar wraps to two rows.
 - Island colonies pick the best island: an outpost on an islet of under about 300 tiles stays an outpost; a bigger, nearer island is preferred, and the council sends a clearly good trading voyage by default.
 - Saves list: Download, Overwrite, Rename and Delete are icon buttons with tooltips on one row, and Overwrite keeps the save's own name. Research pace notes moved under Advanced in the New world dialog.
 - Help test it: the README has a "Help test it" section, there is a new CONTRIBUTING guide, and the test instructions moved into the development docs.
@@ -188,7 +188,7 @@ The newest sections are first. For one page per release with screenshots see [do
 - **Settled concerns.** When a concern ends, a green notice says why: your order, the council acted, or it settled on its own. The Concerns panel keeps a "Settled recently" list with the reason and how long it lasted.
 
 - Big events are kept as Moments: a catchline, a short story, what two villagers said, and a button to see the place. They show on a card in the Events tab, in a Moments view of the feed, and on the game-over screen ("How it ended").
-- A "Run to…" menu in the control bar runs time to the next season, year, decade, milestone or discovery and shows what happened. Time Travel shows the same summary, with an Undo button that is always visible.
+- A "Run to…" menu in the control bar (an arrow and a flag) runs time to the next day, season, year, decade, milestone or discovery and shows what happened. Time Travel shows the same summary, with an Undo button that is always visible.
 - The Events feed keeps what mattered (about six lines a day) and counts the small things; the Everything chip lists them all.
 - Zoomed out the town has soft edges and golden-hour light; N shows villager names, P is photo mode (panels hidden, a caption, Save picture), V follows a vehicle, and a train and a jet appear once the village has railways and jetliners.
 - Speed-aware notices (Settings, off by default) group urgent concerns into one notice at speed or in big towns.

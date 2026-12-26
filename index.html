@@ -20,8 +20,7 @@
     <div id="ctl">
       <button id="playBtn" title="Pause or resume (Space)">⏸</button>
       <span class="stepper"><button id="spDown" title="Slower ( [ )">◂</button><button id="spLabel" title="Simulation speed: click to choose">10×</button><button id="spUp" title="Faster ( ] )">▸</button><span id="spMenu" class="presets"><button data-sp="1">1×</button><button data-sp="3">3×</button><button data-sp="10" class="on">10×</button><button data-sp="30">30×</button><button data-sp="100">100×</button><button data-sp="999" title="As fast as your machine can go">Max</button></span></span>
-      <button id="stepBtn" title="Advance one day ( . ) · hold Shift for one season">⏭</button>
-      <select id="runTo" title="Run to… then show what happened (it never stops on its own otherwise)" aria-label="Run to"><option value="">Run to…</option><option value="season">Next season</option><option value="year">Next year</option><option value="decade">Next decade</option><option value="milestone">Next milestone</option><option value="finding">Next discovery</option></select>
+      <select id="runTo" title="Run to the next day, season, year and so on, then show what happened" aria-label="Run to"><option value="">Run to…</option><option value="day">Next day</option><option value="season">Next season</option><option value="year">Next year</option><option value="decade">Next decade</option><option value="milestone">Next milestone</option><option value="finding">Next discovery</option></select>
       <span id="rate" class="rate wide"></span>
       <span class="sep"></span>
       <button id="worldChip" style="display:none" title="Switch between the village and the colony (C)"></button><div id="worldMenu" role="menu" style="display:none"></div><button id="dzBtn" aria-haspopup="menu" title="Start a disaster"><svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><circle cx="5" cy="10" r="4" fill="currentColor"/><path d="M8 6 L14 0 M9.5 8.5 L14 4 M6 5 L10 1" stroke="currentColor" stroke-width="1.6"/></svg></button><div id="dzMenu" role="menu" style="display:none"></div><button id="sndBtn" title="Music is off (M)">♪</button><button id="gear" title="Settings, saving, Claude counsel and diagnostics (G)">⚙<span class="wide"> Settings</span></button><button id="menuBtn" title="Menu: new world, save, settings, how to play, about">☰</button>
@@ -292,6 +291,7 @@
 <script src="src/overui.js"></script>
 <script src="src/helpui.js"></script>
 <script src="src/sound.js"></script>
+<script src="src/aftersound.js"></script>
 <script src="src/disastersound.js"></script>
 <script src="src/saves.js"></script>
 <script src="src/rewind.js"></script>

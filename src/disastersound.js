@@ -3,7 +3,8 @@
 /* v0.58 (#359): the sound of a disaster. It follows what happens on the map, not a fixed length.
    1 waiting: almost nothing, and nothing that goes round. A low drone rubbed by the note a half step above, a heart that quickens, a few uneven koto notes, a climb, one breath of silence; then it hits and rings on.
    2 while it lasts and the fires burn: "dark", slow heavy drums under a low growl; or "sad", a slow and beautiful tune, for a second disaster soon after another, one of many, or a very strong one.
-   3 the end: a quiet chord with four koto notes after "dark"; a warm turn to the major after "sad": making the best of what is left.
+   3 the end of the worst: a quiet chord with four koto notes after "dark"; a warm turn to the major after "sad".
+   4 while people clear up: a light, airy piece of a minute and a half (aftersound.js); left out when nothing was hit.
    The faster tune this had first, "Red Sky Alert", is in the history at commit 087867c, kept for happier events (#425).
    All original; made in code, on the music switch and volume; display only. */
 const DIS = { w: null, c: null, hitAt: 0, bars: 0, drone: null, rise: null, crk: 0, id: 0, phase: 0, step: 0, nextT: 0, air: null, out: null, boom: 0, fell: 0, crashAt: 0, end: 0, rr: null, sad: false, was: 0, heart: 0, free: 0 };
@@ -39,9 +40,9 @@ function disSoft(t, m, d, v) {
 function disClang(t, v) { const g = disOut(0.3, 0); sndEnv(g, t, [[0, 0], [0.002, 0.09 * v], [0.4, 0.035 * v], [1.9, 0]]); for (const f of [211, 337, 523, 811]) sndOsc('triangle', f, t, 2, g) }
 function disGrowl(t, m, d, v) { const lp = SND.ctx.createBiquadFilter(), g = disOut(0, 0); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(140, t); lp.frequency.linearRampToValueAtTime(620, t + d * 0.55); lp.frequency.linearRampToValueAtTime(160, t + d); lp.connect(g); sndEnv(g, t, [[0, 0], [0.08, 0.2 * v], [d * 0.8, 0.16 * v], [d, 0]]); sndOsc('sawtooth', mtof(m), t, d, lp, -9); sndOsc('sawtooth', mtof(m), t, d, lp, 9); sndOsc('square', mtof(m - 12), t, d, lp) }
 
-const disBeat = () => DIS.phase === 1 ? DIS_16 : DIS.sad ? (DIS.phase === 3 ? DIS_BEAT.warm : DIS_BEAT.sad) : DIS_BEAT.dark;
+const disBeat = () => DIS.phase === 1 ? DIS_16 : DIS.phase === 4 ? AFT_BEAT : DIS.sad ? (DIS.phase === 3 ? DIS_BEAT.warm : DIS_BEAT.sad) : DIS_BEAT.dark;
 /* one sixteenth of the music; n counts from the start of the part */
-function disStep(ph, n, t) { const s = n % 16, bar = (n / 16) | 0; if (ph === 3) (DIS.sad ? disWarm : disRest)(n, s, bar, t); else (DIS.sad ? disSad : disDark)(n, s, bar, t) }
+function disStep(ph, n, t) { if (ph === 4) return aftStep(n, t); const s = n % 16, bar = (n / 16) | 0; if (ph === 3) (DIS.sad ? disWarm : disRest)(n, s, bar, t); else (DIS.sad ? disSad : disDark)(n, s, bar, t) }
 const DIS_DRUM = [[[0, 1, 74], [6, 0.7, 88], [8, 0.9, 74], [11, 0.5, 100]], [[0, 1, 74], [3, 0.6, 92], [6, 0.8, 80], [10, 0.9, 74], [12, 0.5, 104], [13, 0.55, 104], [14, 0.7, 96]], [[0, 1, 74], [4, 0.45, 96], [7, 0.75, 84], [10, 0.6, 92]], [[0, 1, 74], [2, 0.4, 104], [6, 0.8, 80], [9, 0.6, 96], [12, 0.85, 74], [15, 0.6, 104]]];
 const DIS_LOW = [[32, 62, 10], [48, 63, 12], [96, 62, 8], [104, 65, 8], [112, 61, 14]], DIS_LOW2 = [[16, 57, 1], [19, 58, 0.7], [24, 57, 0.8], [56, 63, 0.9], [59, 62, 0.7], [80, 65, 0.9], [83, 63, 0.8], [88, 62, 0.8], [120, 61, 0.9]];
 function disDark(n, s, bar, t) {       // eight bars; the second time round other drums, and the koto speaks where the low voice did
@@ -119,7 +120,7 @@ function disBlow(w, c, ph, t, still) {       // how loud and how high the air so
 }
 /* called with the music pump; true while the disaster owns the music. `now` is the audio clock.
    Before the blow the part follows the village clock, looked at a moment ahead, so the breath before it falls in the right place at any speed. After it, parts change on the bar line. */
-const DIS_TAIL = { dark: 24, sad: 16 };       // bars at the very most, about a minute, however long it burns
+const DIS_TAIL = { dark: 32, sad: 24 };       // bars at the very most, a little over a minute, however long it burns
 function disEnd(now) { if (DIS.phase) { disAirOff(now); disHeldOff(now); DIS.end = now + 2.5 } DIS.phase = 0; DIS.c = null; return now < DIS.end }
 function disPump(w, now) {
   if (!w || w.over || (typeof tt !== 'undefined' && tt) || sndFast()) return disEnd(now);
@@ -145,8 +146,8 @@ function disPump(w, now) {
       if (L > 0.42) { disWait(t, L); if (L < 3.6 && (DIS.step % 4 === 0 || (L < 2.4 && DIS.step % 2 === 0) || L < 1.3)) disTaiko(t, 0.12 + 0.62 * Math.pow(1 - (L - 0.42) / 3.2, 1.6), 96 + (DIS.step % 4) * 9) } DIS.step++;       // the roll quickens, then stops for a breath
     } else {
       if (DIS.step % 16 === 0) {
-        const bars = DIS.step / 16, busy = fires > 0 || w.tick < c.t2;
-        if (DIS.phase === 2 && bars >= 8 && bars % (DIS.sad ? 8 : 4) === 0 && (!busy || bars >= DIS_TAIL[DIS.sad ? 'sad' : 'dark'])) { DIS.phase = 3; DIS.step = 0 } else if (DIS.phase === 3 && bars >= (DIS.sad ? 4 : 2)) return disEnd(now);
+        const bars = DIS.step / 16, busy = fires > 0 || w.tick < c.t2 || calTrapped(w) > 0, hurt = c.tally.dead + c.tally.homes + c.tally.stores + c.tally.other > 0;       // the heavy part stays until the worst is over
+        if (DIS.phase === 2 && bars >= (hurt ? 16 : 8) && bars % (DIS.sad ? 8 : 4) === 0 && (!busy || bars >= DIS_TAIL[DIS.sad ? 'sad' : 'dark'])) { DIS.phase = 3; DIS.step = 0 } else if (DIS.phase === 3 && bars >= (DIS.sad ? 4 : 2)) { if (!hurt) return disEnd(now); DIS.phase = 4; DIS.step = 0 } else if (DIS.phase === 4 && bars >= AFT_BARS + 1) return disEnd(now);
       }
       disStep(DIS.phase, DIS.step++, t);
     }

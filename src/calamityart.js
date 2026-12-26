@@ -101,9 +101,15 @@ function calGround(g, w) {
   calBlob(g, `rgba(255,150,60,${(0.2 * q).toFixed(3)})`, c.x * T, c.y * T, 30 + 46 * q, 17 + 25 * q);
   calBlob(g, `rgba(20,10,10,${(0.36 * q).toFixed(3)})`, c.x * T, c.y * T, 8 + 24 * q, 4 + 11 * q);
 }
+/* the pieces of a building are in the colours of that building: two of its roof, two of its walls, one of its beams */
+function calBits(type, st, id) {
+  if (type !== 'house') return type === 'store' || type === 'market' || type === 'dock' || type === 'logcamp' || type === 'lodge' ? ['#6b4a2c', '#7f5936', '#8a6a44', '#9c7346', '#4a3420'] : ['#5e6872', '#6f5236', '#8b9096', '#a08a68', '#5a3a22'];
+  if (!st) return [id % 3 === 0 ? '#8c3a2c' : id % 3 === 1 ? '#7b4a2a' : '#4f6b7a', id % 3 === 0 ? '#75301f' : id % 3 === 1 ? '#623a20' : '#3d5461', '#b88a58', '#9c7346', '#7a5632'];
+  return st === 1 ? ['#a04d36', '#8f3f29', '#d3c5a8', '#bfb196', '#5a3a22'] : st === 3 ? ['#b5653e', '#8f4d2e', '#a65a3e', '#7d4230', '#5a3a22'] : ['#566472', '#43505c', '#9ea4aa', '#7b8186', '#5a3a22'];
+}
 /* the moment a building goes: boards and tiles fly, and a cloud of dust rolls out and hides the change */
 function calBurst(g, w, e) {
-  const T = CFG.T, q = Math.max(0, Math.min(1, (calT(w) - e.tk) / 42)), X = (e.x + e.w / 2) * T, Y = (e.y + e.h * 0.6) * T, rnd = calRnd(e.x * 331 + e.y * 57), col = ['#8a5a33', '#6b4526', '#b04a36', '#7d848b', '#c9b48a']; if (q >= 1) return;
+  const T = CFG.T, q = Math.max(0, Math.min(1, (calT(w) - e.tk) / 42)), X = (e.x + e.w / 2) * T, Y = (e.y + e.h * 0.6) * T, rnd = calRnd(e.x * 331 + e.y * 57), col = calBits(e.t, e.st, e.bid); if (q >= 1) return;
   for (let k = 0; k < 16; k++) { const a = rnd() * 6.2832, j = rnd(), r = (0.45 + 0.55 * calEase(Math.min(1, q * 1.6))) * e.w * T * (0.15 + 0.7 * j); g.globalAlpha = 0.62 * (1 - q); calBlob(g, k % 3 ? '#b8a07c' : '#8f7a5e', X + Math.cos(a) * r, Y + Math.sin(a) * r * 0.55 - q * 12 * j, 7 + j * 7 + q * 9, 5 + j * 5 + q * 6) }
   for (let k = 0; k < 26; k++) { const a = rnd() * 6.2832, v = 0.4 + rnd(), up = 26 + rnd() * 44, sz = rnd(); g.globalAlpha = 1 - q * q; calPx(g, col[k % 5], X + Math.cos(a) * v * q * 56, Y + Math.sin(a) * v * q * 30 - Math.sin(q * 3.1416) * up * v, 2 + sz * 6 * Math.abs(Math.cos(q * 14 + k)), 2 + sz * 3) }
   g.globalAlpha = 1;
@@ -120,7 +126,7 @@ function calHeap(g, w, e) {
   calPx(g, 'rgba(84,68,50,.5)', X + 1, Y + Ht * 0.3, Wd - 2, Ht * 0.66); calPx(g, 'rgba(84,68,50,.4)', X - 3, Y + Ht * 0.42, Wd + 6, Ht * 0.44);
   calPx(g, burnt ? '#4a4038' : '#8d8478', X + 4, Y + Ht * 0.36, Wd - 8, Ht * 0.52); for (let k = 0; k < 7; k++) calPx(g, burnt ? '#3a302a' : '#776e63', X + 4 + q() * (Wd - 14), Y + Ht * (0.38 + q() * 0.46), 6, 2);       // the bare floor
   if (e.t !== 'dock' && left > 0.4) for (const [x, y, h] of [[0.04, 0.4, 13], [0.17, 0.38, 7], [0.3, 0.38, 4], [0.84, 0.4, 9], [0.7, 0.38, 5], [0.04, 0.84, 6], [0.84, 0.86, 10], [0.7, 0.88, 4]]) { calPx(g, '#6f747a', X + Wd * x, Y + Ht * y - h, 7, h + 3); calPx(g, '#9aa0a6', X + Wd * x, Y + Ht * y - h, 7, 2); calPx(g, 'rgba(0,0,0,.25)', X + Wd * x + 4, Y + Ht * y - h + 2, 2, h + 1) }
-  const pal = burnt ? ['#3a2c24', '#5a4030', '#6f747a', '#2c1f1a', '#8a5a33'] : ['#8a5a33', '#6b4526', '#b04a36', '#7d848b', '#c9b48a', '#5b6a74'], n = Math.round((7 + e.w * e.h * 2.1) * (0.2 + 0.8 * left));
+  const pal = burnt ? ['#3a2c24', '#5a4030', '#6f747a', '#2c1f1a', '#8a5a33'] : calBits(e.t, e.st, e.bid), n = Math.round((7 + e.w * e.h * 2.1) * (0.2 + 0.8 * left));
   for (let k = 0; k < n; k++) { const ax = q(), ay = q(), sz = q(), x = X + 1 + ax * (Wd - 6), y = Y + Ht * (0.34 + ay * 0.58), up = k % 5 === 0; calPx(g, 'rgba(0,0,0,.2)', x + 1, y + 2, up ? 2 : 4 + sz * 7, 1); calPx(g, pal[(q() * pal.length) | 0], x, y, up ? 2 : 3 + sz * 7, up ? 4 + sz * 5 : 2) }
   for (let k = 0; k < 2 * left; k++) { const x = X + q() * Wd * 0.6, y = Y + Ht * (0.35 + q() * 0.4), d = q() < 0.5 ? 1 : -1; for (let i = 0; i < 9; i++) calPx(g, i % 3 ? '#7a4f2c' : '#94643a', x + i * 2, y + d * i, 3, 2) }       // fallen beams
 }
@@ -128,7 +134,7 @@ function calHeap(g, w, e) {
 function calTrack(g, w, m) {
   const T = CFG.T, p = Math.max(0, Math.min(1, (w.tick - m.t) / (m.t2 - m.t))), fade = Math.max(0, 1 - Math.max(0, w.day - m.day - 8) / 32);
   if (!fade || !p) return;
-  const q = calRnd(m.seed * 977 + 11), col = ['#8a5a33', '#6b4526', '#b04a36', '#5b6a74', '#c9b48a'];
+  const q = calRnd(m.seed * 977 + 11), col = ['#8a5a33', '#6b4526', '#7a5a40', '#5b6a74', '#c9b48a'];
   g.globalAlpha = fade;
   for (let s = 0; s < 1; s += 0.018) {
     const a = q(), b = q(), d = q(), e = q(); if (s > p) break;
@@ -211,7 +217,8 @@ function calTorn(g, w, m) {
   const x = X + W * (0.22 + q() * 0.3), y = Y + H * (0.2 + q() * 0.15), hw = Math.min(14, W * 0.34);
   calPx(g, '#241c18', x, y, hw, 6); calPx(g, '#241c18', x + 2, y - 2, hw - 6, 2); calPx(g, '#241c18', x + 3, y + 6, hw - 5, 2);
   calPx(g, '#a87a48', x - 1, y + 2, hw + 3, 1); calPx(g, '#6b4a2a', x + hw * 0.5, y - 3, 1, 10);
-  for (let k = 0; k < 7; k++) { const a = q(), c = q(); calPx(g, k % 3 ? '#8a5a33' : '#b04a36', X - 3 + a * (W + 4), Y + H - 4 + c * 6, 3 + q() * 5, 2) }
+  const c = calBits(b.type, b.style, b.id);       // a little heap of its own slates and splinters below the hole, thinning out to the sides
+  for (let k = 0; k < 13; k++) { const u = (q() + q() + q()) / 3, d = Math.abs(u - 0.5) * 2, px = x + hw / 2 + (u - 0.5) * W * 1.3, py = Y + H - 2 + q() * 4 - (1 - d) * 2, sz = 2 + ((q() * 2.4) | 0); calPx(g, 'rgba(0,0,0,.22)', px, py + 2, sz, 1); calPx(g, c[k % 5], px, py, sz, 2) }
 }
 /* The tornado is drawn as moving air, not as a solid thing: a see-through veil with ragged edges, dozens of short strands of wind that spiral up it,
    dust boiling at its foot, a torn cloud above, and long gusts sweeping the village around it. */

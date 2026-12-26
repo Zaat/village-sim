@@ -103,7 +103,7 @@ function calamityTick(w) {
   } else if (c.k === 'quake') { if (w.tick >= c.t1 && w.tick < c.t2 && (w.tick - c.t1) % 4 === 0) quakeStrike(w, c); if (w.tick === c.t2) { C.echo = { at: c.t2 + 700 + Math.round(500 * calHash(c.id, w.seed & 0xffff)), x: c.x, y: c.y, r: c.r * 0.8 }; calMark(w, { k: 'crack', x: c.x, y: c.y, r: c.r, t: c.t1, day: w.day, seed: c.id }) } }
   else if (c.k === 'flood') { if (w.tick >= c.t1 && w.tick <= c.t2 && (w.tick - c.t1) % 10 === 0) floodStrike(w, c) }
   else if (w.tick === c.t2) meteorStrike(w, c);
-  if (w.tick === c.t2 + 1) { C.last = { at: w.tick, k: c.k, s: c.s, id: c.id, x: c.x, y: c.y, day: w.day, mine: c.mine, t: c.tally }; calReport(w, c); let up = 0; for (const e of (C.wrecks || [])) if (e.dig > 0) for (const v of w.vills) if (up < 16 && v.sleeping && v.isAdult() && !casDown(v) && Math.hypot(v.x - e.x, v.y - e.y) < 14) { up++; v.abort(0) } }       // cries for help wake the neighbours
+  if (w.tick === c.t2 + 1) { C.last = { at: w.tick, t0: c.t0, k: c.k, s: c.s, id: c.id, x: c.x, y: c.y, day: w.day, mine: c.mine, t: c.tally }; calReport(w, c); let up = 0; for (const e of (C.wrecks || [])) if (e.dig > 0) for (const v of w.vills) if (up < 16 && v.sleeping && v.isAdult() && !casDown(v) && Math.hypot(v.x - e.x, v.y - e.y) < 14) { up++; v.abort(0) } }       // cries for help wake the neighbours
   if (w.tick >= c.t3) { C.cur = null; w.under = null }
 }
 
@@ -141,7 +141,7 @@ function calDamage(w, c, b, amt) {
 function calWreck(w, c, box, type, b, cnt) {
   const C = w.cal; C.had = C.had || {}; C.had[type] = Math.max(C.had[type] || 0, cnt); const same = e => e.x === box.x && e.y === box.y; w.scars = w.scars.filter(e => !same(e)); if (w.rubble) w.rubble = w.rubble.filter(e => !same(e));
   const n = Math.max(6, Math.round(box.w * box.h * ((b.style || 0) >= 2 ? 1.9 : 1.3))), e = { wreck: true, ...box, t: type, by: c.k, n, left: n, day: w.day, tk: w.tick, hid: (C.hid = (C.hid || 0) + 1) };
-  if (b.dir) e.dir = b.dir; if (b.stilt) e.stilt = true; if (type === 'house') e.tent = calTentSpot(w, e); (C.wrecks || (C.wrecks = [])).push(e); calHold(w, e, true); return e;
+  if (b.style) e.st = b.style; e.bid = b.id; if (b.dir) e.dir = b.dir; if (b.stilt) e.stilt = true; if (type === 'house') e.tent = calTentSpot(w, e); (C.wrecks || (C.wrecks = [])).push(e); calHold(w, e, true); return e;
 }
 /* a family that lost its home camps close by until it is rebuilt */
 function calTentSpot(w, e) {

@@ -1275,9 +1275,9 @@ document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { setSpeed
 const spMenuClose = () => $('spMenu').classList.remove('open');
 $('spLabel').onclick = e => { e.stopPropagation(); const m = $('spMenu'); if (m.classList.contains('open')) spMenuClose(); else m.classList.add('open') };
 document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.stepper')) spMenuClose() });
-$('playBtn').onclick = () => setSpeed(speed > 0 ? 0 : lastSpeed || 10); $('spDown').onclick = () => stepSpeed(-1); $('spUp').onclick = () => stepSpeed(1); $('stepBtn').onclick = e => advance(e.shiftKey);
+$('playBtn').onclick = () => setSpeed(speed > 0 ? 0 : lastSpeed || 10); $('spDown').onclick = () => stepSpeed(-1); $('spUp').onclick = () => stepSpeed(1);
 /* v0.43: "Run to…" runs at the current speed (at least 30x) until the target, then pauses and shows what happened; Pause or any speed key cancels it */
-$('runTo').onchange = () => { const k = $('runTo').value; $('runTo').value = ''; if (!k || !world || tt) return; momentsUpdate(world); runTarget = runToMake(world, k); if (!(speed >= 30)) setSpeed(100) };
+$('runTo').onchange = () => { const k = $('runTo').value; $('runTo').value = ''; if (!k || !world || tt) return; if (k === 'day') { advance(false); return } momentsUpdate(world); runTarget = runToMake(world, k); if (!(speed >= 30)) setSpeed(100) };
 function runToCheck() { if (!runTarget || !world) return; if (speed === 0) { runTarget = null; return } if (runToHit(world, runTarget)) { const a = runTarget.from, b = world.day; runTarget = null; setSpeed(0); renderRunSummary(a, b) } }
 $('zin').onclick = () => zoomAt(1.3, R.vw / 2, R.vh / 2); $('zout').onclick = () => zoomAt(1 / 1.3, R.vw / 2, R.vh / 2);
 /* v0.50 (#298): Follow lives in the Inspector beside the villager it follows (F still toggles it) */
