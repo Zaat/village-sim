@@ -596,7 +596,7 @@ function render(w, sel, now) {
   if (w.festival) bunting(g, w, now);       // before the disasters: a funnel passes in front of the flags
   try { if (typeof calOver === 'function') calOver(g, w, now) } catch (e) { console.error(e) }       // v0.58: the funnel, the meteor, their smoke
   try { if (typeof droneArt === 'function') droneArt(g, w, now, x0, x1, y0, y1) } catch (e) { console.error(e) }       // v0.48: delivery drones
-  if (w.play && w.play.on && typeof playDraw === 'function') playDraw(g, w, now);
+  if (w.play && w.play.on && typeof playDraw === 'function') playDraw(g, w, now); else if (typeof PU !== 'undefined' && PU.tool === 'disaster' && PU.hover) dzAim(g, PU.hover, now);
   if (w.fog && w.seen) { updateFog(w); g.imageSmoothingEnabled = true; g.drawImage(R.fog, 0, 0, W * T, H * T); g.imageSmoothingEnabled = false }      // unexplored lands and sea stay in the mist, covering everything beneath
   try { hamletMarks(g, w, z) } catch (e) { console.error(e) }       // v0.53 (#335): a faint outline and name on every hamlet
   if (w.neigh) for (const n of w.neigh) if (n.found && Math.abs(n.x * T - c.x) < R.vw / z && Math.abs(n.y * T - c.y) < R.vh / z) neighLabel(g, n);

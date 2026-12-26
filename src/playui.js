@@ -185,7 +185,7 @@ function puPaintAdd(x, y) {
   else for (const [a, b] of puBrushTiles(x, y, PU.brush)) { const k = a + ',' + b; if (puIn(a, b) && !PU.paint.seen.has(k)) { PU.paint.seen.add(k); PU.paint.tiles.push([a, b]) } }
 }
 function puMove(e) {
-  if (!puOn()) return false;
+  if (!puOn() && PU.tool !== 'disaster') return false;       // a disaster can also be aimed in Watch (v0.58.1)
   const [sx, sy] = puCanvasXY(e), t = puTile(sx, sy);
   if (PU.dragG) { const [bw, bh] = CFG.SIZE[PU.type]; PU.hover = { x: t.x - PU.dragG.dx + (bw >> 1), y: t.y - PU.dragG.dy + (bh >> 1), sx, sy }; puGhostCheck(); return true }
   if (PU.touch && PU.pend) return false;                                                    // panning the map must not carry the pending ghost along
@@ -222,7 +222,7 @@ function puConfPos() {                                                          
 }
 function puUp(e) {
   if (e.pointerType && e.pointerType !== 'mouse') { clearTimeout(PU._gt); PU._gt = setTimeout(() => { const g = $('pghost'); if (g && !PU.pend) g.style.display = 'none' }, 1800) }
-  if (!puOn()) return false;
+  if (!puOn() && PU.tool !== 'disaster') return false;
   if (PU.hold) { clearTimeout(PU.hold); PU.hold = null } PU.holdMoved = 0;
   if (PU.holdFired) { PU.holdFired = false; cv.classList.remove('drag'); return true }
   if (e.button === 2) return true;
@@ -265,7 +265,7 @@ function puMenuAt(sx, sy, cx, cy) {
   m.onclick = ev => { const b = ev.target.closest('[data-pmi]'); if (!b) return; m.style.display = 'none'; if (b.dataset.pmi !== 'x') puOrder(PU.menu[+b.dataset.pmi]); PU.menu = null };
 }
 function puKey(e) {
-  if (!puOn()) return false; const k = e.key.toLowerCase(); if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return false;
+  if (!puOn()) { if (e.key !== 'Escape' || PU.tool !== 'disaster') return false; puTool('select'); return true } const k = e.key.toLowerCase(); if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return false;
   if (k === ' ') puKeysDown[' '] = true;
   if (e.key === 'Escape') { if (PU.menu) { PU.menu = null; $('pmenu').style.display = 'none'; return true } if (PU.tool !== 'select') { puTool('select'); return true } if (PU.panel) { PU.panel = null; puRefresh(); return true } if (PU.sel.length) { PU.sel = []; puRefresh() } return false }
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -301,7 +301,7 @@ $('sel').addEventListener('pointerdown', e => {
   else if (playCancelBp(world, +b.dataset.pcancel)) { selected = null; updateUI() } else puNote('Work has already started there.');
 });
 cv.addEventListener('contextmenu', e => {
-  e.preventDefault(); if (!puOn()) return;
+  e.preventDefault(); if (!puOn() && PU.tool !== 'disaster') return;
   if (PU.tool !== 'select') { puTool('select'); return }
   const [sx, sy] = puCanvasXY(e), t = puTile(sx, sy); if (!puIn(t.x, t.y)) return;
   if (!puAdults().length) { puNote('Pick someone first: click a villager, or drag a box with Shift.'); return }

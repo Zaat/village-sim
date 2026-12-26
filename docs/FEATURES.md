@@ -2,10 +2,15 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## Disaster button (new in 0.58.1)
+
+- The disaster button is always in the bar: the meteor button now shows in Watch as well as in Play, on phones and narrow windows too. Pick a kind and a size, then click the map.
+- Music makes room: only when the bar is really full, as on the narrowest phones, the music button moves into the menu as "Music…". The M key works as before.
+
 ## Rewind and disasters (new in 0.58)
 
 - Rewind: Time travel now also goes back. The game keeps a point at the start of each of the last ten years, one before every skip ahead, and one of where you were before going back.
-- Five disasters: tornado, earthquake, flood, meteor and fire, each with its own warning, look, sound and damage. Strength decides the harm, and old or worn buildings suffer most. In Play you can start one yourself, in three sizes.
+- Five disasters: tornado, earthquake, flood, meteor and fire, each with its own warning, look, sound and damage. Strength decides the harm, and old or worn buildings suffer most. You can also start one yourself, in three sizes.
 - People react: they run, freeze, huddle or look for their family, each from the spot where they stand. They carry water to fires, stay out of flooded streets, and follow four new orders.
 - Rescue and graveyards: people buried under a fallen building can be dug out, the badly hurt are carried to a bed or the hospital, and the dead are laid to rest. Afterwards the village clears the wreckage, mourns, and may get help from a friendly neighbour.
 - Music that follows events: quiet before the blow, heavy while it lasts, and light while people clear up. Founding a colony has its own song.

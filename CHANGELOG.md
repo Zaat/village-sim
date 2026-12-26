@@ -2,6 +2,14 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.58.1 — Disaster button
+
+**The disaster button is always in the bar (#434).** The meteor button now shows in Watch as well as in Play, on phones and narrow windows too. Pick a kind and a size, then click the map.
+
+**Music makes room (#434).** Only when the bar is really full, as on the narrowest phones, the music button moves into the menu as "Music…". The M key works as before.
+
+Issues: #434
+
 ### v0.58 — Rewind and disasters
 
 ![A pale tornado touches down in the middle of a town: houses break up in the dust at its foot, and tents stand where families have lost their homes](docs/screenshots/v0.58-tornado.png)

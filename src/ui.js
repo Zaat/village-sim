@@ -366,6 +366,7 @@ function foodWord(h) { return h > 70 ? 'well fed' : h > 40 ? 'fed' : h > 15 ? 'h
 const foodBar = h => bar(i18n('Hunger') + ' (' + i18n(foodWord(h)) + ')', h, '#e0a458');
 function nameOf(id) { const v = world.vills.find(x => x.id === id); return v ? v.name : null }
 function updateUI() {
+  dzSync();
   overCheck(); renderConcerns(); decisionsRender(); followRender();
   try { achUpdate(); colUpdate(); if (viewCol) colPanelRender() } catch (e) { dbgNote('colony', e) }
   const w = world, hrs = (6 + w.tod * 24) % 24, hh = Math.floor(hrs), mm = Math.floor((hrs - hh) * 60), s = w.season;
@@ -1133,7 +1134,9 @@ mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId);
 let viewCol = false, colUnseen = false, colCount = -1, colSigSeen = '', colTab = 'people', colHtml = '';
 /* v0.50: keep notices clear of the control bar when it wraps (phones): --ctlb is the bar's bottom edge, measured in the map area */
 function ctlBottom() { const c = $('ctl'), t = $('toasts'), host = t && t.offsetParent; if (!c || !host) return; const v = Math.round(c.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 6); host.style.setProperty('--ctlb', v + 'px') }
-try { if ($('ctl') && typeof ResizeObserver === 'function') new ResizeObserver(ctlBottom).observe($('ctl')); addEventListener('resize', ctlBottom) } catch (e) { }
+/* v0.58.1 (#434): when the bar would need a second line, the music button moves into the menu; every other button stays */
+function ctlFit() { const c = $('ctl'), B = document.body.classList, s = $('sndBtn'); if (!c || !s) return; B.remove('sndfold'); if (s.offsetWidth && $('menuBtn').offsetTop > $('playBtn').offsetTop + 12) B.add('sndfold'); ctlBottom() }
+try { if ($('ctl') && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => requestAnimationFrame(ctlFit)); o.observe($('ctl')); o.observe($('stage')) } addEventListener('resize', ctlFit) } catch (e) { }
 /* v0.50 (#287): a small toast for each new achievement; it fades by itself, never pauses or steals focus, and can be turned off in Settings. Nothing shows for what a loaded game already had. */
 let achShown = -1, achWorld = null;
 function achUpdate() {
@@ -1170,7 +1173,7 @@ function showWorld(toCol) {
   if (!world) return; const c = shownColony(); toCol = !!toCol && !!c; if (toCol === viewCol) return;
   if (toCol) { R.camHome = R.cam; if (!R.camCol) { const M = colonyMap(world, c); R.camCol = { x: (M.spot.x + 0.5) * CFG.T, y: (M.spot.y + 0.5) * CFG.T, z: Math.max(1.2, Math.min(2.4, R.vw / 560)) } } R.cam = R.camCol; R.col = c }
   else { cv.title = ''; R.camCol = R.cam; R.cam = R.camHome || R.cam; R.col = null; R.terrKey = ''; R.colKey = ''; R.colMiniKey = '' }
-  viewCol = toCol; world.awayView = toCol; selected = null; follow = false; document.body.classList.toggle('col', toCol); $('worldChip').classList.remove('pulse');
+  viewCol = toCol; world.awayView = toCol; selected = null; follow = false; document.body.classList.toggle('col', toCol); $('worldChip').classList.remove('pulse'); dzSync();
   if (toCol) { colUnseen = false; colSigSeen = colSig(c); colHtml = '' } clampCam(); updateUI();
 }
 /* v0.50 (#304): the names of finds and the rival's base show on hover (the little icons are always there once found) */

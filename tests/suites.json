@@ -175,6 +175,15 @@
   "ui_saves_icons",
   "ui_popups", "ui_rewind", "ui_disaster"],
  "ui_only": [
+  "aftersound",
+  "calamityart",
+  "casualtyart",
+  "colonysong",
+  "crowdpanic",
+  "disastersound",
+  "disasterui",
+  "linkart",
+  "quakefloodart",
   "render",
   "colonyart",
   "colonyfine",
@@ -208,6 +217,7 @@
   "futureart"
  ],
  "touch": {
+  "i18n": ["i18n_events", "minds_events", "voices_events"],
   "services": [
    "services_events",
    "golden",

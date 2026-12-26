@@ -294,7 +294,7 @@ The first land took its mountains straight from the high ground of one smooth no
 
 ## 36. Rewind and disasters (v0.58)
 - **Going back keeps the world's dice.** What nature was going to do still happens after going back; a disaster the player started does not. Points live in the browser's save store: ten years, three villages.
-- **A disaster is announced, strikes and is worked off.** Strength decides harm. Hand-made disasters stay out of the score. Natural ones come about once in fifteen to twenty years, never in the first three, and can end a village.
+- **A disaster is announced, strikes and is worked off.** Strength decides harm. Hand-made disasters stay out of the score. The button is in the bar in Watch and in Play (v0.58.1): starting one is an event in the world, not an order to the village. On a very narrow screen the music button gives up its place for it. Natural ones come about once in fifteen to twenty years, never in the first three, and can end a village.
 - **People react from where they stand.** Named villagers are simulated (`src/panic.js`); the counted crowd is display only (`src/crowdpanic.js`) and never jumps to a new place. Reactions come from a hash, not from the world's random stream, so a loaded save does the same.
 - **Real rescue, not decoration.** The trapped lose strength until they are dug out, the hurt recover or die, and the dead are buried. Children are never shown. Overall danger was kept close to v0.57 by measuring deaths before and after.
 - **Picture and sound hit together.** The blow is booked a moment ahead so it is heard when it is seen. The heavy music stays until the fires are out and nobody is trapped; only then comes the light piece.

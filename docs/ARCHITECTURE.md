@@ -53,7 +53,7 @@
 | `src/quakefloodart.js` | cracks, dust and shaking; flood water, rain, water at the walls (display only) |
 | `src/casualties.js` | people who are trapped, badly hurt or dead: digging out, carrying to a bed, burial, the graveyard; wolves may take a body |
 | `src/casualtyart.js` | how they look: lying hurt, an arm out of the rubble, the litter, graves (display only, no blood) |
-| `src/disasterui.js` | the disaster button and list (Play only), aiming, and the card when one is over |
+| `src/disasterui.js` | the disaster button and list (Watch and Play), aiming, and the card when one is over |
 | `src/colonysong.js` | the colony song: starts with the colony film and plays on over the new colony |
 | `src/aftersound.js` | the light piece played after a disaster while people clear up (called by disastersound.js) |
 | `src/panic.js` | how named villagers take a disaster: freeze, run, look for family, huddle, help, and the shaken hours after; the flood map (`w.under`) nobody walks into |

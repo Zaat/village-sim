@@ -44,6 +44,7 @@ function affected() {
     if (base && cfg.ui_only.includes(base)) { why.push(f + ' (browser only)'); continue }
     if (/^tests\/(\w+)\.js$/.test(f)) { const s = /^tests\/(\w+)\.js$/.exec(f)[1]; if (cfg.node.includes(s)) set.add(s); why.push(f); continue }
     if (f === 'index.html' || f === 'style.css') { why.push(f + ' (browser only)'); continue }
+    if (f === 'tests/suites.json') { why.push(f + ' (the lists only)'); continue }       // v0.58.1: which test runs when; it cannot change the game
     why.push(f);
     for (const s of (cfg.touch[base] || cfg.node)) set.add(s);
   }
