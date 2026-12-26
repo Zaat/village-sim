@@ -64,3 +64,4 @@ v0.55 662efba
 v0.56 e219caa
 v0.57 8cbed79
 v0.58 dbd3bbb
+v0.58.1 b4cf37f
