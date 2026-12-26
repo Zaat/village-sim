@@ -230,7 +230,8 @@ class World {
     if (this._nodes > SEARCH_BUDGET) { this.deferredSearch = true; this.dbg.deferred = (this.dbg.deferred || 0) + 1; return null }       // too many map floods this tick: the caller waits and tries again
     const { W, H } = CFG, dist = this._d, prev = this._p, seen = this._seen, ds = this._ds, hk = this._hk, hv = this._hv, st = ++this._st;
     const rc = goal.rect, fx = this._fx, hf = rc && !fx ? (x, y) => 0.55 * Math.max(0, (x < rc.x ? rc.x - x : x >= rc.x + rc.w ? x - (rc.x + rc.w - 1) : 0) + (y < rc.y ? rc.y - y : y >= rc.y + rc.h ? y - (rc.y + rc.h - 1) : 0) - 1) : null;       // the cheapest step costs 0.55 (a road), so this never overestimates
-    const s = sy * W + sx; dist[s] = 0; seen[s] = st; prev[s] = -1; let hs = 1; hk[0] = hf ? hf(sx, sy) : 0; hv[0] = s;
+    const s = sy * W + sx, wet = this.wet && !this.wet[s] && !goal.wade ? this.wet : null; dist[s] = 0;       // v0.58: nobody walks into flood water, but whoever stands in it may walk out
+    seen[s] = st; prev[s] = -1; let hs = 1; hk[0] = hf ? hf(sx, sy) : 0; hv[0] = s;
     while (hs > 0) {
       const u = hv[0]; hs--;
       if (hs > 0) { const lk = hk[hs], lv = hv[hs]; let i = 0; for (; ;) { let c = 2 * i + 1; if (c >= hs) break; if (c + 1 < hs && hk[c + 1] < hk[c]) c++; if (hk[c] >= lk) break; hk[i] = hk[c]; hv[i] = hv[c]; i = c } hk[i] = lk; hv[i] = lv }
@@ -239,7 +240,7 @@ class World {
       if (dist[u] > maxCost) continue;
       for (let k = 0; k < 4; k++) {
         const nx = ux + NB[k][0], ny = uy + NB[k][1]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const v = ny * W + nx; if (ds[v] === st) continue; let extra = 0;
+        const v = ny * W + nx; if (ds[v] === st || (wet && wet[v])) continue; let extra = 0;
         if (!this.walkable(v)) { if (!through || !this.passable(v)) continue; extra = 6 }
         const t = this.terr[v], nd = dist[u] + extra + (this.road[v] ? 0.55 : t === TERR.GRASS ? 1 : t === TERR.SAND ? 1.15 : 1.4);
         if (seen[v] !== st || nd < dist[v]) {
@@ -261,7 +262,7 @@ class World {
     const n = Math.ceil(len / 0.2), px = -dy / len * 0.3, py = dx / len * 0.3;
     for (let k = 1; k < n; k++) {
       const t = k / n, x = x0 + dx * t, y = y0 + dy * t;
-      for (let m = -1; m <= 1; m++) { const i = Math.floor(y + py * m) * W + Math.floor(x + px * m); if (!this.walkable(i)) return false; const tr = this.terr[i]; if (tr !== TERR.GRASS && tr !== TERR.SAND) return false }
+      for (let m = -1; m <= 1; m++) { const i = Math.floor(y + py * m) * W + Math.floor(x + px * m); if (!this.walkable(i) || (this.wet && this.wet[i])) return false; const tr = this.terr[i]; if (tr !== TERR.GRASS && tr !== TERR.SAND) return false }
     }
     return true;
   }

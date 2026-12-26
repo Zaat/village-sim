@@ -137,7 +137,7 @@ function drawCrowd(g, w, inView, T, now) {
   const per = C.n / hs.length, tod = w.tod, night = tod >= CW_DAY.in, st = CW.stats; st.figures = 0; st.walking = 0; st.working = 0;
   const P = { x: 0, y: 0, dx: 0 }, Q = { x: 0, y: 0 };
   for (const h of hs) {
-    if (!inView(h.x, h.y, h.w, h.h) && !(live && cwNear(h, inView))) continue;
+    if (!inView(h.x, h.y, h.w, h.h) && !(live && cwNear(h, inView))) continue; if (w.wet && cpOut(w, h)) continue;       // v0.58: away from the flooded streets
     const k = Math.min(8, Math.max(0, Math.round(per + ((h.id * 7919) % 5 - 2) * 0.3)));
     const home = live ? cwHome(w, h, C) : null, doorX = h.x + h.w / 2, doorY = h.y + h.h + 0.5;
     for (let i = 0; i < k; i++) {
@@ -169,7 +169,7 @@ function drawCrowd(g, w, inView, T, now) {
       } else if (t >= CW_DAY.home) {
         if (soc && going) { const r = cwRoute(w, h, soc); if (!r) continue; walkAlong(r, (t - CW_DAY.home) / (CW_DAY.in - CW_DAY.home), true) }
       }
-      const gx = Math.floor(x), gy = Math.floor(y); if (!inView(gx, gy, 1, 1)) continue;
+      const gx = Math.floor(x), gy = Math.floor(y); if (!inView(gx, gy, 1, 1) || (w.wet && w.wet[gy * CFG.W + gx])) continue;
       const ph = (now / 700) + s, still = mode === 'idle' || mode === 'chat' ? (Math.abs(Math.sin(ph)) < 0.35 ? 1 : 0) : 0, sw = mode === 'work' ? ((now / 220 + s) | 0) % 2 : 0;
       const ax = Math.round(x * T), ay = Math.round(y * T);
       const veh = mode === 'walk' ? cwVehicleKind(w, role, s) : null;
@@ -210,7 +210,7 @@ function cwClock(now, sp) { const d = CWK.last ? Math.min(250, Math.max(0, now -
 function cwServices(g, w, inView, T, now, hs) {
   if (!w.of) return; const mv = cwClock(now, typeof R !== 'undefined' && R.speed !== undefined ? R.speed : 1); let veh = 0, fig = 0; const P = { x: 0, y: 0, dx: 0 }, tod = w.tod, near = (b, pad) => inView(b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2);
   const L = transportLevel(w), drive = (b, c, kind, ph, s) => {         // a vehicle going along the road from a to b and back (ph 0..1), or standing when there is no road
-    const r = cwRoute(w, b, c); if (!r) return false; const f = ph < 0.5 ? ph * 2 : 2 - ph * 2; cwAt(r, f, P);
+    const r = cwRoute(w, b, c); if (!r) return false; const f = ph < 0.5 ? ph * 2 : 2 - ph * 2; cwAt(r, f, P); if (w.wet && w.wet[(P.y | 0) * CFG.W + (P.x | 0)]) return false;
     cwVehicle(g, Math.round(P.x * T), Math.round(P.y * T), kind, (ph < 0.5 ? P.dx : -P.dx) >= 0 ? 1 : -1, now, s); veh++; return true };
   const fires = typeof burningOf === 'function' ? burningOf(w) : [];
   if (fires.length) { const sts = w.of('firestation'); for (const f of fires.slice(0, 3)) { if (veh >= CW_SVC.maxVeh || !near(f, 20)) continue; const st = sts.slice().sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0]; if (st) drive(st, f, 'fire', ((mv / 6000) + f.id * 0.37) % 1, f.id) } }
@@ -226,7 +226,7 @@ function cwServices(g, w, inView, T, now, hs) {
     if (fig >= CW_SVC.maxFig || !near(sc, 14)) continue; const homes = cwHomesNear(sc, hs, 5);
     for (let i = 0; i < 4 && i < homes.length; i++) {
       const hm = homes[i], s = (sc.id * 31 + i * 17) % 97;
-      if (pupil) { const r = cwRoute(w, hm, sc); if (!r) continue; cwAt(r, Math.min(1, (tod - CW_DAY.leave) / (CW_DAY.arrive - CW_DAY.leave)), P); cwFigure(g, Math.round(P.x * T), Math.round(P.y * T), s, 2, ((now / 140 + s) | 0) % 2, ((now / 140 + s) | 0) % 2); fig++ }
+      if (pupil) { const r = cwRoute(w, hm, sc); if (!r) continue; cwAt(r, Math.min(1, (tod - CW_DAY.leave) / (CW_DAY.arrive - CW_DAY.leave)), P); if (isWet(w, P.x, P.y)) continue; cwFigure(g, Math.round(P.x * T), Math.round(P.y * T), s, 2, ((now / 140 + s) | 0) % 2, ((now / 140 + s) | 0) % 2); fig++ }
       else if (tod >= CW_DAY.arrive && tod < CW_DAY.finish && i < 2) { cwFigure(g, Math.round((sc.x + 0.7 + i * 1.1) * T), Math.round((sc.y + sc.h + 0.5) * T), s, 2, 0, 0); fig++ }       // at play by the door
     }
   }

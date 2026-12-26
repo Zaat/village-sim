@@ -107,6 +107,7 @@ function casGrave(w, b, quiet) {
 const casSpot = (w, g) => { const y = casOf(w).yards[g.y]; return y && { x: y.x + (g.s / YARD_AT | 0) % y.w + ((g.s % YARD_AT) + 0.5) / YARD_AT, y: y.y + ((g.s / YARD_AT / y.w) | 0) * 0.9 + 0.78 } };
 
 /* ----- helping: called when a grown villager is choosing what to do ----- */
+const casWade = f => { f.wade = true; return f };       // helpers go through flood water
 function casHelp(w, v) {
   const C = w.cas, cal = w.cal; if (!v.isAdult() || v.boat || v.energy < 12 || (cal && calShelterNow(w))) return false;
   const far = o => Math.hypot(v.x - o.x, v.y - o.y);
@@ -115,7 +116,7 @@ function casHelp(w, v) {
     const all = calOrder(w, 'd_search'), e = cal.wrecks.filter(e => e.dig > 0 && (e.diggers || 0) < (all ? 9 : 5) && far(e) < (all ? 160 : 55)).sort((a, b) => (far(a) + (a.diggers || 0) * 6) - (far(b) + (b.diggers || 0) * 6))[0];
     if (e) {
       e.diggers = (e.diggers || 0) + 1; v.digs = e; v.jobKind = 'rescue'; const on = () => cal.wrecks.includes(e) && e.dig > 0;
-      v.steps = [go(w.goalRect(e), null, 'Running to the wreckage', { maxCost: all ? 260 : 130, check: on }), work(v.wt(55, 'build'), 'Digging for survivors', () => { if (on() && --e.dig <= 0) casOpen(w, e, v) }, { check: on, dig: true })]; return true;
+      v.steps = [go(casWade(w.goalRect(e)), null, 'Running to the wreckage', { maxCost: all ? 260 : 130, check: on }), work(v.wt(55, 'build'), 'Digging for survivors', () => { if (on() && --e.dig <= 0) casOpen(w, e, v) }, { check: on, dig: true })]; return true;
     }
   }
   /* 2 carry the hurt to a bed */
@@ -123,7 +124,7 @@ function casHelp(w, v) {
   if (hurt) {
     const bed = casBed(w, hurt); if (bed) {
       hurt.hurt.by = v.id; v.bear = hurt.id; v.jobKind = 'bearer'; const on = () => hurt.alive && !!hurt.hurt && hurt.hurt.by === v.id;
-      v.steps = [go((x, y) => Math.abs(x + 0.5 - hurt.x) + Math.abs(y + 0.5 - hurt.y) <= 1.8, null, 'Running to help the injured', { maxCost: 130, check: on }), work(14, 'Lifting the injured', null, { check: on }),
+      v.steps = [go(casWade((x, y) => Math.abs(x + 0.5 - hurt.x) + Math.abs(y + 0.5 - hurt.y) <= 1.8), null, 'Running to help the injured', { maxCost: 130, check: on }), work(14, 'Lifting the injured', null, { check: on }),
         go(w.goalRect(bed), null, 'Carrying the injured', { maxCost: 260, check: on, litter: 'hurt' }), work(8, 'Laying them in bed', () => { if (!on()) return; hurt.hurt.by = 0; hurt.hurt.bed = bed.id; v.bear = 0; v.mood = Math.min(100, v.mood + 3); if (hurt.id !== v.partner) v.story(`Carried ${hurt.name} to safety.`) }, { check: on, litter: 'hurt' })]; return true;
     }
   }

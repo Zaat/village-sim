@@ -202,7 +202,7 @@ function farmArt(g, w, b, now) {
   if (win) { rc(g, 'rgba(255,255,255,.6)', X, Y, Wd, Ht) }
 }
 function houseArtLate(g, w, b, night, now, st) {          // brick house, townhouse, apartment block
-  const X = b.x * CFG.T, Y = b.y * CFG.T, s = w.season, lit = b.occ.length > 0, win = lit && night ? '#ffd76a' : '#9fc4d8';
+  const X = b.x * CFG.T, Y = b.y * CFG.T, s = w.season, lit = b.occ.length > 0 && !fldDark(w, b), win = lit && night ? '#ffd76a' : '#9fc4d8';
   rc(g, 'rgba(0,0,0,.22)', X + 2, Y + 29, 30, 3);
   if (st === 3) {                                // brick: warm red courses, orange tiles, a chimney
     rc(g, '#a65a3e', X + 3, Y + 14, 26, 16); for (let r = 0; r < 5; r++) { rc(g, '#7d4230', X + 3, Y + 16 + r * 3, 26, 1); for (let c = 0; c < 6; c++) rc(g, '#7d4230', X + 3 + (r % 2 ? 2 : 0) + c * 4, Y + 14 + r * 3, 1, 3) }
@@ -269,7 +269,7 @@ function visitSail(w) {
   return el < S ? 1 - sm(el / S) : el > tot - S ? sm((el - (tot - S)) / S) : 0;
 }
 function houseArt(g, w, b, night, now) {
-  const X = b.x * CFG.T, Y = b.y * CFG.T, s = w.season, lit = b.occ.length > 0, st = b.style || 0;
+  const X = b.x * CFG.T, Y = b.y * CFG.T, s = w.season, lit = b.occ.length > 0 && !fldDark(w, b), st = b.style || 0;
   gardenArt(g, w, b);
   if (st >= 3) return houseArtLate(g, w, b, night, now, st);
   rc(g, 'rgba(0,0,0,.22)', X + 2, Y + 29, 30, 3);
@@ -507,11 +507,12 @@ function drawVillager(g, v, w, now, sel) {
     const t = (now / 500) % 3; g.fillStyle = '#fff'; g.font = '6px sans-serif'; g.fillText('z', x + 4 + t, y - 9 - t * 2); return;
   }
   const mv = v.cur && v.cur.type === 'go' && v.path.length > 0, ph = mv ? ((now / 140) | 0) % 2 : 0, work = v.cur && v.cur.type === 'work' && !v.fighting && v.label !== 'Idling' && !/Chat|Talk|Feast|Eat|Hid/.test(v.label), sw = work ? ((now / 160) | 0) % 2 : 0;
+  const fear = v.cur && v.cur.fear; if (fear) fearStance(g, v, fear, now);       // v0.58: crowdpanic.js
   if (mv && ph && !v.boat) g.translate(0, -0.7);
   if (v.boat) g.translate(0, 2); else { rc(g, '#3b3f4a', -2, -4, 2, 4 - (ph ? 1 : 0)); rc(g, '#3b3f4a', 1, -4, 2, 4 - (ph ? 0 : 1)) }
   rc(g, shirt, -3, -9, 6, 6); rc(g, 'rgba(0,0,0,.15)', -3, -4, 6, 1); if (s === 3) rc(g, '#e8edf0', -3, -9, 6, 1);
-  rc(g, skin, -4, -8 + (ph ? 1 : 0), 1, 3); rc(g, skin, 3, -8 - (work ? sw * 2 : (ph ? 0 : 1)), 1, 3);
-  rc(g, skin, -2, -13, 5, 5); rc(g, hair, -2, -14, 5, 2); rc(g, hair, -3, -13, 1, 3); rc(g, '#222', 1, -11, 1, 1);
+  if (!fear) { rc(g, skin, -4, -8 + (ph ? 1 : 0), 1, 3); rc(g, skin, 3, -8 - (work ? sw * 2 : (ph ? 0 : 1)), 1, 3) }
+  rc(g, skin, -2, -13, 5, 5); rc(g, hair, -2, -14, 5, 2); rc(g, hair, -3, -13, 1, 3); rc(g, '#222', 1, -11, 1, 1); if (fear) fearArms(g, v, fear, skin, ph, now);
   if (gcol) { rc(g, gcol, -4, -9, 2, 2); rc(g, 'rgba(0,0,0,.25)', -4, -7, 2, 1) }
   const hc = HATS[v.role]; if (hc && v.age >= CFG.CHILD_DAYS) { if (v.role === 'farmer' || v.role === 'fisher') { rc(g, hc, -4, -14, 9, 1); rc(g, hc, -2, -16, 5, 2) } else if (v.role === 'hunter') { rc(g, hc, -3, -15, 6, 3); rc(g, hc, -3, -12, 1, 3) } else { rc(g, hc, -3, -15, 6, 2); if (v.role === 'miner') rc(g, '#ffe27a', 1, -16, 2, 1) } }
   const sr = w.war && w.war.rolls && w.war.rolls[v.id]; if (sr && UNITS[sr.t] && v.age >= CFG.CHILD_DAYS) { const tr = UNITS[sr.t].tier, hm = ['#7a5a3a', '#8b9096', '#9aa0a6', '#b9bfc6', '#c7ccd1', '#3a3f4a'][tr]; rc(g, hm, -3, -15, 6, 2); rc(g, hm, -3, -14, 1, 3); rc(g, 'rgba(255,255,255,.35)', -2, -15, 2, 1); rc(g, '#5a3d22', 6, -18, 1, 15); rc(g, tr >= 3 ? '#d7dbe0' : '#a9a39a', 5, -21, 3, 3) }
@@ -573,7 +574,7 @@ function render(w, sel, now) {
   for (const b of w.buildings.values()) { if (!inView(b.x, b.y, b.w, b.h)) continue; if (b.stilt) stiltBase(g, w, b, now); if (b.terrace) terraceBase(g, w, b); if (b.type === 'farm') farmArt(g, w, b, now); else if (b.type === 'dock') dockArt(g, w, b, now); else if (b.type === 'market') marketArt(g, w, b, now); else if (b.type === 'plaza') plazaArt(g, w, b, now, dark); else { const rr = rows[Math.max(y0, Math.min(y1 + 3, b.y + b.h - 1))]; if (rr) rr.push({ y: (b.y + b.h) * T, fn: () => { drawBuilding(g, w, b, now, dark); wearArt(g, b, now); abandonedArt(g, b) } }) } }
   for (const bp of w.bps) if (inView(bp.x, bp.y, bp.w, bp.h)) bpArt(g, w, bp, now);
   if (typeof coastLightsArt === 'function') coastLightsArt(g, w, rows, x0, x1, y0, y1, now, dark);       // v0.55 (#341): lights on the headlands near the town and its quays
-  if (w.crowd && w.crowd.n > 0 && !(w.cal && w.cal.cur && w.cal.cur.called && calShelterNow(w))) drawCrowd(g, w, inView, T, now);
+  if (w.crowd && w.crowd.n > 0) { const m = cpMode(w); if (!m || m === 'away') drawCrowd(g, w, inView, T, now); if (m) drawCrowdPanic(g, w, inView, T, now, m) }       // v0.58: the street in a disaster
   const vflag = visitorFlag(w); separateVillagers(w);
   boatCrowd(w);
   if ((w.econ.caravan && w.econ.caravan.sea) || w.visit) for (const d of [visitDock(w)].filter(Boolean)) { const bt = w.boats.find(x => x.dock === d.id); if (!bt || !d.dir) continue; const off = visitSail(w), run = visitRun(w, d), sx = bt.mx + d.dir[0] * (2.2 + run * off), sy = bt.my + d.dir[1] * (2.2 + run * off), ty = Math.floor(sy); if (rows[ty]) rows[ty].push({ y: sy * T - 1, fn: () => shipArt(g, sx * T, sy * T, d.dir[0] >= 0 ? 1 : -1, now, vflag) }) }
@@ -608,7 +609,7 @@ function render(w, sel, now) {
   if (dark > 0) { g.fillStyle = `rgba(8,14,46,${0.55 * dark})`; g.fillRect(0, 0, R.vw, R.vh) }
   if (dark > 0.05) {
     g.save(); g.globalCompositeOperation = 'lighter'; const gl = (wx, wy, r, a) => { const sx = (wx - tlx) * z, sy = (wy - tly) * z, rr = r * z; if (!(Number.isFinite(sx) && Number.isFinite(sy) && Number.isFinite(rr) && rr > 2)) return; const gr = g.createRadialGradient(sx, sy, 2, sx, sy, rr); gr.addColorStop(0, `rgba(255,170,70,${a * dark})`); gr.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = gr; g.fillRect(sx - rr, sy - rr, rr * 2, rr * 2) };
-    for (const b of w.buildings.values()) { if (b.type === 'campfire') gl((b.x + .5) * T, (b.y + .5) * T, 90, 0.5 + 0.06 * Math.sin(now / 90)); else if (b.type === 'house' && b.occ.length && inView(b.x, b.y, b.w, b.h)) gl((b.x + 1) * T, (b.y + 1.2) * T, 26, 0.22) }
+    for (const b of w.buildings.values()) { if (b.type === 'campfire') gl((b.x + .5) * T, (b.y + .5) * T, 90, 0.5 + 0.06 * Math.sin(now / 90)); else if (b.type === 'house' && b.occ.length && !fldDark(w, b) && inView(b.x, b.y, b.w, b.h)) gl((b.x + 1) * T, (b.y + 1.2) * T, 26, 0.22) }
     g.restore();
   }
   try { if (typeof lampGlow === 'function') lampGlow(g, w, tlx, tly, z, dark, x0, x1, y0, y1) } catch (e) { console.error(e) }       // v0.48: street lamps at night

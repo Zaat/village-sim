@@ -144,6 +144,7 @@ class Villager {
     const w = this.w; let nxt = this.path[0]; if (nxt === undefined) return;
     if (this.ride) { lkRide(this); return }       // v0.53: on a ferry or a train
     if (w._fx) { const es = w._fx.get(this.ty * CFG.W + this.tx), e = es && es.find(q => q.to === nxt); if (e) { lkBoard(this, e); return } }       // the next step is a ride: wait at the landing for the boat or the train
+    if (w.wet && w.wet[nxt] && !w.wet[this.ty * CFG.W + this.tx] && !(this.cur.goal && this.cur.goal.wade)) { this.abort(4); return }       // v0.58: the water has cut the way off
     if (w.passable(nxt)) w.clearTile(nxt);      // cutting through thick brush
     if (!w.walkable(nxt)) {
       const st = this.cur; if (!st.goal) { this.abort(); return }
@@ -151,7 +152,7 @@ class Villager {
       this.path = p; if (!p.length) return; nxt = p[0];
     }
     const here = this.ty * CFG.W + this.tx, t = w.terr[here];
-    let speed = (w.road[here] ? 0.16 : t === TERR.ROCK ? 0.07 : 0.09) * (this.age < CFG.INFANT_DAYS ? 0.6 : this.isChild() || this.isElder() ? 0.85 : 1) * (this.jobKind === 'flee' ? 1.5 : 1);
+    let speed = (w.road[here] ? 0.16 : t === TERR.ROCK ? 0.07 : 0.09) * (this.age < CFG.INFANT_DAYS ? 0.6 : this.isChild() || this.isElder() ? 0.85 : 1) * (this.jobKind === 'flee' || this.jobKind === 'shelter' || this.jobKind === 'rescue' ? 1.5 : this.cur && this.cur.fear ? 1.3 : 1);
     if (w.season === 3 && !w.road[here]) speed *= 0.85;
     const nx = (nxt % CFG.W) + 0.5, ny = ((nxt / CFG.W) | 0) + 0.5, dx = nx - this.x, dy = ny - this.y, d = Math.hypot(dx, dy);
     if (Math.abs(dx) > 0.01) this.dir = dx > 0 ? 1 : -1;
@@ -210,9 +211,11 @@ class Villager {
     const w = this.w;
     if (this.checkDanger()) return;
     if (this.hunger < (w.gov.welfare ? 55 : 40) && w.stock.food > 0) return this.planEat();
-    if (w.cal && w.cal.cur && w.cal.cur.called && calShelterNow(w)) { if (w.cal.cur.k !== 'flood' || !calDry(w, this)) return this.planShelter() }
+    if (w.cal && w.cal.cur && w.cal.cur.called && calShelterNow(w)) { if (calAfraid(w, this)) return this.planShelter() }
     if (this.energy > 12 && this.isAdult() && !this.boat && planFireFight(w, this)) return;       // v0.58: a fire is fought at any hour
     if ((w.cas || (w.cal && (w.cal.wrecks || []).length)) && casHelp(w, this)) return;       // v0.58: dig out the living, carry the hurt, bury the dead
+    if (w.cal && w.cal.last && calShaken(w, this)) return;       // v0.58: the first hours after a disaster
+    if (w.tick % 3 === 0 || !w.isNight()) { if (fireFright(w, this)) return }
     if (w.isNight() || this.energy < 18) return this.planSleep();
     if (this.grave && casVisit(w, this)) return;
     if (this.stocksUntil > w.tick) return this.planStocks();
@@ -241,12 +244,7 @@ class Villager {
     this.steps = [go((x, y) => Math.abs(x - w.cx) + Math.abs(y - w.cy) <= 5, null, 'Gathering with the strikers', { maxCost: 90 }), work(120, 'On strike', null)];
   }
   /* v0.58: a disaster is coming: into the nearest house for a tornado, well away from where it will fall for a meteor */
-  planShelter() {
-    const w = this.w, c = w.cal.cur; this.jobKind = 'shelter'; if (this.id % 3 === 0) this.emote = '!';
-    if (c.k === 'quake' || c.k === 'flood') { const to = calRefuge(w, this, c); this.steps = [...(to ? [go(to, null, c.k === 'quake' ? 'Running into the open' : 'Moving to high ground', { maxCost: 120 })] : []), work(Math.max(20, c.t2 - w.tick), c.k === 'quake' ? 'Waiting in the open' : 'Watching the water from dry ground', null, { until: () => !calShelterNow(w) })]; return }
-    const goal = c.k === 'meteor' ? (x, y, i) => w.bldAdj[i] === 1 && Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.r + 4 : (x, y, i) => w.bldAdj[i] === 1;
-    this.steps = [go(goal, null, 'Running for shelter', { maxCost: 220 }), work(Math.max(20, c.t2 - w.tick), 'Taking shelter', null, { shelter: true, until: () => !calShelterNow(w) })];
-  }
+  planShelter() { calPanic(this.w, this, this.w.cal.cur) }       // v0.58: panic.js
   planStocks() {
     const w = this.w; this.jobKind = 'stocks';
     this.steps = [go((x, y) => Math.abs(x - w.cx) + Math.abs(y - w.cy) <= 2, null, 'Taken to the stocks', { maxCost: 90 }), work(Math.max(10, Math.ceil(this.stocksUntil - w.tick)), 'In the stocks', null)];
@@ -258,8 +256,8 @@ class Villager {
   planSleep() {
     const w = this.w; this.jobKind = 'sleep'; w.assignHome(this);
     const hb = this.home != null ? w.buildings.get(this.home) : null;
-    const goal = hb ? w.goalRect(hb) : (x, y, i) => w.nearStock(x, y, i);
-    this.steps = [go(goal, null, 'Heading to bed'), work(1200, 'Sleeping', null, { sleep: true, until: () => (!w.isNight() && this.energy >= 55) || this.energy >= 100 })];
+    const cut = hb && w.wet && fldCut(w, hb), goal = cut ? (x, y, i) => w.bldAdj[i] === 1 && !w.wet[i] : hb ? w.goalRect(hb) : (x, y, i) => w.nearStock(x, y, i);
+    this.steps = [go(goal, null, cut ? 'Looking for a dry place to sleep' : 'Heading to bed'), work(1200, cut ? 'Sleeping at a neighbour\'s' : 'Sleeping', null, { sleep: true, until: () => (!w.isNight() && this.energy >= 55) || this.energy >= 100 })];
   }
   planWander(r, home) {
     const w = this.w;

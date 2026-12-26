@@ -10,12 +10,12 @@ const CAL_TALE = { tornado: 'Was hurt in the tornado.', meteor: 'Was hurt when t
 const CAL_NAME = { tornado: 'the tornado', meteor: 'the meteor', quake: 'the earthquake', flood: 'the flood' };
 const calOrder = (w, id) => ((w.concerns && w.concerns.orders[id]) || 0) > w.day;
 
-/* ----- the earthquake: no warning. The shock runs out from the middle; the old, the worn and the tall suffer most ----- */
-function quakeSetup(w, c, p) { const run = Math.round(130 + 130 * c.s); Object.assign(c, { x: p.x, y: p.y, r: 9 + 14 * c.s, t1: c.t0 + 2, t2: c.t0 + 2 + run, t3: c.t0 + 2 + run + 260 });
-  c.inb = []; for (const v of w.vills) { if (v.boat || v.ride || casDown(v) || (!v.sleeping && calHash(v.id, c.t0 + 9) > 0.5)) continue; const x = v.x | 0, y = v.y | 0, i = y * CFG.W + x; if (!w.bldAdj[i]) continue; for (const j of [i - CFG.W, i - 1, i + 1, i + CFG.W]) if (w.bmap[j] && w.buildings.get(w.bmap[j]).type !== 'farm') { c.inb.push([v.id, w.bmap[j]]); break } }       // who was indoors when it began
+/* ----- the earthquake: no warning but a low rumble for two seconds, then the full blow at once. The shock runs out from the middle; the old, the worn and the tall suffer most ----- */
+function quakeSetup(w, c, p) { const run = Math.round(130 + 130 * c.s); Object.assign(c, { x: p.x, y: p.y, r: 9 + 14 * c.s, t1: c.t0 + 42, t2: c.t0 + 42 + run, t3: c.t0 + 42 + run + 260 });
+  c.inb = []; for (const v of w.vills) { if (v.boat || v.ride || casDown(v) || (!v.sleeping && calHash(v.id, c.t0 + 9) > 0.4)) continue; const x = v.x | 0, y = v.y | 0, i = y * CFG.W + x; if (!w.bldAdj[i]) continue; for (const j of [i - CFG.W, i - 1, i + 1, i + CFG.W]) if (w.bmap[j] && w.buildings.get(w.bmap[j]).type !== 'farm') { c.inb.push([v.id, w.bmap[j]]); break } }       // who was indoors when it began
 }
 function quakeStrike(w, c) {
-  const q = (w.tick - c.t1) / (c.t2 - c.t1), reach = c.r * Math.min(1, q * 1.25);
+  const q = (w.tick - c.t1) / (c.t2 - c.t1), reach = c.r * Math.min(1, 0.3 + q * 1.05);
   for (const b of [...w.buildings.values()]) {
     if (b.type === 'campfire' || b.type === 'farm' || c.hit.includes(b.id)) continue; const d = rectDist(b, c.x, c.y); if (d > reach) continue;
     c.hit.push(b.id); ensureStats(w, b); const u = calHash(b.id, c.t0), tall = b.type === 'house' && (b.style || 0) >= 6, hard = (0.4 + 0.95 * c.s) * Math.pow(1 - d / c.r, 0.6);
@@ -36,9 +36,16 @@ const fldLow = c => { let m = FLD.get(c); if (!m) FLD.set(c, m = new Map(c.low))
 const fldAt = c => c.t2 + Math.round(CFG.TPD * (0.9 + 0.8 * c.s));       // when it starts to fall
 function fldLevel(w, c, tick = w.tick) {
   const ease = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q) }, top = fldAt(c);
-  return tick < c.t1 ? 0 : tick < top ? ease((tick - c.t1) / (c.t2 - c.t1)) : 1 - ease((tick - top) / (c.t3 - top));
+  return tick < c.t1 ? 0 : tick < top ? 0.26 * ease((tick - c.t1) / 34) + 0.74 * ease((tick - c.t1) / (c.t2 - c.t1)) : 1 - ease((tick - top) / (c.t3 - top));
 }
 const fldWet = (w, i) => { const c = w.cal && w.cal.cur; if (!c || c.k !== 'flood' || w.tick < c.t1) return false; const d = fldLow(c).get(i); return d != null && d <= fldLevel(w, c) * c.D };
+/* the thunderstorm over it: when and where lightning strikes; the great bolt falls at the very moment the banks give way */
+const BOLT = new WeakMap();
+function fldBolts(c) {
+  let B = BOLT.get(c); if (B) return B; B = [{ t: c.t1, x: c.x, y: c.y, big: 1, id: 0 }]; let t = c.t0 + 50, n = 1;
+  while (t < c.t2 + 260) { const a = calHash(c.id, n + 60) * 6.283, d = c.r * (0.35 + 0.75 * calHash(c.id, n + 90)); if (Math.abs(t - c.t1) > 45) B.push({ t: Math.round(t), x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d * 0.8, big: 0, far: calHash(c.id, n + 30) < 0.45 ? 1 : 0, id: n }); t += 70 + 130 * calHash(c.id, n); n++ }
+  B.sort((p, q) => p.t - q.t); BOLT.set(c, B); return B;
+}
 /* the nearest water to a point, within reach */
 function fldWater(w, x, y, reach) {
   const { W, H } = CFG; let best = null, bd = reach; const x0 = Math.max(1, Math.floor(x - reach)), x1 = Math.min(W - 2, Math.ceil(x + reach)), y0 = Math.max(1, Math.floor(y - reach)), y1 = Math.min(H - 2, Math.ceil(y + reach));
@@ -80,6 +87,8 @@ function calRefuge(w, v, c) {
   for (let r = 1; r < 26; r++) { let best = null, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) { const x = vx + dx, y = vy + dy; if (x < 2 || y < 2 || x > W - 3 || y > H - 3 || !ok(y * W + x)) continue; const d = Math.hypot(dx, dy) + calHash(v.id, y * W + x) * 2; if (d < bd) { bd = d; best = { x, y, w: 1, h: 1 } } } if (best) { const to = (x, y) => x === best.x && y === best.y; to.rect = best; return to } }
   return null;
 }
+/* a house nobody can reach with dry feet */
+function fldCut(w, b) { for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) { const i = y * CFG.W + x; if (w.bldAdj[i] && w.walkable(i) && !w.wet[i]) return false } return true }
 const calDry = (w, v) => !fldLow(w.cal.cur).has((v.y | 0) * CFG.W + (v.x | 0));
 
 /* ----- started by hand (Play): a kind, a spot and a strength. A fire is an ordinary fire in the building nearest the spot. ----- */

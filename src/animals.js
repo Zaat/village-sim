@@ -12,7 +12,7 @@ class Animal {
     this.life = kind === 'wolf' ? CFG.TPD * 4 : kind === 'bear' ? CFG.TPD * 40 : Infinity; this.hunger = kind === 'bear' ? 0 : 60; this.dir = 1; this.sex = w.r() < 0.5 ? 'm' : 'f'; this.target = null; this.moving = false;
   }
   get tx_() { return Math.floor(this.x) }
-  canStep(x, y) { const i = Math.floor(y) * CFG.W + Math.floor(x); return x > 1 && y > 1 && x < CFG.W - 1 && y < CFG.H - 1 && this.w.walkable(i) }
+  canStep(x, y) { const i = Math.floor(y) * CFG.W + Math.floor(x); return x > 1 && y > 1 && x < CFG.W - 1 && y < CFG.H - 1 && this.w.walkable(i) && !(this.w.wet && this.w.wet[i] && !this.w.wet[Math.floor(this.y) * CFG.W + Math.floor(this.x)]) }
   stepTo(tx, ty, speed) {
     const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy); if (d < 0.05) { this.moving = false; return true }
     const s = Math.min(speed, d), nx = this.x + dx / d * s, ny = this.y + dy / d * s; this.moving = true;

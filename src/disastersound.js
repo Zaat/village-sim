@@ -100,12 +100,17 @@ function disAir() {       // one breath of noise for the whole disaster, shaped 
   if (DIS.air) return DIS.air; const c = SND.ctx, mk = (type, f, q, pan) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = disOut(pan, 0); s.buffer = SND.noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b); b.connect(g); s.start(0); return { s, b, g } };
   return (DIS.air = [mk('lowpass', 240, 0.8, 0), mk('bandpass', 620, 5, -0.35), mk('bandpass', 980, 7, 0.35)]);
 }
+/* thunder: a dry crack when it is close, then a long roll that breaks up as it dies */
+function disThunder(t, v, close) {
+  if (close) { const g = disOut(0.1, 0); sndEnv(g, t, [[0, 0], [0.004, 0.55 * v], [0.05, 0.22 * v], [0.11, 0.4 * v], [0.32, 0]]); sndNz(t, 0.35, g, 'highpass', 900, 2600, 0.5) }
+  const g = disOut(-0.1, 0), p = [[0, 0], [0.03, 0.75 * v]]; let x = 0.03; while (x < 3.1) { x += 0.12 + DIS.rr() * 0.3; p.push([x, v * (0.2 + 0.55 * DIS.rr()) * Math.pow(1 - x / 3.6, 1.3)]) } p.push([3.7, 0]); sndEnv(g, t, p); sndNz(t, 3.8, g, 'lowpass', close ? 420 : 210, 70, 0.6);
+}
 function disAirOff(t) { if (DIS.air) for (const a of DIS.air) { a.g.gain.cancelScheduledValues(t); a.g.gain.setTargetAtTime(0, t, 0.5); try { a.s.stop(t + 4) } catch (e) { } } DIS.air = null }
 function disBlow(w, c, ph, t, still) {       // how loud and how high the air sounds right now
   const A = disAir(); let low = 0, howl = 0, f = 1;
   if (c.k === 'tornado') { const q = ph === 'warn' ? 0.35 * Math.max(0, (w.tick - c.t0) / (c.t1 - c.t0)) : ph === 'strike' ? 1 : Math.max(0, 1 - (w.tick - c.t2) / 130); low = 0.4 * q; howl = 0.3 * q; f = 0.8 + 0.4 * q }
-  else if (c.k === 'quake') { low = ph === 'strike' ? 0.5 + 0.3 * c.s : Math.max(0, 0.4 - (w.tick - c.t2) / 200); f = 0.5 }       // a roar from below
-  else if (c.k === 'flood') { const lv = fldLevel(w, c); low = ph === 'strike' ? 0.12 + 0.2 * lv : ph === 'after' ? 0.1 * lv : 0.08; howl = ph === 'strike' ? 0.07 : 0; f = 1.9 }       // rushing water
+  else if (c.k === 'quake') { low = ph === 'warn' ? 0.55 * Math.pow(Math.max(0, (w.tick - c.t0) / (c.t1 - c.t0)), 1.4) : ph === 'strike' ? (0.62 + 0.3 * c.s) * Math.max(0.55, 1 - (w.tick - c.t1) / 260) : Math.max(0, 0.4 - (w.tick - c.t2) / 200); f = 0.5 }       // a roar from below
+  else if (c.k === 'flood') { const lv = fldLevel(w, c), rain = calEase((w.tick - c.t0) / 160) * (1 - calEase((w.tick - c.t2 - 120) / 420)); low = 0.13 * rain + (ph === 'strike' ? 0.1 + 0.18 * lv : ph === 'after' ? 0.07 * lv : 0); howl = 0.1 * rain; f = 1.9 }       // rain, wind and rushing water
   else if (ph !== 'after') { const near = 0.085 / (Math.max(0, (c.t2 - w.tick) / 450) + 0.085); low = 0.5 * near * near; howl = 0.4 * near * near; f = 0.7 + 2.2 * near }
   if (still) low = howl = 0;
   A[0].g.gain.setTargetAtTime(low, t, 0.15); A[0].b.frequency.setTargetAtTime(240 * f, t, 0.2);
@@ -120,7 +125,7 @@ function disPump(w, now) {
   if (!w || w.over || (typeof tt !== 'undefined' && tt) || sndFast()) return disEnd(now);
   const cur = w.cal && w.cal.cur; if (DIS.w !== w) { DIS.w = w; DIS.c = null; DIS.id = cur && w.tick > (cur.k === 'meteor' ? cur.t2 + 200 : cur.t2) ? cur.id : 0 }
   if (cur && cur.called && w.tick >= cur.t0 && cur.id !== DIS.id) {       // a new one begins, or an old one was loaded half way
-    const hit = cur.k === 'meteor' ? cur.t2 : cur.t1; Object.assign(DIS, { id: cur.id, c: cur, hit, step: 0, nextT: now + 0.12, phase: 1, bars: 0, sad: !!cur.again || cur.s >= 0.7, was: 1e9, heart: 0, free: 0, rr: sndRng(cur.id * 331 + 7), boom: w.tick > hit ? 1 : 0, fell: cur.tally.homes + cur.tally.stores + cur.tally.other });
+    const hit = cur.k === 'meteor' ? cur.t2 : cur.t1; Object.assign(DIS, { id: cur.id, c: cur, hit, step: 0, nextT: now + 0.12, phase: 1, bars: 0, sad: !!cur.again || cur.s >= 0.7, was: 1e9, heart: 0, free: 0, rr: sndRng(cur.id * 331 + 7), boom: w.tick > hit ? 1 : 0, bolt: 0, fell: cur.tally.homes + cur.tally.stores + cur.tally.other });
     if (DIS.boom) DIS.phase = 2;
   }
   const c = DIS.c; if (!c) return disEnd(now); disGraph();
@@ -129,6 +134,7 @@ function disPump(w, now) {
   disBlow(w, c, w.tick < c.t1 ? 'warn' : w.tick < c.t2 ? 'strike' : 'after', now + 0.05, still);
   disHeldSet(now + 0.03, (before || (still && DIS.phase)) && !hold ? 1 : 0, near, before && !still ? Math.max(0, Math.min(1, 1 - (secs - 0.42) / 3.4)) : 0);
   if (before && w.tick >= DIS.hit) { DIS.boom = 1; (c.k === 'meteor' ? disImpact : disSlam)(now + 0.02); DIS.phase = 2; DIS.step = 0; DIS.nextT = now + (c.k === 'meteor' ? 2.7 : 1.1) }       // it lands, and rings on alone for a moment
+  if (c.k === 'flood' && !still) for (const b of fldBolts(c)) if (b.t <= w.tick && b.t > (DIS.bolt || 0) && b.t > c.t0) { DIS.bolt = b.t; if (w.tick - b.t < 40) disThunder(now + (b.big ? 0.02 : b.far ? 1.1 : 0.25), b.big ? 1 : b.far ? 0.35 : 0.6, b.big || !b.far) }
   const fell = c.tally.homes + c.tally.stores + c.tally.other; if (c.k !== 'meteor' && fell > DIS.fell && now > DIS.crashAt) { disCrash(now + 0.02, Math.min(1, 0.7 + 0.15 * (fell - DIS.fell))); DIS.fell = fell; DIS.crashAt = now + 0.25 }
   const fires = burningOf(w).length; if (fires && !still && now >= DIS.crk) { disCrackle(now + 0.02, Math.min(7, 1 + ((DIS.rr() * (1 + fires)) | 0))); DIS.crk = now + 0.12 }
   if (DIS.nextT < now) DIS.nextT = now + 0.05;
