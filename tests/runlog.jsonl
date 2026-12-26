@@ -360,3 +360,4 @@
 {"t":"2026-12-25T21:56:32.411Z","mode":"list","kind":"node","n":12,"failed":2,"wall":236,"work":463,"jobs":2,"bad":["concerns","voices"]}
 {"t":"2026-12-25T22:00:23.612Z","mode":"list","kind":"node","n":12,"failed":1,"wall":225,"work":415,"jobs":2,"bad":["determinism"]}
 {"t":"2026-12-25T22:11:47.831Z","mode":"list","kind":"node","n":3,"failed":0,"wall":116,"work":189,"jobs":2,"bad":[]}
+{"t":"2026-12-26T11:50:54.274Z","mode":"full","kind":"node","n":103,"failed":1,"wall":1689,"work":3377,"jobs":2,"bad":["pace_events"]}
