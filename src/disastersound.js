@@ -7,7 +7,7 @@
    4 while people clear up: a light, airy piece of a minute and a half (aftersound.js); left out when nothing was hit.
    The faster tune this had first, "Red Sky Alert", is in the history at commit 087867c, kept for happier events (#425).
    All original; made in code, on the music switch and volume; display only. */
-const DIS = { w: null, c: null, hitAt: 0, bars: 0, drone: null, rise: null, crk: 0, id: 0, phase: 0, step: 0, nextT: 0, air: null, out: null, boom: 0, fell: 0, crashAt: 0, end: 0, rr: null, sad: false, was: 0, heart: 0, free: 0 };
+const DIS = { w: null, hurt: false, c: null, hitAt: 0, bars: 0, drone: null, rise: null, crk: 0, id: 0, phase: 0, step: 0, nextT: 0, air: null, out: null, boom: 0, fell: 0, crashAt: 0, end: 0, rr: null, sad: false, was: 0, heart: 0, free: 0 };
 const DIS_16 = 0.1, DIS_BEAT = { dark: 60 / 96 / 4, sad: 60 / 80 / 4, warm: 60 / 82 / 4 };       // seconds to a sixteenth
 const DIS_OPEN = [[8.9, 62, 0.75], [7.45, 63, 0.5], [7.15, 62, 0.35], [5.3, 69, 0.7], [4.55, 70, 0.6], [3.05, 67, 0.55], [2.8, 63, 0.7], [1.55, 74, 0.6], [1.3, 75, 0.75], [0.85, 75, 0.5]];       // the last notes before the blow: seconds left, note, loudness
 const DIS_CH = [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55], [43, 46, 50], [50, 53, 57], [45, 49, 52], [50, 53, 57]];       // "sad": D minor, B flat, F, C, G minor, D minor, A, D minor
@@ -50,13 +50,17 @@ function disDark(n, s, bar, t) {       // eight bars; the second time round othe
   if (s === 0) disGrowl(t, (again ? [38, 36, 34, 37] : [38, 38, 39, 37])[b % 4], q * 15, 0.9); if (s === 8 && b % 2) disClang(t, 0.9); if (s === 0 && b % 2 === 0) disPad(t, again && b === 4 ? [50, 53, 58] : [50, 51, 57], q * 30, 0.5, 700); if (s % 4 === 2 && bar > 3) disTick(t, 0.8);
   if (again) { for (const [at, m, v] of DIS_LOW2) if (at === n % 128) disKoto(t, m + 12, v) } else for (const [at, m, d] of DIS_LOW) if (at === n % 128) disLead(t, m - 12, d * q, 0.5);
 }
-function disRest(n, s, bar, t) { if (n === 0) disPad(t, [50, 57, 62], 5, 0.6, 700); for (const [at, m, v] of [[3, 62, 0.8], [12, 57, 0.6], [21, 65, 0.6], [29, 62, 0.7]]) if (at === n) disKoto(t, m, v) }
+function disRest(n, s, bar, t) {       // the last drum dies away over the open chord; when the light piece follows, the harmony walks towards it (D minor, B flat, C, and home to F) and two notes lead into its tune
+  if (n === 0) disPad(t, [50, 57, 62], DIS.hurt ? 6.5 : 5, 0.6, 700); for (const [at, m, v] of [[3, 62, 0.8], [12, 57, 0.6], [21, 65, 0.6], [29, 62, 0.7]]) if (at === n) disKoto(t, m, v); if (!DIS.hurt) return;
+  if (s === 0 || (s === 8 && bar < 2)) disTaiko(t, [0.6, 0.4, 0.24, 0.12][bar] * (s ? 0.55 : 1), 74); if (n === 0) { const g = SND.ctx.createGain(); sndEnv(g, t, [[0, 0], [6, 0.02], [13, 0]]); sndNz(t, 13, g, 'bandpass', 600, 800, 0.5); g.connect(aftOut(-0.2, 0.7, 0)) }
+  if (n === 26) { aftAir(t, [58, 62, 65, 69], 3.4, 0.8); aftLow(t, 46, 3, 0.7) } if (n === 48) { aftAir(t, [55, 60, 64, 67], 2.5, 0.9); aftLow(t, 48, 2.3, 0.6) } for (const [at, m, v] of [[40, 77, 0.4], [54, 67, 0.55], [59, 69, 0.65]]) if (at === n) aftPiano(t, m, v, 0.1);
+}
 function disSad(n, s, bar, t) {
   const q = DIS_BEAT.sad, again = (bar >> 3) % 2, c = DIS_CH[bar % 8], k = n % 128; if (s === 0) { disPad(t, c.map(m => m + 12), q * 15.5, 1.05, 1300); disSub(t, c[0] - 12, q * 14, 0.9); disTaiko(t, 0.5, 78) } if (s === 0 || s === 3 || (bar > 3 && (s === 8 || s === 11))) disHeart(t, s % 8 ? 0.35 : 0.6);
   if (s % 2 === 0) disKoto(t, [c[0], c[2], c[0] + 12, c[1] + 12, c[2] + 12, c[1] + 12, c[0] + 12, c[2]][s / 2] + 12, 0.36); if (again && s === 8) disTaiko(t, 0.35, 96);
   for (const [at, m, d] of DIS_SAD) if (at === k) disSoft(t, m, d * q * 0.95, 1.15); if (again) for (const [at, m, v] of DIS_SAD2) if (at === k) disKoto(t, m, v);
 }
-function disWarm(n, s, bar, t) { if (s === 0 && DIS_WARM[bar]) disPad(t, DIS_WARM[bar], DIS_BEAT.warm * 15, 1.2, 900); for (const [at, m, v] of DIS_WARMK) if (at === n) disKoto(t, m, v * 1.7) }
+function disWarm(n, s, bar, t) { if (n === 48 && DIS.hurt) aftAir(t, [53, 60, 64, 69], 4, 0.8); if (s === 0 && DIS_WARM[bar]) disPad(t, DIS_WARM[bar], DIS_BEAT.warm * 15, 1.2, 900); for (const [at, m, v] of DIS_WARMK) if (at === n) disKoto(t, m, v * 1.7) }
 /* waiting for it: nothing goes round. Far from the blow a lone note now and then, never the same distance apart; the last nine seconds are written out. L: seconds left (still: the clock is stopped, only the quiet part) */
 function disWait(t, L, still) {
   const last = DIS.was; DIS.was = L; if (!still && last - L < 0.6) for (const [at, m, v] of DIS_OPEN) if (last > at && L <= at) disKoto(t, m, v);
@@ -92,6 +96,12 @@ function disSlam(t) {
   { const g = disOut(0, 0), o = sndOsc('sine', 110, t, 1.6, g); o.frequency.exponentialRampToValueAtTime(30, t + 0.7); sndEnv(g, t, [[0, 0], [0.006, 0.9], [0.3, 0.5], [1.5, 0]]) } disTaiko(t, 1, 76);
   { const g = disOut(0, 0); sndEnv(g, t, [[0, 0], [0.004, 0.5], [0.25, 0.2], [2, 0]]); sndNz(t, 2.1, g, 'highpass', 2600, 5200, 0.5) } { const g = disOut(0, 0); sndEnv(g, t, [[0, 0], [0.01, 0.6], [0.9, 0]]); sndNz(t, 1, g, 'lowpass', 1800, 160, 0.7) }
 }
+/* the blow of an earthquake: one deep thud with stone in it, and a rumble that rolls away under the music */
+function disQuake(t, s) {
+  { const g = disOut(0, 0), o = sndOsc('sine', 84, t, 2.2, g); o.frequency.exponentialRampToValueAtTime(27, t + 0.5); sndEnv(g, t, [[0, 0], [0.004, 1.15], [0.18, 0.8], [0.7, 0.35], [2.1, 0]]) } { const g = disOut(0, 0); sndEnv(g, t, [[0, 0], [0.002, 0.85], [0.06, 0.4], [0.5, 0.12], [1.3, 0]]); sndNz(t, 1.4, g, 'lowpass', 1900, 140, 0.8) }
+  disTaiko(t, 1, 66); { const g = disOut(0, 0); sndEnv(g, t, [[0, 0], [0.05, 0.6], [1.4, 0.42 + 0.2 * s], [4.5, 0]]); sndNz(t, 4.6, g, 'lowpass', 150, 70, 1.1) }
+  for (let i = 0; i < 16; i++) { const at = t + 0.03 + DIS.rr() * 0.7, g = disOut(DIS.rr() * 1.2 - 0.6, 0); sndEnv(g, at, [[0, 0], [0.002, 0.07 + DIS.rr() * 0.1], [0.06, 0]]); sndNz(at, 0.07, g, 'bandpass', 350 + DIS.rr() * 900, 260, 1.4) }
+}
 function disCrackle(t, n) { for (let i = 0; i < n; i++) { const at = t + DIS.rr() * 0.12, g = disOut(DIS.rr() * 1.2 - 0.6, 0); sndEnv(g, at, [[0, 0], [0.001, 0.05 + 0.1 * DIS.rr()], [0.015 + 0.03 * DIS.rr(), 0]]); sndNz(at, 0.05, g, 'bandpass', 1200 + DIS.rr() * 3800, 900, 1.8) } }
 function disCrash(t, v) {
   { const g = disOut(DIS.rr() * 0.8 - 0.4, 0); sndEnv(g, t, [[0, 0], [0.008, 0.4 * v], [0.2, 0.15 * v], [0.75, 0]]); sndNz(t, 0.8, g, 'lowpass', 2200, 220, 0.8) }
@@ -110,7 +120,7 @@ function disAirOff(t) { if (DIS.air) for (const a of DIS.air) { a.g.gain.cancelS
 function disBlow(w, c, ph, t, still) {       // how loud and how high the air sounds right now
   const A = disAir(); let low = 0, howl = 0, f = 1;
   if (c.k === 'tornado') { const q = ph === 'warn' ? 0.35 * Math.max(0, (w.tick - c.t0) / (c.t1 - c.t0)) : ph === 'strike' ? 1 : Math.max(0, 1 - (w.tick - c.t2) / 130); low = 0.4 * q; howl = 0.3 * q; f = 0.8 + 0.4 * q }
-  else if (c.k === 'quake') { low = ph === 'warn' ? 0.55 * Math.pow(Math.max(0, (w.tick - c.t0) / (c.t1 - c.t0)), 1.4) : ph === 'strike' ? (0.62 + 0.3 * c.s) * Math.max(0.55, 1 - (w.tick - c.t1) / 260) : Math.max(0, 0.4 - (w.tick - c.t2) / 200); f = 0.5 }       // a roar from below
+  else if (c.k === 'quake') { const up = Math.max(0, Math.min(1, (w.tick + 3 - c.t0) / (c.t1 - c.t0))); if (ph === 'warn') howl = 0.1 + 0.55 * up * up; low = ph === 'warn' ? 0.8 + 4.2 * Math.pow(up, 1.4) : ph === 'strike' ? (0.62 + 0.3 * c.s) * Math.max(0.55, 1 - (w.tick - c.t1) / 260) : Math.max(0, 0.4 - (w.tick - c.t2) / 200); f = ph === 'warn' ? 0.45 : 0.5 }       // a roar from below
   else if (c.k === 'flood') { const lv = fldLevel(w, c), rain = calEase((w.tick - c.t0) / 160) * (1 - calEase((w.tick - c.t2 - 120) / 420)); low = 0.13 * rain + (ph === 'strike' ? 0.1 + 0.18 * lv : ph === 'after' ? 0.07 * lv : 0); howl = 0.1 * rain; f = 1.9 }       // rain, wind and rushing water
   else if (ph !== 'after') { const near = 0.085 / (Math.max(0, (c.t2 - w.tick) / 450) + 0.085); low = 0.5 * near * near; howl = 0.4 * near * near; f = 0.7 + 2.2 * near }
   if (still) low = howl = 0;
@@ -133,8 +143,9 @@ function disPump(w, now) {
   const film = DIS.film, rate = film ? CFG.TPS : (typeof speed !== 'undefined' ? speed : 1) * CFG.TPS, still = !rate, left = t => still ? 9 : (DIS.hit - w.tick) / rate - (t - now), before = !DIS.boom, secs = before ? Math.max(0, left(now)) : 0;
   const near = still && before ? 0.4 : Math.max(0, Math.min(1, 1 - (DIS.hit - w.tick) / CFG.TPS / 14)), hold = before && !still && secs < 0.42;
   disBlow(w, c, w.tick < c.t1 ? 'warn' : w.tick < c.t2 ? 'strike' : 'after', now + 0.05, still);
-  disHeldSet(now + 0.03, (before || (still && DIS.phase)) && !hold ? 1 : 0, near, before && !still ? Math.max(0, Math.min(1, 1 - (secs - 0.42) / 3.4)) : 0);
-  if (before && w.tick >= DIS.hit) { DIS.boom = 1; (c.k === 'meteor' ? disImpact : disSlam)(now + 0.02); DIS.phase = 2; DIS.step = 0; DIS.nextT = now + (c.k === 'meteor' ? 2.7 : 1.1) }       // it lands, and rings on alone for a moment
+  disHeldSet(now + 0.03, (before || (still && DIS.phase)) && !hold && c.k !== 'quake' ? 1 : 0, near, before && !still && c.k !== 'quake' ? Math.max(0, Math.min(1, 1 - (secs - 0.42) / 3.4)) : 0);
+  if (before && (w.tick >= DIS.hit || (!still && secs < 0.36))) { DIS.boom = 1; const at = now + Math.max(0.01, secs + 0.05); if (c.k === 'quake') disQuake(at, c.s); else (c.k === 'meteor' ? disImpact : disSlam)(at);       // booked a moment ahead, so that it is heard exactly when it is seen
+    DIS.phase = 2; DIS.step = 0; DIS.nextT = at + (c.k === 'meteor' ? 2.7 : 1.1) }       // it lands, and rings on alone for a moment
   if (c.k === 'flood' && !still) for (const b of fldBolts(c)) if (b.t <= w.tick && b.t > (DIS.bolt || 0) && b.t > c.t0) { DIS.bolt = b.t; if (w.tick - b.t < 40) disThunder(now + (b.big ? 0.02 : b.far ? 1.1 : 0.25), b.big ? 1 : b.far ? 0.35 : 0.6, b.big || !b.far) }
   const fell = c.tally.homes + c.tally.stores + c.tally.other; if (c.k !== 'meteor' && fell > DIS.fell && now > DIS.crashAt) { disCrash(now + 0.02, Math.min(1, 0.7 + 0.15 * (fell - DIS.fell))); DIS.fell = fell; DIS.crashAt = now + 0.25 }
   const fires = burningOf(w).length; if (fires && !still && now >= DIS.crk) { disCrackle(now + 0.02, Math.min(7, 1 + ((DIS.rr() * (1 + fires)) | 0))); DIS.crk = now + 0.12 }
@@ -143,11 +154,11 @@ function disPump(w, now) {
     const t = DIS.nextT, L = left(t);
     if (still) disWait(t, 99, true);       // paused: only the quiet part goes round
     else if (DIS.phase === 1) {
-      if (L > 0.42) { disWait(t, L); if (L < 3.6 && (DIS.step % 4 === 0 || (L < 2.4 && DIS.step % 2 === 0) || L < 1.3)) disTaiko(t, 0.12 + 0.62 * Math.pow(1 - (L - 0.42) / 3.2, 1.6), 96 + (DIS.step % 4) * 9) } DIS.step++;       // the roll quickens, then stops for a breath
+      if (L > 0.42 && c.k !== 'quake') { disWait(t, L); if (L < 3.6 && (DIS.step % 4 === 0 || (L < 2.4 && DIS.step % 2 === 0) || L < 1.3)) disTaiko(t, 0.12 + 0.62 * Math.pow(1 - (L - 0.42) / 3.2, 1.6), 96 + (DIS.step % 4) * 9) } DIS.step++;       // the roll quickens, then stops for a breath
     } else {
       if (DIS.step % 16 === 0) {
         const bars = DIS.step / 16, busy = fires > 0 || w.tick < c.t2 || calTrapped(w) > 0, hurt = c.tally.dead + c.tally.homes + c.tally.stores + c.tally.other > 0;       // the heavy part stays until the worst is over
-        if (DIS.phase === 2 && bars >= (hurt ? 16 : 8) && bars % (DIS.sad ? 8 : 4) === 0 && (!busy || bars >= DIS_TAIL[DIS.sad ? 'sad' : 'dark'])) { DIS.phase = 3; DIS.step = 0 } else if (DIS.phase === 3 && bars >= (DIS.sad ? 4 : 2)) { if (!hurt) return disEnd(now); DIS.phase = 4; DIS.step = 0 } else if (DIS.phase === 4 && bars >= AFT_BARS + 1) return disEnd(now);
+        if (DIS.phase === 2 && bars >= (hurt ? 16 : 8) && bars % (DIS.sad ? 8 : 4) === 0 && (!busy || bars >= DIS_TAIL[DIS.sad ? 'sad' : 'dark'])) { DIS.phase = 3; DIS.step = 0; DIS.hurt = hurt } else if (DIS.phase === 3 && bars >= (DIS.sad || hurt ? 4 : 2)) { if (!hurt) return disEnd(now); DIS.phase = 4; DIS.step = 0 } else if (DIS.phase === 4 && bars >= AFT_BARS + 1) return disEnd(now);
       }
       disStep(DIS.phase, DIS.step++, t);
     }

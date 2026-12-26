@@ -10,8 +10,8 @@ const CAL_TALE = { tornado: 'Was hurt in the tornado.', meteor: 'Was hurt when t
 const CAL_NAME = { tornado: 'the tornado', meteor: 'the meteor', quake: 'the earthquake', flood: 'the flood' };
 const calOrder = (w, id) => ((w.concerns && w.concerns.orders[id]) || 0) > w.day;
 
-/* ----- the earthquake: no warning but a low rumble for one second, then the full blow at once. The shock runs out from the middle; the old, the worn and the tall suffer most ----- */
-function quakeSetup(w, c, p) { const run = Math.round(130 + 130 * c.s); Object.assign(c, { x: p.x, y: p.y, r: 9 + 14 * c.s, t1: c.t0 + 20, t2: c.t0 + 20 + run, t3: c.t0 + 20 + run + 260 });
+/* ----- the earthquake: no warning but a low rumble for a second and a half, then the full blow at once. The shock runs out from the middle; the old, the worn and the tall suffer most ----- */
+function quakeSetup(w, c, p) { const run = Math.round(130 + 130 * c.s); Object.assign(c, { x: p.x, y: p.y, r: 9 + 14 * c.s, t1: c.t0 + 32, t2: c.t0 + 32 + run, t3: c.t0 + 32 + run + 260 });
   c.inb = []; for (const v of w.vills) { if (v.boat || v.ride || casDown(v) || (!v.sleeping && calHash(v.id, c.t0 + 9) > 0.4)) continue; const x = v.x | 0, y = v.y | 0, i = y * CFG.W + x; if (!w.bldAdj[i]) continue; for (const j of [i - CFG.W, i - 1, i + 1, i + CFG.W]) if (w.bmap[j] && w.buildings.get(w.bmap[j]).type !== 'farm') { c.inb.push([v.id, w.bmap[j]]); break } }       // who was indoors when it began
 }
 function quakeStrike(w, c) {

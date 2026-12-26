@@ -28,8 +28,11 @@ function qkGround(g, w) {
 }
 /* dust shaken out of walls and roofs */
 function qkDust(g, w, c, now) {
-  const t = calT(w), q = (t - c.t1) / (c.t2 - c.t1); if (q < 0 || q > 1.5) return; const [x0, y0, x1, y1] = calView(), T = CFG.T, a = 0.42 * Math.min(1, q * 6) * (q > 1 ? 1 - (q - 1) * 2 : 1); let n = 0;
-  for (const b of w.buildings.values()) { if (b.type === 'farm' || b.x > x1 || b.y > y1 || b.x + b.w < x0 || b.y + b.h < y0 || calHash(b.id, c.id) > 0.6 || rectDist(b, c.x, c.y) > c.r * Math.min(1, q * 1.25) || ++n > 40) continue; for (let k = 0; k < 3; k++) { const p = ((t / 46 + calHash(b.id, k)) % 1); calDisc(g, '#c4b8a4', (b.x + (0.1 + 0.8 * calHash(b.id, k + 9)) * b.w) * T, (b.y + b.h * 0.86) * T - p * 13, 3 + p * 5, a * (1 - p)) } }
+  const e = calT(w) - c.t1; if (e >= 0 && e < 26) {       // the blow: a ring of dust runs out over the ground from the middle
+    const k = e / 26, R0 = (1.2 + c.r * 0.62 * Math.pow(k, 0.7)) * CFG.T, X = c.x * CFG.T, Y = c.y * CFG.T; for (let i = 0; i < 80; i++) { const an = i / 80 * 6.2832 + calHash(i, c.id) * 0.09, r = R0 * (0.62 + 0.5 * calHash(i, c.id + 1)), x = X + Math.cos(an) * r, y = Y + Math.sin(an) * r * 0.72; if (!calWater(w.terr[(y / CFG.T | 0) * CFG.W + (x / CFG.T | 0)])) calDisc(g, i % 3 ? '#c4b8a4' : '#a89a84', x, y - 3 * k, 2 + 4.5 * k + 3 * calHash(i, 7), 0.42 * (1 - k)) }
+  }
+  const t = calT(w), q = (t - c.t1) / (c.t2 - c.t1); if (q < 0 || q > 1.5) return; const [x0, y0, x1, y1] = calView(), T = CFG.T, a = 0.42 * Math.min(1, 0.6 + q * 6) * (q > 1 ? 1 - (q - 1) * 2 : 1); let n = 0;
+  for (const b of w.buildings.values()) { if (b.type === 'farm' || b.x > x1 || b.y > y1 || b.x + b.w < x0 || b.y + b.h < y0 || calHash(b.id, c.id) > 0.6 || rectDist(b, c.x, c.y) > c.r * Math.min(1, 0.3 + q * 1.1) || ++n > 40) continue; for (let k = 0; k < 3; k++) { const p = ((t / 46 + calHash(b.id, k)) % 1); calDisc(g, '#c4b8a4', (b.x + (0.1 + 0.8 * calHash(b.id, k + 9)) * b.w) * T, (b.y + b.h * 0.86) * T - p * 13, 3 + p * 5, a * (1 - p)) } }
 }
 /* ----- the flood ----- */
 const FLDC = { water: [84, 122, 142], mud: [112, 116, 104] };
@@ -91,7 +94,7 @@ function fldWave(g, w, c, t) {
 }
 /* the ground moves while the quake runs, and a little for the aftershock */
 function qkShake(w) {
-  const C = w.cal, c = C && C.cur, t = calT(w); let a = 0; if (c && c.k === 'quake') { const q = (t - c.t1) / (c.t2 - c.t1), full = 1.4 + 3 * c.s; a = q > 1.1 ? 0 : q < 0 ? full * 0.6 * Math.pow(calEase((t - c.t0) / (c.t1 - c.t0)), 1.5) : full * Math.min(1, 0.6 + (t - c.t1) / 6) * (q > 0.7 ? Math.max(0, 1 - (q - 0.7) / 0.4) : 1) }       // a rumble that swells for one second, then the full shaking at the blow
+  const C = w.cal, c = C && C.cur, t = calT(w); let a = 0, drop = 0; if (c && c.k === 'quake') { const q = (t - c.t1) / (c.t2 - c.t1), full = 1.4 + 3 * c.s, d = t - c.t1; a = q > 1.1 ? 0 : d < 0 ? full * 0.62 * Math.pow(calEase((t - c.t0) / (c.t1 - c.t0)), 1.3) : full * (1 + 0.45 * Math.exp(-d / 5)) * (q > 0.7 ? Math.max(0, 1 - (q - 0.7) / 0.4) : 1); if (d >= 0 && d < 16) drop = (2.2 + 2.6 * c.s) * Math.exp(-d / 4) * Math.cos(d * 0.75) }       // a rumble that swells for a second and a half; at the blow the ground drops once and shakes hardest
   if (c && c.k === 'flood' && t >= c.t1 && t < c.t1 + 16) a = Math.max(a, 2.4 * (1 - (t - c.t1) / 16)); const s = C && C.shook; if (s && t - s.t >= 0 && t - s.t < 45) a = Math.max(a, 1.8 * (1 - (t - s.t) / 45));
-  return a ? [Math.sin(t * 2.3) * a, Math.cos(t * 3.1) * a * 0.6] : null;
+  return a ? [Math.sin(t * 2.3) * a, Math.cos(t * 3.1) * a * 0.6 + drop] : null;
 }
