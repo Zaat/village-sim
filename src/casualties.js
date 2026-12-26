@@ -8,7 +8,7 @@
    One system for every cause: disasters, wolves, bears, hunger, cold, old age. The townspeople who are only counted (crowd.js) are not part of it.
    Everything here is decided from fixed numbers per person, so it is the same after a reload. Drawing is in casualtyart.js.
    ========================================================================== */
-const CAS = { hurtAt: 22, letGo: 0.2 /* how often a wolf or bear leaves somebody lying instead of finishing the attack: rarely, so that they stay as deadly as before v0.58 */, ownDay: 0.011, bed: 0.0075, hosp: 0.014, up: 70, yards: 3, yard: [[5, 4, 26, 2], [4, 3, 34, 2], [3, 2, 34, 2], [5, 4, 80, 2], [3, 2, 80, 1], [2, 2, 80, 1], [2, 2, 80, 0]], stale: 5 };
+const CAS = { hurtAt: 22, letGo: 0.3 /* how often a wolf or bear leaves somebody lying instead of finishing the attack: rarely, so that they stay as deadly as before v0.58 */, ownDay: 0.011, bed: 0.0075, hosp: 0.014, up: 70, yards: 3, yard: [[5, 4, 26, 2], [4, 3, 34, 2], [3, 2, 34, 2], [5, 4, 80, 2], [3, 2, 80, 1], [2, 2, 80, 1], [2, 2, 80, 0]], stale: 5 };
 const casOf = w => w.cas || (w.cas = { bodies: [], graves: [], yards: [], n: 0, saved: 0 });
 const casDown = v => !!(v.trap || v.hurt);
 const casWho = (w, id) => w.vills.find(v => v.id === id);

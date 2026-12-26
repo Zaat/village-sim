@@ -68,7 +68,7 @@ class Animal {
     if (t && t.alive !== false) {
       const d = Math.hypot(t.x - this.x, t.y - this.y);
       if (d < 1.3) {
-        if (t instanceof Villager) { t.health -= bear ? 0.52 : 0.37; if (bear) this.hunger -= 0.6; t.cause = bear ? 'bear' : 'wolf'; if (!t.hurt && t.health < CAS.hurtAt && t.health > 0 && t.isAdult() && calHash(t.id, w.day) < CAS.letGo) { casHurt(w, t, t.cause); w.sayAt(t, `${t.name} is badly hurt.`); this.target = null } if (w.tick % 40 === 0) { w.sayAt(t, `${bear ? 'A bear' : 'A wolf'} is attacking ${t.name}!`); nudge(w, 'defense', 0.012) } }
+        if (t instanceof Villager) { t.health -= bear ? 0.5 : 0.357; if (bear) this.hunger -= 0.6; t.cause = bear ? 'bear' : 'wolf'; if (!t.hurt && t.health < CAS.hurtAt && t.health > 0 && t.isAdult() && calHash(t.id, w.day) < CAS.letGo) { casHurt(w, t, t.cause); w.sayAt(t, `${t.name} is badly hurt.`); this.target = null } if (w.tick % 40 === 0) { w.sayAt(t, `${bear ? 'A bear' : 'A wolf'} is attacking ${t.name}!`); nudge(w, 'defense', 0.012) } }
         else if (this.w.tick % 6 === 0) { t.alive = false; this.hunger = 0 }
       } else this.stepTo(t.x, t.y, bear ? 0.07 : 0.1);
     } else this.wander(bear ? 0.035 : 0.05, bear ? 5 : 9);
