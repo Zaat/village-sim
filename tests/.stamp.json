@@ -80,7 +80,7 @@
   "src/ranks.js": "05f06cd98a770095363521e6a7a977249f5027eb",
   "src/records.js": "a6ef8c938f6b3a1310d7f7d76929f4fdaa425013",
   "src/regime.js": "de3e60fc770d7c62a789fe3746d8e421ca289bf0",
-  "src/render.js": "f9493d1f4f0e261c9d9adcd82e8498e36bc742a9",
+  "src/render.js": "d0857d31ee60d37d0c63945cf3b88372fdccb5a1",
   "src/renewal.js": "18a6d13314478710927abef404807e805001e93d",
   "src/resources.js": "e23458890e6b63e565a902126b182f89eb0bd328",
   "src/rewind.js": "eb0e0c8862527d070222c8933fa6c03838fbfbe4",
@@ -287,11 +287,11 @@
   "tests/ui_disaster.js": "d0df1cc22c20986c12c4792bec813a599b6e40a1"
  },
  "hash": "2ee74555ea57",
- "simHash": "07e9075f0676",
- "time": "2026-12-26T12:32:51.970Z",
+ "simHash": "f1d3ae0f9f31",
+ "time": "2026-12-26T14:16:48.833Z",
  "suites": 103,
- "pagesHash": "d5f7a53db023",
- "pagesTime": "2026-12-24T21:50:17.645Z",
+ "pagesHash": "183e169533f0",
+ "pagesTime": "2026-12-26T14:30:50.724Z",
  "resumed": true,
  "pagesResumed": true
 }
