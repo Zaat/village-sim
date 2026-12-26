@@ -7,13 +7,14 @@ Current version: **v0.58.1** · [all milestones](https://github.com/Zaat/village
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
 ## Planned releases after v0.58.1
-- **v0.59 Challenge** (planned; one calibration): difficulty that grows with the town (#358), how often natural disasters strike, moods that vary more.
-- **v0.60 The living city** (planned; one rebaseline): goods across the water and visible trading voyages (#349), more vehicles (#350), jobs that change with the age (#380), room for civic buildings (#353), the outskirts (#333), narrow water crossings (#239).
+- **v0.59 The living city** (planned): everything that changes the simulation, tested once. A faster game in very large towns (#433), streets and jobs that change with the age (#380), room for civic buildings (#353), squares that spread out (#352), the outskirts (#333), goods across the water and visible trading voyages (#349), more vehicles (#350), narrow water crossings (#239), animals that run before a disaster (#427).
+- **v0.60 Look and feel** (planned): everything you see and hear. A day look that follows the device (#428), small touches inspired by another open game (#427), a list of films to watch again (#411), music for things won (#425), a full sweep of every screen in both languages on a computer and a phone, the rest of the Spanish translation, and more lessons (#397).
+- **A 3D trial page (#429)** (test only, no release): one real village as a small model world, outside the game, before the city part of v0.59. The pixel art stays; the trial decides whether a 3D view is worth building.
 
 ## Left from the colony (v0.54 shipped the colony as a place to build up)
 - **Moon mine (#243).** Not built.
 - **Second world, later arc (#320).** An independent colony, even at war with the home world, and late, eerie alien life.
-- **Difficulty that grows with the village (#358).** Harsh barely bites once a village is large; needs, upkeep and crowding should grow with size and time.
+- **Difficulty that grows with the village (#358).** Harsh barely bites once a village is large. On hold while the current balance is being played; how often disasters strike and how much moods vary wait with it.
 
 ## Left from transport (v0.53 shipped ferries, a first railway, trains and planes)
 - **Goods across the water and visible trading voyages.** Ships and barges that carry resources, and a real look at how resources move (#349).
@@ -24,9 +25,7 @@ Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 Issues: [#349](https://github.com/Zaat/village-sim/issues/349), [#350](https://github.com/Zaat/village-sim/issues/350), [#348](https://github.com/Zaat/village-sim/issues/348), [#351](https://github.com/Zaat/village-sim/issues/351), [#144](https://github.com/Zaat/village-sim/issues/144)
 
 ## v1.0
-After the content releases above, and one last task before it ships: a **full interface sweep** (every screen, in both languages, on a computer and a phone; the Play layout), together with the browser and web API review and the rest of the Spanish translation (the inspector panels, event texts, thoughts and technology names).
-
-Issues: [#149](https://github.com/Zaat/village-sim/issues/149), [#151](https://github.com/Zaat/village-sim/issues/151), [#150](https://github.com/Zaat/village-sim/issues/150) · Milestone: [v1.0](https://github.com/Zaat/village-sim/milestone/57)
+Not planned yet. It comes when every feature wanted for a full release is in. Milestone: [v1.0](https://github.com/Zaat/village-sim/milestone/57)
 
 ## Proposed, not scheduled
 - **Age looks for civic buildings and docks (#236, #341).** Civic buildings and docks that change with the age (hill works shipped in v0.53).
@@ -40,10 +39,7 @@ Issues: [#149](https://github.com/Zaat/village-sim/issues/149), [#151](https://g
 
 Issues: [#3](https://github.com/Zaat/village-sim/issues/3), [#155](https://github.com/Zaat/village-sim/issues/155), [#156](https://github.com/Zaat/village-sim/issues/156), [#146](https://github.com/Zaat/village-sim/issues/146), [#6](https://github.com/Zaat/village-sim/issues/6), [#7](https://github.com/Zaat/village-sim/issues/7) · Milestone: [Backlog](https://github.com/Zaat/village-sim/milestone/58)
 
-## Agreed, after v0.58.1, no release number yet
-- **Small touches inspired by another open game (#427).** A rest between songs, a new world that opens from above, a camera that always glides, animals that run before a disaster, flowers on old scars, cloud shadows, passing showers, and more.
-- **A 3D trial page (#429).** One real village as a small model world, outside the game. The pixel art stays; the trial decides whether a 3D view is worth building.
-- **A day look for the interface (#428)** that follows the device.
+## Agreed, no release number yet
 - **More disasters and more care for the hurt (#430, #431).**
 
 ## Ideas under discussion
