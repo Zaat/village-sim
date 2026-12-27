@@ -12,6 +12,9 @@ const calOrder = (w, id) => ((w.concerns && w.concerns.orders[id]) || 0) > w.day
 
 /* ----- the earthquake: no warning but a low rumble for a second and a half, then the full blow at once. The shock runs out from the middle; the old, the worn and the tall suffer most ----- */
 function quakeSetup(w, c, p) { const run = Math.round(130 + 130 * c.s); Object.assign(c, { x: p.x, y: p.y, r: 9 + 14 * c.s, t1: c.t0 + 32, t2: c.t0 + 32 + run, t3: c.t0 + 32 + run + 260 });
+  quakeInside(w, c);
+}
+function quakeInside(w, c) {
   c.inb = []; for (const v of w.vills) { if (v.boat || v.ride || casDown(v) || (!v.sleeping && calHash(v.id, c.t0 + 9) > 0.4)) continue; const x = v.x | 0, y = v.y | 0, i = y * CFG.W + x; if (!w.bldAdj[i]) continue; for (const j of [i - CFG.W, i - 1, i + 1, i + CFG.W]) if (w.bmap[j] && w.buildings.get(w.bmap[j]).type !== 'farm') { c.inb.push([v.id, w.bmap[j]]); break } }       // who was indoors when it began
 }
 function quakeStrike(w, c) {
@@ -78,7 +81,7 @@ function floodStrike(w, c) {
   }
   for (const v of w.vills.slice()) {       // whoever the water reaches runs; now and then somebody is swept off their feet
     if (!v.alive || v.boat || v.ride || casDown(v)) continue; const d = fldLow(c).get((v.y | 0) * W + (v.x | 0)); if (d == null || d > up) continue;
-    if (!c.seen.includes(v.id)) { c.seen.push(v.id); const u = calHash(v.id, c.t0), k = (0.4 + c.s) * (1 - (d - 1) / c.D) * (high ? 0.4 : 1); if (u < 0.05 * k) { calKill(w, c, v); continue } if (u < 0.3 * k) calHurt(w, c, v, 40); if (v.alive && !casDown(v)) v.abort(0) }
+    if (!c.seen.includes(v.id)) { c.seen.push(v.id); const u = calHash(v.id, c.t0), k = (0.4 + c.s) * (1 - (d - 1) / c.D) * (high ? 0.4 : calKnows(w, 'flood') ? 0.7 : 1); if (u < 0.05 * k) { calKill(w, c, v); continue } if (u < 0.3 * k) calHurt(w, c, v, 40); if (v.alive && !casDown(v)) v.abort(0) }
   }
 }
 /* the nearest spot that is dry, or, when the ground shakes, with no wall beside it; null: stay where you are */
@@ -107,9 +110,10 @@ function launchCalamity(w, kind, x, y, size) {
 /* ----- the concern: one while it lasts, raised at once and gone soon after ----- */
 const calTrapped = w => w.vills.filter(v => v.trap).length;
 function calConcern(w) {
-  const c = w.cal && w.cal.cur, live = c && c.called && w.tick >= c.t0, ph = live ? calPhase(w) : null, fires = burningOf(w).length, under = calTrapped(w), fix = [];
+  const c = w.cal && w.cal.cur, live = c && c.called, ph = live ? calPhase(w) : null, fires = burningOf(w).length, under = calTrapped(w), fix = [];
   if (!live && !fires && !under) return null;
   if (live && ph !== 'after') fix.push(c.k === 'flood' ? 'd_high' : c.k === 'quake' ? 'd_search' : 'd_shelter'); if (fires) fix.push('d_fire'); if (under && !fix.includes('d_search')) fix.push('d_search');
+  if (calToRebuild(w) && ph !== 'warn' && ph !== 'strike') fix.push('d_strong');
   const title = live && ph === 'warn' ? { tornado: 'A tornado is coming', meteor: 'A meteor is coming', flood: 'The water is rising', quake: 'Earthquake' }[c.k] : live && ph === 'strike' ? { tornado: 'A tornado is in the village', meteor: 'A meteor is falling', flood: 'The village is flooding', quake: 'Earthquake' }[c.k] : under ? 'People are trapped' : fires ? 'Fire in the village' : { tornado: 'After the tornado', meteor: 'After the meteor', flood: 'The village is under water', quake: 'After the earthquake' }[c.k];
   const bits = []; if (under) bits.push(`${under} ${under === 1 ? 'person is' : 'people are'} trapped under the wreckage`); if (fires) bits.push(`${fires} building${fires === 1 ? ' is' : 's are'} on fire`); const down = w.vills.filter(v => v.hurt && !v.hurt.bed).length; if (down) bits.push(`${down} badly hurt ${down === 1 ? 'person waits' : 'people wait'} for help`);
   const text = bits.length ? bits.join(', ') + '.' : ph === 'warn' ? 'People are running for safety.' : ph === 'strike' ? 'Nothing can stop it now. People are taking cover.' : 'The worst is over. People are looking after each other.';
@@ -127,7 +131,7 @@ function calWatch(w) {
 /* ----- the end: what it cost in one short card, a day of mourning, and help from friends ----- */
 function calSum(w, L) {
   const t = L.t, homes = t.homes, all = homes + t.stores + t.other, bits = [t.dead ? `${t.dead} ${t.dead === 1 ? 'person' : 'people'} died` : 'nobody died']; if (L.dug) bits.push(`${L.dug} ${L.dug === 1 ? 'was' : 'were'} pulled out alive`); if (homes) bits.push(`${homes} home${homes === 1 ? '' : 's'} lost`); if (t.stores) bits.push(`${t.stores} storehouse${t.stores === 1 ? '' : 's'} lost`);
-  w.emit('event', `The village counts its losses after ${CAL_NAME[L.k]}: ${bits.join(', ')}.`, { kind: 'disastersum', of: L.k, dead: t.dead, saved: L.dug || 0, homes, stores: t.stores, other: t.other, s: L.s, at: { x: L.x | 0, y: L.y | 0 } });
+  w.emit('event', `The village counts its losses after ${CAL_NAME[L.k]}: ${bits.join(', ')}.`, { kind: 'disastersum', of: L.k, dead: t.dead, saved: L.dug || 0, homes, stores: t.stores, other: t.other, s: L.s, redo: calToRebuild(w), at: { x: L.x | 0, y: L.y | 0 } });
   if (t.dead >= 3) L.mourn = w.day + 1; if (all >= 4) L.aid = w.day + 2;
 }
 function calAfterDay(w) {
@@ -147,7 +151,9 @@ function calAfterDay(w) {
 const calOrd = (id, label, blurb, text, dur, can) => ({ dur, label, cd: 1, blurb, can: w => calOrder(w, id) ? 'Already in force' : can ? can(w) : '', run: w => { CN(w).orders[id] = w.day + dur; for (const v of w.vills) if (v.isAdult() && !casDown(v) && !v.boat && !v.ride && !v.digs && !v.bear && !v.fireB && v.jobKind !== 'expedition' && v.jobKind !== 'voyage' && !(v.cur && v.cur.shelter)) v.abort(0); w.emit('council', text, {}) } });
 Object.assign(RESPONSES, {
   d_fire: calOrd('d_fire', 'Everyone to the fire', 'For 2 days twice as many people carry water to each fire, from much further away.', 'The bell rings: everyone to the fire.', 2, w => burningOf(w).length ? '' : 'Nothing is burning'),
-  d_shelter: calOrd('d_shelter', 'Take shelter', 'People brace doors and get under beams and tables: far fewer are killed or buried when a building falls. Lasts 2 days.', 'The bell rings: take shelter, and brace the doors.', 2),
+  d_shelter: calOrd('d_shelter', 'Take shelter', 'People take shelter by themselves; the bell makes sure that everybody does it well, also those who would be too late or do not know how. Fewer are killed or buried when a building falls. Lasts 2 days.', 'The bell rings: take shelter, and brace the doors.', 2),
   d_high: calOrd('d_high', 'Move to high ground', 'People carry what food they can and leave the low streets early: less food spoils and fewer are swept away. Lasts 3 days.', 'The bell rings: take what you can carry and move to high ground.', 3),
+  d_strong: { dur: 96, label: 'Rebuild stronger', cd: 1, blurb: 'What fell is built again with more stone and stronger beams. It costs more and takes half as long again, but the next disaster does much less harm to it. Lasts until all is rebuilt.',
+    can: w => calOrder(w, 'd_strong') ? 'Already in force' : calToRebuild(w) ? '' : 'Nothing to rebuild', run: w => { CN(w).orders.d_strong = w.day + 96; w.emit('council', 'The council decides to rebuild what fell stronger than before.', {}) } },
   d_search: calOrd('d_search', 'Search the ruins', 'For 3 days more people dig at every fallen house, and they come from the whole village.', 'All hands to the ruins. There are people under there.', 3)
 });

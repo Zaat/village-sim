@@ -30,8 +30,15 @@ class Animal {
       if (hub && (this.id * 7 + this.w.tick) % 100 < 32) { const hx = this.x + clamp(hub.x - this.x, -r, r), hy = this.y + clamp(hub.y - this.y, -r, r); if (this.canStep(hx, hy)) { this.tx = hx; this.ty = hy } }       // seasonal drift
     }
   }
+  /* v0.59 (#427): animals feel a disaster coming and run from it, before an earthquake even while nobody knows why */
+  scared() {
+    const c = this.w.cal && this.w.cal.cur; if (!c || this.w.tick >= c.t2 || (c.sat && !c.called)) return false; const r = c.k === 'quake' ? c.r * 0.7 : c.k === 'tornado' ? Math.max(12, Math.hypot(c.x1 - c.x0, c.y1 - c.y0) * 0.55) : c.r + 9;
+    const p = c.k === 'tornado' && this.w.tick > c.t1 ? tornadoAt(c, (this.w.tick - c.t1) / (c.t2 - c.t1)) : c, dx = this.x - p.x, dy = this.y - p.y, d = Math.hypot(dx, dy) || 1; if (d > r) return false;
+    if (this.runT == null || this.w.tick >= this.runT) { const a = Math.atan2(dy, dx) + (calHash(this.id, this.w.tick) - 0.5) * 1.1; this.tx = clamp(this.x + Math.cos(a) * 9, 2, CFG.W - 2); this.ty = clamp(this.y + Math.sin(a) * 9, 2, CFG.H - 2); this.runT = this.w.tick + 30; this.wait = 0; this.target = null }
+    this.stepTo(this.tx, this.ty, this.kind === 'bear' ? 0.09 : 0.13); return true;
+  }
   update() {
-    const w = this.w; if (this.kind === 'wolf' || this.kind === 'bear') return this.wolf(); if (this.kind === 'fox') return this.fox();
+    const w = this.w; if (w.cal && w.cal.cur && this.scared()) return; if (this.kind === 'wolf' || this.kind === 'bear') return this.wolf(); if (this.kind === 'fox') return this.fox();
     const fr = this.kind === 'deer' ? 4.6 : 3.2;
     if ((w.tick + this.id) % 4 === 0) {
       let tx = null, ty = null, bd = fr;

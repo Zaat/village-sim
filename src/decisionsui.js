@@ -57,7 +57,5 @@ function followRender() {
   const T = CFG.T; follow = false; R.cam.x = (p.x + 0.5) * T; R.cam.y = (p.y + 0.5) * T; if (R.cam.z < 2.2) R.cam.z = 2.2; clampCam(); pinAdd(p.x, p.y, 2, true);
   folUI.active = 1; folUI.prev = speed; folUI.chase = p.what === 'tornado' && world.cal && world.cal.cur ? { id: world.cal.cur.id, x: R.cam.x, y: R.cam.y } : null;
   if (mode === 'pause' && speed > 0) setSpeed(0); else if (mode === 'slow' && speed > 1) setSpeed(1);
-  const what = p.what === 'quake' ? 'An earthquake has struck, so the camera moved to it' : p.what === 'flood' ? 'The water is rising, so the camera moved to it' : p.what === 'tornado' ? 'A tornado is forming, so the camera moved to it' : p.what === 'meteor' ? 'A meteor is on its way, so the camera moved to where it will fall' : 'A fire has broken out, so the camera moved to it';
-  tipShow('follow-' + p.what, i18n(what) + i18n(mode === 'pause' ? ' and the game paused. Press play to carry on.' : ' and the game slowed to 1×.') + i18n(' You can change this under Settings, Auto-pause, Disasters.'), false);
-  updateUI();
+  if (typeof dzAlert === 'function') dzAlert(p, mode); updateUI();
 }

@@ -25,7 +25,7 @@ function initCal(w) {
 }
 const CAL = w => w.cal || (w.cal = initCal(w));
 /* 'warn', 'strike', 'after' or null */
-function calPhase(w) { const c = w.cal && w.cal.cur; return !c || w.tick < c.t0 ? null : w.tick < c.t1 ? 'warn' : w.tick < c.t2 ? 'strike' : 'after' }
+function calPhase(w) { const c = w.cal && w.cal.cur; return !c ? null : w.tick < c.t0 ? (c.pre && c.called ? 'warn' : null) : w.tick < c.t1 ? 'warn' : w.tick < c.t2 ? 'strike' : 'after' }
 const calShelterNow = w => { const p = calPhase(w); return p === 'warn' || p === 'strike' };
 
 const calOld = (w, m) => m.k !== 'crater' && w.day - m.day > (m.k === 'track' || m.k === 'crack' ? 40 : m.k === 'torn' ? 128 : 3);
@@ -72,17 +72,24 @@ function startCalamity(w, kind, opts = {}) {
     Object.assign(c, { x: p.x, y: p.y, r: 2.5 + 2.7 * s, t1: c.t0 + warn, t2: c.t0 + warn + 70, t3: c.t0 + warn + 70 + 800, sat });
   }
   C.days = (C.days || []).filter(d => w.day - d < 40 * CAL_DPY()); c.again = C.days.some(d => w.day - d < 10 * CAL_DPY()) || C.days.length >= 2; C.days.push(w.day);       // the second in ten years, or the third in forty: the music knows
+  /* v0.59: with Civil defence the sirens sound before it is even seen. Before an earthquake the animals run first, and nobody knows why. */
+  const early = w.has('civildefence') && !c.sat ? 200 : 0;
+  if (kind === 'meteor') { c.t1 += early * 1.5; c.t2 += early * 1.5; c.t3 += early * 1.5 }
+  else if (early && kind !== 'quake') { c.pre = early; calLater(c, early) }
+  else if (kind === 'quake' && !aim) { c.omen = 1; calLater(c, 90) }
   C.cur = c; C.since = w.day; if (kind === 'flood') CUL(w).floods++;
   if (c.sat) { c.called = false; w.emit('event', 'Satellites have spotted a meteor heading for the island. It will strike in about two days.', { kind: 'meteorseen', at: { x: c.x | 0, y: c.y | 0 } }) }
+  else if (c.omen) c.called = false;
   else calAlarm(w, c);
   return true;
 }
+const calLater = (c, n) => { for (const k of ['t0', 't1', 't2', 't3']) c[k] += n };
 /* the sky tells everyone: people drop what they are doing and run for cover */
 function calAlarm(w, c) {
-  c.called = true;
+  c.called = true; if (c.omen) quakeInside(w, c); for (const v of w.vills) v.th = null;       // whatever they were chatting about is forgotten
   const at = { x: c.x | 0, y: c.y | 0 };
-  w.emit('event', c.k === 'quake' ? (c.s > 0.7 ? 'The ground heaves and roars. A great earthquake shakes the village.' : c.s < 0.33 ? 'The ground trembles. A small earthquake shakes the village.' : 'The ground shakes. An earthquake has struck the village.') : c.k === 'flood' ? (c.s > 0.7 ? 'The water is rising fast. A great flood is coming over the low ground.' : 'The water is rising over its banks. People leave the low ground.') : c.k === 'tornado' ? (c.s < 0.33 ? 'The sky darkens and a small funnel cloud is forming. People run for shelter.' : c.s > 0.7 ? 'The sky turns black and a huge funnel cloud is forming. People run for their lives.' : 'The sky turns dark and a funnel cloud is forming. People run for shelter.') : 'A bright light is growing in the sky. A meteor is coming, and people flee from where it will fall.', { kind: c.k, start: true, at });
-  for (const v of w.vills) if (v.alive && !casDown(v) && (!v.sleeping || c.k !== 'tornado') && !v.boat && !v.ride && v.jobKind !== 'expedition') v.abort(0);
+  w.emit('event', c.pre ? `The sirens sound. ${c.k === 'flood' ? 'The water will rise' : 'A tornado is coming'}, and people have a little time to get to safety.` : c.k === 'quake' ? (c.s > 0.7 ? 'The ground heaves and roars. A great earthquake shakes the village.' : c.s < 0.33 ? 'The ground trembles. A small earthquake shakes the village.' : 'The ground shakes. An earthquake has struck the village.') : c.k === 'flood' ? (c.s > 0.7 ? 'The water is rising fast. A great flood is coming over the low ground.' : 'The water is rising over its banks. People leave the low ground.') : c.k === 'tornado' ? (c.s < 0.33 ? 'The sky darkens and a small funnel cloud is forming. People run for shelter.' : c.s > 0.7 ? 'The sky turns black and a huge funnel cloud is forming. People run for their lives.' : 'The sky turns dark and a funnel cloud is forming. People run for shelter.') : 'A bright light is growing in the sky. A meteor is coming, and people flee from where it will fall.', { kind: c.k, start: true, at });
+  for (const v of w.vills) if (v.alive && !casDown(v) && (!v.sleeping || c.k !== 'tornado' || w.has('civildefence')) && !v.boat && !v.ride && v.jobKind !== 'expedition') v.abort(0);
 }
 /* where the funnel is, p from 0 (touches down) to 1 (lifts) */
 function tornadoAt(c, p) {
@@ -103,7 +110,7 @@ function calamityTick(w) {
   } else if (c.k === 'quake') { if (w.tick >= c.t1 && w.tick < c.t2 && (w.tick - c.t1) % 4 === 0) quakeStrike(w, c); if (w.tick === c.t2) { C.echo = { at: c.t2 + 700 + Math.round(500 * calHash(c.id, w.seed & 0xffff)), x: c.x, y: c.y, r: c.r * 0.8 }; calMark(w, { k: 'crack', x: c.x, y: c.y, r: c.r, t: c.t1, day: w.day, seed: c.id }) } }
   else if (c.k === 'flood') { if (w.tick >= c.t1 && w.tick <= c.t2 && (w.tick - c.t1) % 10 === 0) floodStrike(w, c) }
   else if (w.tick === c.t2) meteorStrike(w, c);
-  if (w.tick === c.t2 + 1) { C.last = { at: w.tick, t0: c.t0, k: c.k, s: c.s, id: c.id, x: c.x, y: c.y, day: w.day, mine: c.mine, t: c.tally }; calReport(w, c); let up = 0; for (const e of (C.wrecks || [])) if (e.dig > 0) for (const v of w.vills) if (up < 16 && v.sleeping && v.isAdult() && !casDown(v) && Math.hypot(v.x - e.x, v.y - e.y) < 14) { up++; v.abort(0) } }       // cries for help wake the neighbours
+  if (w.tick === c.t2 + 1) { (C.knew = C.knew || {})[c.k] = w.day; C.last = { at: w.tick, t0: c.t0, k: c.k, s: c.s, id: c.id, x: c.x, y: c.y, day: w.day, mine: c.mine, t: c.tally }; calReport(w, c); let up = 0; for (const e of (C.wrecks || [])) if (e.dig > 0) for (const v of w.vills) if (up < 16 && v.sleeping && v.isAdult() && !casDown(v) && Math.hypot(v.x - e.x, v.y - e.y) < 14) { up++; v.abort(0) } }       // cries for help wake the neighbours
   if (w.tick >= c.t3) { C.cur = null; w.under = null }
 }
 
@@ -119,11 +126,23 @@ function calHurt(w, c, v, amt) {
   v.story(CAL_TALE[c.k]);
 }
 const calSheltered = v => !!((v.cur && v.cur.shelter) || v.sleeping);
+/* v0.59 (#435): how likely it is to be killed or buried when the building falls depends on the circumstances, and nothing else. 1 is somebody who is taken by surprise.
+   Awake and inside in time: under a beam or a table, away from the windows. Asleep: caught in bed, unless the sirens woke them. A village that has lived through the same thing
+   in the last twenty years knows what to do, and so does one with Civil defence, which has shelters too. The order "Take shelter" makes everybody do it well. */
+const CAL_FIRM = 0.72;
+const calKnows = (w, k) => w.has('civildefence') || (w.cal && w.cal.knew && w.cal.knew[k] != null && w.day - w.cal.knew[k] < 20 * CAL_DPY());
+function calBrace(w, c, v) {
+  const F = v.fear, long = F && F.id === c.id && F.in != null ? w.tick - F.in : 0, know = calKnows(w, c.k);
+  let f = v.sleeping ? 1.15 : c.k === 'quake' ? (know ? 0.75 : 1) : long >= 90 ? 0.5 : long >= 25 ? 0.7 : 0.9;
+  if (know && !v.sleeping && c.k !== 'quake') f *= 0.8; if (w.has('civildefence')) f *= 0.6; if (v.isChild() || v.isElder()) f *= 1.15;
+  return calOrder(w, 'd_shelter') ? Math.min(f, 0.4) : f;
+}
 /* damage one building, counting what it cost if it falls */
 function calDamage(w, c, b, amt) {
   if (b.type === 'campfire') return false;
   const beds = b.type === 'house' ? bedsOf(b) : 0, box = { x: b.x, y: b.y, w: b.w, h: b.h }, type = b.type;
   const near = w.vills.filter(v => v.alive && !casDown(v) && (c.k === 'quake' ? c.inb.some(e => e[0] === v.id && e[1] === b.id) : calSheltered(v) && w.nearRect(v.x | 0, v.y | 0, box))), cnt = w.of(type).length;
+  if (b.firm) amt *= CAL_FIRM;       // v0.59: rebuilt stronger after an earlier disaster
   if (!damageBuilding(w, b, amt, c.k)) { if ((c.k === 'quake' && b.hp > b.maxHp * 0.6) || (c.k === 'flood' && b.hp > b.maxHp * 0.75)) return false;       // cracks in the plaster: seen to with the ordinary upkeep
     c.tally.roofs++; calMark(w, { k: 'torn', b: b.id, t: w.tick, day: w.day, by: c.k }); return false }
   if (beds) { c.tally.homes++; c.lostBeds = (c.lostBeds || 0) + beds }
@@ -133,8 +152,7 @@ function calDamage(w, c, b, amt) {
   } else c.tally.other++;
   const e = calWreck(w, c, box, type, b, cnt);
   /* of those inside, a few are killed at once, some are buried alive, the rest get out with cuts and bruises (casualties.js) */
-  const brace = calOrder(w, 'd_shelter') ? 0.4 : 1;
-  for (const v of near) { const u = calHash(v.id, c.t0 + 5); if (u < 0.05 * brace) calKill(w, c, v); else if (u < 0.45 * brace) { casTrap(w, v, e, c.k); if (v.trap) c.tally.trapped = (c.tally.trapped || 0) + 1 } else calHurt(w, c, v, 18) }
+  for (const v of near) { const brace = calBrace(w, c, v), u = calHash(v.id, c.t0 + 5); if (u < 0.05 * brace) calKill(w, c, v); else if (u < 0.45 * brace) { casTrap(w, v, e, c.k); if (v.trap) c.tally.trapped = (c.tally.trapped || 0) + 1 } else calHurt(w, c, v, 18) }
   return true;
 }
 /* a fallen building leaves a heap of wreckage: nothing can be built there until people have cleared it away */
@@ -180,9 +198,12 @@ function calAfterwork(w, v) {
 }
 const CAL_KEEP = new Set(['house', 'store', 'market', 'plaza', 'tavern', 'workshop']);
 function calWaiting(w, type) { const C = w.cal; return !!C && (!!C.redo || (C.wrecks || []).length > 0) && (CAL_KEEP.has(type) || !!SERVICES[type]) && ((C.wrecks || []).some(e => e.t === type) || (C.redo || []).some(e => e.t === type)) }
+/* v0.59: the order "Rebuild stronger": a quarter more wood, half as much again of stone (and some stone in everything), and half as long again to build */
+function calStrongSite(bp) { if (!bp.strong) return; bp.cost = { wood: Math.ceil(bp.cost.wood * 1.25), stone: Math.ceil(bp.cost.stone * 1.5) + 3 }; bp.time = Math.round(bp.time * 1.5) }
+const calToRebuild = w => w.cal ? (w.cal.wrecks || []).length + (w.cal.redo || []).filter(e => !e.bp).length : 0;
 /* once the ground is clear the same buildings go up again, a few at a time and as wood and stone allow */
 function calRebuild(w) {
-  const C = w.cal; if (!C.redo) return; const busy = () => w.bps.filter(b => b.redo && b.alive).length, G = Math.min(3, calGangs(w));
+  const C = w.cal; if (!C.redo) return; const strong = calOrder(w, 'd_strong'), busy = () => w.bps.filter(b => b.redo && b.alive).length, G = Math.min(3, calGangs(w));
   for (const e of C.redo.slice().sort(calHomeFirst)) {
     const drop = () => C.redo.splice(C.redo.indexOf(e), 1), up = w.buildings.get(w.bmap[e.y * CFG.W + e.x]);
     if (e.bp) { if (!w.bps.some(b => b.redo === e.bp)) { if (up) drop(); else e.bp = 0 } continue }
@@ -191,10 +212,10 @@ function calRebuild(w) {
     for (let dy = 0; dy < e.h; dy++) for (let dx = 0; dx < e.w; dx++) { const i = (e.y + dy) * CFG.W + e.x + dx; if (w.bmap[i] || w.bpAt.has(i) || (calWater(w.terr[i]) && !e.stilt)) ok = false }
     if (!ok) { drop(); continue }
     for (let dy = 0; dy < e.h; dy++) for (let dx = 0; dx < e.w; dx++) { const i = (e.y + dy) * CFG.W + e.x + dx; if (w.feat[i]) w.clearTile(i); w.road[i] = 0 }
-    e.bp = (C.nbp = (C.nbp || 0) + 1); const bp = makeBp(w, e.t, e.x, e.y, { redo: e.bp, ...(e.dir ? { dir: e.dir } : {}), ...(e.stilt ? { stilt: true } : {}) }); bp.time = Math.round(bp.time * 2.5);
+    e.bp = (C.nbp = (C.nbp || 0) + 1); const bp = makeBp(w, e.t, e.x, e.y, { redo: e.bp, ...(strong ? { strong: true } : {}), ...(e.dir ? { dir: e.dir } : {}), ...(e.stilt ? { stilt: true } : {}) }); calStrongSite(bp); bp.time = Math.round(bp.time * 2.5);
   }
   if (!C.redo.length && !(C.wrecks || []).length && !C.marks.some(m => m.k === 'torn')) {
-    delete C.redo; delete C.had; const d = w.day - (C.since || w.day);
+    delete C.redo; delete C.had; if (w.concerns && w.concerns.orders.d_strong) w.concerns.orders.d_strong = 0; const d = w.day - (C.since || w.day);
     w.emit('event', `Everything that fell has been rebuilt, ${d} days after the disaster.`, { kind: 'rebuilt', at: { x: w.cx, y: w.cy } });
   }
 }
@@ -358,10 +379,12 @@ function calAshore(w, v) {
   }
 }
 
+/* the thousands who are not followed one by one fare as the followed ones do */
+const calCare = (w, c) => { let s = 0; for (const v of w.vills) s += calBrace(w, c, v); return w.vills.length ? s / w.vills.length : 1 };
 /* what it cost, in one line */
 function calReport(w, c) {
   const t = c.tally, C = w.crowd;
-  if (C && C.n && c.lostBeds) calCrowdLoss(w, c, Math.min(C.n, Math.round(C.n * Math.min(1, c.lostBeds / Math.max(1, w.beds() + c.lostBeds)) * 0.06)));
+  if (C && C.n && c.lostBeds) calCrowdLoss(w, c, Math.min(C.n, Math.round(C.n * Math.min(1, c.lostBeds / Math.max(1, w.beds() + c.lostBeds)) * 0.08 * calCare(w, c))));
   const parts = [];
   const n = (k, one, many) => { if (k) parts.push(`${k} ${k === 1 ? one : many}`) };
   n(t.homes, 'home', 'homes'); n(t.stores, 'storehouse', 'storehouses'); n(t.other, 'other building', 'other buildings'); n(t.fields, 'field', 'fields'); n(t.trees, 'tree', 'trees');

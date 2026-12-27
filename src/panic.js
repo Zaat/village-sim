@@ -56,7 +56,7 @@ function calPanic(w, v, c) {
   }
   if (!open) {
     const goal = c.k === 'meteor' ? (x, y, i) => w.bldAdj[i] === 1 && Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.r + 4 : (x, y, i) => w.bldAdj[i] === 1;
-    v.steps = [...P, go(goal, null, 'Running for shelter', { maxCost: 220, fear: 'run' }), work(Math.max(20, c.t2 - w.tick), 'Taking shelter', null, { shelter: true, until })]; return;
+    v.steps = [...P, go(goal, null, 'Running for shelter', { maxCost: 220, fear: 'run' }), work(Math.max(20, c.t2 - w.tick), 'Taking shelter', null, { shelter: true, until, onTick: () => { if (F.in == null) F.in = w.tick } })]; return;
   }
   if (to) { v.steps = [...P, go(calRefuge(w, v, c), null, c.k === 'quake' ? 'Running into the open' : 'Running to high ground', { maxCost: 120, fear: 'run' })]; return }
   /* on safe ground: never still for long */

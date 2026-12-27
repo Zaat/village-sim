@@ -100,7 +100,7 @@
   "shortage_quiet",
   "links",
   "workers_line",
-  "hamlet_join", "rewind", "calamity", "casualties", "quakeflood"],
+  "hamlet_join", "rewind", "calamity", "casualties", "quakeflood", "shelter"],
  "first": [
   "save",
   "golden",
@@ -220,6 +220,9 @@
   "futureart"
  ],
  "touch": {
+  "calamity": ["shelter", "calamity", "quakeflood", "casualties", "golden", "save"],
+  "quakeflood": ["shelter", "calamity", "quakeflood", "casualties", "golden", "save"],
+  "panic": ["shelter", "calamity", "quakeflood", "casualties", "golden", "save"],
   "living": ["living_city", "renewal_events", "room_events", "services_events", "city_events", "crowd_events", "economy_events", "housing_events", "golden", "save"],
   "i18n": ["i18n_events", "minds_events", "voices_events"],
   "services": [

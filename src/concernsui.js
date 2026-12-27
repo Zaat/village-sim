@@ -105,7 +105,7 @@ function concernsReset() {
   for (const c of C.list) if (c.sev >= 2 && !(C.muted[c.key] > world.day)) addToast(c);
 }
 function ordersLine(w) {
-  const bits = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'muster', 'fortify', 'prospect', 'save_colony', 'feast'].filter(id => orderLeft(w, id) > 0).map(id => `${escapeHtml(RESPONSES[id].label)} (${orderLeft(w, id)}d)`);
+  const bits = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'muster', 'fortify', 'prospect', 'save_colony', 'feast', 'd_strong'].filter(id => orderLeft(w, id) > 0).map(id => `${escapeHtml(RESPONSES[id].label)} (${orderLeft(w, id)}d)`);
   return bits.length ? `<div class="cnorders">${icon('check', 12)} In force: ${bits.join(' · ')}</div>` : '';
 }
 /* v0.50 (#291): the limit card, muted and without fix buttons: what is holding the village back, then what could change it. "Got it" folds it to one line. */
@@ -119,6 +119,7 @@ function limitHtml(w) {
 /* v0.42 Orders panel (v0.47: closed by default, grouped, labelled as controls). Gentle also names the one order it suggests; harder levels do not. */
 const ORDER_GROUPS = [['Work and food', ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast']], ['Defence', ['muster', 'fortify', 'buy_peace', 'build_defences']], ['Ask the council', ['nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile']], ['The colony ship', ['build_launch', 'save_colony', 'ship_now']]];       // v0.51 (#306): the last group shows only once rocketry is known
 function ordersPanel(w, nOpen) {
+  { const D = ORDER_GROUPS[1][1], on = calToRebuild(w) > 0 || calOrder(w, 'd_strong'), i = D.indexOf('d_strong'); if (on && i < 0) D.push('d_strong'); else if (!on && i >= 0) D.splice(i, 1) }       // v0.59: listed only while something has to be rebuilt
   const gentle = hardOf(w).name === 'Gentle', adv = gentle ? orderAdvice(w) : null;
   const rows = ORDER_GROUPS.filter(([g]) => g !== 'The colony ship' || w.has('rocketry')).map(([g, ids]) => `<div class="cnogrp">${escapeHtml(g)}</div>` + ids.map(id => { const r = RESPONSES[id], left = orderLeft(w, id); return `<div class="cnord${adv && adv.id === id ? ' adv' : ''}">${respButton(w, id, '')}<small class="hint">${left ? '<b class="cnon">in force, ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b> · ' : ''}${escapeHtml(r.blurb)}</small></div>` }).join('')).join('');
   return `<details id="cnOrders" class="cnorders2"${cnUI.ordersOpen ? ' open' : ''}><summary class="cnordsum">${icon('gear', 15)}<span>Give an order</span>${adv ? `<small>suggested: ${escapeHtml(RESPONSES[adv.id].label)}</small>` : ''}</summary>${adv ? `<div class="hint">${escapeHtml(adv.why)}</div>` : ''}${rows}</details>`;

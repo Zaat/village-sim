@@ -92,6 +92,13 @@ function infoInit() {
     e.preventDefault(); e.stopPropagation();
     if (typeof matchMedia === 'function' && matchMedia('(hover:none)').matches) { $('infoText').textContent = i.getAttribute('data-info') || ''; sheet.style.display = 'block' }
   }, true);
+  /* v0.59 (#437): the bubble is moved sideways, or below the mark, so that all of it stays inside its panel */
+  document.addEventListener('pointerover', e => {
+    const i = e.target.closest && e.target.closest('i.info'); if (!i || !matchMedia('(hover:hover)').matches) return; i.style.setProperty('--bx', '0px'); i.classList.remove('below');
+    const cs = getComputedStyle(i, '::after'), bw = (parseFloat(cs.width) || 230) + (cs.boxSizing === 'border-box' ? 0 : 18), bh = (parseFloat(cs.height) || 60) + (cs.boxSizing === 'border-box' ? 0 : 14), r = i.getBoundingClientRect(); let x0 = 0, x1 = innerWidth, y0 = 0;
+    for (let p = i.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible' || getComputedStyle(p).overflowY !== 'visible') { const q = p.getBoundingClientRect(); x0 = Math.max(x0, q.left); x1 = Math.min(x1, q.left + p.clientWidth); y0 = Math.max(y0, q.top) }
+    const m = r.left + r.width / 2, l = m - bw / 2, over = l < x0 + 4 ? x0 + 4 - l : l + bw > x1 - 4 ? x1 - 4 - l - bw : 0; i.style.setProperty('--bx', Math.round(over) + 'px'); if (r.top - bh - 6 < y0) i.classList.add('below');
+  });
   document.querySelectorAll('i.info').forEach(i => { i.tabIndex = 0; i.setAttribute('role', 'note') });
 }
 function menuInit() {

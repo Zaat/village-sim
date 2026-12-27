@@ -67,9 +67,8 @@ const VCATS = [
   { id: 'partner', label: 'loved ones', sc: (w, v, c) => c.mate ? 1.6 : 0, lines: (w, v, c) => [[`I am lucky to have ${c.mate.name} by my side.`, c.mate.name, '♥'], [`I wonder what ${c.mate.name} is doing now.`, c.mate.name + '?', '♥']] },
   { id: 'kids', label: 'the children', sc: (w, v, c) => c.kid ? 1.8 : 0, lines: (w, v, c) => [[`${c.kid.name} is growing so fast.`, c.kid.name, '♥'], [`I want a better village for ${c.kid.name} to inherit.`, 'Our child', '♥']] },
   { id: 'baby', label: 'a coming baby', sc: (w, v) => v.preg > 0 ? 8 : 0, lines: () => [['A little one is on the way. Let it be healthy.', 'Baby', '♥'], ['Soon there will be another voice in the house.', 'Baby', '♥']] },
-  { id: 'disaster', label: 'the disaster', sc: (w, v, c) => { const C = w.cal, L = C && C.last; return (C && C.cur && C.cur.called) || (L && w.day - L.day < 3) ? 28 : 0 },
-    lines: (w, v, c) => { const C = w.cal, u = C.cur && C.cur.called && calShelterNow(w), k = (C.cur || C.last).k, o = []; if (u) { if (v.cur && v.cur.fear === 'freeze') return [['I cannot move my legs!', 'Frozen!', '!']]; if (v.cur && v.cur.fear === 'run' && v.id % 2) o.push(['Run! This way!', 'Run!', '!'], ['Where are my children?', 'Children!', '!'], ['Get out of the way!', 'Move!', '!']); if (c.young) o.push(['Mama! Papa!', 'Mama!', '!']); o.push(['Hold on to me!', 'Hold on!', '!'], ['Is everybody here? Count the children!', 'Everybody here?', '!']); if (k === 'quake') o.push(['The ground is moving!', 'It moves!', '!']); if (k === 'flood') o.push(['The water is still rising!', 'Water!', '!']); return o }
-      if (calTrapped(w)) o.push(['Quiet! I can hear somebody under there.', 'Listen!', '!'], ['Keep digging, they are still alive.', 'Dig!', '!']); o.push(['We will build it again.', 'Rebuild', '♥'], ['I am just glad you are alive.', 'Alive', '♥'], ['Bring them in, there is room at our table.', 'Come in', '♥'], [c.young ? 'Is it over now?' : 'I have never seen anything like it.', c.young ? 'Over?' : 'Never seen', '…']); return o } },
+  { id: 'disaster', label: 'the disaster', sc: (w, v, c) => { const n = calNear(w, v); return n === 2 ? 400 : n === 1 ? 60 : 0 },
+    lines: (w, v, c) => calLines(w, v, c.young) },
   { id: 'grief', label: 'grief', sc: (w, v) => v.mournUntil > w.tick ? 14 : 0, lines: () => [['I miss them so much. The house is so quiet.', 'Grief', '…'], ['I keep expecting to hear their step.', 'Missing', '…']] },
   { id: 'memory', label: 'memories', sc: (w, v, c) => { const t = c.adult ? memTop(w, v) : null; return t ? Math.min(5, t.s * 0.9) : 0 },
     lines: (w, v) => { const t = memTop(w, v); if (!t) return []; const o = [memLine(w, v, t.m)]; for (const m of v.mem) if (m !== t.m && memRecall(w, m) > 1.2) o.push(memLine(w, v, m)); return o } },
@@ -92,6 +91,33 @@ const VCATS = [
   { id: 'coins', label: 'money', sc: (w, v, c) => c.adult && w.has && w.has('coinage') ? ((v.coins || 0) < 6 ? 2.4 : (v.coins || 0) > 60 ? 2 : 0) : 0, lines: (w, v) => (v.coins || 0) < 6 ? [['Coins are scarce this month.', 'Coins', '$'], ['How will I pay my way?', 'Pay?', '$']] : [['A few more coins and I could buy something fine.', 'Coins', '$']] },
   { id: 'elder', label: 'old days', sc: (w, v, c) => c.elder ? 2.5 : 0, lines: w => [['In my day the village was half this size.', 'Old days', '…'], ['I have seen many winters. Each one is a gift.', 'Winters', '…'], [w.pop > 60 ? 'So many new faces. I hardly know them all.' : 'The young ones will carry things on.', 'Old days', '…']] },
 ];
+/* v0.59 (#436): near a disaster nobody talks about the weather. 2: it is happening, or a house burns close by; 1: the days after; 0: ordinary life */
+function calNear(w, v) {
+  const C = w.cal, c = C && C.cur, L = C && C.last; if (c && c.called && calShelterNow(w) && Math.hypot(v.x - c.x, v.y - c.y) < c.r + 45) return 2;
+  for (const b of burningOf(w)) if (rectDist(b, v.x, v.y) < 11) return 2;
+  if (c && c.called && calPhase(w) === 'after' && Math.hypot(v.x - c.x, v.y - c.y) < c.r + 45) return 1; return L && w.day - L.day < 3 && Math.hypot(v.x - L.x, v.y - L.y) < 60 ? 1 : 0;
+}
+const CAL_SAY = {       // while it is on its way, while it is there
+  tornado: [[['Look at that sky.', 'The sky!', '!'], ['Inside, quick! Away from the windows!', 'Inside!', '!'], ['Leave it! Leave everything!', 'Leave it!', '!']], [['Stay down!', 'Stay down!', '!'], ['The roof is lifting!', 'The roof!', '!'], ['Do not go near the door!', 'The door!', '!']]],
+  meteor: [[['What is that light?', 'That light!', '?'], ['It is getting bigger.', 'Bigger!', '!'], ['It is coming down. Run!', 'Run!', '!']], [['Cover your eyes!', 'Your eyes!', '!'], ['Get down!', 'Get down!', '!']]],
+  flood: [[['The river sounds wrong.', 'The river!', '!'], ['Up the hill, now!', 'Up the hill!', '!'], ['Take the children, leave the rest.', 'The children!', '!']], [['The water is still rising!', 'Water!', '!'], ['Do not go back for it!', 'Do not go!', '!'], ['Is everyone up here?', 'Everyone?', '?']]],
+  quake: [[['Did you feel that?', 'Feel that?', '?'], ['The ground is moving!', 'It moves!', '!']], [['The ground is moving!', 'It moves!', '!'], ['Get away from the walls!', 'The walls!', '!'], ['Out! Everybody out!', 'Out!', '!']]]
+};
+function calLines(w, v, young) {
+  const C = w.cal, c = C && C.cur, now = c && c.called && calShelterNow(w), o = [];
+  if (now) {
+    if (v.cur && v.cur.fear === 'freeze') return [['I cannot move my legs!', 'Frozen!', '!']];
+    if (v.cur && v.cur.fear === 'run' && v.id % 2) o.push(['Run! This way!', 'Run!', '!'], ['Where are my children?', 'Children!', '!'], ['Get out of the way!', 'Move!', '!']); if (young) o.push(['Mama! Papa!', 'Mama!', '!']);
+    return o.concat([['Hold on to me!', 'Hold on!', '!'], ['Is everybody here? Count the children!', 'Everybody here?', '!']], CAL_SAY[c.k][calPhase(w) === 'warn' ? 0 : 1]);
+  }
+  if (burningOf(w).some(b => rectDist(b, v.x, v.y) < 11)) return [['Fire! Bring water!', 'Water!', '!'], ['Is anybody still inside?', 'Inside?', '?'], ['Wet the roof next door!', 'The roof!', '!'], ['Stand back, it may fall!', 'Stand back!', '!']];
+  if (calTrapped(w)) o.push(['Quiet! I can hear somebody under there.', 'Listen!', '!'], ['Keep digging, they are still alive.', 'Dig!', '!']);
+  const k = (c || (C && C.last) || {}).k, t = ((C && C.last) || {}).t; o.push(['I am just glad you are alive.', 'Alive', '♥'], ['Bring them in, there is room at our table.', 'Come in', '♥'], [young ? 'Is it over now?' : 'I have never seen anything like it.', young ? 'Over?' : 'Never seen', '…']);
+  if (t && t.homes) o.push([calOrder(w, 'd_strong') ? 'This time we build it to last.' : 'We will build it again.', 'Rebuild', '♥'], ['Our neighbours lost everything.', 'Everything', '…']); if (t && t.dead) o.push(['We should sit with the families tonight.', 'The families', '♥']);
+  if (k === 'flood') o.push(['Mud in every room.', 'Mud', '…']); if (k === 'quake') o.push(['I keep thinking the floor is moving.', 'Still moving?', '…']); if (k === 'meteor') o.push(['A stone from the sky. Who would believe it?', 'From the sky', '?']); if (k === 'tornado') o.push(['It took the one house and left the next.', 'So close', '…']); return o;
+}
+const CAL_CHAT = [[['Are you hurt?', 'Hurt?', '?'], ['Only scratches. And you?', 'Scratches', '♥']], [['Have you seen my family?', 'My family?', '?'], ['They were by the square. Come, we will look.', 'Come', '!']], [['Where were you when it came?', 'Where?', '?'], ['Too close.', 'Too close', '…']], [['Do you need a place to sleep?', 'A bed?', '♥'], ['Thank you. I do not know what to say.', 'Thank you', '♥']]];
+const CAL_KEEPS = new Set(['disaster', 'grief', 'hunger', 'sick', 'cold', 'home', 'low']);
 const VCAT = {}; for (const c of VCATS) VCAT[c.id] = c;
 const WORRY = new Set(['hunger', 'tired', 'lonely', 'sick', 'cold', 'home', 'low', 'grief', 'winter', 'drought', 'harsh', 'concern', 'feud', 'quiet']);
 
@@ -117,7 +143,7 @@ function thinkOf(w, v, slot) {
   if (v.sleeping) return dreamOf(w, v, c, h);
   if (v.age < CFG.INFANT_DAYS) return null;
   let tot = 0; const sc = [];
-  for (const k of VCATS) { const s = k.sc(w, v, c); if (s > 0) { sc.push([k, s]); tot += s } }
+  const near = calNear(w, v); for (const k of VCATS) { if (near && !(near === 2 ? k.id === 'disaster' : CAL_KEEPS.has(k.id))) continue; const s = k.sc(w, v, c); if (s > 0) { sc.push([k, s]); tot += s } }
   if (!sc.length) return null;
   let r = ((h >>> 3) % 10007) / 10007 * tot, pick = sc[0][0];
   for (const [k, s] of sc) { r -= s; if (r <= 0) { pick = k; break } }
@@ -143,6 +169,7 @@ function dreamOf(w, v, c, h) {
 
 /* ---- a chat between two villagers: topic from what they actually share ---- */
 function chatTopicLines(w, a, b, h) {
+  const nr = calNear(w, a); if (nr === 2) { const L = calLines(w, a, false), M = calLines(w, b, false); return [L[h % L.length], M[(h >>> 7) % M.length]] } if (nr) return CAL_CHAT[(h >>> 5) % CAL_CHAT.length];
   const rel = w.rel.get(w.relKey(a, b)) || 0, T = [], fp = foodPer(w), ca = voiceCtx(w, a);
   if (rel < -30) return [['Hm. You again.', 'You again', '!'], ['I have nothing to say to you.', 'Nothing', '!']];
   if (a.hunger < 30 || fp < 2.5) T.push([['Is there enough grain in the stores?', 'Enough grain?', '?'], fp < 2.5 ? ['Barely. We will have to be careful.', 'Barely', '!'] : ['We will manage, I think.', 'We will', '♪']]);
