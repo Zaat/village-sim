@@ -102,7 +102,7 @@ mkdir -p "$OUT"
 awk 'NR==1 && /^# /{next} NR==2 && /^[[:space:]]*$/{next} {print}' "docs/releases/$V.md" > "$OUT/release-notes.md"       # GitHub shows the title itself: no second heading
 rm -f "$OUT/village-sim-$V.zip"; (cd "$PARENT" && zip -rq "$OUT/village-sim-$V.zip" "$(basename "$ROOT")" -x "*/.git/*" "*.png" "*/node_modules/*" "*/logs/*")
 node -e "
-const fs=require('fs'),cp=require('child_process');const fl=cp.execSync('git ls-files index.html style.css \"src/*.js\"',{cwd:'$ROOT'}).toString().trim().split('\n');
+const fs=require('fs'),cp=require('child_process');const fl=cp.execSync('git ls-files index.html style.css \"src/*.js\" \"lib/*\"',{cwd:'$ROOT'}).toString().trim().split('\n');
 fs.writeFileSync('$OUT/artifact_files.json',JSON.stringify(fl.map(f=>({as:f,path:'$ROOT/'+f}))));console.log('artifact files: '+fl.length)"
 cat > "$OUT/mac_release_page.sh" <<EOF
 #!/bin/zsh

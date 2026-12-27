@@ -1121,21 +1121,27 @@ window.addEventListener('blur', ptrsReset); document.addEventListener('visibilit
 cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top) }, { passive: false });
 function pick(sx, sy) {
   { const bv = bubbleAt(sx, sy); if (bv) { selected = bv; showTab('village'); updateUI(); return } }
-  const p = screenToWorld(sx, sy), T = CFG.T, rad = Math.max(11, 16 / R.cam.z); let best = null, bd = rad;
+  pickAt(screenToWorld(sx, sy));
+}
+/* what is at this place on the map; id3: the 3D view has already looked for people and names the building it hit (or 0) */
+function pickAt(p, id3) {
+  const T = CFG.T, rad = Math.max(11, 16 / R.cam.z), in3 = id3 !== undefined; let best = null, bd = in3 ? -1 : rad;
   for (const v of world.vills) { const d = Math.hypot(v.x * T - p.x, v.y * T - 6 - p.y); if (d < bd) { bd = d; best = v } }
   for (const a of world.animals) if (a.alive) { const d = Math.hypot(a.x * T - p.x, a.y * T - 5 - p.y); if (d < bd) { bd = d; best = a } }
-  if (!best) for (const bt of world.boats) { if (bt._hid || typeof bt.x !== 'number' || typeof bt.y !== 'number') continue; const d = Math.hypot(bt.x * T - p.x, bt.y * T - 4 - p.y); if (d < Math.max(14, 22 / R.cam.z)) { best = bt; break } }       // v0.39.3 (#170): boats, ships and what visits
-  if (!best) best = visitorAt(world, p);
+  if (!best && !in3) for (const bt of world.boats) { if (bt._hid || typeof bt.x !== 'number' || typeof bt.y !== 'number') continue; const d = Math.hypot(bt.x * T - p.x, bt.y * T - 4 - p.y); if (d < Math.max(14, 22 / R.cam.z)) { best = bt; break } }       // v0.39.3 (#170): boats, ships and what visits
+  if (!best && in3 && id3) best = world.buildings.get(id3) || null;
+  if (!best && !in3) best = visitorAt(world, p);
   /* v0.53 (#335): a building under the pointer always wins over the settlement round it; the settlement is picked by empty ground inside it or by its name */
   const bHit = (() => { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx < 0 || ty < 0 || tx >= CFG.W || ty >= CFG.H) return null; const id = world.bmap[ty * CFG.W + tx]; if (id) return world.buildings.get(id) || null; const t2 = Math.floor((p.y + 14) / T), id2 = t2 < CFG.H ? world.bmap[t2 * CFG.W + tx] : 0; return id2 ? world.buildings.get(id2) || null : null })();
   if (!best && !bHit && world.out) for (const o of world.out.list) if (o.state === 'active') { const d = Math.hypot(o.x * T + 8 - p.x, o.y * T + 4 - p.y); if (d < Math.max(34, 30 / R.cam.z)) { best = o; break } }
   if (!best && !bHit && world.neigh) for (const n of world.neigh) if (n.found) { const d = Math.hypot(n.x * T + 8 - p.x, n.y * T + 8 - p.y); if (d < Math.max(5 * T, 30 / R.cam.z)) { best = n; break } }
   if (!best && world.disc) for (const st of world.disc.sites) if (st.known && !st.done) { const d = Math.hypot(st.x * T + T / 2 - p.x, st.y * T + T / 2 - 4 - p.y); if (d < Math.max(13, 20 / R.cam.z)) { best = st; break } }       // v0.47 (#238): the yellow-flag places can be selected
   if (!best && R.distShow) { const dd = districtAt(world, Math.floor(p.x / T), Math.floor(p.y / T)); if (dd) { R.distSel = dd.key; showTab('world'); renderCity(); return } }
-  if (!best) { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx >= 0 && ty >= 0 && tx < CFG.W && ty < CFG.H) { const id = world.bmap[ty * CFG.W + tx], b = id ? world.buildings.get(id) : null; if (b) best = b; else { const t2 = Math.floor((p.y + 14) / T), id2 = world.bmap[t2 * CFG.W + tx]; if (id2) best = world.buildings.get(id2) } } }
+  if (!best) { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx >= 0 && ty >= 0 && tx < CFG.W && ty < CFG.H) { const id = world.bmap[ty * CFG.W + tx], b = id ? world.buildings.get(id) : null; if (b) best = b; else if (!in3) { const t2 = Math.floor((p.y + 14) / T), id2 = world.bmap[t2 * CFG.W + tx]; if (id2) best = world.buildings.get(id2) } } }
   if (!best && !(typeof puOn === 'function' && puOn())) { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); if (tx >= 0 && ty >= 0 && tx < CFG.W && ty < CFG.H) { const i = ty * CFG.W + tx; best = { tile: true, x: tx, y: ty } } }       // v0.42 (#194): any tile can be read: a tree, rock, bush or building site, and bare ground, rock face and water too
-  if (best !== selected) voiceUnpin(); selected = best; if (!best) { follow = false } else showTab('village'); updateUI();
+  pickDone(best);
 }
+function pickDone(best) { if (best !== selected) voiceUnpin(); selected = best; if (!best) { follow = false } else showTab('village'); updateUI() }
 const mini = $('mini');
 function miniGo(e) { const r = mini.getBoundingClientRect(); R.cam.x = (e.clientX - r.left) / r.width * (viewCol ? COL.W : CFG.W) * CFG.T; R.cam.y = (e.clientY - r.top) / r.height * (viewCol ? COL.H : CFG.H) * CFG.T; follow = false; clampCam() }
 mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); miniGo(e); mini._d = true }); mini.addEventListener('pointermove', e => { if (mini._d) miniGo(e) }); mini.addEventListener('pointerup', () => mini._d = false);
@@ -1297,7 +1303,7 @@ $('zin').onclick = () => zoomAt(1.3, R.vw / 2, R.vh / 2); $('zout').onclick = ()
 const toggleFollow = () => { follow = !follow && !!selected && (selected instanceof Villager); updateUI() };
 $('sel').addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-follow]')) toggleFollow() });
 /* v0.40: "?" shows a light key cheat sheet over the map (not a dialog); ? again, Esc or a click closes it */
-const KEY_ROWS = [['Drag, W A S D, arrows', 'Pan the map'], ['Shift + W A S D', 'Pan the map faster'], ['Wheel, + / -', 'Zoom'], ['Click', 'Inspect'], ['/', 'Find a person, job or building and jump to it'], ['Space', 'Pause or resume'], ['1 to 6', 'Speed: 1×, 3×, 10×, 30×, 100×, Max (or click the speed in the bar)'], ['[ and ]', 'Slower, faster'], ['. and >', 'Advance one day, one year'], ['F', 'Follow the selected villager (also in the Inspector)'], ['N', 'Show or hide villager names'], ['V', 'Follow a vehicle on the road (again to stop)'], ['P', 'Photo mode (hides the panels; Esc leaves)'], ['C', 'Switch between the village and the colony (once there is one)'], ['G', 'Settings'], ['L', 'Clean view on or off'], ['M', 'Sound on or off'], ['B R Z V', 'Play: build, road, zone, select'], ['Esc', 'Close, deselect'], ['?', 'This list']];
+const KEY_ROWS = [['Drag, W A S D, arrows', 'Pan the map'], ['Shift + W A S D', 'Pan the map faster'], ['Wheel, + / -', 'Zoom'], ['Click', 'Inspect'], ['/', 'Find a person, job or building and jump to it'], ['Space', 'Pause or resume'], ['1 to 6', 'Speed: 1×, 3×, 10×, 30×, 100×, Max (or click the speed in the bar)'], ['[ and ]', 'Slower, faster'], ['. and >', 'Advance one day, one year'], ['F', 'Follow the selected villager (also in the Inspector)'], ['N', 'Show or hide villager names'], ['V', 'Follow a vehicle on the road (again to stop)'], ['T', '3D view, beta (again to go back)'], ['P', 'Photo mode (hides the panels; Esc leaves)'], ['C', 'Switch between the village and the colony (once there is one)'], ['G', 'Settings'], ['L', 'Clean view on or off'], ['M', 'Sound on or off'], ['B R Z V', 'Play: build, road, zone, select'], ['Esc', 'Close, deselect'], ['?', 'This list']];
 function keysToggle(force) {
   const el = $('keysOv'); if (!el) return; const on = force === undefined ? el.style.display === 'none' : force;
   if (on) { el.innerHTML = '<h4>Keys</h4><div class="kg">' + KEY_ROWS.map(([k, d]) => `<span>${k.split(', ').map(x => '<kbd>' + escapeHtml(x) + '</kbd>').join(' ')}</span><span>${escapeHtml(d)}</span>`).join('') + '</div><div class="kfoot">Press ? or Esc to close</div>' }
@@ -1313,7 +1319,7 @@ function photoMode(on) {
 function photoSave() { try { render(world, null, performance.now()); R.cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'village-y' + world.year + '-d' + world.day + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }) } catch (e) { dbgNote('photo', e) } }
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return; if (!viewCol && puKey(e)) return; keys[e.key.toLowerCase()] = true;
-  if (!e.ctrlKey && !e.metaKey && !e.altKey) { const k = e.key.toLowerCase(); if (k === 'n') namesToggle(); if (k === 'v') { if (R.vehFollow != null) { R.vehFollow = null; R.vehPos = null } else if (R.vehSeenLast && R.vehSeenLast.length) { const m = R.vehSeenLast[0]; R.vehFollow = m.s; R.vehPos = { x: m.ax, y: m.ay, t: performance.now() }; follow = false } } if (k === 'p') photoMode(); if (R.photo && k === 'escape') { photoMode(false); return } }
+  if (!e.ctrlKey && !e.metaKey && !e.altKey) { const k = e.key.toLowerCase(); if (k === 'n') namesToggle(); if (k === 'v') { if (R.vehFollow != null) { R.vehFollow = null; R.vehPos = null } else if (R.vehSeenLast && R.vehSeenLast.length) { const m = R.vehSeenLast[0]; R.vehFollow = m.s; R.vehPos = { x: m.ax, y: m.ay, t: performance.now() }; follow = false } } if (k === 'p') photoMode(); if (k === 't' && !e.repeat) v3Toggle(); if (R.photo && k === 'escape') { photoMode(false); return } }
   if (e.code === 'Space') { e.preventDefault(); setSpeed(speed === 0 ? lastSpeed || 10 : 0) }
   if (e.key === '[') stepSpeed(-1); if (e.key === ']') stepSpeed(1); if (e.key === '.') advance(e.shiftKey); if (e.key === '>') advance(true);
   const m = { '1': 1, '2': 3, '3': 10, '4': 30, '5': 100, '6': 999 }[e.key]; if (m) setSpeed(m);       // 6 is Max: as fast as the machine can go
@@ -1464,8 +1470,8 @@ function frame(now) {
     // Drawing is limited to what the village can afford (v0.39.2): some displays call this at 120-250 times a second and one draw of a big town takes 4-8 ms,
     // which left the simulation nothing but scraps. At most 60 draws a second, and no more than about a third of the time spent drawing.
     try { camTour(now, dt) } catch (e) { dbgNote('tour', e); R.tour = null }
-    const gap = Math.max(1000 / 60, Math.min(speed >= 30 ? 120 : 100, (DBG.renderMs || 0) * (speed >= 30 ? 4 : 3)));
-    if (now - lastDrawAt >= gap - 1) { lastDrawAt = now; draws++; worked = true; const r0 = performance.now(); R.speed = speed; try { clampCam(); if (viewCol && shownColony()) colonyRender(world, shownColony(), now); else render(world, selected, now) } catch (e) { dbgNote('render', e); dbgPersist(world) } DBG.renderMs = DBG.renderMs * 0.9 + (performance.now() - r0) * 0.1 }
+    const gap = V3.shown ? (speed >= 30 ? 30 : 0) : Math.max(1000 / 60, Math.min(speed >= 30 ? 120 : 100, (DBG.renderMs || 0) * (speed >= 30 ? 4 : 3)));
+    if (now - lastDrawAt >= gap - 1) { lastDrawAt = now; draws++; worked = true; const r0 = performance.now(); R.speed = speed; try { if (!v3Frame(world, selected, now, now - (V3.at || now))) clampCam(); V3.at = now; if (V3.shown) { /* drawn */ } else if (viewCol && shownColony()) colonyRender(world, shownColony(), now); else render(world, selected, now) } catch (e) { dbgNote('render', e); dbgPersist(world) } DBG.renderMs = DBG.renderMs * 0.9 + (performance.now() - r0) * 0.1 }
     try { csFrame(world, now) } catch (e) { dbgNote('cutscene', e); csAbort() }       // v0.55 (#290): the colony launch film (display only)
     uiAcc += dt; if (uiAcc > 300) { uiAcc = 0; try { updateUI() } catch (e) { dbgNote('ui', e); dbgPersist(world) } }
     miniAcc += dt; if (miniAcc > 120) { miniAcc = 0; try { if (viewCol && shownColony()) colonyDrawMini(world, shownColony()); else drawMinimap(world, selected) } catch (e) { dbgNote('minimap', e) } }

@@ -1,0 +1,155 @@
+/* Village Sim © 2026 Zaat · MIT license (see LICENSE) */
+/* v3view.js: the 3D view itself. It copies what it needs from the running village, builds the land and the houses square by square,
+   and draws them with the game's own time of day and season. It only reads the village: nothing here may write to it. */
+'use strict';
+(() => {
+const { h2, U, landData, makeLand, makeSky, lightMap, makeTown, plantSquare, makeFolk, makeBeasts, makeBoats, makeSkyLife, makeCars, smokeAndGlow } = V3D;
+const SQ = 24, V3 = (x, y, z) => new THREE.Vector3(x, y, z), lerpC = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), Math.max(0, Math.min(1, t))), clamp1 = v => Math.max(0, Math.min(1, v));
+/* places that have no 3D shape of their own yet borrow the nearest one */
+const LIKE = { hospital: 'school', theatre: 'temple', baths: 'library', firestation: 'school', police: 'library', fishmarket: 'market', distrhall: 'hall', amusement: 'park', stadium: 'amphitheatre', quay: ['store', 3], farmstead: ['store', 1], power: ['store', 3], foundry: 'workshop', watchtower: 'lighthouse', airport: ['store', 3], datacentre: ['store', 3], fusionplant: 'granaryhall', aicentre: 'library', launchsite: 'granaryhall', office: ['house', 6], citadel: 'bastion' };
+
+/* a copy of what the picture needs, in the form the building code reads */
+function snapshot(w) {
+  const { W, H, T } = CFG, N = W * H, terr = Uint8Array.from(w.terr), road = Uint8Array.from(w.road), feat = Uint8Array.from(w.feat), ford = new Uint8Array(N), span = new Uint8Array(N), seen = w.fog && w.seen ? w.seen : new Uint8Array(N).fill(1);
+  for (let i = 0; i < N; i++) { const t = terr[i]; if (t === TERR.FORD) { terr[i] = 1; ford[i] = 1; road[i] = 0 } else if (t === TERR.BRIDGE || (w.deck && w.deck[i] === 1 && t <= 1)) { terr[i] = 1; span[i] = 1; road[i] = 0 } }
+  const city = transportLevel(w) >= 4, b = [], docks = new Map(); let needle = null;
+  for (const q of w.buildings.values()) { let t = q.type, st = q.style || 0; const L = LIKE[t]; if (L) { if (typeof L === 'string') t = L; else { t = L[0]; st = L[1] } } else if (t === 'store') st = Math.min(st, 3); else if (t === 'shops') { t = city ? 'store' : 'market'; st = city ? 5 : 0 } else if (t === 'house' && q.use === 'office') st = Math.max(5, st);
+    if (t === 'dock' && q.dir) docks.set(q.id, q.dir); b.push([t, q.x, q.y, q.w, q.h, st, q.id]); if (st >= 6 && t === 'house' && !needle) { const d = Math.hypot(q.x + q.w / 2 - w.cx, q.y + q.h / 2 - w.cy); if (d > 9 && d < 17) needle = [q.x, q.y] } }
+  for (const p of w.bps || []) if (p.w && p.h && p.type !== 'road' && p.type !== 'farm' && p.type !== 'upgrade') b.push(['site', p.x, p.y, p.w, p.h, 0, -p.id, Math.round(3 * clamp1((p.prog || 0) / Math.max(1, p.time || 1))) / 3]);
+  /* the villages of the neighbours and the outposts: a handful of houses round their middle */
+  const taken = new Set(); for (const q of b) for (let y = q[2]; y < q[2] + q[4]; y++) for (let x = q[1]; x < q[1] + q[3]; x++) taken.add(y * W + x);
+  const huts = (cx, cy, n, st, id) => { for (let k = 0; k < n * 2 && n > 0; k++) { const a = k * 2.4 + id, d = (22 + (k % 3) * 14) / T, x = Math.round(cx + Math.cos(a) * d * 1.25), y = Math.round(cy + Math.sin(a) * d); let ok = x > 2 && y > 2 && x < W - 4 && y < H - 4; for (const i of [0, 1]) for (const j of [0, 1]) { const c = (y + j) * W + x + i; if (ok && (terr[c] < 2 || taken.has(c))) ok = false } if (!ok) continue; for (const i of [0, 1]) for (const j of [0, 1]) { const c = (y + j) * W + x + i; taken.add(c); feat[c] = 0 } b.push(['house', x, y, 2, 2, st, -1]); n-- } };
+  for (const n of w.neigh || []) if (n.found) huts(n.x + .5, n.y + .5, 4 + (n.pop > 20 ? 2 : n.pop > 14 ? 1 : 0), n.kind === 'scholars' ? 2 : 1, n.id); if (w.out) for (const o of w.out.list) if (o.state === 'active') huts(o.x + .5, o.y + .5, 3, 0, o.id);
+  return { W, H, terr, road, feat, ford, span, seen, city, b, docks, needle, cx: w.cx, cy: w.cy, nav: w.has('navigation'), jets: w.has('jetliners'), drones: w.has('drones') || w.has('automation') };
+}
+const mixH = (h, v) => Math.imul(h ^ v, 16777619);
+/* two short numbers that change when the land, or only the plants, have changed */
+function marks(w) { let a = 7, b = 7; const { terr, road, feat, deck } = w; for (let i = 0; i < terr.length; i++) { a = mixH(a, terr[i] | road[i] << 4 | (deck ? deck[i] : 0) << 8); b = mixH(b, feat[i]) } for (const q of w.buildings.values()) { a = mixH(a, q.id); a = mixH(a, q.x << 10 | q.y); a = mixH(a, (q.style || 0) << 4 | (q.use ? 1 : 0)) } for (const p of w.bps || []) { a = mixH(a, p.id); a = mixH(a, Math.round(3 * clamp1((p.prog || 0) / Math.max(1, p.time || 1)))) } if (w.neigh) for (const n of w.neigh) a = mixH(a, n.found ? 1 : 2); if (w.out) a = mixH(a, w.out.list.length); return [mixH(a, transportLevel(w)), mixH(b, w.fog ? w.seenVer | 0 : 0)] }
+
+function createView(canvas, hooks) {
+  const small = Math.min(innerWidth, innerHeight) < 620, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ren = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); let ratio = Math.min(devicePixelRatio || 1, small ? 2 : 1.75);
+  ren.setPixelRatio(ratio); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.shadowMap.autoUpdate = false; ren.toneMapping = THREE.ACESFilmicToneMapping;
+  ren.setOpaqueSort((a, b) => a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
+  const cam = new THREE.PerspectiveCamera(36, 1, .25, 2600), ctl = new THREE.MapControls(cam, canvas); Object.assign(ctl, { enableDamping: true, dampingFactor: .09, minDistance: 2.2, maxDistance: 230, maxPolarAngle: 1.5, zoomToCursor: true });
+  const hemi = new THREE.HemisphereLight('#dcefff', '#7c8a5a', 1), sun = new THREE.DirectionalLight('#fff', 3), sky = makeSky(small), sunD = V3(0, 1, 0), sm = small ? 2048 : 4096; sun.castShadow = true; sun.shadow.mapSize.set(sm, sm); sun.shadow.bias = -.0005; sun.shadow.normalBias = .016;
+  let S = null, clock = 20, hour = 9, snow = 0, shN = 0, vw = 0, vh = 0, last = null, fr = 0, ft = 0, slow = 0, grid = 0; const TAN = Math.tan(18 * Math.PI / 180);
+
+  /* ---------- the scene of one village ---------- */
+  function open(w) {
+    close(); const s = new THREE.Scene(); s.fog = new THREE.Fog('#9cc4d8', 130, 560); s.add(hemi, sun, sun.target, sky.dome, sky.clouds, sky.rain, sky.snow); sky.rain.visible = false;
+    S = { w, s, V: null, L: makeLand(CFG.W, CFG.H), sq: new Map(), queue: [], job: null, mark: [0, 0], next: 0, ready: false, agg: true, folk: makeFolk(small ? 620 : 1300), beasts: makeBeasts(260), boats: makeBoats(), sky: null, cars: null, glow: null, light: null, seen: null, houses: new Map() };
+    s.add(S.L.ground, S.L.sea, S.L.floor, S.folk.m, S.beasts.m, S.boats.g, mark); U.uSize.value.set(CFG.W, CFG.H); sky.cu.mid.value.set(CFG.W / 2, CFG.H / 2); const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; U.uLight.value = t; U.uSeen.value = t; last = null;
+  }
+  const wipe = g => g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose() });
+  function close() { if (!S) return; for (const q of S.sq.values()) { if (q.town) wipe(q.town.g); if (q.plants) { q.plants.drop(); wipe(q.plants.g) } } if (S.glow) wipe(S.glow.g); if (S.light) S.light.dispose(); if (S.seen) S.seen.dispose(); for (const m of S.L.ground.children) m.geometry.dispose(); S.s.clear(); S = null; ren.renderLists.dispose() }
+
+  /* ---------- keeping up with the village ---------- */
+  function* catchUp(w, land) {
+    const V = snapshot(w); yield; let D = null; if (land) { D = yield* landData(V) } else { V.b = S.V.b; V.road = S.V.road }
+    const L = S.L, first = !S.V; S.V = V; if (D) yield* L.set(D); yield;
+    { const { W, H } = V, m = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) m[i] = V.seen[i] ? 0 : 255; if (!S.seen) { S.seen = new THREE.DataTexture(m, W, H, THREE.RedFormat); S.seen.magFilter = S.seen.minFilter = THREE.LinearFilter; S.seen.unpackAlignment = 1 } else S.seen.image.data.set(m); S.seen.needsUpdate = true; U.uSeen.value = S.seen }
+    if (V.city && !S.cars) { S.cars = makeCars(L, small ? 90 : 220); S.s.add(S.cars.g) } else if (S.cars && D) { S.cars.g.visible = V.city; if (V.city) S.cars.set() }
+    const kind = V.jets + '|' + V.drones; if (!S.sky || S.sky.kind !== kind) { if (S.sky) { S.s.remove(S.sky.g); wipe(S.sky.g) } S.sky = makeSkyLife(V, V); S.sky.kind = kind; S.s.add(S.sky.g) }
+    /* which squares look different now */
+    const by = new Map(); for (const b of V.b) { const k = (b[2] / SQ | 0) * 100 + (b[1] / SQ | 0), l = by.get(k); l ? l.push(b) : by.set(k, [b]) }
+    for (let cy = 0; cy * SQ < V.H; cy++) { for (let cx = 0; cx * SQ < V.W; cx++) { const k = cy * 100 + cx, Q = [cx * SQ, cy * SQ, Math.min(V.W, (cx + 1) * SQ), Math.min(V.H, (cy + 1) * SQ)], list = by.get(k) || []; let a = 7, p = 7; for (const b of list) { for (const c of [b[1], b[2], b[3] << 8 | b[4], b[5], b[6], Math.round(b.base * 40), Math.round((b[7] || 0) * 9), b[0].length * 31 + b[0].charCodeAt(0)]) a = mixH(a, c) }
+      const bits = V.city && L.S ? L.S.bits : null; for (let y = Q[1]; y < Q[3]; y++) for (let x = Q[0]; x < Q[2]; x++) { const i = y * V.W + x; a = mixH(a, V.road[i] | (bits ? bits[i] << 4 : 0) | V.span[i] << 12); p = mixH(p, V.feat[i] | V.terr[i] << 4 | (V.seen[i] ? 1 : 0) << 8); p = mixH(p, Math.round(L.hh[y * 2 * L.w2 + x * 2] * 25)) }
+      p = mixH(p, a); let q = S.sq.get(k); if (!q) S.sq.set(k, q = { k, Q, a: 0, p: 0, town: null, plants: null, c: V3((Q[0] + Q[2]) / 2, 0, (Q[1] + Q[3]) / 2) }); q.list = list; if (q.a !== a || q.p !== p) { if (q.a !== a || !q.town) q.redo = true; q.a = a; q.p = p; if (!S.queue.includes(q)) S.queue.push(q) } else if (q.town) q.town.list = list } yield }
+    if (first) S.queue.sort((a, b) => a.c.distanceTo(ctl.target) - b.c.distanceTo(ctl.target));
+  }
+  function redo(q) {
+    if (q.redo) { const t = makeTown(S.V, S.L, q.list, q.Q); t.list = q.list; if (q.town) { S.s.remove(q.town.g); wipe(q.town.g) } q.town = t; S.s.add(t.g); t.g.traverse(o => { if (o.geometry) { o.geometry.computeBoundingSphere(); o.matrixAutoUpdate = !!o.userData.spin; o.updateMatrix() } }); q.redo = false; S.agg = true; S.queue.unshift(q); return }
+    const p = plantSquare(S.V, S.L, q.Q, q.town, small); if (q.plants) { S.s.remove(q.plants.g); q.plants.drop(); if (q.plants.own) q.plants.own.forEach(g => g.dispose()) } q.plants = p; S.s.add(p.g); shN = -1;
+  }
+  /* smoke, lamps and the light they throw, gathered from all squares */
+  function gather() {
+    S.agg = false; const A = { smoke: [], lamps: [], red: [], jets: [], fire: null, beacon: null }, lights = [], parked = [], spin = []; for (const { town: t } of S.sq.values()) if (t) { for (const k of ['smoke', 'lamps', 'red', 'jets']) for (const e of t[k]) A[k].push(e); for (const e of t.lights) lights.push(e); for (const e of t.parked) parked.push(e); for (const e of t.spin) spin.push(e); if (t.fire) A.fire = t.fire; if (t.beacon) A.beacon = t.beacon }
+    if (S.glow) { S.s.remove(S.glow.g); wipe(S.glow.g) } S.glow = smokeAndGlow(A); S.s.add(S.glow.g); if (S.light) S.light.dispose(); S.light = lightMap(S.L, lights); U.uLight.value = S.light; if (S.cars) S.cars.park(parked); S.spin = spin; hour2 = -1;
+  }
+  let hour2 = -1;
+  /* at most `ms` of work; true when there is nothing left to do */
+  function work(w, now, ms) {
+    const t0 = performance.now(), left = () => performance.now() - t0 < ms;
+    if (!S.job && !S.queue.length && now >= S.next) { S.next = now + 1500; const m = marks(w); if (m[0] !== S.mark[0] || m[1] !== S.mark[1]) { S.job = catchUp(w, m[0] !== S.mark[0]); S.mark = m } }
+    while (S.job && left()) if (S.job.next().done) S.job = null;
+    if (!S.job) while (S.queue.length && left()) redo(S.queue.shift());
+    if (!S.job && !S.queue.length) { if (S.agg) gather(); S.ready = true; return true } return false;
+  }
+
+  /* ---------- light: the game's hour and season ---------- */
+  const hourOf = t => t < .6 ? 6.4 + t / .6 * 11.8 : t < .75 ? 18.2 + (t - .6) / .15 * 2.4 : t < .95 ? 20.6 + (t - .75) / .2 * 8 : 28.6 + (t - .95) / .05 * 1.8;
+  function light(w) {
+    const V = S.V, h = hour % 24, d = hash2(w.day, 77) % 8, winter = w.season === 3, falls = winter && d < 3, bad = falls ? .5 : winter ? .16 : d === 7 ? .3 : 0; U.uSnow.value = snow > .5 ? 1 : 0;
+    const a = (h - 6) / 12 * Math.PI, up = Math.sin(a), day = clamp1((up + .2) * 2.6), low = Math.max(0, 1 - Math.abs(up - .04) * 2.7) * (up > -.22 ? 1 : 0), night = 1 - day, C = c => new THREE.Color(c);
+    if (up > -.1) sunD.set(-Math.cos(a) * .92, Math.max(.13, up * .95), .5).normalize(); else sunD.copy(sky.u.moonD.value); U.uNight.value = Math.max(night, bad * .12); U.uHour.value = h;
+    sun.color.copy(night > .62 ? C('#9db9ff') : lerpC('#fff3dd', '#ff8f45', low)); sun.intensity = (night > .62 ? 1 : .25 + 3.5 * day + low * day * 1.6) * (1 - bad * .72); hemi.intensity = (.55 + .95 * day) * (1 + bad * .25); hemi.color.copy(lerpC('#5f7cc4', '#d4e8ff', day)).lerp(C('#c8ccd2'), bad * day * .7); hemi.groundColor.copy(lerpC('#2c3654', '#8d8a62', day));
+    const top = lerpC('#070f26', '#3f86c9', day).lerp(C('#5d6fa8'), low * .5), hor = lerpC('#18264a', '#b9dcec', day).lerp(C('#ff9f62'), low * .72), g = lerpC('#1c2436', '#a9b4bd', day); if (V.city) hor.lerp(C('#5a4a52'), night * .55); top.lerp(g, bad * .85); hor.lerp(g, bad * .9); sky.u.top.value.copy(top); sky.u.hor.value.copy(hor); sky.u.sunD.value.copy(sunD); sky.u.sunC.value.copy(lerpC('#fff2cf', '#ff9a50', low)); sky.u.over.value = bad;
+    U.uSky.value.copy(hor).lerp(top, .35); U.uMist.value.copy(lerpC('#141c30', '#c3ced3', day)).lerp(hor, .25); const M = S.L.seaU; M.uDeep.value.copy(lerpC('#0a1a33', '#1d6592', day)).lerp(g, bad * .35); M.uShal.value.copy(lerpC('#17384f', '#58c0c0', day)).lerp(g, bad * .3); M.uSunV.value.copy(sunD); M.uSunC.value.copy(sun.color).multiplyScalar((night > .62 ? .35 : 1) * (1 - bad)); S.L.floor.material.color.copy(lerpC('#16304a', '#4d7f8e', day));
+    U.uCloud.value = .55 + bad * .6; sky.cu.amt.value = .8 + bad * .8; sky.cu.col.value.copy(lerpC('#4d5c86', '#ffffff', day)).lerp(C('#ffc79a'), low * .7).lerp(g, bad * .5); sky.cu.dark.value.copy(lerpC('#1e2944', '#b9c8d8', day)).lerp(C('#a87a8a'), low * .6).lerp(g, bad * .4); if (S.glow) S.glow.u.col.value.copy(lerpC('#4f5a78', '#f2efe8', day)); sky.snow.visible = falls; sky.fu.op.value = .5 + .5 * day;
+    const f = S.s.fog, tall = cam.aspect < 1 ? 1.7 : 1; f.color.copy(hor); f.near = (falls ? 70 : 130) * tall; f.far = (falls ? 330 : 560) * tall; ren.toneMappingExposure = 1.08 + night * .28; let n = 0, grown = 0; for (const b of w.of('farm')) if (b.state) { grown += b.state === 2 ? 1 : b.g || 0; n++ } U.uGrow.value = n ? .15 + .85 * grown / n : .15;
+  }
+
+  /* ---------- the camera: the 2D camera (R.cam) and this one always look at the same place ---------- */
+  const distOf = z => Math.max(2.2, Math.min(230, vh / (z * CFG.T) / (2 * TAN) * .86)), zOf = d => Math.max(.45, Math.min(5, vh / (d * 2 * TAN / .86 * CFG.T))), dist = () => cam.position.distanceTo(ctl.target);
+  function moveTo(x, z, d) { const off = cam.position.clone().sub(ctl.target), l = off.length() || 1; ctl.target.set(x, Math.max(.3, S.V ? S.L.hAt(x, z) : .5), z); cam.position.copy(ctl.target).addScaledVector(off, (d || l) / l) }
+  function takeCam(c, turn) {
+    const T = CFG.T; if (!last) { ctl.target.set(c.x / T, .5, c.y / T); const d = distOf(c.z); cam.position.set(c.x / T, .5 + d * .66, c.y / T + d * .75); last = {} }
+    else { let dx = c.x - last.x, dy = c.y - last.y; if (dx || dy) { if (turn) { const a = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z), s = Math.sin(a), q = Math.cos(a); [dx, dy] = [dx * q + dy * s, dy * q - dx * s] } moveTo(ctl.target.x + dx / T, ctl.target.z + dy / T) } if (c.z !== last.z) moveTo(ctl.target.x, ctl.target.z, dist() * last.z / c.z) }
+  }
+  function giveCam(c) { const T = CFG.T, x = Math.max(1, Math.min(CFG.W - 1, ctl.target.x)), z = Math.max(1, Math.min(CFG.H - 1, ctl.target.z)); if (x !== ctl.target.x || z !== ctl.target.z) { cam.position.x += x - ctl.target.x; cam.position.z += z - ctl.target.z; ctl.target.x = x; ctl.target.z = z } last.x = c.x = x * T; last.y = c.y = z * T; last.z = c.z = zOf(dist()) }
+
+  /* ---------- people ---------- */
+  const span = (x, y) => S.V.span[(y | 0) * CFG.W + (x | 0)], stand = (x, y) => span(x, y) ? .47 : Math.max(-.06, S.L.hAt(x, y)) + .01, known = (x, y) => S.V.seen[(y | 0) * CFG.W + (x | 0)];
+  const GROW = { infant: .4, child: .62, youth: .82, adult: 1, elder: .96 };
+  function folk(w, sp) {
+    const F = S.folk, on = S.on || (S.on = new Set()), now = new Set(), k0 = S.V.city ? .86 : 1.02;
+    for (const v of w.vills) { if (v.alive === false || v.sleeping || (v.ride && w.tick >= v.ride.dep) || (v.cur && v.cur.shelter) || (v.hurt && (v.hurt.bed || v.hurt.by)) || !Number.isFinite(v.x)) continue; const st = v.stage(); F.put(v.id, v.x + (v.sx || 0), v.y + (v.sy || 0), { look: v.look * 7919 + v.id * 31, k: GROW[st] * k0, who: v, bag: !!v.carry, work: !!v.cur && v.cur.type === 'work' && !/Chat|Talk|Feast|Eat|Idling|Hid/.test(v.label), coat: (v.sex === 'f' ? SHIRTS_F : SHIRTS_M)[v.look % 5], skin: SKIN[(v.look >> 3) % 5], hair: st === 'elder' ? '#b9bdc2' : HAIR[(v.look >> 5) % 6] }); now.add(v.id) }
+    for (const id of on) if (!now.has(id)) F.drop(id); S.on = now;
+    /* the rest of the town, where the crowd of the 2D view is at this hour (crowdui.js) */
+    if (!w.crowd || !w.crowd.n) { if (S.houses.size) { for (const l of S.houses.values()) for (const k of l) F.drop(k); S.houses.clear() } return } if (CW.w !== w) cwReset(w); CW.floods = Math.max(0, CW.perFrame - 1);       /* one new way looked for in each picture */
+    if ((w._bv | 0) !== CW.bv) cwBuild(w);
+    const hs = w.houses(), C = w.crowd, R0 = Math.max(16, Math.min(75, dist() * 1.05)), P = { x: 0, y: 0, dx: 0 }, tx = ctl.target.x, tz = ctl.target.z, live = sp <= 30; grid = (grid + 1) % 3; const there = new Set();
+    for (let j = 0; j < hs.length; j++) { const h = hs[j]; there.add(h.id); if (j % 3 !== grid) continue; const old = S.houses.get(h.id); if (Math.hypot(h.x - tx, h.y - tz) > R0 + 14) { if (old) { for (const k of old) F.drop(k); S.houses.delete(h.id) } continue } const l = [], home = cwHome(w, h, C), n = cwCount(C, hs, h);
+      for (let i = 0; i < n; i++) { const hh = hash2(h.id, i + 11), s = hh % 97, key = h.id * 10 + i + 1e7; let ok = true; if (live) ok = cwPlace(w, h, C, home, hh, w.tod, P); else { P.x = h.x + h.w / 2 + (s % 9 - 4) * .34; P.y = h.y + h.h + .5 + ((s / 9 | 0) % 4) * .3; P.mode = 'idle'; P.rolePlay = null } const v = ok && P.mode === 'walk' ? cwVehicleKind(w, P.role, s) : null; if (!ok || v === 'car' || Math.hypot(P.x - tx, P.y - tz) > R0) { F.drop(key); continue } if (F.put(key, P.x, P.y, { look: hh, k: (s % 7 === 0 ? .66 : .94 + (hh >> 9) % 10 / 80) * k0, who: null, bag: !!v || (P.mode === 'walk' && P.role && hh % 3 === 0), work: P.mode === 'work' && P.role !== 'serve' })) l.push(key) } if (old) for (const k of old) if (!l.includes(k)) F.drop(k); S.houses.set(h.id, l) }
+    if (grid === 0) for (const [id, l] of S.houses) if (!there.has(id)) { for (const k of l) F.drop(k); S.houses.delete(id) }
+  }
+
+  /* ---------- the mark round what is selected ---------- */
+  const mark = new THREE.Group(), white = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .92, depthTest: false, fog: false }), ring = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40).rotateX(-Math.PI / 2), white), bars = [0, 1, 2, 3].map(() => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), white)); mark.add(ring, ...bars); mark.traverse(o => { o.renderOrder = 9 });
+  function showMark(sel) {
+    let p = null; mark.visible = false; if (!sel) return; if (sel.type && sel.w && sel.h || sel.tile) { const w = sel.w || 1, h = sel.h || 1, y = Math.max(.12, S.L.hAt(sel.x + w / 2, sel.y + h / 2), S.L.hAt(sel.x + w / 2, sel.y + h)) + .06, t = Math.max(.03, dist() * .0022); bars[0].position.set(sel.x + w / 2, y, sel.y); bars[1].position.set(sel.x + w / 2, y, sel.y + h); bars[2].position.set(sel.x, y, sel.y + h / 2); bars[3].position.set(sel.x + w, y, sel.y + h / 2); bars[0].scale.set(w, t, t); bars[1].scale.set(w, t, t); bars[2].scale.set(t, t, h); bars[3].scale.set(t, t, h); mark.visible = true; ring.visible = false; bars.forEach(b => { b.visible = true }); return }
+    const i = S.folk.slot.get(sel.id), f = i !== undefined && S.folk.F[i].who === sel ? S.folk.F[i] : [S.beasts.P.get(sel.id), S.boats.P.get(sel.id)].find(q => q && q.a === sel); if (f) p = [f.x, f.y, f.z, S.boats.P.get(sel.id) === f ? 1.1 : .28]; else if (Number.isFinite(sel.x) && Number.isFinite(sel.y)) p = [sel.x, stand(sel.x, sel.y), sel.y, sel.look !== undefined ? .28 : 1.6]; if (!p) return;
+    ring.position.set(p[0], p[1] + .05, p[2]); ring.scale.setScalar(Math.max(p[3], dist() * .009)); ring.visible = true; bars.forEach(b => { b.visible = false }); mark.visible = true;
+  }
+
+  /* ---------- what is under the pointer ---------- */
+  const ray = new THREE.Raycaster(), q3 = V3(0, 0, 0);
+  function pick(sx, sy) {
+    if (!S || !S.ready) return null; let best = null, bd = 1e9; const near = (o, x, y, z, r) => { q3.set(x, y, z).project(cam); if (q3.z > 1) return; const d = Math.hypot((q3.x + 1) / 2 * vw - sx, (1 - q3.y) / 2 * vh - sy), lim = Math.max(13, r * vh / (2 * TAN * cam.position.distanceTo(ray.ray.origin.set(x, y, z)))); if (d < lim && d < bd) { bd = d; best = o } };
+    for (const f of S.folk.F) if (f.who) near(f.who, f.x, f.y + .25, f.z, .3); for (const f of S.beasts.P.values()) near(f.a, f.x, f.y + .15, f.z, .3); for (const f of S.boats.P.values()) near(f.a, f.x, .3, f.z, .8); const who = best;
+    ray.setFromCamera(new THREE.Vector2(sx / vw * 2 - 1, 1 - sy / vh * 2), cam); const L = [...S.L.ground.children]; for (const s of S.sq.values()) if (s.town) for (const o of s.town.g.children) L.push(o); const hit = ray.intersectObjects(L, false)[0]; if (!hit) return who ? { who } : null;
+    const land = S.L.ground.children.includes(hit.object), p = hit.point.clone(); if (!land) p.addScaledVector(ray.ray.direction, .1); let id = 0; const w = S.w, at = (x, y) => x < 0 || y < 0 || x >= CFG.W || y >= CFG.H ? 0 : w.bmap[(y | 0) * CFG.W + (x | 0)]; id = at(p.x, p.z); if (!id && !land) for (const [a, b] of [[.35, 0], [-.35, 0], [0, .35], [0, -.35], [0, -.6]]) if (!id) id = at(p.x + a, p.z + b);
+    /* somebody hidden behind a house is not what was clicked */
+    if (who && !land) { const f = [...S.folk.F].find(q => q.who === who); if (f && cam.position.distanceTo(q3.set(f.x, f.y + .2, f.z)) > hit.distance + 1.2) return { x: p.x, y: p.z, id } } return { who, x: p.x, y: p.z, id };
+  }
+
+  function frame(w, sel, now, dt, o) {
+    if (!S || S.w !== w) open(w); if (o.vw !== vw || o.vh !== vh) { vw = o.vw; vh = o.vh; cam.aspect = vw / vh; cam.updateProjectionMatrix(); ren.setSize(vw, vh, false); last = last && { ...last } }
+    takeCam(o.cam, o.turn); if (!S.ready) { work(w, now, 60); giveCam(o.cam); if (!S.ready) return false } else work(w, now, o.speed >= 30 ? 3 : 5);
+    dt = Math.min(.1, Math.max(0, dt / 1000)); if (!calm || !frame.once) { clock += dt; frame.once = 1 } U.uTime.value = clock; ctl.update(); const lo = Math.max(.2, S.L.hAt(cam.position.x, cam.position.z) + .35); if (cam.position.y < lo) cam.position.y = lo; giveCam(o.cam);
+    /* fast play keeps the light of the late morning: a day would last less than a second */
+    const want = o.speed >= 30 ? 10.5 : hourOf(w.tod); let dh = want - hour; dh -= Math.round(dh / 24) * 24; hour = ((hour + (Math.abs(dh) < .3 && o.speed < 30 ? dh : dh * Math.min(1, dt * 2.5))) % 24 + 24) % 24; const sw = w.season === 3 ? 1 : 0; snow += Math.sign(sw - snow) * Math.min(Math.abs(sw - snow), dt * 1.5 + (frame.w !== w ? 1 : 0)); const lk = Math.round(hour * 30) + ':' + (snow > .5) + ':' + w.day; if (lk !== hour2) { hour2 = lk; light(w) } frame.w = w;
+    if (!frame.f) { frame.f = 0 } folk(w, o.speed); S.folk.step(dt, stand); S.beasts.step(w.animals, dt, S.L.hAt, known); S.boats.step(w.boats, dt, clock, S.V); if (S.cars && S.V.city) S.cars.step(clock); for (const f of S.sky.run) f(clock); for (const [m, f] of S.spin || []) { m.rotation.y = f(clock); m.updateMatrix() }
+    const d = dist(), RR = Math.max(11, Math.min(130, d * .92)), sc = sun.shadow.camera; if (Math.abs(sc.right - RR) > RR * .08) { Object.assign(sc, { left: -RR, right: RR, top: RR, bottom: -RR, near: Math.max(1, 210 - RR * 1.5 - 22), far: 210 + RR * 1.5 + 22 }); sun.shadow.bias = -.012 / (sc.far - sc.near); sc.updateProjectionMatrix() }
+    const st = 2 * RR / sm * 8, tx = Math.round(ctl.target.x / st) * st, tz = Math.round(ctl.target.z / st) * st; sun.target.position.set(tx, 0, tz); sun.position.set(tx, 0, tz).addScaledVector(sunD, 210); sky.dome.position.copy(cam.position); sky.fu.c.value.copy(cam.position).lerp(ctl.target, Math.min(.5, 11 / d)); sky.fu.box.value = Math.max(16, Math.min(44, d * 1.1)); sky.fu.px.value = ren.domElement.height * .62; if (S.glow) S.glow.gu.px.value = sky.fu.px.value;
+    for (const q of S.sq.values()) if (q.plants) q.plants.see(cam.position, snow > .5); S.folk.m.castShadow = d < 80; if (++shN % (d > 60 ? 3 : 2) === 0) ren.shadowMap.needsUpdate = true; showMark(sel); ren.render(S.s, cam);
+    /* a device that cannot keep up gets a slightly softer picture instead of a slow one */
+    fr++; if (now - ft > 2000) { const fps = fr * 1000 / (now - ft); if (ft && now - ft < 4000 && o.speed > 0 && o.speed < 30) { slow = fps < 45 ? slow + 1 : 0; if (slow >= 2 && ratio > 1.05) { ratio = Math.max(1, ratio * .88); ren.setPixelRatio(ratio); ren.setSize(vw, vh, false); slow = 0 } } api.fps = fps; fr = 0; ft = now }
+    return true;
+  }
+  ctl.addEventListener('start', () => hooks.start && hooks.start());
+  const api = { frame, pick, close, zoom(f) { if (S) { const d = Math.max(2.2, Math.min(230, dist() / f)); moveTo(ctl.target.x, ctl.target.z, d); if (last) giveCam(hooks.cam()) } }, resume() { last = null; if (S) S.next = 0; ft = 0; fr = 0 }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles, fps: api.fps || 0, ratio, folk: S ? S.folk.F.length : 0, squares: S ? S.sq.size : 0, queue: S ? S.queue.length : 0, ready: !!S && S.ready }), state: () => S, cam, ctl, ren, fps: 0 }; return api;
+}
+Object.assign(V3D, { createView, snapshot, marks });
+})();

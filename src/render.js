@@ -25,6 +25,7 @@ function resizeRender() {
   R.cv.width = Math.round(R.vw * R.dpr); R.cv.height = Math.round(R.vh * R.dpr);
 }
 function clampCam() {
+  if (R.v3) return;       // v0.60: the 3D view keeps its own limits
   if (R.cam.z < minZoom()) R.cam.z = minZoom();
   const c = R.cam, mw = (R.col ? COL.W : CFG.W) * CFG.T, mh = (R.col ? COL.H : CFG.H) * CFG.T, hw = R.vw / (2 * c.z), hh = R.vh / (2 * c.z);
   c.x = hw * 2 > mw ? mw / 2 : clamp(c.x, hw, mw - hw); c.y = hh * 2 > mh ? mh / 2 : clamp(c.y, hh, mh - hh);
@@ -33,6 +34,7 @@ function screenToWorld(sx, sy) { const c = R.cam; return { x: (sx - R.vw / 2) / 
 /* v0.56 (#396): zooming out stops once the whole map is in view (the small colony map used to shrink to a box in the dark) */
 function minZoom() { const mw = (R.col ? COL.W : CFG.W) * CFG.T, mh = (R.col ? COL.H : CFG.H) * CFG.T; return clamp(Math.min(R.vw / mw, R.vh / mh), 0.45, 4) }
 function zoomAt(f, sx, sy) {
+  if (R.v3) return V3.view.zoom(f);
   const c = R.cam, b = screenToWorld(sx, sy); c.z = clamp(c.z * f, minZoom(), 5);
   c.x = b.x - (sx - R.vw / 2) / c.z; c.y = b.y - (sy - R.vh / 2) / c.z; clampCam();
 }
