@@ -74,7 +74,7 @@
  "energy_ladder": 1.1,
  "city_design": 3.8,
  "death_totals": 0.1,
- "ui_narrow": 4.1,
+ "ui_narrow": 3.7,
  "ui_growth_line": 10.3,
  "ui_council_record": 4.9,
  "ui_check_world": 8.7,
@@ -168,8 +168,8 @@
  "quakeflood": 20.2,
  "calamity": 41.4,
  "ui_rewind": 62.1,
- "ui_disaster": 25.4,
+ "ui_disaster": 29.6,
  "detmath": 0.3,
- "living_city": 51.4,
+ "living_city": 51.3,
  "shelter": 27.1
 }

@@ -2,6 +2,20 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## The living city (new in 0.59)
+
+- The city changes with its age: fields leave the middle of town when they are not needed, and the ground gets what the quarter lacks. Shops look like the age they are in, farmsteads look after the fields at the edge, and a nature reserve stays wild. Jobs shift from the fields to shops, offices, care and science.
+- Offices when there is work for them: towers become offices by real demand: grown people, schooling, trade and banking. When demand falls they are homes again.
+- Room for schools, hospitals and parks: a full town makes room by clearing worn-out homes and spare fields. A healthy home goes only in a rare emergency.
+- No more homes for nobody: a city stops building when it has beds enough. In big towns, homes that are lived in no longer look abandoned.
+- Goods and people on the move: carts, vans and trucks with visible loads, ships being unloaded, motor barges, and a bus line with stops in big late towns.
+- One short card for a disaster: what it is, where and how big, and what people do. You close it yourself.
+- Shelter that depends on the circumstances: warning time, sleep, strong buildings and experience decide who is hurt. Civil defence brings sirens and shelters.
+- Rebuild stronger: one order after a disaster: more stone and time, much less harm the next time.
+- People and animals notice: nobody chats about the weather in a storm, and animals run first, before an earthquake even while nobody knows why.
+- Faster: a town of 2,800 people runs about 8% faster than in v0.58.1.
+- Help bubbles: every help text in Settings stays inside its panel.
+
 ## Disaster button (new in 0.58.1)
 
 - The disaster button is always in the bar: the meteor button now shows in Watch as well as in Play, on phones and narrow windows too. Pick a kind and a size, then click the map.

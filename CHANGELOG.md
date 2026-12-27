@@ -2,6 +2,34 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.59 — The living city
+
+![A late city from above: glass towers and blue office towers, shops with coloured awnings, a park, police and fire stations, and trucks on the streets](docs/screenshots/v0.59-city.png)
+
+**The city changes with its age (#380, #333).** Fields leave the middle of town when they are not needed, and the ground gets what the quarter lacks. Shops look like the age they are in, farmsteads look after the fields at the edge, and a nature reserve stays wild. Jobs shift from the fields to shops, offices, care and science.
+
+**Offices when there is work for them (#380).** Towers become offices by real demand: grown people, schooling, trade and banking. When demand falls they are homes again.
+
+**Room for schools, hospitals and parks (#353).** A full town makes room by clearing worn-out homes and spare fields. A healthy home goes only in a rare emergency.
+
+**No more homes for nobody (#439).** A city stops building when it has beds enough. In big towns, homes that are lived in no longer look abandoned.
+
+**Goods and people on the move (#349, #350).** Carts, vans and trucks with visible loads, ships being unloaded, motor barges, and a bus line with stops in big late towns.
+
+**One short card for a disaster (#435).** What it is, where and how big, and what people do. You close it yourself.
+
+**Shelter that depends on the circumstances (#435).** Warning time, sleep, strong buildings and experience decide who is hurt. Civil defence brings sirens and shelters.
+
+**Rebuild stronger (#435).** One order after a disaster: more stone and time, much less harm the next time.
+
+**People and animals notice (#436, #427).** Nobody chats about the weather in a storm, and animals run first, before an earthquake even while nobody knows why.
+
+**Faster (#433).** A town of 2,800 people runs about 8% faster than in v0.58.1.
+
+**Help bubbles (#437).** Every help text in Settings stays inside its panel.
+
+Issues: #333, #349, #350, #353, #380, #427, #433, #435, #436, #437, #439
+
 ### v0.58.1 — Disaster button
 
 **The disaster button is always in the bar (#434).** The meteor button now shows in Watch as well as in Play, on phones and narrow windows too. Pick a kind and a size, then click the map.

@@ -301,3 +301,10 @@ The first land took its mountains straight from the high ground of one smooth no
 - **Music for a moment, not a mood.** The colony song starts with the film of a founding and plays on over the new colony. It is written in code like all other sound.
 - **The same seed gives the same village in every browser.** Powers, roots and angles in the simulation use our own maths (`src/detmath.js`).
 - **Remove what a key already does.** The one-day button left the control bar; Run to has Next day for phones.
+
+## 37. The living city (v0.59)
+- **Need decides, not a date.** Fields go when the harvest does not need them, offices come when there is desk work, homes stop when there are beds enough. Nothing appears because a year has come.
+- **One stock for the whole town stays.** Loads on carts, trucks and ships are the picture of work that is really done; there is no delivery economy per building.
+- **A healthy home is almost never taken** for a public building: worn-out homes and spare fields first.
+- **Harm follows the circumstances (`calBrace` in `src/calamity.js`).** There is no target for how many die. Warning, sleep, the building, and what the village has learned decide it. Measured on a town of 529, six strong tornadoes by day: 23 deaths before, 11 now, 4 with Civil defence.
+- **One card, one order.** The player reads one short card and closes it. The only order after a disaster is Rebuild stronger; doing nothing is a fair choice too.

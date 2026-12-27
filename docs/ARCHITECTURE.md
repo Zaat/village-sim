@@ -59,6 +59,8 @@
 | `src/panic.js` | how named villagers take a disaster: freeze, run, look for family, huddle, help, and the shaken hours after; the flood map (`w.under`) nobody walks into |
 | `src/crowdpanic.js` | display only: the same for the counted townsfolk, each from the spot where they stood |
 | `src/disastersound.js` | the alert music and the wind, roar, impact and collapse sounds of a disaster; made in code like all sound |
+| `src/living.js` | the living city (v0.59): which fields are needed, offices by demand, farmsteads, the nature reserve, the mix of jobs, bus stops |
+| `src/livingart.js` | how they look, and goods and buses on the move (display only) |
 | `src/terraform.js` | works that reshape the land: grading, drainage, terraces, dikes, reclamation |
 | `src/bridges.js` | spanning a strait or river so the village can reach land it cannot walk to |
 | `src/outposts.js` | settlements founded by the village and how loyal they stay |

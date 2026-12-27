@@ -2,14 +2,13 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.58.1** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.59** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
-## Planned releases after v0.58.1
-- **v0.59 The living city** (planned): everything that changes the simulation, tested once. A faster game in very large towns (#433, built), streets and jobs that change with the age (#380), room for civic buildings (#353), the outskirts (#333), goods across the water and visible trading voyages (#349), more vehicles (#350), narrow water crossings (#239), animals that run before a disaster (#427).
-- **v0.60 Look and feel** (planned): everything you see and hear. A day look that follows the device (#428), small touches inspired by another open game (#427), a list of films to watch again (#411), music for things won (#425), a full sweep of every screen in both languages on a computer and a phone, the rest of the Spanish translation, and more lessons (#397).
-- **A 3D trial page (#429)** (test only, no release): one real village as a small model world, outside the game, before the city part of v0.59. The pixel art stays; the trial decides whether a 3D view is worth building.
+## Planned releases after v0.59
+- **v0.60 Look and feel** (planned): everything you see and hear. A day look that follows the device (#428), small touches inspired by another open game (#427), seasons and festivals you can see (#438), a list of films to watch again (#411), music for things won (#425), a full sweep of every screen in both languages on a computer and a phone, the rest of the Spanish translation, and more lessons (#397).
+- **A 3D view (#429)** (part of v0.60, as a beta): the trial page ran well, so v0.60 gets a switch between the pixel map and a 3D view of the same village. The pixel map stays.
 
 ## Left from the colony (v0.54 shipped the colony as a place to build up)
 - **Moon mine (#243).** Not built.
@@ -17,12 +16,12 @@ Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 - **Difficulty that grows with the village (#358).** Harsh barely bites once a village is large. On hold while the current balance is being played; how often disasters strike and how much moods vary wait with it.
 
 ## Left from transport (v0.53 shipped ferries, a first railway, trains and planes)
-- **Goods across the water and visible trading voyages.** Ships and barges that carry resources, and a real look at how resources move (#349).
-- **More vehicles.** Cruise ships, buses and bus stops, trucks, barges (#350).
+- **Cruise ships, and barges that make their own trips** (#441). Trucks, buses, motor barges and unloading at the quay shipped in v0.59.
+- **More for the outskirts** (#442): resorts, golf, orchards, a motorway.
 - **Floating districts** (#348), and **achievement points**, one big score and an easier-to-find list (#351).
 - **Wildlife and daily life, what is left.** Child mortality tied to conditions and lessons, and resting at home. (Wildlife depth shipped in v0.41.)
 
-Issues: [#349](https://github.com/Zaat/village-sim/issues/349), [#350](https://github.com/Zaat/village-sim/issues/350), [#348](https://github.com/Zaat/village-sim/issues/348), [#351](https://github.com/Zaat/village-sim/issues/351), [#144](https://github.com/Zaat/village-sim/issues/144)
+Issues: [#348](https://github.com/Zaat/village-sim/issues/348), [#351](https://github.com/Zaat/village-sim/issues/351), [#144](https://github.com/Zaat/village-sim/issues/144)
 
 ## v1.0
 Not planned yet. It comes when every feature wanted for a full release is in. Milestone: [v1.0](https://github.com/Zaat/village-sim/milestone/57)

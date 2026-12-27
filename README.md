@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon-512.png" width="112" alt="Village Sim icon"></p>
 <h1 align="center">Village Sim</h1>
-<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.58.1 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
+<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.59 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
 
 <h2 align="center"><a href="https://zaat.github.io/village-sim/">▶&nbsp; Play it now in your browser</a></h2>
 <p align="center"><b>One click. No install, no account.</b> Works on a computer, a tablet or a phone.<br><sub>Start a world, then watch it live, or switch to Play and take the lead. <a href="https://zaat.github.io/village-sim/">zaat.github.io/village-sim</a></sub></p>
@@ -54,6 +54,14 @@ Village Sim is still growing, and every report makes it better. You do not need 
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+<a href="docs/releases/v0.59.md"><img src="docs/screenshots/v0.59-city.png" width="560" alt="A late city from above: glass towers and blue office towers, shops with coloured awnings, a park, police and fire stations, and trucks on the streets"></a>
+
+**[v0.59 The living city](docs/releases/v0.59.md)**
+
+- **A city that changes**: shops, offices, farmsteads, parks and new jobs, each in its age.
+- **Goods on the move**: carts, trucks, ships being unloaded and a bus line.
+- **Disasters**: one short card, shelter that depends on the circumstances, and Rebuild stronger.
+
 **[v0.58.1 Disaster button](docs/releases/v0.58.1.md)**
 
 - **The disaster button is always in the bar**: the meteor button now shows in Watch as well as in Play, on phones and narrow windows too.
@@ -187,6 +195,7 @@ Off by default, and only available on the published page. When on, the council a
 ## Documentation
 | To find out | Read |
 |---|---|
+| [v0.59](docs/releases/v0.59.md) | The living city |
 | [v0.58.1](docs/releases/v0.58.1.md) | Disaster button |
 | [v0.58](docs/releases/v0.58.md) | Rewind and disasters |
 | [v0.57](docs/releases/v0.57.md) | Colony and space age |
