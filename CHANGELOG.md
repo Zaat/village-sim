@@ -22,13 +22,13 @@ Each release is one step of a village simulation growing into a civilization sim
 
 **Rebuild stronger (#435).** One order after a disaster: more stone and time, much less harm the next time.
 
-**People and animals notice (#436, #427).** Nobody chats about the weather in a storm, and animals run first, before an earthquake even while nobody knows why.
+**People and animals notice (#436).** Nobody chats about the weather in a storm, and animals run first, before an earthquake even while nobody knows why.
 
 **Faster (#433).** A town of 2,800 people runs about 8% faster than in v0.58.1.
 
 **Help bubbles (#437).** Every help text in Settings stays inside its panel.
 
-Issues: #333, #349, #350, #353, #380, #427, #433, #435, #436, #437, #439
+Issues: #333, #349, #350, #353, #380, #433, #435, #436, #437, #439
 
 ### v0.58.1 — Disaster button
 
