@@ -19,6 +19,9 @@
    main dice are not disturbed.
    ========================================================================== */
 const SERVICES = {
+  /* v0.59 (#380): shops. One kind of building whose look and name follow the age: stalls under one roof, a row of shops, a department store, a shopping centre. */
+  shops:       { name: 'Shops', tech: 'trade', rad: 11, cost: { wood: 18, stone: 8 }, time: 210, size: [3, 2], hp: 240, wear: 0.0008, minPop: 150, per: 170, max: 26, d0: 7, need: w => w.of('market').length > 0,
+                 done: 'New shops open their doors: bread, cloth, pots and gossip, all close to home.', gives: 'Daily goods close to home: people nearby are a little happier, and the trade pays a little more tax.', unit: 'customers' },
   school:      { name: 'School', tech: 'writing', rad: 15, cost: { wood: 22, stone: 10 }, time: 240, size: [3, 3], hp: 260, wear: 0.0010, minPop: 36, per: 80, max: 4, d0: 6,
                  done: 'A school opens its doors. The children of the village will learn their letters here.', gives: 'Children nearby learn, and the village studies faster.', unit: 'pupils' },
   hospital:    { name: 'Hospital', tech: 'hospitals', rad: 17, cost: { wood: 24, stone: 30 }, time: 340, size: [4, 3], hp: 320, wear: 0.0008, minPop: 50, per: 120, max: 4, d0: 7,
@@ -42,6 +45,9 @@ const SERVICES = {
   /* v0.51 (#295): the three places the quarters call for. A park lifts the mood round it (the Inner ring), an office block speeds the town's study (Old Town), a stadium lifts the mood of a whole district on match days (the outskirts). */
   park:        { name: 'Park', tech: 'sanitation', rad: 14, cost: { wood: 14, stone: 4 }, time: 200, size: [4, 3], hp: 200, wear: 0.0006, minPop: 90, per: 140, max: 8, d0: 10,
                  done: 'A public park is laid out: lawns, trees and paths in the middle of the town.', gives: 'Calmer, happier people nearby.', unit: 'visitors' },
+  /* v0.59 (#333): a farmstead stands among the fields outside the town. It serves the fields, not the homes. */
+  farmstead:   { name: 'Farmstead', tech: 'roads', rad: 9, cost: { wood: 24, stone: 8 }, time: 240, size: [3, 2], hp: 260, wear: 0.0009, minPop: 350, per: 0, max: 8, d0: 20, rural: true,
+                 done: 'A farmstead is built among the fields, with a barn, a yard and a silo.', gives: 'Barns and machines: the fields around it give a tenth more.', unit: 'loads' },
   office:      { name: 'Office block', tech: 'telegraph', rad: 22, cost: { wood: 30, stone: 44 }, time: 340, size: [3, 3], hp: 340, wear: 0.0008, minPop: 250, per: 400, max: 4, d0: 4, need: w => w.of('market').length > 0,
                  done: 'An office block opens in the heart of the town: clerks, agents and brokers under one roof.', gives: 'Letters, accounts and studies move a little faster town-wide.', unit: 'clerks' },
   stadium:     { name: 'Stadium', tech: 'concrete', rad: 26, cost: { wood: 50, stone: 70 }, time: 420, size: [6, 4], hp: 420, wear: 0.0006, minPop: 400, per: 900, max: 2, d0: 24,
@@ -63,10 +69,12 @@ function svcName(b) {
   if (t === 'police') return e >= 6 ? 'Police station' : 'Watch house';
   if (t === 'quay') return e >= 7 ? 'Harbour cranes' : e >= 4 ? 'Quay and warehouse' : 'Warehouse';
   if (t === 'office') return e >= 7 ? 'Office tower' : 'Office block';
+  if (t === 'shops') return e >= 9 ? 'Shopping centre' : e >= 7 ? 'Department store' : e >= 4 ? 'Row of shops' : 'Market shops';
+  if (t === 'farmstead') return e >= 8 ? 'Modern farm' : 'Farmstead';
   if (t === 'school') return e >= 7 ? 'Public school' : e >= 4 ? 'Grammar school' : 'School';
   return SERVICES[t].name;
 }
-Object.assign(PLACE, { park: { tech: 'sanitation', zone: 'civic' }, office: { tech: 'telegraph', zone: 'civic' }, stadium: { tech: 'concrete', zone: 'work' }, school: { tech: 'writing', zone: 'civic' }, hospital: { tech: 'hospitals', zone: 'civic' }, theatre: { tech: 'philosophy', zone: 'civic' }, baths: { tech: 'aqueducts', zone: 'civic' },
+Object.assign(PLACE, { shops: { tech: 'trade', zone: 'civic' }, farmstead: { tech: 'roads', zone: 'farm' }, park: { tech: 'sanitation', zone: 'civic' }, office: { tech: 'telegraph', zone: 'civic' }, stadium: { tech: 'concrete', zone: 'work' }, school: { tech: 'writing', zone: 'civic' }, hospital: { tech: 'hospitals', zone: 'civic' }, theatre: { tech: 'philosophy', zone: 'civic' }, baths: { tech: 'aqueducts', zone: 'civic' },
   firestation: { tech: 'guilds', zone: 'civic' }, police: { tech: 'lawcodes', zone: 'civic' }, quay: { tech: 'seatrade', zone: 'work' }, fishmarket: { tech: 'seatrade', zone: 'work' }, distrhall: { tech: 'telegraph', zone: 'civic' }, amusement: { tech: 'electricity', zone: 'civic' } });
 
 /* ----- coverage: a grid per service, rebuilt only when the buildings change ----- */
@@ -127,8 +135,12 @@ function svcTooClose(w, type, x, y, gap) {
 function svcWanted(w, type, n) {
   const S = SERVICES[type], pop = w.pop; if (pop < S.minPop || !w.has(S.tech) || (S.need && !S.need(w))) return 0;
   if (S.dock) { const docks = w.of('dock').length; return docks ? Math.min(S.max, Math.ceil(docks / 2) + (pop > 200 ? 1 : 0)) : 0 }
+  if (type === 'shops') return Math.min(S.max, Math.floor(pop / S.per));       // v0.59: one for every 170 people
+  if (type === 'farmstead') return steadSpot(w) ? Math.min(S.max, Math.max(n, Math.floor(w.of('farm').length / STEAD.per))) : n;
   if (type === 'distrhall') return Math.min(S.max, Math.floor(pop / S.per));       // v0.52: one for every quarter of about 400 people, up to five
   if (n === 0) return 1;
+  if (type === 'office' && pop >= LIVE.minPop && officeDemand(w) > 0) return officeDemand(w) - officeDesks(w) > 50 ? Math.min(S.max, n + 1) : n;       // v0.59: only when there is work for the desks
+  if (type === 'park' && pop >= 400 && n < Math.min(18, Math.floor(pop / 240))) return n + 1;       // v0.59: a big town wants green between its towers, not only one park in reach
   const unc = uncoveredHomes(w, type), hs = w.houses().length;
   return n < S.max && pop >= S.per * n && unc.length >= Math.max(3, hs * 0.3) ? n + 1 : n;
 }
@@ -139,6 +151,7 @@ function svcScore(w, type, x, y, d) {
   let crowd = 0; const R0 = (SERVICES[type].rad || 12) * 0.55;
   for (const o of w.of(type)) { const dd = Math.hypot(o.x - x, o.y - y); if (dd < R0) crowd += (R0 - dd) * 4 }
   for (const o of w.bps) if (o.type === type) { const dd = Math.hypot(o.x - x, o.y - y); if (dd < R0) crowd += (R0 - dd) * 4 }
+  if (type === 'farmstead') return T ? Math.hypot(x - T.x, y - T.y) + w.r() : 99;
   if (!T || type === 'office' || type === 'stadium') return Math.abs(d - SERVICES[type].d0) + pull + crowd + w.r() * 2;
   return Math.hypot(x - T.x, y - T.y) * 0.9 + 0.2 * Math.abs(d - 6) + pull + crowd + w.r() * 2;
 }
@@ -153,15 +166,15 @@ function planBeacons(w) {
 function planServices(w) {
   if (w.tick % 240 !== 0 || w.pop < 36) return;
   if (planBeacons(w)) return;
-  const pend = w.bps.filter(b => SERVICES[b.type]).length; if (pend >= 1) return;       // one new service at a time
+  const pend = w.bps.filter(b => SERVICES[b.type]).length; if (pend >= Math.min(4, 1 + Math.floor(w.pop / 1200))) return;       // one new service at a time; a big city manages up to four
   for (const type of SVC_TYPES) {
     const S = SERVICES[type]; if (!w.has(S.tech)) continue;
-    const n = w.of(type).length, want = svcWanted(w, type, n); if (n >= want) continue;
+    const n = w.of(type).length + w.bps.filter(b => b.type === type).length, want = svcWanted(w, type, n); if (n >= want) continue;
     if (w.stock.wood < S.cost.wood + 12 || w.stock.stone < S.cost.stone + 4) continue;
     let ats = [null];
     if (S.dock) { ats = w.of('dock').filter(d => !w.of(type).some(q => Math.hypot(q.x - d.x, q.y - d.y) < 14)); if (!ats.length) continue }       // v0.52: every dock without one is tried in turn (the first dock used to block the rest when it had no room)
-    w._svcTarget = null; w._svcGap = 0; if (n > 0) { const unc = uncoveredHomes(w, type); if (unc.length) w._svcTarget = svcWeakest(w, unc); w._svcGap = S.dock ? 0 : (S.rad || 12) * SVC_GAP }       // v0.53 (#343, #337): the weakest quarter, and a firm gap to the others of its kind
-    let bp = null; for (const at of ats) { bp = placeBuilding(w, type, w.pop >= 120 && !at, at); if (bp) break } w._svcTarget = null; w._svcGap = 0;
+    w._svcTarget = null; w._svcGap = 0; if (n > 0) { const unc = uncoveredHomes(w, type); if (unc.length) w._svcTarget = svcWeakest(w, unc); w._svcGap = S.dock ? 0 : type === 'shops' ? 5 : (S.rad || 12) * SVC_GAP } if (type === 'farmstead') { w._svcTarget = steadSpot(w); w._svcGap = STEAD.r }       // v0.53 (#343, #337): the weakest quarter, and a firm gap to the others of its kind
+    let bp = null; for (const at of ats) { bp = placeBuilding(w, type, w.pop >= 120 && !at, at); if (bp) break } if (!bp && !S.dock && !S.rural && w.pop >= ROOM.minPop) bp = makeRoom(w, type); w._svcTarget = null; w._svcGap = 0;       // v0.59 (#353): no free ground: a spare field, an empty building or a worn-out home makes way
     if (bp) break;
   }
 }
@@ -174,20 +187,21 @@ function servicesDay(w) {
   for (const v of w.vills) {
     if (!v.alive) continue; const [hx, hy] = svcHome(w, v);
     for (const t of SVC_TYPES) {
-      if (t === 'quay' || (t === 'police' && !crime)) continue; const s = svcAt(w, t, hx, hy); if (!s) continue;
+      if (t === 'quay' || t === 'farmstead' || (t === 'police' && !crime)) continue; const s = svcAt(w, t, hx, hy); if (!s) continue;
       const b = svcNearest(w, t, hx, hy); if (!b) continue;
-      const use = t === 'school' ? (v.isChild() ? 0.9 : 0.05) : t === 'hospital' ? (v.health < 80 ? 0.9 : 0.04) : t === 'theatre' ? (v.isAdult() ? 0.25 : 0.1) : t === 'baths' ? 0.2 : t === 'firestation' ? 0 : 0.05;
+      const use = t === 'school' ? (v.isChild() ? 0.9 : 0.05) : t === 'hospital' ? (v.health < 80 ? 0.9 : 0.04) : t === 'theatre' ? (v.isAdult() ? 0.25 : 0.1) : t === 'baths' ? 0.2 : t === 'shops' ? 0.35 : t === 'firestation' ? 0 : 0.05;
       if (use > 0 && R() < use) recordVisit(w, b, v)
     }
     if (v.alive && v.health < 100 && v.health >= 1) { const hs = svcAt(w, 'hospital', hx, hy); if (hs && v.health < 75) v.health = Math.min(100, v.health + 1.2 * hs) }       // the sick are tended
   }
   if (crime) for (const b of w.of('police')) { if (b.fire) continue; rollVisits(w, b); const n = 1 + Math.floor(w.pop / 60); b.vh[0] += n; b.vtot += n }
+  { const sh = w.of('shops').filter(b => !b.fire); if (sh.length) { const n = Math.max(1, Math.round((w.crowd ? w.crowd.n : 0) * 0.3 / sh.length)); if (w.crowd) for (const b of sh) { rollVisits(w, b); b.vh[0] += n; b.vtot += n } } }       // v0.59: the townsfolk shop too
   for (const b of w.of('quay')) { if (b.fire) continue; const d = Math.max(1, Math.round(w.of('dock').length)); recordOutput(w, b, d) }
 }
 /* the multipliers other systems read; all of them 1 or below when there is nothing built */
 const svcFever = (w, v) => 1 - 0.35 * Math.min(1, svcOf(w, v, 'hospital')) - 0.12 * Math.min(1, svcOf(w, v, 'baths'));
 const svcChildMort = (w, v) => 1 - 0.4 * Math.min(1, svcOf(w, v, 'hospital'));
-const svcMood = (w, v) => 2.5 * Math.min(1, svcOf(w, v, 'theatre')) + 1.5 * Math.min(1, svcOf(w, v, 'baths')) + 1.2 * Math.min(1, svcOf(w, v, 'park')) + 1.5 * Math.min(1, svcOf(w, v, 'stadium')) + 0.8 * Math.min(1, svcOf(w, v, 'fishmarket')) + 2 * Math.min(1, svcOf(w, v, 'amusement'));
+const svcMood = (w, v) => 2.5 * Math.min(1, svcOf(w, v, 'theatre')) + 1.5 * Math.min(1, svcOf(w, v, 'baths')) + 1.2 * Math.min(1, svcOf(w, v, 'park')) + 1.5 * Math.min(1, svcOf(w, v, 'stadium')) + 0.8 * Math.min(1, svcOf(w, v, 'fishmarket')) + 2 * Math.min(1, svcOf(w, v, 'amusement')) + 0.8 * Math.min(1, svcOf(w, v, 'shops'));
 /* how many of one kind stand and work (not burning, not falling down) */
 const svcWorking = (w, type) => w.of(type).filter(b => !b.fire && b.maxHp !== undefined && b.hp >= b.maxHp * 0.15).length;
 const svcCrime = (w, v) => w.settings.crime ? 1 - 0.35 * Math.min(1, svcOf(w, v, 'police')) : 1;

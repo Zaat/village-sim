@@ -257,6 +257,13 @@ const I18N = {
     'The first year is still being written.': 'El primer año aún se está escribiendo.',
     // v0.39.3: Play mode panels
     'Homes and food': 'Casas y comida', 'Work': 'Trabajo', 'Civic': 'Cívico', 'You have': 'Tienes', 'wood': 'madera', 'stone': 'piedra', 'free': 'gratis', 'Needs': 'Requiere',
+    'Shops': 'Tiendas', 'Market shops': 'Tiendas del mercado', 'Row of shops': 'Hilera de tiendas', 'Department store': 'Grandes almacenes', 'Shopping centre': 'Centro comercial', 'Farmstead': 'Caserío', 'Modern farm': 'Granja moderna',
+    'Daily goods close to home: people nearby are a little happier, and the trade pays a little more tax.': 'Lo de cada día cerca de casa: la gente de alrededor está algo más contenta y el comercio paga algo más de impuestos.',
+    'Barns and machines: the fields around it give a tenth more.': 'Graneros y máquinas: los campos de alrededor dan una décima parte más.', 'Daily goods close to home: happier people and a little more tax.': 'Lo de cada día cerca de casa: gente más contenta y algo más de impuestos.',
+    'A barn and a silo: the fields around it give a tenth more.': 'Un granero y un silo: los campos de alrededor dan una décima parte más.',
+    'Stag Wood': 'Bosque del Ciervo', 'Heron Marsh': 'Marisma de las Garzas', 'Old Oak Forest': 'Bosque de los Robles Viejos', 'Foxglove Valley': 'Valle de las Dedaleras', 'Quiet Pines': 'Pinar Tranquilo', 'Owl Forest': 'Bosque de los Búhos',
+    'nature reserve': 'reserva natural', '{n} desks. The town has work for {want} people at desks and room for {have}.': '{n} escritorios. El pueblo tiene trabajo de oficina para {want} personas y sitio para {have}.',
+    'About {n} people work here: shopkeepers, cooks and porters.': 'Aquí trabajan unas {n} personas: tenderos, cocineros y mozos.', 'It serves {n} fields.': 'Atiende {n} campos.',
     'House': 'Casa', 'Farm': 'Granja', 'Store': 'Almacén', 'Workshop': 'Taller', 'Logging camp': 'Campamento maderero', 'Mining camp': 'Campamento minero', 'Hunting lodge': 'Cabaña de caza', 'Market': 'Mercado', 'Plaza': 'Plaza', 'Tavern': 'Taberna',
     'Where a family sleeps and children are raised.': 'Donde duerme una familia y se crían los niños.', 'Fields that grow food through the warm seasons.': 'Campos que dan comida en las estaciones cálidas.',
     'Keeps food, wood and stone safe and dry.': 'Guarda comida, madera y piedra a salvo y secas.', 'Tools and crafts; speeds up other work.': 'Herramientas y oficios; acelera otros trabajos.',

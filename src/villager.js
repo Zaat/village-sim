@@ -342,7 +342,7 @@ class Villager {
     const goal = (x, y) => {
       for (const [dx, dy] of NB) {
         const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= CFG.W || ny >= CFG.H) continue; const n = ny * CFG.W + nx, f = w.feat[n];
-        const ok = kind === 'wood' ? ((f === FEAT.OAK || f === FEAT.PINE) && w.res[n] >= 3) : kind === 'stone' ? f === FEAT.STONE : f === FEAT.BUSH && w.res[n] > 0;
+        const ok = kind === 'wood' ? ((f === FEAT.OAK || f === FEAT.PINE) && w.res[n] >= 3 && !inReserveI(w, n)) : kind === 'stone' ? f === FEAT.STONE : f === FEAT.BUSH && w.res[n] > 0;
         if (ok && w.claim[n] < 0 && (!focus || Math.hypot(nx - focus.x, ny - focus.y) <= focus.r)) { tgt = n; return true }
       } return false;
     };

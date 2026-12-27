@@ -123,7 +123,7 @@ function crowdWork(w, C) {
   C.workers = { fish: Math.round(hfi), food: Math.round(hf), wood: Math.round(hw), stone: Math.round(hs), serve: Math.round(serve) };
   C.hungry = w.stock.food < eat ? C.hungry + 1 : 0; w.stock.food = Math.max(0, w.stock.food - eat);
   if (winter) w.stock.wood = Math.max(0, w.stock.wood - C.n * 0.05);
-  if (w.econ && w.has('coinage')) treasuryIn(w, 'services', serve * 0.03);
+  if (w.econ && w.has('coinage')) treasuryIn(w, 'services', serve * 0.03 * (1 + 0.1 * Math.min(1, svcFx(w).shops)));
 }
 
 function crowdDay(w) {

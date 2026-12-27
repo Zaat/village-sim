@@ -19,11 +19,21 @@ function rubbleAdd(w, b) {
 }
 /* 0 fresh rubble, 1 overgrown */
 function rubbleStage(w, r) { const a = w.day - r.d, y = decYear(); return a < y * SHRINK.rubble ? 0 : 1 }
-const isAbandoned = b => b.type === 'house' && b.maxHp !== undefined && (b.empty || 0) >= SHRINK.empty;
+const isAbandoned = b => b.type === 'house' && !b.use && b.maxHp !== undefined && (b.empty || 0) >= SHRINK.empty;
+/* v0.59: in a town only some 160 villagers are followed one by one; the thousands of others live in the homes too. They spread out (no home fuller than it must be),
+   the newest homes first, so what stays empty is what the town really has too much of. Before this, almost every tower of a big city looked abandoned. */
+function crowdHomes(w) {
+  const out = new Set(); if (!w.crowd) return out; let left = w.pop - w.vills.length; if (left <= 0) return out;
+  const hs = w.of('house').filter(h => !h.use && h.maxHp !== undefined && !h.occ.length).sort((a, b) => (b.style || 0) - (a.style || 0) || a.id - b.id);
+  let beds = 0; for (const h of hs) beds += homeBeds(h); const fill = Math.min(1, Math.max(0.35, beds ? left / beds : 1));
+  for (const h of hs) { if (left <= 0) break; out.add(h.id); left -= Math.max(1, Math.round(homeBeds(h) * fill)) }
+  return out;
+}
 function shrinkDay(w) {
   const D = shrinkState(w), y = decYear(); if (w.rubble) w.rubble = w.rubble.filter(r => w.day - r.d < y * (SHRINK.rubble + SHRINK.grow) && !tilesBuilt(w, r));
   let homes = 0, ghosts = 0, first = null;
-  for (const b of w.buildings.values()) { if (b.type !== 'house' || b.maxHp === undefined) continue; homes++; b.empty = b.occ.length ? 0 : (b.empty || 0) + 1; if (b.empty >= SHRINK.empty) { ghosts++; if (!first) first = b } }
+  const lived = crowdHomes(w);
+  for (const b of w.buildings.values()) { if (b.type !== 'house' || b.use || b.maxHp === undefined) continue; homes++; b.empty = b.occ.length || lived.has(b.id) ? 0 : (b.empty || 0) + 1; if (b.empty >= SHRINK.empty) { ghosts++; if (!first) first = b } }
   D.peak = Math.max(D.peak, w.pop); D.ghosts = ghosts; D.share = homes ? ghosts / homes : 0;
   if (D.quiet = ghosts >= SHRINK.quiet.n && D.share >= SHRINK.quiet.share && w.pop <= D.peak * SHRINK.quiet.fall) {
     D.at = first ? { x: first.x, y: first.y } : null;

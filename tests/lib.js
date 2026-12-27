@@ -3,7 +3,7 @@
    Browser-only files are left out. Adding a module to index.html is all a new file needs. */
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const BROWSER_ONLY = new Set(['render', 'debug', 'statsui', 'concernsui', 'decisionsui', 'voicesui', 'eventsui', 'crowdui', 'ui', 'treeui', 'launchart', 'calamityart', 'crowdpanic', 'aftersound', 'colonysong', 'quakefloodart', 'casualtyart', 'disastersound', 'cutscene', 'films', 'films_satellite', 'films_station', 'films_crew', 'films_probe', 'films_colony', 'endui', 'futureart', 'agelooks', 'statwin', 'linkart', 'colonyart', 'colonyfine', 'colonyplan', 'colonylife']);
+const BROWSER_ONLY = new Set(['render', 'debug', 'statsui', 'concernsui', 'decisionsui', 'voicesui', 'eventsui', 'crowdui', 'ui', 'treeui', 'launchart', 'calamityart', 'crowdpanic', 'aftersound', 'colonysong', 'quakefloodart', 'casualtyart', 'disastersound', 'cutscene', 'films', 'films_satellite', 'films_station', 'films_crew', 'films_probe', 'films_colony', 'endui', 'futureart', 'agelooks', 'statwin', 'linkart', 'colonyart', 'colonyfine', 'colonyplan', 'colonylife', 'livingart']);
 const SRC = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/src="src\/([a-z0-9_]+)\.js"/g)].map(m => m[1]).filter(n => !BROWSER_ONLY.has(n));
 /* v0.59 (#433): in a test context every use of a built-in (Math, Map ...) goes through a slow lookup that a browser doesn't have; naming them once at the top removes it. Same objects, same results. */
 const BUILTINS = ['Math', 'Array', 'Object', 'Map', 'Set', 'Number', 'String', 'JSON', 'Float32Array', 'Float64Array', 'Uint8Array', 'Uint16Array', 'Uint32Array', 'Int8Array', 'Int16Array', 'Int32Array', 'isFinite', 'parseInt'];

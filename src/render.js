@@ -442,7 +442,7 @@ function bpArt(g, w, bp, now) {
   if (bp.prog > 0 && bp.type !== 'upgrade') { const hgt = Math.round(Ht * 0.6 * bp.prog / bp.time); rc(g, 'rgba(150,110,70,.75)', X + 3, Y + Ht - 6 - hgt, Wd - 6, hgt) }
 }
 function drawBuilding(g, w, b, now, dark) {
-  if (b.type === 'house') houseArt(g, w, b, dark > 0.3, now); else if (b.type === 'store') storeArt(g, w, b, now); else if (b.type === 'campfire') campfireArt(g, w, b, now, dark); else if (b.type === 'logcamp') logcampArt(g, w, b, now); else if (b.type === 'minecamp') minecampArt(g, w, b, now); else if (b.type === 'lodge') lodgeArt(g, w, b, now); else if (PROJECTS[b.type]) projectArt(g, w, b, now, dark); else if (b.type === 'tavern') tavernArt(g, w, b, now, dark); else if (b.type === 'workshop') workshopArt(g, w, b, now, dark); else if (b.type === 'power') powerArt(g, w, b, now, dark); else if (SERVICES[b.type]) serviceArt(g, w, b, now, dark);
+  if (b.type === 'house') { houseArt(g, w, b, dark > 0.3, now); if (isOffice(b)) officeOverlay(g, w, b, dark) } else if (b.type === 'store') storeArt(g, w, b, now); else if (b.type === 'campfire') campfireArt(g, w, b, now, dark); else if (b.type === 'logcamp') logcampArt(g, w, b, now); else if (b.type === 'minecamp') minecampArt(g, w, b, now); else if (b.type === 'lodge') lodgeArt(g, w, b, now); else if (PROJECTS[b.type]) projectArt(g, w, b, now, dark); else if (b.type === 'tavern') tavernArt(g, w, b, now, dark); else if (b.type === 'workshop') workshopArt(g, w, b, now, dark); else if (b.type === 'power') powerArt(g, w, b, now, dark); else if (SERVICES[b.type]) serviceArt(g, w, b, now, dark);
   if (b.fire) blazeArt(g, w, b, now);       // v0.58: calamityart.js
 }
 
@@ -853,6 +853,8 @@ function amusementArt(g, w, b, now, dark) {
   if (lit) for (let k = 0; k < Wd; k += 6) rc(g, ((k / 6 + ((now / 400) | 0)) % 2) ? '#ffd98a' : '#ff9ac0', X + k, Y + 6 + (k % 12 ? 1 : 0), 2, 2);
 }
 function serviceArt(g, w, b, now, dark) {
+  if (b.type === 'shops') return shopsArt(g, w, b, now, dark);
+  if (b.type === 'farmstead') return farmsteadArt(g, w, b, now, dark);       // v0.59
   if (b.type === 'fishmarket') return fishmarketArt(g, w, b, now, dark);
   if (b.type === 'amusement') return amusementArt(g, w, b, now, dark);       // v0.52 (#230)
   if (b.type === 'park' || b.type === 'office' || b.type === 'stadium') return quarterArt(g, w, b, now, dark);       // v0.51: the places of the quarters have shapes of their own
@@ -992,6 +994,7 @@ function outpostArt(g, w, o, now) {
 /* v0.53 (#335): hamlets (and the districts they became) get a faint dashed outline and a small name, so you can tell one is there; clicks still go to the buildings first */
 function hamletMarks(g, w, z) {
   if (!w.city || !w.city.hamlets) return; const T = CFG.T, c = R.cam;
+  reserveArt(g, w, c, z);       // v0.59
   for (const h of w.city.hamlets) {
     const X = (h.x + 0.5) * T, Y = (h.y + 0.5) * T; if (Math.abs(X - c.x) > R.vw / z + 120 || Math.abs(Y - c.y) > R.vh / z + 120) continue;
     if (w.out && h.out != null && w.out.list.some(o => o.id === h.out && o.state === 'active')) continue;       // an outpost still draws its own label
@@ -1009,7 +1012,8 @@ function outpostTraffic(g, w, o, now, selected) {
   const home = o.mode === 'sea' ? 0 : 0, nowD = w.day + w.tod;
   if (selected) { g.strokeStyle = 'rgba(200,240,170,.65)'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); for (let k = 0; k < tiles.length; k += 2) { const [x, y] = pt(k / (tiles.length - 1)); k ? g.lineTo(x, y) : g.moveTo(x, y) } g.stroke(); g.setLineDash([]) }
   const sprite = (f, back, kind) => { const [x, y] = pt(f), bob = Math.sin(now / 160 + f * 40) * 0.6;
-    if (o.mode === 'sea') { rc(g, 'rgba(0,0,0,.2)', x - 7, y + 4, 14, 3); rc(g, '#7a5230', x - 7, y + 1 + bob, 14, 4); rc(g, '#f2ead0', x - 1, y - 9 + bob, 7, 9); rc(g, '#5a3d22', x - 1, y - 10 + bob, 1, 11); if (kind === 'load') rc(g, '#b98a4a', x - 4, y - 1 + bob, 6, 3) }
+    if (o.mode === 'sea' && techEra(w) >= 7) { rc(g, 'rgba(0,0,0,.2)', x - 11, y + 4, 22, 3); rc(g, '#39444e', x - 11, y + 0 + bob, 22, 5); rc(g, '#a83a32', x - 11, y + 4 + bob, 22, 1); rc(g, '#e6e3da', x + 5, y - 6 + bob, 5, 6); rc(g, '#8fbdd2', x + 6, y - 5 + bob, 3, 2); if (kind === 'load') for (let q = 0; q < 3; q++) rc(g, ['#c8553a', '#3a6ea8', '#d99a2e'][q], x - 10 + q * 5, y - 4 + bob, 4, 4) }       // v0.59 (#349): a motor barge
+    else if (o.mode === 'sea') { rc(g, 'rgba(0,0,0,.2)', x - 7, y + 4, 14, 3); rc(g, '#7a5230', x - 7, y + 1 + bob, 14, 4); rc(g, '#f2ead0', x - 1, y - 9 + bob, 7, 9); rc(g, '#5a3d22', x - 1, y - 10 + bob, 1, 11); if (kind === 'load') rc(g, '#b98a4a', x - 4, y - 1 + bob, 6, 3) }
     else { rc(g, 'rgba(0,0,0,.2)', x - 6, y + 3, 12, 3); rc(g, kind === 'load' ? '#8a6a3a' : '#c9b48a', x - 5, y - 2, 10, 5); rc(g, '#3a2a18', x - 5, y + 3, 3, 2); rc(g, '#3a2a18', x + 2, y + 3, 3, 2); if (kind === 'party') { rc(g, '#e8c84a', x - 2, y - 7, 2, 5); rc(g, '#4a90d9', x + 1, y - 6, 2, 4) } } };
   if (o.state === 'travelling') { const f = clamp((nowD - o.day) / Math.max(1, o.arrive - o.day), 0, 1); sprite(f, false, 'party'); return }
   for (const c of o.cargo) { const f = clamp((nowD - c.from) / Math.max(1, c.at - c.from), 0, 1); sprite(1 - f, true, 'load') }

@@ -10,7 +10,7 @@ const CW = {
   stats: { floods: 0, hits: 0, misses: 0, fails: 0, figures: 0, walking: 0, working: 0 }
 };
 const CW_ROLES = ['food', 'wood', 'stone', 'fish', 'serve'];
-const CW_SITE = { food: ['farm'], wood: ['logcamp', 'lodge'], stone: ['minecamp'], fish: ['dock'], serve: ['market', 'workshop', 'tavern', 'hall', 'plaza'] };
+const CW_SITE = { food: ['farm'], wood: ['logcamp', 'lodge'], stone: ['minecamp'], fish: ['dock'], serve: ['market', 'shops', 'office', 'workshop', 'tavern', 'hall', 'school', 'hospital', 'plaza'] };
 const CW_SOCIAL = ['plaza', 'campfire', 'tavern'];
 const CW_CELL = 12;
 const CW_COAT = ['#5b7fb5', '#b5655b', '#6a9b5a', '#8a6ab0', '#c99a4a', '#5b9ba5'], CW_SKIN = ['#e8c9a4', '#c99a74', '#8d6240'];
@@ -179,7 +179,7 @@ function drawCrowd(g, w, inView, T, now, panic) {
       if (panic) g.globalAlpha = 1; st.figures++;
     }
   }
-  if (live) cwServices(g, w, inView, T, now, hs);
+  if (live) { cwServices(g, w, inView, T, now, hs); goodsTraffic(g, w, inView, T, now, CWK.t) }       // v0.59 (#349, #350)
 }
 /* v0.42: vehicles on the roads. Haulers (wood, stone) ride a cart from paved ways on, a truck from engines on; from highways a share of the other walkers drive a car. Display only, no random numbers. */
 function cwVehicleKind(w, role, s) {

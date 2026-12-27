@@ -583,7 +583,7 @@ function districtCard(w) {
   if (!sel) return h;
   const ord = orders[sel.key], tiers = sel.tiers.map((n, i) => n ? `${n} ${HOUSE_STYLES[i].toLowerCase()}${n === 1 ? '' : 's'}` : '').filter(Boolean).join(', '), notes = [];
   if (sel.full) notes.push('no spare beds'); if (!sel.stores && w.of('store').length) notes.push('no store of its own'); if (!sel.farms && sel.pop > 40) notes.push('no fields here');
-  if (sel.pop > 20) { const miss = SVC_TYPES.filter(t => !SERVICES[t].dock && t !== 'distrhall' && (t !== 'police' || (w.settings && w.settings.crime)) && w.of(t).length && !svcAt(w, t, Math.round(sel.cx), Math.round(sel.cy))).map(t => SERVICES[t].name.toLowerCase()); if (miss.length) notes.push(i18n('no {list} within reach', { list: miss.slice(0, 3).map(x => i18n(x)).join(', ') })) }       // v0.53 (#337): the weakest spots show on the card, and the planner builds there first
+  if (sel.pop > 20) { const miss = SVC_TYPES.filter(t => !SERVICES[t].dock && !SERVICES[t].rural && t !== 'distrhall' && (t !== 'police' || (w.settings && w.settings.crime)) && w.of(t).length && !svcAt(w, t, Math.round(sel.cx), Math.round(sel.cy))).map(t => SERVICES[t].name.toLowerCase()); if (miss.length) notes.push(i18n('no {list} within reach', { list: miss.slice(0, 3).map(x => i18n(x)).join(', ') })) }       // v0.53 (#337): the weakest spots show on the card, and the planner builds there first
   h += `<div style="border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:4px"><b>${escapeHtml(sel.name)}</b> <span class="hint">${sel.pop} people</span><div class="hint">${sel.homes} homes, ${sel.beds} beds: ${tiers || 'none'}. ${sel.farms} farms, ${sel.stores} stores, ${sel.shops} workshops and markets, ${sel.camps} camps.${notes.length ? ' <span style="color:#e0b86a">' + notes.join('; ') + '.</span>' : ''}</div>`;
   h += playing ? `<div class="hint" style="margin-top:4px">Group order: its crowd works at</div><div style="display:flex;gap:3px;margin-top:2px">${[['', 'auto'], ['farm', 'farming'], ['wood', 'firewood'], ['stone', 'stone']].map(([k, l]) => `<button class="btn" data-dkey="${sel.key}" data-dord="${k}" style="padding:1px 7px;${(ord || '') === k ? 'outline:1px solid #8fd18b' : ''}">${l}</button>`).join('')}</div>` : '<div class="hint" style="margin-top:4px">Switch to Play to give this district a group order.</div>';
   return h + '</div>';
@@ -630,7 +630,7 @@ function renderCity() {
   if (typeof designText === 'function') html += designCard(w);
   const hd = w.hdiag; if (hd && hd.why.length && w.beds() < w.pop + 2) html += `<div class="hint" style="margin-top:4px;color:#e0b86a">Housing is held up: ${escapeHtml(hd.why.join('; '))}.</div>`;
   if (typeof svcFx === 'function' && SVC_TYPES.some(t => w.of(t).length)) {            // v0.46: what the town services reach (share of people within range of each kind)
-    const fx = svcFx(w), rows = SVC_TYPES.filter(t => w.of(t).length).map(t => { const bs = w.of(t), pc = Math.round(100 * fx[t]), burning = bs.filter(b => b.fire).length; return `<div class="polh" title="${escapeHtml(i18n(SERVICES[t].gives))}"><span class="hint">${escapeHtml(i18n(svcName(bs[0])))}${bs.length > 1 ? ' ×' + bs.length : ''}${burning ? ' 🔥' : ''}</span><span class="hint">${i18n('{n}% of people covered', { n: pc })}</span></div><div class="bar"><i style="background:${pc >= 70 ? '#7ad07a' : pc >= 40 ? '#d9c26a' : '#e07a5a'};width:${pc}%"></i></div>` });
+    const fx = svcFx(w), rows = SVC_TYPES.filter(t => w.of(t).length && !SERVICES[t].rural).map(t => { const bs = w.of(t), pc = Math.round(100 * fx[t]), burning = bs.filter(b => b.fire).length; return `<div class="polh" title="${escapeHtml(i18n(SERVICES[t].gives))}"><span class="hint">${escapeHtml(i18n(svcName(bs[0])))}${bs.length > 1 ? ' ×' + bs.length : ''}${burning ? ' 🔥' : ''}</span><span class="hint">${i18n('{n}% of people covered', { n: pc })}</span></div><div class="bar"><i style="background:${pc >= 70 ? '#7ad07a' : pc >= 40 ? '#d9c26a' : '#e07a5a'};width:${pc}%"></i></div>` });
     html += `<div class="hint" style="margin-top:6px"><b>${i18n('Town services')}</b></div>${rows.join('')}`;
   }
   const mb = (id, on, t) => `<button id="${id}" class="btn${on ? ' on' : ''}" aria-pressed="${!!on}">${i18n(t)}</button>`;
@@ -780,12 +780,18 @@ function jobsData(w) {
     const res = ROLE_STORE[id]; if (res) { const q = rt.eff[res] / Math.max(1, rt.tgt[res]); return q < 0.6 ? 'needed' : q > 1.6 ? 'crowded' : 'steady' }
     if (id === 'builder') return w.bps.length > 3 ? 'needed' : 'steady'; const r = L.tdone[id]; return !r ? 'steady' : r.J < r.D * 0.6 ? 'needed' : r.J > r.D * 1.3 ? 'crowded' : 'steady';
   };
-  const row = (name, field, id) => { let j = jobs.get(field + '|' + name); if (!j) jobs.set(field + '|' + name, j = { name, field, n: 0, who: [], state: stateOf(id) }); return j };
+  const town = !!(w.crowd && w.crowd.workers), fx = town ? svcFx(w) : null, want = town ? { 'Shops and offices': officeDemand(w) - officeDesks(w) > 50, 'Care and safety': w.has('hospitals') && fx.hospital < 0.6, 'Learning and science': fx.school < 0.6 } : null;
+  const stateIn = (field, id) => town && !ROLE_STORE[id] && id !== 'builder' ? (want[field] ? 'needed' : 'steady') : stateOf(id);       // v0.59: in a town with a crowd a few followed villagers say little about what is missing; the desks, the hospitals and the schools do
+  const row = (name, field, id) => { let j = jobs.get(field + '|' + name); if (!j) jobs.set(field + '|' + name, j = { name, field, n: 0, who: [], state: stateIn(field, id) }); return j };
   for (const v of w.vills) { if (!v.isAdult() || v.isElder()) continue; adults++; const id = v.role || v.trade, job = id && jobNamed(w, id, v.id); if (!job) continue; working++; const j = row(job.name, job.field, id); j.n++; j.who.push(v) }
   for (const r of S.rows) if (r.D > 0.5 && stateOf(r.id) === 'needed' && !w.vills.some(v => v.trade === r.id && !v.role)) { const job = jobNamed(w, r.id, 1); if (job) row(job.name, job.field, r.id) }       // wanted, and nobody does it yet
   const crowd = w.crowd ? w.crowd.adults : 0, k = adults ? (adults + crowd) / adults : 1;
-  for (const j of jobs.values()) j.total = Math.round(j.n * k);
-  return { S, adults: Math.round(adults * k), working: Math.round(working * k), jobs: [...jobs.values()] };
+  /* v0.59 (#380): the numbers per field are those of the whole town (what the crowd worked at today), shared out over the jobs the villagers in play have */
+  let all = Math.round(working * k); if (w.crowd && w.crowd.workers) { const TF = townFields(w); all = 0;
+    for (const m of jobMix(w)) row(m.name, m.field, m.id).w = m.w; const ws = {}; for (const j of jobs.values()) { j.w = (j.w || 0.3) + j.n * 0.25; ws[j.field] = (ws[j.field] || 0) + j.w }
+    for (const f of JOB_FIELDS) all += TF[f]; for (const [k2, j] of [...jobs]) { j.total = Math.round(TF[j.field] * j.w / ws[j.field]); if (j.total < 1 && !j.n) jobs.delete(k2) } }
+  else for (const j of jobs.values()) j.total = Math.round(j.n * k);
+  return { S, adults: Math.round(adults * k), working: Math.min(all, Math.round(adults * k)), jobs: [...jobs.values()] };
 }
 const JOB_STATE = { needed: '<em class="jneed">▲ needed</em>', crowded: '<em>▼ crowded</em>', steady: '<em>steady</em>' };
 const jobState = s => JOB_STATE[s].replace(s, i18n(s));
@@ -798,7 +804,7 @@ function renderLiv() {
   let h = `<div class="era" title="${escapeHtml(tip)}"><b>${i18n('{n}% of adults have work', { n: pct })}</b><span class="hint">${without ? i18n('{n} without', { n: num(without) }) : ''}</span></div>${S.ot ? `<div class="cnorders">${S.ot === 1 ? 'Volunteers are working longer hours.' : 'Longer hours have been ordered.'}</div>` : ''}`;
   for (const f of JOB_FIELDS) {
     const list = D.jobs.filter(j => j.field === f).sort((a, b) => b.total - a.total); if (!list.length) continue;
-    const n = list.reduce((a, j) => a + j.total, 0), need = list.filter(j => j.state === 'needed'), full = list.filter(j => j.state === 'crowded').reduce((a, j) => a + j.total, 0), state = full > n / 2 ? 'crowded' : need.length ? 'needed' : 'steady', open = jobsOpen.has(f);
+    const n = list.reduce((a, j) => a + j.total, 0), need = list.filter(j => j.state === 'needed'), full = list.filter(j => j.state === 'crowded').reduce((a, j) => a + j.total, 0), state = full > n / 2 ? 'crowded' : need.reduce((a, j) => a + Math.max(1, j.total), 0) > n * 0.4 ? 'needed' : 'steady', open = jobsOpen.has(f);
     h += `<div class="jrow jf" data-jf="${f}" role="button" tabindex="0" aria-expanded="${open}"><i>${open ? '▾' : '▸'}</i><span>${i18n(f)}</span>${jobState(state)}<b>${num(n)}</b></div>`;
     if (open) for (const j of list) {
       const key = f + '|' + j.name, on = jobsOpen.has(key);
@@ -922,9 +928,9 @@ const humanAge = days => `${ageYears(days)} (about ${humanYears(days)} in human 
 const ageYears = days => { const y = days * CFG.LIFE_BASE / (CFG.DPS * 4); return y < 1 ? `${Math.round(days * CFG.LIFE_BASE)} days` : `${y.toFixed(1)} years` };
 const spark = h => { const mx = Math.max(1, ...h); return `<span class="spark">${h.map((n, i) => `<i style="height:${Math.max(2, Math.round(16 * n / mx))}px;opacity:${i === h.length - 1 ? 0.55 : 1}" title="${n} visit${n === 1 ? '' : 's'}"></i>`).join('')}</span>` };
 const BUILDING_NAMES = { plaza: 'Village square', tavern: 'Tavern', workshop: 'Workshop', power: 'Power station', hall: 'Great Hall', library: 'Library', bastion: 'Bastion', monument: 'Monument', amphitheatre: 'Amphitheatre', granaryhall: 'Great Granary', lighthouse: 'Lighthouse', temple: 'Temple', foundry: 'Foundry', airport: 'Airport', datacentre: 'Data centre', fusionplant: 'Fusion plant', aicentre: 'AI centre', launchsite: 'Launch site', citadel: 'Citadel', barracks: 'Barracks', watchtower: 'Watchtower', market: 'Market square', house: 'Home', farm: 'Field', store: 'Storehouse', campfire: 'Village campfire', dock: 'Dock', logcamp: 'Logging camp', minecamp: 'Mining camp', lodge: 'Hunting lodge', school: 'School', hospital: 'Hospital', theatre: 'Theatre', baths: 'Public baths', firestation: 'Fire station', police: 'Police station', quay: 'Quay' };
-const bName = s => SERVICES[s.type] ? svcName(s) : s.type === 'house' ? HOUSE_STYLES[s.style || 0] : s.type === 'store' ? ['Storehouse', 'Timber storehouse', 'Stone granary'][Math.min(2, s.style || 0)] : BUILDING_NAMES[s.type] || s.type;
+const bName = s => SERVICES[s.type] ? svcName(s) : s.type === 'house' ? (isOffice(s) ? 'Office tower' : HOUSE_STYLES[s.style || 0]) : s.type === 'store' ? ['Storehouse', 'Timber storehouse', 'Stone granary'][Math.min(2, s.style || 0)] : BUILDING_NAMES[s.type] || s.type;
 const OUTPUT = { logcamp: 'firewood', minecamp: 'stone', lodge: 'food', farm: 'food', dock: 'food', firestation: 'fires fought', quay: 'loads handled' };
-const VENUES = { monument: 'sightseers', temple: 'visitors', library: 'readers', lighthouse: 'sightseers', bastion: 'sightseers', citadel: 'sightseers', barracks: 'visits', watchtower: 'sightseers', foundry: 'sightseers', granaryhall: 'sightseers', airport: 'visitors', datacentre: 'sightseers', fusionplant: 'sightseers', aicentre: 'sightseers', launchsite: 'sightseers', plaza: 'visits', tavern: 'visits', hall: 'visits', amphitheatre: 'visits', market: 'visits', campfire: 'visits', dock: 'landings', school: 'pupils', hospital: 'patients', theatre: 'spectators', baths: 'bathers', police: 'patrols', park: 'visitors', office: 'clerks', stadium: 'spectators' };
+const VENUES = { monument: 'sightseers', temple: 'visitors', library: 'readers', lighthouse: 'sightseers', bastion: 'sightseers', citadel: 'sightseers', barracks: 'visits', watchtower: 'sightseers', foundry: 'sightseers', granaryhall: 'sightseers', airport: 'visitors', datacentre: 'sightseers', fusionplant: 'sightseers', aicentre: 'sightseers', launchsite: 'sightseers', plaza: 'visits', tavern: 'visits', hall: 'visits', amphitheatre: 'visits', market: 'visits', campfire: 'visits', dock: 'landings', school: 'pupils', hospital: 'patients', theatre: 'spectators', baths: 'bathers', police: 'patrols', park: 'visitors', office: 'clerks', shops: 'customers', stadium: 'spectators' };
 function buildingPanel(w, s, extra) {
   const pct = Math.max(0, Math.round(100 * s.hp / s.maxHp)), cx = s.x + s.w / 2, cy = s.y + s.h / 2;
   const near = w.vills.filter(v => !v.isChild() && Math.hypot(v.x - cx, v.y - cy) < Math.max(s.w, s.h) + 2.5);
@@ -932,9 +938,11 @@ function buildingPanel(w, s, extra) {
   const mat = (BLD_MATERIAL[s.type] || (() => '-'))(BLD_MAT_WORLD.has(s.type) ? w : s.style), wr = (BLD_WEAR[s.type] || [0.003])[s.style || 0] || (BLD_WEAR[s.type] || [0.003])[0];
   const facts = kvs([['Age', ageText(w, s)], ['Built', dateText(s.built ?? w.day)], ['Built in', AGES[s.builtEra !== undefined ? s.builtEra : (s.era || 0)]], s.upgraded !== undefined ? ['Rebuilt', dateText(s.upgraded) + ` (${ERAS[s.era || 0]})`] : null, ['Material', escapeHtml(mat)], ['Size', `${s.w} x ${s.h} tiles`], ['Repairs', s.repairs || 0], isAbandoned(s) ? ['Empty for', s.empty + ' days'] : null, ['Wear', wr * 100 > 0 ? (wr * 3200).toFixed(1) + '% a year' : '-']]);
   let people = '', use = '';
-  if (s.type === 'house') {
+  if (isOffice(s)) {
+    const d = desksIn(s); people = sec('Workers', `<div class="hint">${i18n('{n} desks. The town has work for {want} people at desks and room for {have}.', { n: d, want: short(officeDemand(w)), have: short(officeDesks(w)) })}</div>`);
+  } else if (s.type === 'house') {
     const res = s.occ.map(id => w.vills.find(v => v.id === id)).filter(Boolean), beds = bedsOf(s);
-    people = sec('Residents', `<div class="hint">${res.length ? res.length + ' living here' : 'Empty'} · ${beds} beds${res.length > beds ? ' (children and newborns share)' : ''}</div>` + res.map(v => `<div>${vlink(v, `${ageYears(v.age)} (≈${humanYears(v.age)})${v.role && !v.isChild() ? ' · ' + v.role : ''}`)}</div>`).join(''));
+    people = sec('Residents', `<div class="hint">${res.length ? res.length + ' living here' : crowdSize(w) && !s.empty ? 'Lived in' : 'Empty'} · ${beds} beds${res.length > beds ? ' (children and newborns share)' : ''}</div>` + res.map(v => `<div>${vlink(v, `${ageYears(v.age)} (≈${humanYears(v.age)})${v.role && !v.isChild() ? ' · ' + v.role : ''}`)}</div>`).join(''));
   } else if (s.type === 'farm') {
     const fe = s.fert ?? 1;
     people = sec('Field', `<div class="hint">${['Bare soil, waiting to be sown.', 'Crops growing: ' + Math.round(s.g * 100) + '%.', 'Ripe and ready to harvest.'][s.state]}</div><div class="hint">Soil: <b>${fe >= 1.03 ? 'rich' : fe >= 0.9 ? 'good' : fe >= 0.75 ? 'tired' : 'worn out'}</b> (${Math.round(fe * 100)}% yield). ${fe < 0.85 ? 'Fields left bare in winter recover faster; crop rotation wears the soil half as fast.' : ''}</div>`);
@@ -950,6 +958,8 @@ function buildingPanel(w, s, extra) {
   } else if (PROJECTS[s.type]) {
     const d = w.proj && w.proj.done[s.type];
     people = sec('A great work', `<div class="hint">${escapeHtml(proj)}</div>` + (d ? `<div class="hint">Finished ${dateText(d.day)}${d.champ ? '. Championed by ' + escapeHtml(d.champ) : ''}${d.names && d.names.length ? '; ' + escapeHtml(d.names.join(' and ')) + ' pledged their labour' : ''}.</div>` : ''));
+  } else if (s.type === 'shops') { people = sec('Workers', `<div class="hint">${i18n('About {n} people work here: shopkeepers, cooks and porters.', { n: 9 })}</div>`);
+  } else if (s.type === 'farmstead') { const near = w.of('farm').filter(f => Math.hypot(f.x - s.x, f.y - s.y) < STEAD.r).length; people = sec('Field', `<div class="hint">${i18n('It serves {n} fields.', { n: near })}</div>`);
   } else if (s.type === 'market') people = sec('Market', workRow(w, s) + `<div class="hint">Where visiting merchants trade. Surplus goods are sold and shortages bought; the council decides how to deal with each visit.</div>`);
   if (!people && typeof workLine === 'function') { const wl = workLine(w, s); if (wl && wl.n) people = sec('Workers', workRow(w, s) + workersAt(w, s).slice(0, 5).map(v => `<div>${vlink(v, v.label)}</div>`).join('')) }
   if (VENUES[s.type] || s.vtot) {
@@ -1038,7 +1048,7 @@ function updateInspector() {
   } else if (s && s.kind && typeof NEIGH_KINDS !== 'undefined' && NEIGH_KINDS[s.kind] && s.rel !== undefined && s.found) {
     el.innerHTML = neighPanel(w, s);
   } else if (s && s.type && s.w) {
-    let extra = ''; if (s.type === 'house') extra = `Sleeps ${s.occ.length} of ${bedsOf(s)}: ${s.occ.map(nameOf).filter(Boolean).join(', ') || 'empty'}`;
+    let extra = ''; if (isOffice(s)) extra = ''; else if (s.type === 'house') extra = !s.occ.length && crowdSize(w) && !s.empty ? `Lived in · ${bedsOf(s)} beds` : `Sleeps ${s.occ.length} of ${bedsOf(s)}: ${s.occ.map(nameOf).filter(Boolean).join(', ') || 'empty'}`;
     if (s.type === 'market') extra = 'Where visiting merchants trade. Surplus goods are sold and shortages bought; the council decides how to deal with each visit.';
     if (s.type === 'dock') { const bs = w.boats.filter(b => b.dock === s.id); extra = `${bs.length} fishing boat${bs.length === 1 ? '' : 's'} work from here (${bs.filter(b => b.state === 'out').length} at sea). Catches go straight to the stores.` }
     if (s.type === 'logcamp') extra = 'A depot beside the forest. Woodcutters within about 14 tiles work about 15% faster and get a quarter more wood from every tree.';

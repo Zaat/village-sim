@@ -28,7 +28,8 @@ function techFx(w, key) {
 }
 const ladderLevel = (w, name) => (LADDERS[name] || []).filter(id => w.tech.known[id]).length;       // how far up a ladder (terra, explore, war) the village has climbed
 const styleNow = w => hasTech(w, 'arcology') ? 8 : hasTech(w, 'highrise') ? 7 : hasTech(w, 'skyscrapers') ? 6 : hasTech(w, 'concrete') ? 5 : hasTech(w, 'architecture') ? 4 : hasTech(w, 'brickwork') ? 3 : hasTech(w, 'masonry') ? 2 : hasTech(w, 'carpentry') ? 1 : 0;
-const bedsOf = b => b.cabin ? 2 : b.style === 8 ? CFG.HOUSE_CAP + 60 : b.style === 7 ? CFG.HOUSE_CAP + 28 : b.style === 6 ? CFG.HOUSE_CAP + 12 : CFG.HOUSE_CAP + (b.style || 0);       // a tower block sleeps 16, a high-rise 32, an arcology 64
+const homeBeds = b => b.cabin ? 2 : b.style === 8 ? CFG.HOUSE_CAP + 60 : b.style === 7 ? CFG.HOUSE_CAP + 28 : b.style === 6 ? CFG.HOUSE_CAP + 12 : CFG.HOUSE_CAP + (b.style || 0);       // a tower block sleeps 16, a high-rise 32, an arcology 64
+const bedsOf = b => b.use === 'office' ? 0 : homeBeds(b);       // v0.59: a tower turned into offices sleeps nobody
 /* v0.27 research limits. Open knowledge (a sandbox setting): 0 off, 1 relaxed (no material gates, twice the scholar capacity, half the cost growth), 2 unlimited (everything is open at once, cheap, no cap) */
 const openLevel = w => (w.settings && w.settings.openKnowledge) || 0;
 const techAvailableRaw = w => { const age = villageAge(w); return Object.keys(TECHS).filter(id => !w.tech.known[id] && TECHS[id].age <= age && TECHS[id].req.every(r => w.tech.known[r])) };
@@ -196,12 +197,12 @@ function planUpgrades(w) {
   if (!autoOn(w, 'build')) return;
   const pop = w.pop, open = w.bps.filter(b => b.type === 'upgrade').length;
   if (open >= 1 + Math.floor(pop / 60) || w.day < (w.nextUpgrade || 0)) return;
-  const top = styleNow(w); if (!top) return;
+  const top = styleNow(w); if (!top || homesPlenty(w)) return;       // v0.59 (#439): no taller homes while the town has far more beds than people
   const { tgt, eff } = resourceTargets(w); if (eff.wood < tgt.wood * 0.8 || eff.stone < tgt.stone * 0.6 || w.stock.food < pop * 3) return;
   // the dearest ground is rebuilt first and furthest: each home aims for the style its site deserves (see siteStyle in city.js)
   let best = null, bs = 0;
   for (const h of w.houses()) {
-    if (h.heritage || w.bpAt.has(h.y * CFG.W + h.x)) continue; const want = siteStyle(w, h.x, h.y), gap = want - (h.style || 0); if (gap <= 0) continue;
+    if (h.heritage || h.use || w.bpAt.has(h.y * CFG.W + h.x)) continue; const want = siteStyle(w, h.x, h.y), gap = want - (h.style || 0); if (gap <= 0) continue;
     const lv = lvAt(w, h.x, h.y), sc = gap * 10 + (lv > 0 ? lv * 0.2 : 0) - Math.hypot(h.x - w.cx, h.y - w.cy) * 0.05; if (!best || sc > bs) { best = h; bs = sc }
   }
   if (!best) return;

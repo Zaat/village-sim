@@ -36,7 +36,7 @@ function placeBuilding(w, type, wide, at, noLot) {       // `at` (a hamlet) rest
   const dockSide = !!(SERVICES[type] && SERVICES[type].dock), hillSide = type === 'park' || (type === 'power' && w.has('renewables')), quarries = hillSide ? w.of('minecamp') : [], lotLim = type === 'house' && !noLot && w.city ? lotRelLimit(w) : 0, em = wide && !at ? edgeMask(w) : null; if (em) { if (em.x0 < ax0) ax0 -= Math.ceil((ax0 - em.x0) / L) * L; if (em.y0 < ay0) ay0 -= Math.ceil((ay0 - em.y0) / L) * L; ax1 = Math.max(ax1, em.x1); ay1 = Math.max(ay1, em.y1) }       // v0.49: the wide search also covers the town's own edge
   for (let y = ay0; y <= ay1; y += L) for (let x = ax0; x <= ax1; x += L) {
     if (x < 2 || y < 2 || x + bw >= W - 2 || y + bh >= H - 2) continue;
-    let ok = true, trees = 0;
+    let ok = !inReserve(w, x, y), trees = 0;
     for (let dy = 0; dy < bh && ok; dy++) for (let dx = 0; dx < bw; dx++) {
       const i = (y + dy) * W + x + dx;
       const ft = w.feat[i], wood = ((type === 'farm' || (type === 'house' && wide)) && w.trees > w.trees0 * 0.55 || (at && (type === 'plaza' || type === 'monument'))) && (ft === FEAT.OAK || ft === FEAT.PINE);       // v0.41: a square or a monument the council has chosen for a district may be cut out of the trees there       // a field, or a home when the close ground is full, may be made by clearing woodland while at least half the forest stands (it is the town's fuel and timber): the timber is kept
@@ -253,7 +253,7 @@ function planTown(w) {
   if (structBps < 2 + Math.floor(pop / 8) + (drive ? 4 : 0)) {
     const room = w.cap(), yard = w.capOf('wood'), full = (w.stock.food > room * 0.8 || w.stock.wood > yard * 0.9 || winterWood(w) * CFG.DPS * 0.9 > yard * 0.85) && stores < Math.ceil(pop / 9) + 1;
     if (cap < pop + 1) placeHouse(w);
-    else if (farms < farmsWanted(w) && !(w.stock.food > room * 0.85 && farms >= Math.ceil(pop / 5))) { if (!placeBuilding(w, 'farm')) { w.noFarmRoom = w.day; if (cap < pop * 1.1 + 3 && w.stock.wood >= 10) placeHouse(w) } }       // no ground for a field: do not let that hold up the homes
+    else if (farms < farmsWanted(w) * (pop >= 1500 && w.crowd ? 1.1 : 1) && !(w.stock.food > room * 0.85 && farms >= Math.ceil(pop / 5))) { if (!placeBuilding(w, 'farm')) { w.noFarmRoom = w.day; if (cap < pop * 1.1 + 3 && w.stock.wood >= 10) placeHouse(w) } }       // no ground for a field: do not let that hold up the homes
     else if (full && stores < Math.max(10, Math.ceil(pop / 20))) placeBuilding(w, 'store');
     else if (crowdWant(w, count('house'), pop)) placeHouse(w);                                       // crowded households need somewhere to move to
     else if (cap < pop * (1.1 + 0.2 * clamp((w.prosp || 1) - 0.8, 0, 1) + (drive ? 0.3 : 0)) + 3 && w.stock.food > pop * 3 && w.stock.wood >= 10) placeHouse(w);       // build ahead when life is good

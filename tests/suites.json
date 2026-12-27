@@ -71,6 +71,7 @@
   "design_play",
   "ranks_events",
   "renewal_events",
+  "living_city",
   "wildlife_events",
   "culture_parts",
   "looks_events",
@@ -177,6 +178,7 @@
   "ui_popups", "ui_rewind", "ui_disaster"],
  "ui_only": [
   "aftersound",
+  "livingart",
   "calamityart",
   "casualtyart",
   "colonysong",
@@ -218,6 +220,7 @@
   "futureart"
  ],
  "touch": {
+  "living": ["living_city", "renewal_events", "room_events", "services_events", "city_events", "crowd_events", "economy_events", "housing_events", "golden", "save"],
   "i18n": ["i18n_events", "minds_events", "voices_events"],
   "services": [
    "services_events",

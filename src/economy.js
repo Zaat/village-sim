@@ -15,8 +15,8 @@
 const ECON = { work: 700, eff: 0.45, fieldYear: 41, profile: [0.1, 1.5, 1.95, 0.5], fieldTicks: 91, load: 4, near: 120, speed: 0.11, trip: 10 };
 ECON.fph = ECON.work * ECON.eff / ECON.fieldTicks;                       // fields one worker can keep: the day's usable work over the work one field needs each day
 const fieldMult = w => (w.has('rotation') ? 1.25 : 1) * (w.has('plow') ? 1.25 : 1) * (1 + techFx(w, 'farm')) * hardOf(w).crop * (w.settings.survival ? 0.75 : 1);
-const fieldMean = w => ECON.fieldYear / CFG.DPS / 4 * fieldMult(w);       // food a field gives per day over a whole year
-const fieldDay = w => ECON.fieldYear / CFG.DPS / 4 * ECON.profile[w.season] * fieldMult(w) * (w.drought ? 0.6 : 1);
+const fieldMean = w => ECON.fieldYear / CFG.DPS / 4 * fieldMult(w) * steadFx(w);       // food a field gives per day over a whole year
+const fieldDay = w => ECON.fieldYear / CFG.DPS / 4 * ECON.profile[w.season] * fieldMult(w) * steadFx(w) * (w.drought ? 0.6 : 1);
 /* the fields the villagers in play work (as the planner has always sized them), and the rest, which the crowd tends */
 const focusFarms = w => { const n = w.vills.length; return Math.min(30 + Math.max(0, Math.floor((n - 130) / (CFG.FARM_SLOPE || 5))), Math.ceil((n + 1) / (3.2 / (1 + 0.15 * lesson(w, 'famine'))))) };
 const crowdFields = w => Math.max(0, w.of('farm').length - focusFarms(w));
@@ -33,7 +33,7 @@ function gatherReach(w, kind) {
   if (!dep.length) dep.push([w.cx, w.cy]);
   const found = [], deep = [], deepOn = kind === 'stone' && w.has('mining'), d2 = (x, y) => { let e2 = 1e18; for (const p of dep) { const dx = p[0] - x, dy = p[1] - y, e = dx * dx + dy * dy; if (e < e2) e2 = e } return Math.sqrt(e2) };
   for (let i = 0; i < W * H; i++) {
-    const f = w.feat[i];
+    const f = w.feat[i]; if (f && inReserveI(w, i)) continue;
     if (kind === 'wood' ? (f !== FEAT.OAK && f !== FEAT.PINE) || w.res[i] < 3 : f !== FEAT.STONE || w.res[i] < 1) { if (deepOn && (w.terr[i] === TERR.ROCK || w.terr[i] === TERR.PEAK) && f !== FEAT.STONE) { const x = i % W, y = (i / W) | 0, d = d2(x, y); if (d < 70) deep.push([d, i]) } continue }
     const x = i % W, y = (i / W) | 0; found.push([d2(x, y), i]);       // squared distances in the loop (v0.40: the day-change cost)
   }
@@ -64,7 +64,7 @@ const transportLevel = w => { let L = 0; for (let k = 1; k < TRANSPORT.length; k
 function transportFx(w) {
   const L = transportLevel(w); if (!L) return 1; let road = 0; for (let i = 0; i < w.road.length; i++) if (w.road[i]) road++;
   const net = clamp(road / Math.max(60, w.pop * 0.12), 0.4, 1);
-  return 1 + (TRANSPORT[L].mult - 1) * net;
+  return (1 + (TRANSPORT[L].mult - 1) * net) * busFx(w);       // v0.59 (#350): a bus line makes the trips of a big modern town a little quicker
 }
 function transportText(w) { const L = transportLevel(w), T = TRANSPORT[L], nx = TRANSPORT[L + 1]; return `${T.name}: hauling and commuting are ${transportFx(w).toFixed(2)}x as fast as on foot.` + (nx ? ` Next: ${nx.name} (needs ${TECHS[nx.tech] ? TECHS[nx.tech].name : nx.tech}).` : ' The ladder is complete.') }
 /* how well a village digs into solid rock: a little with mining, more with steel, engines and mass production; it is never nothing and never as easy as loose stone */

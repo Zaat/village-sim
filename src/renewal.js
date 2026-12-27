@@ -19,7 +19,7 @@ const houseAge = (w, b) => b.built === undefined ? 0 : w.day - b.built;
 const houseCond = b => b.maxHp ? b.hp / b.maxHp : 1;
 /* a home is due for rebuilding when it is far past its life, or past it and not sound, or badly worn whatever its age */
 function houseDue(w, b) {
-  if (b.type !== 'house' || b.heritage || b.cabin || w.bpAt.has(b.y * CFG.W + b.x)) return false;
+  if (b.type !== 'house' || b.heritage || b.cabin || b.use || w.bpAt.has(b.y * CFG.W + b.x)) return false;
   const age = houseAge(w, b), L = houseLife(b), c = houseCond(b);
   return age >= 1.6 * L || (age >= L && c < 0.85) || c < 0.4;
 }
@@ -37,7 +37,7 @@ function renewLog(w, R, text) { R.log.unshift({ day: w.day, year: w.year, text }
 
 /* ----- remodel and replace by age and condition ----- */
 function rebuildHome(w, R, h, quarter) {
-  const want = Math.max(h.style || 0, Math.min(siteStyle(w, h.x, h.y), styleNow(w)));
+  const want = homesPlenty(w) ? h.style || 0 : Math.max(h.style || 0, Math.min(siteStyle(w, h.x, h.y), styleNow(w)));       // v0.59 (#439): rebuilt as it was while the town has more than enough beds
   const bp = makeBp(w, 'upgrade', h.x, h.y, { target: h.id, toStyle: want, renew: true, fromStyle: h.style || 0 }); R.n.rebuilt++; if (quarter) quarter.left--;
   return bp;
 }
@@ -53,16 +53,18 @@ function renewFinished(w, b, bp) {
 function rezoneDay(w, R) {
   for (const m of R.moves.slice()) {
     const nb = [...w.buildings.values()].find(b => b.type === m.type && b.x === m.x && b.y === m.y);
-    if (nb) { const old = w.buildings.get(m.old); if (old) { w.removeBuilding(old, 'moved'); R.n.moved++; const text = m.type === 'farm' ? 'A field in the middle of town is given up for a new one on the edge; the old ground is free for homes.' : `The ${m.type} at the heart of town has moved out to cheaper ground; the old site is free for homes.`; renewLog(w, R, text); w.emit('event', text, { kind: 'city' }) } R.moves.splice(R.moves.indexOf(m), 1) }
+    if (nb) { const old = w.buildings.get(m.old); if (old) { w.removeBuilding(old, 'moved'); R.n.moved++; const text = m.type === 'farm' ? 'A field in the middle of town is given up for a new one on the edge; the old ground is free for the town.' : `The ${m.type} at the heart of town has moved out to cheaper ground; the old site is free for homes.`; if (m.type !== 'farm' || w.day - (R.saidF === undefined ? -99 : R.saidF) >= 32) { if (m.type === 'farm') R.saidF = w.day; renewLog(w, R, text); w.emit('event', text, { kind: 'city' }) } } R.moves.splice(R.moves.indexOf(m), 1) }
     else if (!w.bps.some(b => b.id === m.bp) || w.day - m.day > RENEW.moveWait) R.moves.splice(R.moves.indexOf(m), 1);       // the new one never came: the old one stays
   }
   if (R.moves.length || w.day < R.nextMove || w.stock.wood < 40 || !w.city || !w._lv) return; R.nextMove = w.day + RENEW.moveGap;
   for (const type of RENEW.moveTypes) {
     const list = w.of(type); if (!list.length || !CFG.SIZE[type] || w.bps.some(b => b.type === type)) continue;
     if (type === 'farm' && (list.length < RENEW.farmMin || w.stock.food < w.pop * 3 || w.season === 1)) continue;       // v0.45 (#195): a field in the dear middle of a grown town is given up for one at the edge, but never in a lean year
-    let old = null, ov = 0; for (const b of list) { const rel = lvAt(w, b.x, b.y) / w.city.vmax; if (rel >= RENEW.moveDear && rel > ov) { old = b; ov = rel } }
-    if (!old) continue; const bp = placeBuilding(w, type); if (!bp) continue;
-    const nv = lvAt(w, bp.x, bp.y) / w.city.vmax; if (!(nv >= 0 && nv < ov * 0.8)) { playCancelBp(w, bp.id); continue }       // not cheaper ground: do not bother
+    const city = type === 'farm' && w.crowd && w.pop >= LIVE.minPop, tall = city ? w.of('house').filter(h => (h.style || 0) >= 4) : null, val = b => city ? fieldInWay(w, b, tall, []) : lvAt(w, b.x, b.y) / w.city.vmax, dear = city ? 0.5 : RENEW.moveDear;       // v0.59: in a city a field is in the way when tall homes stand round it, not only when the ground is dear
+    if (city && w.pop >= 600) R.nextMove = w.day + 4;
+    let old = null, ov = 0; for (const b of list) { const rel = val(b); if (rel >= dear && rel > ov) { old = b; ov = rel } }
+    if (!old) continue; const bp = placeBuilding(w, type, city); if (!bp) continue;
+    const nv = val(bp); if (!(nv >= 0 && nv < ov * 0.8)) { playCancelBp(w, bp.id); continue }       // not cheaper ground: do not bother
     R.moves.push({ old: old.id, bp: bp.id, type, x: bp.x, y: bp.y, day: w.day }); return;
   }
 }
@@ -72,8 +74,8 @@ function rezoneDay(w, R) {
    council picks the cheapest ground it can clear: empty homes, a field the town no longer needs, a store it has too many of. The order is power station first, then the pilot sites, then any other
    great work. It only happens when the normal search has failed, so a town with room never notices. */
 const ROOM = { cool: 8, minPop: 90, maxClear: 4, maxWait: 60, farmStock: 3, bedSlack: 1.3 };
-const roomRank = type => type === 'power' ? 0 : (typeof PROJECTS !== 'undefined' && PROJECTS[type] && PROJECTS[type].pilot) ? 1 : 2;
-const roomName = type => type === 'power' ? 'power station' : (typeof PROJECTS !== 'undefined' && PROJECTS[type] ? PROJECTS[type].name.toLowerCase() : type);
+const roomRank = type => type === 'power' ? 0 : type === 'hospital' ? 1 : SERVICES[type] ? 3 : (typeof PROJECTS !== 'undefined' && PROJECTS[type] && PROJECTS[type].pilot) ? 1 : 2;
+const roomName = type => type === 'power' ? 'power station' : SERVICES[type] ? SERVICES[type].name.toLowerCase() : (typeof PROJECTS !== 'undefined' && PROJECTS[type] ? PROJECTS[type].name.toLowerCase() : type);
 const roomState = w => { const R = renewState(w); return R.room || (R.room = { cool: {}, want: null, n: 0 }) };
 /* what the council is willing to pull down for one work: a cost per building, or 0 when it will not touch it */
 function clearables(w, urgent) {
@@ -82,18 +84,21 @@ function clearables(w, urgent) {
   const storeSpare = stores.length - Math.max(10, Math.ceil(pop / 20)), capOk = ['food', 'wood', 'stone'].every(k => w.stock[k] < w.capOf(k) * 0.6), capUrgent = ['food', 'wood', 'stone'].every(k => w.stock[k] < w.capOf(k) * 0.8);
   for (const b of w.buildings.values()) {
     if (w.bpAt.has(b.y * CFG.W + b.x)) continue;
-    if (b.type === 'house') { if (b.heritage || b.cabin) continue; if (!b.occ.length) out.set(b.id, 1); else if (bedsLeft - bedsOf(b) >= pop * ROOM.bedSlack) out.set(b.id, 2 + 0.2 * b.occ.length) }       // an occupied home only when there are beds to spare elsewhere: its people are moved, not put out
-    else if (b.type === 'farm') { if ((spare > 0 || urgent) && foodOk) out.set(b.id, spare > 0 ? 3 : 4) }       // an urgent work (power, a pilot site) may also take a field that is still needed, while the stores are full enough to cover it
+    if (b.type === 'house') { if (b.heritage || b.cabin || b.use || (!urgent && (b.style || 0) >= 5)) continue; const worn = houseDue(w, b), many = bedsLeft - bedsOf(b) >= pop * ROOM.bedSlack; if (!b.occ.length && (worn || !w.crowd)) out.set(b.id, 1); else if (!many) continue; else if (worn) out.set(b.id, 2 + 0.2 * b.occ.length); else if (urgent) out.set(b.id, 9 + 0.5 * b.occ.length) }       // v0.59 (#353): a worn-out home may go when there are beds to spare elsewhere (its people are moved, not put out); a healthy one only for the most urgent works (power, the first hospital, a pilot site), at a cost that makes it the last choice
+    else if (b.type === 'farm') { if ((spare > 0 || urgent) && foodOk) out.set(b.id, spare > 0 ? 0.8 : 4) }       // an urgent work (power, a pilot site) may also take a field that is still needed, while the stores are full enough to cover it
     else if (b.type === 'store') { if ((storeSpare > 0 && capOk) || (urgent && capUrgent)) out.set(b.id, storeSpare > 0 ? 2 : 3) }
   }
   return out;
 }
 function makeRoom(w, type) {
-  const R = renewState(w), M = roomState(w), size = CFG.SIZE[type]; if (!size || w.pop < ROOM.minPop || w.day < (M.cool[type] || 0)) return null;
+  const R = renewState(w), M = roomState(w), size = CFG.SIZE[type]; if (!size || w.pop < ROOM.minPop || w.day < (M.cool[type] || 0)) return null; if (type === 'hospital' && w.of('hospital').length) return makeRoomFor(w, type, false); return makeRoomFor(w, type, roomRank(type) < 2);
+}
+function makeRoomFor(w, type, urgent) {
+  const M = roomState(w), size = CFG.SIZE[type], R = renewState(w);
   if (M.want && ((M.want.type === 'power' && powerCount(w) > 0) || (M.want.type !== 'power' && typeof projBuilt === 'function' && projBuilt(w, M.want.type)) || w.day - M.want.since > ROOM.maxWait)) M.want = null;       // done, or given up on
   if (type === 'power' && powerCount(w) > 0) return null;       // only the first station is worth pulling homes down for; later ones wait for ground like any other building
   if (M.want && M.want.type !== type && roomRank(M.want.type) < roomRank(type)) return null;       // something more important is waiting for ground
-  const urgent = roomRank(type) < 2, [bw, bh] = size, L = 1, { W, H } = CFG, can = clearables(w, urgent), maxClear = urgent ? 6 : ROOM.maxClear, sc = clamp(Math.sqrt(w.pop / 1200), 1, 2), k = 1.9 * sc, em = edgeMask(w), cands = [];
+  const T = w._svcTarget, [bw, bh] = size, L = 1, { W, H } = CFG, can = clearables(w, urgent), maxClear = urgent ? 6 : ROOM.maxClear, sc = clamp(Math.sqrt(w.pop / 1200), 1, 2), k = 1.9 * sc, em = edgeMask(w), cands = [];
   let ax0 = w.cx - Math.round(45 * k), ax1 = w.cx + Math.round(45 * k), ay0 = w.cy - Math.round(36 * k), ay1 = w.cy + Math.round(36 * k);
   if (em.x0 < ax0) ax0 = em.x0; if (em.y0 < ay0) ay0 = em.y0; ax1 = Math.max(ax1, em.x1); ay1 = Math.max(ay1, em.y1);
   for (let y = ay0; y <= ay1; y += L) for (let x = ax0; x <= ax1; x += L) {
@@ -105,12 +110,12 @@ function makeRoom(w, type) {
       const id = w.bmap[i]; if (id) { if (!can.has(id)) { ok = false; break } hit.add(id) }
     }
     if (!ok || hit.size > maxClear) continue;       // v0.51: every tile position is tried (the normal search steps in threes and can miss a free 5x3 patch), and sites with something on them cost more
-    const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5) continue;
+    const d = Math.hypot(x - w.cx, y - w.cy); if (d < 2.5) continue; if (w._svcGap && SERVICES[type] && svcTooClose(w, type, x, y, w._svcGap)) continue;
     let cost = 0; for (const id of hit) cost += can.get(id);
     const rel = w._lv && w.city && w.city.vmax ? Math.max(0, lvAt(w, x, y)) / w.city.vmax : 0.5;
-    cands.push({ x, y, hit, score: cost * 2 + rel * 6 + d * 0.04 });
+    cands.push({ x, y, hit, score: cost * 2 + (SERVICES[type] ? (T ? Math.hypot(x - T.x, y - T.y) * 0.5 : d * 0.12) - rel * 2 : rel * 6 + d * 0.04) });
   }
-  const fail = () => { M.cool[type] = w.day + ROOM.cool; if (!M.want || M.want.type !== type) M.want = { type, since: w.day }; return null };
+  const fail = () => { M.cool[type] = w.day + ROOM.cool * (roomRank(type) > 2 ? 2 : 1); if (roomRank(type) > 2) return null; if (!M.want || M.want.type !== type) M.want = { type, since: w.day }; return null };
   if (!cands.length) return fail();
   cands.sort((a, b) => a.score - b.score);
   w.search(w.cx - 1, w.cy, () => false, edgeReach(em)); const seen = w._seen, st = w._st;       // the site must be somewhere the people can walk to
@@ -120,8 +125,8 @@ function makeRoom(w, type) {
     let lost = 0; for (const id of c.hit) { const b = w.buildings.get(id); if (b && b.type === 'house') lost += bedsOf(b) } if (w.beds() - lost < w.pop * ROOM.bedSlack) continue;
     const gone = { house: 0, farm: 0, store: 0 }; for (const id of c.hit) { const b = w.buildings.get(id); if (b) { gone[b.type] = (gone[b.type] || 0) + 1; for (const vid of b.occ) { const v = w.vills.find(x => x.id === vid); if (v) v.home = null } b.occ = []; w.removeBuilding(b, 'moved') } }       // the people of a pulled-down home are rehoused, with no penalty
     const bp = makeBp(w, type, c.x, c.y); if (!bp) return fail();
-    const bits = []; if (gone.house) bits.push(gone.house === 1 ? 'a home' : `${gone.house} homes`); if (gone.farm) bits.push(gone.farm === 1 ? 'a field the town no longer needs' : `${gone.farm} fields the town no longer needs`); if (gone.store) bits.push(gone.store === 1 ? 'a spare store' : `${gone.store} spare stores`);
-    const text = bits.length ? `The council has cleared ${bits.join(' and ')} to make room for the ${roomName(type)}.` : `The council has found ground for the ${roomName(type)}.`; M.n++; M.want = null; M.cool[type] = 0; renewLog(w, R, text); w.emit('event', text, { kind: 'city', at: { x: c.x, y: c.y } });
+    const worn = urgent ? '' : 'worn-out ', bits = []; if (gone.house) bits.push(gone.house === 1 ? `a ${worn}home` : `${gone.house} ${worn}homes`); if (gone.farm) bits.push(gone.farm === 1 ? 'a field the town no longer needs' : `${gone.farm} fields the town no longer needs`); if (gone.store) bits.push(gone.store === 1 ? 'a spare store' : `${gone.store} spare stores`);
+    const text = bits.length ? `The council has cleared ${bits.join(' and ')} to make room for the ${roomName(type)}.` : `The council has found ground for the ${roomName(type)}.`; M.n++; if (roomRank(type) <= 2) M.want = null; M.cool[type] = 0; if (roomRank(type) <= 2 || gone.house) { renewLog(w, R, text); w.emit('event', text, { kind: 'city', at: { x: c.x, y: c.y } }) }       // v0.59: a shop on an old field is no news
     return bp;
   }
   return fail();
@@ -153,7 +158,7 @@ function fieldsDay(w, R) {
 function renewDay(w) {
   const R = renewState(w); if (w.pop < RENEW.minPop || w.day < R.next) return; R.next = w.day + RENEW.every;
   fieldsDay(w, R);
-  rezoneDay(w, R); declineDay(w, R);
+  rezoneDay(w, R); declineDay(w, R); livingDay(w);
   for (const k of Object.keys(R.q)) { const q = R.q[k]; if (q.left <= 0 || w.day - q.since > RENEW.quarterDays) { if (q.left <= 0) { R.n.quarters++; renewLog(w, R, `${q.name} has been rebuilt, home by home.`); w.emit('event', `The worn homes of ${q.name} have all been rebuilt.`, { kind: 'city' }) } delete R.q[k] } }
   const cap = 1 + Math.floor(w.pop / 200) + (Object.keys(R.q).length ? 1 : 0), open = w.bps.filter(b => b.type === 'upgrade' && b.renew).length; if (open >= cap) return;
   if (w.stock.wood < 30 || w.stock.stone < 15 || w.stock.food < w.pop * 2 || w.season === 1) return;       // the materials are taken from the stores as the work goes on
@@ -164,7 +169,7 @@ function renewDay(w) {
     if (!best) { q.left = 0; continue } rebuildHome(w, R, best, q); return;
   }
   let best = null, bw = 0; for (const h of w.houses()) { if (!houseDue(w, h)) continue; const s = houseWear(w, h); if (s > bw) { best = h; bw = s } }
-  if (best) rebuildHome(w, R, best, null);
+  if (best && !emptyHomeGoes(w, best)) rebuildHome(w, R, best, null);
 }
 
 /* what the City card says (through i18n, so the card reads in the player's language) */

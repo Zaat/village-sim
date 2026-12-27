@@ -165,7 +165,7 @@ class World {
     }
   }
   /* lists of buildings by kind, kept until a building is added or removed (they were rebuilt by walking every building on each call, which in a big town was done thousands of times a day); each caller gets its own copy */
-  houses() { return this.of('house') }
+  houses() { const a = this.of('house'); return a.some(b => b.use) ? a.filter(b => !b.use) : a }       // v0.59: a tower turned into offices is no home (each caller gets its own copy, as with of())
   of(type) { let c = this._bc; if (!c || c.v !== this._bv) { c = this._bc = { v: this._bv, m: new Map() }; for (const b of this.buildings.values()) { let a = c.m.get(b.type); if (!a) c.m.set(b.type, a = []); a.push(b) } } const a = c.m.get(type); return a ? a.slice() : [] }
   adjFor(type) { return type === 'store' ? this.storeAdj : type === 'logcamp' ? this.campAdj.wood : type === 'minecamp' ? this.campAdj.stone : type === 'lodge' ? this.campAdj.food : null }
   /* is there a camp for this resource close by? (logging camp for wood, mining camp for stone, lodge for food) */

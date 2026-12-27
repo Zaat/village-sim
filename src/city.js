@@ -114,7 +114,8 @@ function farmTouch(w, x, y) {
 }
 function farmScore(w, x, y, d, pop) {
   const v = lvAt(w, x, y), rel = v > 0 && w.city ? v / w.city.vmax : 0, farms = w.of('farm').length, touch = farms >= 3 ? farmTouch(w, x, y) : 0;
-  return Math.abs(d - (9 + Math.min(26, pop / 12))) + (v > 0 ? v * 0.1 : 0) + (pop >= 60 && rel > 0.5 ? 30 : 0) + (pop >= 40 && v > 0 && valueClass(w, v) >= 1 ? 60 : 0) + w.r() * 3 - 7 * touch + (farms >= 3 && !touch ? 8 : 0)       // fields keep out of the dear ground once the town has grown
+  const far = 9 + Math.min(26, pop / 12), out = pop >= 400 && w.crowd ? Math.max(far, edgeMask(w).far * 0.8) : far;       // v0.59: a city's new fields go out to its edge
+  return Math.abs(d - out) * (out > far ? 0.6 : 1) + (v > 0 ? v * 0.1 : 0) + (pop >= 60 && rel > 0.5 ? 30 : 0) + (pop >= 40 && v > 0 && valueClass(w, v) >= 1 ? 60 : 0) + w.r() * 3 - 7 * touch + (farms >= 3 && !touch ? 8 : 0)       // fields keep out of the dear ground once the town has grown
 }       // fields keep out of the dear ground once the town has grown
 function homesNear(w, x, y, r) { let n = 0, p = 0; for (const b of w.buildings.values()) if (b.type === 'house' && Math.hypot(b.x - x, b.y - y) <= r) { n++; p += b.occ.length } return { n, p } }
 /* houses alternate between the main town and the hamlets in proportion to how spread out the people like to live */
