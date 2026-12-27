@@ -1,6 +1,6 @@
 // v0.22: hobbies and errands, ownership and inheritance, feuds, regime policy push, power shares, save/load
 const fs=require('fs'),vm=require('vm');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,LV,startFeud,feudDay,feudOf,inheritFrom,propsOf,powerShares,policyTargets,serializeWorld,deserializeWorld,statusDay,wealthOf});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,LV,startFeud,feudDay,feudOf,inheritFrom,propsOf,powerShares,policyTargets,serializeWorld,deserializeWorld,statusDay,wealthOf});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const w=process.argv[2]?new ctx.World(+process.argv[2],{map:'island'}):require('./lib').loadCheckpoint(ctx,'isl555_d60');       // default: a day-60 checkpoint (node tools/checkpoint.js make isl555_d60 555 island 60)

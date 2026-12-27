@@ -1,6 +1,6 @@
 // Forces each regime event and checks it behaves: node tests/regime_events.js
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,regimeEvents,tryCoup,uprising,managedElection,holdElection,onChiefDeath,chiefOf,adultsOf,regimeDay,crisisIndex});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,regimeEvents,tryCoup,uprising,managedElection,holdElection,onChiefDeath,chiefOf,adultsOf,regimeDay,crisisIndex});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 const w=new ctx.World(777);for(let d=1;d<=90;d++){for(let t=0;t<1200;t++)w.step()}
 // the uprising rule needs 14 adults; a seed's early growth shifts whenever the sim's day order does, so grow to 16 adults rather than rely on day 90 (v0.40)

@@ -1,6 +1,6 @@
 // v0.49 (#272): the four "stuck" concerns (no room, research held up, age held back, colony ship cannot launch) and the Look-for-new-ground order
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,CN,concernsDay,stuckRules,RESPONSES,ordersOf,SP,councilRecord,concernRecord});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,CN,concernsDay,stuckRules,RESPONSES,ordersOf,SP,councilRecord,concernRecord});';
 const ctx={console:{log(){},error(){}},Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++}else{fail++;console.log('FAIL',m)}};
 require('./lib').oldPace(ctx.CFG);const w=new ctx.World(41,{map:'island'});for(let d=0;d<50;d++)for(let t=0;t<1200;t++)w.step();

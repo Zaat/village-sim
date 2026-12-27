@@ -1,7 +1,7 @@
 // Livelihoods (v0.25): trades unlock, demand, goods and saturation, pay, inventions, overtime, dreams, save
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const files=require('./lib').SRC;
-const code=files.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,LIV,TRADES,allTrades,census,demandOf,livelihoodsDay,jobEffect,tradeOf,overtimeMode,dreamsDay,judgeInventions,serializeWorld,deserializeWorld,CN,concernsDay,planLivelihood,livelihoodSummary,tradeLook,holdings});';
+const code=require('./lib').HEAD+files.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,LIV,TRADES,allTrades,census,demandOf,livelihoodsDay,jobEffect,tradeOf,overtimeMode,dreamsDay,judgeInventions,serializeWorld,deserializeWorld,CN,concernsDay,planLivelihood,livelihoodSummary,tradeLook,holdings});';
 const ctx={console:{log(){},error(){}},Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++}else{fail++;console.log('FAIL',m)}};
 const day=(w,n=1)=>{for(let d=0;d<n;d++)for(let t=0;t<1200;t++)w.step()};

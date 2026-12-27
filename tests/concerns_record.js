@@ -1,6 +1,6 @@
 // v0.40 council record: outcomes (answered, eased, ended badly), severity points, rating and title, no effect on the random stream
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,CN,concernsDay,respond,councilRecord,concernRecord,concernPoints,settleWhy});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,CN,concernsDay,respond,councilRecord,concernRecord,concernPoints,settleWhy});';
 const ctx={console:{log(){},error(){}},Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let fail=0;const ok=(c,m)=>{if(!c){fail++;console.log('FAIL',m)}};
 const day=(w,n=1)=>{for(let d=0;d<n;d++){for(let t=0;t<1200;t++)w.step()}};

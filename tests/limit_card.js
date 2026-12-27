@@ -1,6 +1,6 @@
 // v0.50 (#291, #293): the order brake has no floor and rises with police, and the limit card names one cause at a time
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,CN,concernsDay,stuckRules,limitRules,limitCause,orderCapacity,svcFx,prosperityDay,techFx,svcWorking,growthStatus});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,CN,concernsDay,stuckRules,limitRules,limitCause,orderCapacity,svcFx,prosperityDay,techFx,svcWorking,growthStatus});';
 const ctx={console:{log(){},error(){}},Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++}else{fail++;console.log('FAIL',m)}};
 const BITE=ctx.CFG.ORDER_BITE;require('./lib').oldPace(ctx.CFG);ctx.CFG.ORDER_BITE=BITE;const w=new ctx.World(41,{map:'island'});for(let d=0;d<50;d++)for(let t=0;t<1200;t++)w.step();

@@ -1,6 +1,6 @@
 // v0.24 technology and ages: table, ages, availability, effects, house styles, loss, neighbours, save/load
 const fs=require('fs'),vm=require('vm');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TECHS,AGES,AGE_COUNT,AGE_NEED,AGE_IDS,BRANCHES,LADDERS,villageAge,techAvailable,techFx,techLossDay,neighbourTechDay,ladderLevel,styleNow,serializeWorld,deserializeWorld,ST});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TECHS,AGES,AGE_COUNT,AGE_NEED,AGE_IDS,BRANCHES,LADDERS,villageAge,techAvailable,techFx,techLossDay,neighbourTechDay,ladderLevel,styleNow,serializeWorld,deserializeWorld,ST});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const T=ctx.TECHS,ids=Object.keys(T);

@@ -1,7 +1,7 @@
 // v0.29 voices: thoughts from real state, three sizes, no effect on the simulation, chats, summaries, save, statistics
 const fs=require('fs'),vm=require('vm');
 const files=require('./lib').SRC;
-const code=files.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TECHS,thinkOf,voiceChat,voicesTick,voicesDay,voiceDigest,VCATS,VCAT,WORRY,VOICE_PERIOD,serializeWorld,deserializeWorld,STAT_SERIES,ST,statsEnsure});';
+const code=require('./lib').HEAD+files.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TECHS,thinkOf,voiceChat,voicesTick,voicesDay,voiceDigest,VCATS,VCAT,WORRY,VOICE_PERIOD,serializeWorld,deserializeWorld,STAT_SERIES,ST,statsEnsure});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const faults=[];const run=(w,days)=>{const f0=w.fault.bind(w);w.fault=(k,e,en)=>{faults.push(k+': '+((e&&e.message)||e));return f0(k,e,en)};for(let d=0;d<days;d++)for(let t=0;t<1200;t++)w.step()};

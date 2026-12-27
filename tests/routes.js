@@ -1,6 +1,6 @@
 // Trade route checks: node tests/routes.js
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TECHS,costBenefit,routeEval,bestPlan,tradeAppetite,T2,TRADE_KEYS,serializeWorld,deserializeWorld,dockTier,HARBOUR_COST,yardDay,harbourDay,tripEnd,shipOf,SHIPS,initNeighbour});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TECHS,costBenefit,routeEval,bestPlan,tradeAppetite,T2,TRADE_KEYS,serializeWorld,deserializeWorld,dockTier,HARBOUR_COST,yardDay,harbourDay,tripEnd,shipOf,SHIPS,initNeighbour});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let ok=0,bad=0;const check=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(x?'  '+x:''));c?ok++:bad++};
 // 1 cost-benefit is a plain, shared rule

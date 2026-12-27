@@ -1,6 +1,6 @@
 // v0.42 (Village Builder research): ranked concerns with an urgent flag, answer lines, council self-correction (off by default, gated, quality-dependent)
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,CN,concernsDay,respond,respondText,ordersOf,openConcerns,concernRank,councilQuality,councilSelfDay,muteConcern,COUNCIL_SELF,leftText});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,CN,concernsDay,respond,respondText,ordersOf,openConcerns,concernRank,councilQuality,councilSelfDay,muteConcern,COUNCIL_SELF,leftText});';
 const ctx={console:{log(){},error(){}},Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++}else{fail++;console.log('FAIL',m)}};
 const day=(w,n=1)=>{for(let d=0;d<n;d++)for(let t=0;t<1200;t++)w.step()};

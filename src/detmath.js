@@ -135,7 +135,16 @@
   };
   const twoTo = n => { let r = 1; for (let k = 0; k < -n; k++) r /= 2; return r };
 
+  /* two numbers are nearly every call: the correction below is always zero for them, so this short form gives the same bits (v0.59, #433; tests/detmath.js compares them) */
   const hypot = function (a, b) {
+    if (arguments.length === 2) {
+      const x = Math.abs(+a), y = Math.abs(+b);
+      if (x > y) { if (x !== Infinity) { const q = y / x; return Math.sqrt(1 + q * q) * x } }
+      else if (x <= y && y !== Infinity) { if (y === 0) return 0; const q = x / y; return Math.sqrt(q * q + 1) * y }
+    }
+    return hypotAny.apply(null, arguments);
+  };
+  const hypotAny = function () {
     const n = arguments.length, v = new Array(n); let max = 0, nan = false;
     for (let i = 0; i < n; i++) { const x = Math.abs(+arguments[i]); v[i] = x; if (x !== x) nan = true; else if (x > max) max = x }
     if (max === Infinity) return Infinity;

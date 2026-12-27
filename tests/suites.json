@@ -61,6 +61,7 @@
   "storage_events",
   "economy_events",
   "i18n_events",
+  "detmath",
   "events_record",
   "determinism",
   "strife_unity",

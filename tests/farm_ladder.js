@@ -1,6 +1,6 @@
 // v0.40 farming ladder: the multiplier matches what the farmers apply and rises with each technology; the next step is named
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TECHS,farmLadder,farmLadderText,farmMult,FARM_STEPS,resourceInfo,techFx});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TECHS,farmLadder,farmLadderText,farmMult,FARM_STEPS,resourceInfo,techFx});';
 const ctx={console:{log(){},error(){}},Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let fail=0;const ok=(c,m)=>{if(!c){fail++;console.log('FAIL',m)}};
 const w=new ctx.World(12,{map:'island'});

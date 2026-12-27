@@ -1,6 +1,6 @@
 // v0.26 growth and privacy: Hardship, prosperity, private/sociable home choice, crowding, cabins, outdoor sleeping, save/load.
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{TECHS,concernsDay,respond,ordersOf,World,CFG,serializeWorld,deserializeWorld,HARDSHIP,hardOf,prosperityDay,fertilityMult,privOf,privacyDay,cabinDay,bedsOf,TERR});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{TECHS,concernsDay,respond,ordersOf,World,CFG,serializeWorld,deserializeWorld,HARDSHIP,hardOf,prosperityDay,fertilityMult,privOf,privacyDay,cabinDay,bedsOf,TERR});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let bad=0; const ck=(ok,m)=>{if(!ok){bad++;console.log('FAIL',m)}else console.log('ok  ',m)};
 const adv=(w,days)=>{w.tick+=1200*days};

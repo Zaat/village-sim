@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..'), T = path.join(ROOT, 'tests'), STAMP 
 const cfg = JSON.parse(fs.readFileSync(path.join(T, 'suites.json'), 'utf8'));
 const args = process.argv.slice(2), flags = args.filter(a => a.startsWith('--')), names = args.filter(a => !a.startsWith('--'));
 const GLOBALS = (() => { try { return cp.execSync('npm root -g').toString().trim() } catch (e) { return '' } })();       // where the browser test library lives
-const bail = flags.includes('--bail'), jobsFlag = flags.find(a => a.startsWith('--jobs=')), JOBS = jobsFlag ? +jobsFlag.slice(7) : (/^p(ages|resume|quick)$/.test(args[0]) ? 1 : 2); // page tests run in real time, so one at a time
+const bail = flags.includes('--bail'), jobsFlag = flags.find(a => a.startsWith('--jobs=')), JOBS = jobsFlag ? +jobsFlag.slice(7) : 2; // v0.59 (#433): page tests too, all 66 green side by side; if one fails for lack of time, run it alone (--jobs=1)
 const mode = ['full', 'resume', 'pages', 'presume', 'pquick', 'quick'].includes(names[0]) ? names.shift() : (names.length ? 'list' : 'quick');
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch (e) { return d } };
 const fileHashes = () => { // every file that can change what the game or a test does

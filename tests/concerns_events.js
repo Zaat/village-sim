@@ -1,6 +1,6 @@
 // Concerns: detection, causes, resolution, responses, orders, save round trip, secession cap
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{assignRoles,World,CFG,TERR,FEAT,CN,concernsDay,respond,responseState,RESPONSES,ordersOf,winterWood,openConcerns,muteConcern,serialize:typeof serialize!=="undefined"?serialize:null,ST,evTotal});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{assignRoles,World,CFG,TERR,FEAT,CN,concernsDay,respond,responseState,RESPONSES,ordersOf,winterWood,openConcerns,muteConcern,serialize:typeof serialize!=="undefined"?serialize:null,ST,evTotal});';
 const ctx={console:{log(){},error(){}},Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++}else{fail++;console.log('FAIL',m)}};
 const day=(w,n=1)=>{for(let d=0;d<n;d++){for(let t=0;t<1200;t++)w.step()}};

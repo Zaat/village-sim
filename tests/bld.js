@@ -1,6 +1,6 @@
 // Building stats: node tests/bld.js SEED DAYS
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,TECHS,CFG,serializeWorld,deserializeWorld});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.js'),'utf8')).join('\n')+'\n;Object.assign(globalThis,{World,TECHS,CFG,serializeWorld,deserializeWorld});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 const days=+(process.argv[3]||70);const w=require('./lib').loadCheckpoint(ctx,'isl777_d96');   // v0.36: starts from a day-96 checkpoint instead of simulating 200 days from scratch
 const ev=[];w.listeners.push((t,txt)=>{if(/Fire!|collapses|batters|scorched/.test(txt||''))ev.push(`D${w.day} ${txt}`)});

@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TERR});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TERR});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 const w=new ctx.World(+process.argv[2]||777,{map:process.argv[3]||'island'});const {W}=ctx.CFG;
 for(let t=0;t<1200*3;t++)w.step();

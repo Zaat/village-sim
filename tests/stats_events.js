@@ -1,6 +1,6 @@
 // v0.23 statistics: counters agree with the world's own counts, series are sampled, thinning, csv, save/load, summary
 const fs=require('fs'),vm=require('vm');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,ST,STAT_EVENTS,STAT_SERIES,statCount,statsDay,statsSummary,statsCSV,statsRecords,evRate,evTotal,seriesPoints,serializeWorld,deserializeWorld,STAT_CAP});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,ST,STAT_EVENTS,STAT_SERIES,statCount,statsDay,statsSummary,statsCSV,statsRecords,evRate,evTotal,seriesPoints,serializeWorld,deserializeWorld,STAT_CAP});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 // v0.36: starts from a day-200 checkpoint (node tools/checkpoint.js make isl555_d200 555 island 200) and plays 60 more days instead of 260 from scratch

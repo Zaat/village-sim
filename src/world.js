@@ -228,7 +228,7 @@ class World {
   /* ----- pathfinding: Dijkstra, roads cheap, sand/rock slightly dear ----- */
   search(sx, sy, goal, maxCost = 1e9, through = false) {
     if (this._nodes > SEARCH_BUDGET) { this.deferredSearch = true; this.dbg.deferred = (this.dbg.deferred || 0) + 1; return null }       // too many map floods this tick: the caller waits and tries again
-    const { W, H } = CFG, dist = this._d, prev = this._p, seen = this._seen, ds = this._ds, hk = this._hk, hv = this._hv, st = ++this._st;
+    const { W, H } = CFG, { GRASS, SAND, ROCK, FORD, BRIDGE, SHALLOW } = TERR, dist = this._d, prev = this._p, seen = this._seen, ds = this._ds, hk = this._hk, hv = this._hv, st = ++this._st, terr = this.terr, feat = this.feat, blk = this.blk, road = this.road, deck = this.deck;
     const rc = goal.rect, fx = this._fx, hf = rc && !fx ? (x, y) => 0.55 * Math.max(0, (x < rc.x ? rc.x - x : x >= rc.x + rc.w ? x - (rc.x + rc.w - 1) : 0) + (y < rc.y ? rc.y - y : y >= rc.y + rc.h ? y - (rc.y + rc.h - 1) : 0) - 1) : null;       // the cheapest step costs 0.55 (a road), so this never overestimates
     const s = sy * W + sx, wet = this.under && !this.under[s] && !goal.wade ? this.under : null; dist[s] = 0;       // v0.58: nobody walks into flood water, but whoever stands in it may walk out
     seen[s] = st; prev[s] = -1; let hs = 1; hk[0] = hf ? hf(sx, sy) : 0; hv[0] = s;
@@ -239,10 +239,10 @@ class World {
       if (goal(ux, uy, u)) { const path = []; let c = u; while (c !== s) { path.push(c); c = prev[c] } path.reverse(); return path }
       if (dist[u] > maxCost) continue;
       for (let k = 0; k < 4; k++) {
-        const nx = ux + NB[k][0], ny = uy + NB[k][1]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const v = ny * W + nx; if (ds[v] === st || (wet && wet[v])) continue; let extra = 0;
-        if (!this.walkable(v)) { if (!through || !this.passable(v)) continue; extra = 6 }
-        const t = this.terr[v], nd = dist[u] + extra + (this.road[v] ? 0.55 : t === TERR.GRASS ? 1 : t === TERR.SAND ? 1.15 : 1.4);
+        const nb = NB[k], nx = ux + nb[0], ny = uy + nb[1]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const v = ny * W + nx; if (ds[v] === st || (wet && wet[v])) continue; const t = terr[v]; let extra = 0;
+        if (blk[v] !== 0 || feat[v] !== 0 || !(t === GRASS || t === SAND || t === ROCK || t === FORD || t === BRIDGE || (t === SHALLOW && deck[v] === 1))) { if (!through || !this.passable(v)) continue; extra = 6 }       // the same rule as walkable(), written out: this line runs millions of times (v0.59, #433)
+        const nd = dist[u] + extra + (road[v] ? 0.55 : t === GRASS ? 1 : t === SAND ? 1.15 : 1.4);
         if (seen[v] !== st || nd < dist[v]) {
           dist[v] = nd; seen[v] = st; prev[v] = u;
           const key = hf ? nd + hf(nx, ny) : nd; let i = hs++; while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= key) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p } hk[i] = key; hv[i] = v;

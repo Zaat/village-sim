@@ -1,6 +1,6 @@
 // v0.27 unlocks registry, research limits (gates, rising cost, scholar capacity), Open knowledge, council voice, terraforming
 const fs=require('fs'),vm=require('vm');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TECHS,GATES,UNLOCK_ROWS,unlocksOf,techGaps,techAvailable,techAvailableRaw,techBlocked,techCost,scholarCap,addKnowledge,grantTech,openLevel,voiceNeed,techNeed,PHILOSOPHIES,TERRA,TERR,serializeWorld,deserializeWorld,villageAge});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TECHS,GATES,UNLOCK_ROWS,unlocksOf,techGaps,techAvailable,techAvailableRaw,techBlocked,techCost,scholarCap,addKnowledge,grantTech,openLevel,voiceNeed,techNeed,PHILOSOPHIES,TERRA,TERR,serializeWorld,deserializeWorld,villageAge});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const T=ctx.TECHS,ids=Object.keys(T);

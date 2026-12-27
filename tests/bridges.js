@@ -1,6 +1,6 @@
 // v0.21 bridges: crossings found, built tile by tile, walkable, kept by saves, docks stay open
 const fs=require('fs'),vm=require('vm');
-const code=require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TERR,serializeWorld,deserializeWorld,findCrossings,bankReachable,bridgeValue,seaStaysOpen,BR,nextTile,landRegions});';
+const code=require('./lib').HEAD+require('./lib').SRC.map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n')+'\n;Object.assign(globalThis,{World,CFG,TERR,serializeWorld,deserializeWorld,findCrossings,bankReachable,bridgeValue,seaStaysOpen,BR,nextTile,landRegions});';
 const ctx={console,Buffer,performance};vm.createContext(ctx);vm.runInContext(code,ctx);
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 let found=null;
