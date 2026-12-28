@@ -81,11 +81,14 @@ function sndStep(tr, step, t, rr) {
 function sndPump() {
   if (!SND.on || !SND.ctx) return; if (typeof disPump === 'function' && disPump(SND.world, SND.ctx.currentTime)) { SND.nextT = 0; if (typeof songEnd === 'function') songEnd(1); return }       // v0.58: a disaster has its own music (disastersound.js)
   if (typeof songPump === 'function' && songPump(SND.ctx.currentTime)) { SND.nextT = 0; return }       // v0.58: the colony song (colonysong.js)
+  if (winPump(SND.ctx.currentTime)) { SND.nextT = 0; return }       // v0.60: a race that is won (extras.js)
+  /* v0.60 (#427): a rest between songs. Only the swells still sound */
+  if (SND.rest > SND.ctx.currentTime) { SND.nextT = 0; while (SND.track && SND.q.length && SND.q[0].at <= SND.ctx.currentTime + 0.5) sndPlaySwell(SND.q.shift()); return }
   if (!SND.track) return; const c = SND.ctx, tr = SND.track, rr = SND.rr, dt = sndSpb(tr) / 2;
   if (SND.nextT < c.currentTime) SND.nextT = c.currentTime + 0.1;
   while (SND.nextT < c.currentTime + 0.6) { sndStep(tr, SND.step, SND.nextT, rr); SND.step++; SND.nextT += dt }
   while (SND.q.length && SND.q[0].at <= c.currentTime + 0.5) sndPlaySwell(SND.q.shift());
-  if (SND.step > tr.len) sndNext(false);
+  if (SND.step > tr.len) { sndNext(false); SND.rest = SND.nextT + 40 + Math.random() * 45 }
 }
 function sndPlaySwell(s) {
   const c = SND.ctx, tr = SND.track, t = Math.max(c.currentTime + 0.05, s.at), ch = sndChord(tr, 0), up = ch.map(m => m + 12), minor = s.kind === 'disaster' || s.kind === 'over' || s.kind === 'battle', root = ch[0] + (minor ? 0 : 0);
@@ -151,6 +154,7 @@ function sndDeep(t, d, z) { if (!sndFxOk()) return; const g = sndOut(0, 0); sndE
 
 /* control */
 function sndNext(skip) {
+  SND.rest = 0;
   const old = SND.track; if (old && skip) { sndRec(old.seed).skips++; sndSend() } let seed = ((old ? old.seed : (Math.random() * 1e6) | 0) * 2654435761 + 12345 + (skip ? 0 : 7)) >>> 0; seed %= 1000000;
   const tr = SND.track = sndTrack(seed); tr.len = 8 * 4 * (7 + ((sndRng(seed)() * 5) | 0)); SND.step = 0; SND.rr = sndRng(seed + 1); sndRec(seed).plays++; sndSave(); sndUi();
 }
@@ -192,7 +196,7 @@ function sndEvent(type, text) {
   else if (type === 'event' && /fire|storm|famine|fever|drought|wolves|collapse/i.test(text || '')) sndSwell('disaster');
   else if (type === 'season' && SND.world && SND.world.season === 0 && SND.world.year === 1 && !SND.relief) { SND.relief = true; sndSwell('relief') }
 }
-function sndWatch(w) { sndMood(w); sndDrift(w); if (!SND.on) return; if (w.over && !SND.overDone) { SND.overDone = true; sndSwell('over') } if (!w.over) SND.overDone = false }
+function sndWatch(w) { sndMood(w); sndDrift(w); if (!SND.on) return; if (w.over && !SND.overDone) { SND.overDone = true; if (w.over.kind === 'victory' && !w.over.second) winPlay(w); else sndSwell('over') } if (!w.over) SND.overDone = false }
 function sndWorld(w) { SND.world = w; SND.relief = false; SND.overDone = false; w.listeners.push(sndEvent); if (SND.on) sndSwell('founding', 0.8) }
 
 /* the small panel */

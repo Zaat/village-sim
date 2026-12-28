@@ -131,11 +131,15 @@ const calSheltered = v => !!((v.cur && v.cur.shelter) || v.sleeping);
    in the last twenty years knows what to do, and so does one with Civil defence, which has shelters too. The order "Take shelter" makes everybody do it well. */
 const CAL_FIRM = 0.72;
 const calKnows = (w, k) => w.has('civildefence') || (w.cal && w.cal.knew && w.cal.knew[k] != null && w.day - w.cal.knew[k] < 20 * CAL_DPY());
-function calBrace(w, c, v) {
+/* v0.60 (#443): 1 is the risk disasters always had, and it is the middle: circumstances raise it (asleep, inside too late, a weak old house, very young or old)
+   as well as lower it (inside in time, solid walls, having been through one). Civil defence makes it clearly smaller. b: the building somebody is in, when it matters */
+function calBrace(w, c, v, b) {
   const F = v.fear, long = F && F.id === c.id && F.in != null ? w.tick - F.in : 0, know = calKnows(w, c.k);
-  let f = v.sleeping ? 1.15 : c.k === 'quake' ? (know ? 0.75 : 1) : long >= 90 ? 0.5 : long >= 25 ? 0.7 : 0.9;
-  if (know && !v.sleeping && c.k !== 'quake') f *= 0.8; if (w.has('civildefence')) f *= 0.6; if (v.isChild() || v.isElder()) f *= 1.15;
-  return calOrder(w, 'd_shelter') ? Math.min(f, 0.4) : f;
+  let f = v.sleeping ? 1.45 : c.k === 'quake' ? (know ? 0.9 : 1.1) : long >= 90 ? 0.7 : long >= 25 ? 0.95 : 1.3;
+  if (know && !v.sleeping && c.k !== 'quake') f *= 0.85; if (w.has('civildefence')) f *= 0.45; if (v.isChild() || v.isElder()) f *= 1.15;
+  if (b && (b.type === 'house' || b.type === 'store')) { const st = b.style || 0; f *= b.firm ? 0.75 : st <= 1 ? 1.15 : st >= 3 ? 0.85 : 1 }
+  if (LESSONS[c.k]) f *= 1 - 0.2 * lesson(w, c.k);
+  return calOrder(w, 'd_shelter') ? Math.min(f * 0.8, 0.55) : f;
 }
 /* damage one building, counting what it cost if it falls */
 function calDamage(w, c, b, amt) {
@@ -152,7 +156,7 @@ function calDamage(w, c, b, amt) {
   } else c.tally.other++;
   const e = calWreck(w, c, box, type, b, cnt);
   /* of those inside, a few are killed at once, some are buried alive, the rest get out with cuts and bruises (casualties.js) */
-  for (const v of near) { const brace = calBrace(w, c, v), u = calHash(v.id, c.t0 + 5); if (u < 0.05 * brace) calKill(w, c, v); else if (u < 0.45 * brace) { casTrap(w, v, e, c.k); if (v.trap) c.tally.trapped = (c.tally.trapped || 0) + 1 } else calHurt(w, c, v, 18) }
+  for (const v of near) { const brace = calBrace(w, c, v, b), u = calHash(v.id, c.t0 + 5); if (u < 0.05 * brace) calKill(w, c, v); else if (u < 0.45 * brace) { casTrap(w, v, e, c.k); if (v.trap) c.tally.trapped = (c.tally.trapped || 0) + 1 } else calHurt(w, c, v, 18) }
   return true;
 }
 /* a fallen building leaves a heap of wreckage: nothing can be built there until people have cleared it away */
@@ -397,7 +401,7 @@ function calReport(w, c) {
   const dead = t.dead ? `${t.dead} ${t.dead === 1 ? 'person' : 'people'} died` : 'Nobody died';
   const head = c.k === 'quake' ? (c.s > 0.7 ? 'The great earthquake is over.' : c.s < 0.33 ? 'The small earthquake is over.' : 'The earthquake is over.') : c.k === 'flood' ? 'The water has stopped rising, but the low ground is under it.' : c.k === 'tornado' ? (c.s < 0.33 ? 'The small tornado has passed.' : c.s > 0.7 ? 'The great tornado has passed.' : 'The tornado has passed.') : c.wet ? 'The meteor fell into the sea and sent a wave ashore.' : c.water > 6 ? 'The meteor struck, and water has filled the hole it left.' : 'The meteor struck and left a smoking crater' + (c.iron ? ' with iron in it.' : '.');
   w.emit('event', `${head} ${dead}${lost ? `; ${lost} ${t.homes + t.stores + t.other + t.fields + t.trees === 1 ? 'was' : 'were'} lost` : ''}.${people}${torn}${boats}${spoiled}`, { kind: 'disasterend', of: c.k, dead: t.dead, homes: t.homes, stores: t.stores, at: { x: c.x | 0, y: c.y | 0 } });
-  learn(w, 'storm', 0.2);
+  learn(w, 'storm', 0.2); if (LESSONS[c.k] && (dead || t.homes || t.roofs)) learn(w, c.k, 0.22 + 0.04 * Math.min(6, t.dead));       // v0.60 (#397)
 }
 /* the townspeople not shown one by one take their share of the loss */
 function calCrowdLoss(w, c, n) {

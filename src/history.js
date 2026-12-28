@@ -16,11 +16,14 @@ const LESSONS = {
   wolves: { name: 'Wolves', teaches: 'stay ready: the village leans toward a watch and stronger walls' },
   cold: { name: 'Hard winters', teaches: 'stack far more firewood before winter' },
   crime: { name: 'Crime', teaches: 'take law and order more seriously' },
+  tornado: { late: 1, name: 'Tornadoes', teaches: 'go to cover at the first dark funnel' },
+  quake: { late: 1, name: 'Earthquakes', teaches: 'keep clear of walls when the ground shakes' },
+  flood: { late: 1, name: 'Floods', teaches: 'leave the low ground early' },
   raids: { name: 'Raids', teaches: 'keep a watch on the dock and stand ready to defend the village' }
 };
 const LESSON_STEPS = [0.3, 0.55, 0.8];
 const CHRON_KINDS = new Set(['regime', 'outpost', 'bridge', 'feud', 'techloss', 'diplomacy', 'voyage', 'discovery', 'era', 'project', 'election', 'lesson', 'event', 'cold', 'faction', 'concern', 'livelihood', 'war', 'culture', 'space']);
-function initHistory(w) { w.chron = { lessons: Object.fromEntries(Object.keys(LESSONS).map(k => [k, 0])), noted: Object.fromEntries(Object.keys(LESSONS).map(k => [k, 0])), events: [] } }
+function initHistory(w) { const ks = Object.keys(LESSONS).filter(k => !LESSONS[k].late); w.chron = { lessons: Object.fromEntries(ks.map(k => [k, 0])), noted: Object.fromEntries(ks.map(k => [k, 0])), events: [] } }
 const lesson = (w, k) => (w.chron ? w.chron.lessons[k] || 0 : 0);
 function chronicle(w, kind, text) {
   const C = w.chron; if (!C || !text) return;
@@ -28,7 +31,7 @@ function chronicle(w, kind, text) {
 }
 /* each blow teaches a little; a lesson that has grown past a step is announced once */
 function learn(w, k, amt) {
-  const C = w.chron; if (!C || !(k in C.lessons)) return;
+  const C = w.chron; if (!C || !LESSONS[k]) return; if (C.lessons[k] === undefined) C.lessons[k] = C.noted[k] = 0;       // v0.60: lessons of late (disasters) appear with the first one
   C.lessons[k] = Math.min(1, C.lessons[k] + amt);
   const lvl = LESSON_STEPS.filter(s => C.lessons[k] >= s).length;
   if (lvl > C.noted[k]) {

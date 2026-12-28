@@ -59,7 +59,7 @@ function concernsInit() {
   $('cnBody').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.resp) { cnUI.note = respondText(world, b.dataset.resp, b.dataset.key); cnUI.sig = ''; renderConcerns(true) }
-    else if (b.dataset.loc) { const [x, y] = b.dataset.loc.split(',').map(Number); R.cam.x = (x + 0.5) * CFG.T; R.cam.y = (y + 0.5) * CFG.T; clampCam(); try { const t = b.dataset.locb ? world.buildings.get(+b.dataset.locb) : b.dataset.loco && world.out ? world.out.list.find(o => String(o.id) === b.dataset.loco) : null; if (t) { selected = t; follow = false; showTab('village'); updateUI() } } catch (e) { } if (typeof toggleConcerns === 'function' && window.innerWidth < 700) toggleConcerns(false) }
+    else if (b.dataset.loc) { const [x, y] = b.dataset.loc.split(',').map(Number); { const cg = { ...R.cam }; R.cam.x = (x + 0.5) * CFG.T; R.cam.y = (y + 0.5) * CFG.T; clampCam(); camFrom(cg) } try { const t = b.dataset.locb ? world.buildings.get(+b.dataset.locb) : b.dataset.loco && world.out ? world.out.list.find(o => String(o.id) === b.dataset.loco) : null; if (t) { selected = t; follow = false; showTab('village'); updateUI() } } catch (e) { } if (typeof toggleConcerns === 'function' && window.innerWidth < 700) toggleConcerns(false) }
     else if (b.dataset.limgot) { if (world.concerns.limit) world.concerns.limit.got = true; cnUI.sig = ''; renderConcerns(true) }
     else if (b.dataset.mute) { muteConcern(world, b.dataset.mute, CFG.DPS * 4); cnUI.sig = ''; renderConcerns(true) }
   });

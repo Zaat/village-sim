@@ -184,7 +184,7 @@ pre.wline{background:var(--panel2);border-radius:6px;padding:6px 8px;overflow:au
 #pcmd{width:max-content;max-width:100%;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);background:rgba(34,30,14,.94);border:1px solid #6b5a2c;border-radius:8px;padding:5px 8px;z-index:3}
 #pcmd .sep{width:1px;height:20px;background:#6b5a2c;margin:0 3px}#pcmd select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:4px;font:inherit}
 #pmenu{position:absolute;flex-direction:column;gap:3px;background:rgba(16,21,26,.97);border:1px solid var(--line);border-radius:8px;padding:5px;z-index:6;min-width:150px}#pmenu button{text-align:left;padding:7px 10px}#pmenu .x{color:var(--mut)}
-#pnote{position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:56px;background:rgba(16,21,26,.9);border:1px solid var(--line);border-radius:14px;padding:3px 12px;font-size:12.5px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:5;max-width:calc(100% - 24px);text-align:center}
+#pnote{position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:max(56px,var(--ctlb,56px));background:rgba(16,21,26,.9);border:1px solid var(--line);border-radius:14px;padding:3px 12px;font-size:12.5px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:5;max-width:calc(100% - 24px);text-align:center}
 #pghost{position:absolute;pointer-events:none;z-index:5;font-size:12px;padding:2px 8px;border-radius:5px;background:rgba(16,21,26,.92);border:1px solid var(--line);white-space:nowrap}#pghost.ok{border-color:#4fb36f}#pghost.bad{border-color:#c25555;color:#ffb0b0}
 .pord{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 body.playing #hint{display:none}body.playing #zoomCtl{bottom:62px}
@@ -510,3 +510,16 @@ html,body{overscroll-behavior:none}#side{overscroll-behavior:contain}
 /* v0.60 (#429): the 3D view lies over the pixel map; a small label says it is a beta */
 canvas#cv3{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}canvas#cv3:active{cursor:grabbing}canvas#cv3o{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #v3Btn{font-weight:600}#v3Tag{position:absolute;right:12px;top:var(--ctlb,56px);padding:3px 9px;border-radius:7px;background:rgba(16,22,26,.72);color:#e9e2cc;font-size:12px;pointer-events:none;z-index:5}
+/* ---------- v0.60: date and bar on one line on a phone, the 3D progress bar, folding the panel away on a phone on its side ---------- */
+#hudDate .hudS{display:none}#hudDate{white-space:pre}
+@container (max-width:560px){#hudDate .hudL{display:none}#hudDate .hudS{display:inline}#hudDate .hudS{font-size:12px}}
+body.oneline #hud{left:8px;top:12px;padding:0 7px;height:34px;align-items:center;box-sizing:border-box}body.oneline #hudTime{display:none}
+body.oneline #ctl{top:12px;left:auto;right:8px;flex-wrap:nowrap}body.appbar.oneline #hud,body.appbar.oneline #ctl{top:60px}
+body.oneline #toasts,body.oneline #dzCard,body.oneline #concernPanel{top:var(--ctlb,56px)}
+#v3Load{position:absolute;left:50%;top:44%;transform:translateX(-50%);width:min(240px,60%);padding:10px 14px;border-radius:10px;background:rgba(16,22,26,.86);border:1px solid var(--line);color:#e9e2cc;font-size:13px;text-align:center;pointer-events:none;z-index:5}
+#v3Load b{display:block;height:5px;margin-top:8px;border-radius:3px;background:#2a343d;overflow:hidden}#v3Load i{display:block;height:100%;width:0;background:#9ccf8f;transition:width .25s}
+#sideFold{display:none;position:absolute;right:0;top:50%;transform:translateY(-50%);width:22px;height:52px;padding:0;border-radius:8px 0 0 8px;border-right:0;z-index:6;font-size:16px;background:rgba(16,21,26,.82)}
+@media (orientation:landscape) and (max-height:520px){#sideFold{display:block}body.sidefold #side{display:none}body.photo #sideFold,body[data-layout=clean] #sideFold{display:none}}
+@container (max-width:560px){#hudWarn{display:none!important}}
+.exlist{display:flex;flex-direction:column;gap:6px}.exlist button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;text-align:left}
+.exscore b{font-size:28px}.exach{display:flex;gap:9px;padding:5px 0;border-bottom:1px solid var(--line);opacity:.62}.exach.got{opacity:1}.exach .st{color:#e8c25a;font-size:16px}.exach .pt{margin-left:auto;text-align:right;white-space:nowrap}

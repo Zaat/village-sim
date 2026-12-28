@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   await p.goto('file:///' + __dirname.replace(/\\/g, '/') + '/../index.html'); await p.evaluate(() => { localStorage.clear() }); await p.reload(); await p.waitForTimeout(700);
   await p.evaluate(() => { newWorld(777, { type: 'lakeland', size: 'standard' }); __sim.setSpeed(0); for (let i = 0; i < 1200 * 20; i++) world.step() });
   const spark = () => p.evaluate(() => { world.of('house').forEach(h => { delete h.fire }); const h = world.houses()[Math.floor(world.houses().length / 2)]; folUI.pending = null; world.emit('event', 'Fire! test', { kind: 'fire', at: h, bid: h.id, start: true }); R.cam.x = 50; R.cam.y = 50; R.cam.z = 1; clampCam(); window.__c0 = { x: R.cam.x, y: R.cam.y }; return { x: (h.x + (h.w >> 1) + 0.5) * CFG.T, y: (h.y + (h.h >> 1) + 0.5) * CFG.T } });
-  const state = () => p.evaluate(() => { followRender(); return { x0: window.__c0.x, x: R.cam.x, y: R.cam.y, z: R.cam.z, speed, tip: $('dzCard').style.display } });
+  const state = () => p.evaluate(() => { followRender(); if (R.glide) { Object.assign(R.cam, R.glide.to); R.glide = null } return { x0: window.__c0.x, x: R.cam.x, y: R.cam.y, z: R.cam.z, speed, tip: $('dzCard').style.display } });
   // Watch + Automatic: the camera goes there and the game slows to 1x
   await p.evaluate(() => { playSet(world, 'on', false); alertPrefs.follow = 'auto'; setSpeed(3); $('dzCard').style.display = 'none' }); let c = await spark(); let s = await state();
   ok(Math.abs(s.x - c.x) < 2 && s.speed === 1, 'Watch with Automatic goes to the fire and slows to 1x: ' + JSON.stringify([s, c]));

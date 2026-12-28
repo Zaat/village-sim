@@ -81,7 +81,7 @@ function floodStrike(w, c) {
   }
   for (const v of w.vills.slice()) {       // whoever the water reaches runs; now and then somebody is swept off their feet
     if (!v.alive || v.boat || v.ride || casDown(v)) continue; const d = fldLow(c).get((v.y | 0) * W + (v.x | 0)); if (d == null || d > up) continue;
-    if (!c.seen.includes(v.id)) { c.seen.push(v.id); const u = calHash(v.id, c.t0), k = (0.4 + c.s) * (1 - (d - 1) / c.D) * (high ? 0.4 : calKnows(w, 'flood') ? 0.7 : 1); if (u < 0.05 * k) { calKill(w, c, v); continue } if (u < 0.3 * k) calHurt(w, c, v, 40); if (v.alive && !casDown(v)) v.abort(0) }
+    if (!c.seen.includes(v.id)) { c.seen.push(v.id); const u = calHash(v.id, c.t0), k = (0.4 + c.s) * (1 - (d - 1) / c.D) * (high ? 0.4 : calKnows(w, 'flood') ? 0.7 : 1) * (1 - 0.2 * lesson(w, 'flood')); if (u < 0.05 * k) { calKill(w, c, v); continue } if (u < 0.3 * k) calHurt(w, c, v, 40); if (v.alive && !casDown(v)) v.abort(0) }
   }
 }
 /* the nearest spot that is dry, or, when the ground shakes, with no wall beside it; null: stay where you are */

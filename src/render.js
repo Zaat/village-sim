@@ -570,10 +570,11 @@ function render(w, sel, now) {
   for (const sc of w.scars) if (w.tick < sc.until && inViewR(sc, x0, x1, y0, y1)) scarArt(g, sc, w);
   if (w.rubble) for (const r of w.rubble) if (inViewR(r, x0, x1, y0, y1)) rubbleArt(g, w, r);
   try { if (typeof calGround === 'function') calGround(g, w) } catch (e) { console.error(e) }       // v0.58: craters and the tornado's track
+  try { drawScarFlowers(g, w) } catch (e) { console.error(e) }
   try { if (typeof casGround === 'function') casGround(g, w, now) } catch (e) { console.error(e) }       // v0.58: graves, and the dead who wait to be fetched
   const rows = []; for (let y = y0; y <= y1 + 3; y++) rows[y] = [];
   const inView = (bx, by, bw, bh) => bx + bw >= x0 && bx <= x1 && by + bh >= y0 && by <= y1 + 3;
-  for (const b of w.buildings.values()) { if (!inView(b.x, b.y, b.w, b.h)) continue; if (b.stilt) stiltBase(g, w, b, now); if (b.terrace) terraceBase(g, w, b); if (b.type === 'farm') farmArt(g, w, b, now); else if (b.type === 'dock') dockArt(g, w, b, now); else if (b.type === 'market') marketArt(g, w, b, now); else if (b.type === 'plaza') plazaArt(g, w, b, now, dark); else { const rr = rows[Math.max(y0, Math.min(y1 + 3, b.y + b.h - 1))]; if (rr) rr.push({ y: (b.y + b.h) * T, fn: () => { drawBuilding(g, w, b, now, dark); wearArt(g, b, now); abandonedArt(g, b) } }) } }
+  for (const b of w.buildings.values()) { if (!inView(b.x, b.y, b.w, b.h)) continue; if (b.stilt) stiltBase(g, w, b, now); if (b.terrace) terraceBase(g, w, b); if (b.type === 'farm') farmArt(g, w, b, now); else if (b.type === 'dock') dockArt(g, w, b, now); else if (b.type === 'market') marketArt(g, w, b, now); else if (b.type === 'plaza') { plazaArt(g, w, b, now, dark); if (b.fire || (CALA.fires && CALA.fires.has(b.id))) squareFire(g, b, now) } else { const rr = rows[Math.max(y0, Math.min(y1 + 3, b.y + b.h - 1))]; if (rr) rr.push({ y: (b.y + b.h) * T, fn: () => { drawBuilding(g, w, b, now, dark); wearArt(g, b, now); abandonedArt(g, b) } }) } }
   for (const bp of w.bps) if (inView(bp.x, bp.y, bp.w, bp.h)) bpArt(g, w, bp, now);
   if (typeof coastLightsArt === 'function') coastLightsArt(g, w, rows, x0, x1, y0, y1, now, dark);       // v0.55 (#341): lights on the headlands near the town and its quays
   if (w.crowd && w.crowd.n > 0) { const p = cpNow(w); if (p) drawCrowdPanic(g, w, inView, T, now, p); drawCrowd(g, w, inView, T, now, p) }       // v0.58: the street in a disaster
@@ -608,6 +609,7 @@ function render(w, sel, now) {
   g.setTransform(d, 0, 0, d, 0, 0);
   const tint = [null, 'rgba(255,225,120,.04)', 'rgba(255,140,40,.05)', 'rgba(180,210,255,.05)'][w.season]; if (tint) { g.fillStyle = tint; g.fillRect(0, 0, R.vw, R.vh) }
   { const hz = ageHaze(techEra(w)); g.fillStyle = `rgba(${hz[0]},${hz[1]},${hz[2]},${hz[3]})`; g.fillRect(0, 0, R.vw, R.vh) }       // v0.41: each age has its own light
+  cloudShadows(g, w, tlx, tly, z, dark, now);
   if (dark > 0) { g.fillStyle = `rgba(8,14,46,${0.55 * dark})`; g.fillRect(0, 0, R.vw, R.vh) }
   if (dark > 0.05) {
     g.save(); g.globalCompositeOperation = 'lighter'; const gl = (wx, wy, r, a) => { const sx = (wx - tlx) * z, sy = (wy - tly) * z, rr = r * z; if (!(Number.isFinite(sx) && Number.isFinite(sy) && Number.isFinite(rr) && rr > 2)) return; const gr = g.createRadialGradient(sx, sy, 2, sx, sy, rr); gr.addColorStop(0, `rgba(255,170,70,${a * dark})`); gr.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = gr; g.fillRect(sx - rr, sy - rr, rr * 2, rr * 2) };
@@ -1036,7 +1038,7 @@ function drawBubbles(g, w, selV, now, tlx, tly, z) {
   const V = R.vo || (R.vo = { shown: new Map(), prev: new Set(), rects: [], pin: null }); V.rects = [];
   if (R.bubbles === false) { V.prev = new Set(); return }
   const mode = bubbleMode(), sp = R.speed === undefined ? 1 : R.speed, paused = sp <= 0, T = CFG.T, selId = selV && selV.id !== undefined && selV.stage ? selV.id : null, pin = V.pin;
-  const cap = mode === 'emo' ? BUBBLE_CAP_FAST : BUBBLE_CAP, cx = R.vw / 2, cy = R.vh / 2, cand = [], act = [];
+  const cap = R.v3 ? (R.vw < 620 ? 3 : 5) : mode === 'emo' ? BUBBLE_CAP_FAST : BUBBLE_CAP, cx = R.vw / 2, cy = R.vh / 2, cand = [], act = [];
   const textOf = (th, v, forced) => forced ? (sp <= 3 ? th.long : th.short) : mode === 'long' ? th.long : mode === 'short' ? th.short : th.emo;
   for (const v of w.vills) {
     if (!v.alive) continue;
@@ -1044,6 +1046,7 @@ function drawBubbles(g, w, selV, now, tlx, tly, z) {
     const forced = pinned || v.id === selId; if (mode === 'off' && !forced) continue;
     const p3 = R.v3 && R.v3p ? R.v3p(v.x + (v.sx || 0), v.y + (v.sy || 0), v.stage() === 'child' ? 0.42 : 0.6, v) : null, sx = p3 ? p3[0] : ((v.x + (v.sx || 0)) * T - tlx) * z, sy = p3 ? p3[1] : ((v.y + (v.sy || 0)) * T - 16 * (v.stage() === 'child' ? 0.7 : 1) - tly) * z;
     if (sx < -30 || sy < -30 || sx > R.vw + 30 || sy > R.vh + 60) continue;
+    if (p3 && !forced && p3[2] > R.v3far) continue;                 // 3D: only people near the middle of the picture speak
     const key = th.tick + ':' + th.kind, s = V.shown.get(v.id);
     if (s && s.key === key) { if (pinned || paused || now - s.t0 < s.life) act.push({ v, th, sx, sy, s, forced }); continue }
     if (!forced && w.tick - th.at > 240) continue;                    // a stale thought is not worth starting
@@ -1069,7 +1072,7 @@ function drawBubbles(g, w, selV, now, tlx, tly, z) {
     if (R.onBubble) R.onBubble(c.v, c.th, mode);
   }
   if (V.shown.size > 3000) V.shown.clear();
-  const fs = 11, placed = [], ids = new Set(); act.sort((a, b) => b.sy - a.sy);
+  const fs = 11, zones = R.v3 ? R.v3zones || [] : [], placed = [...zones], ids = new Set(); act.sort((a, b) => R.v3 && a.forced !== b.forced ? (a.forced ? -1 : 1) : b.sy - a.sy);
   g.save(); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   for (const b of act) {
     const { v, th, sx, forced } = b, pinned = !!(pin && pin.id === v.id), fade = paused || pinned ? 1 : Math.min(1, (b.s.life - (now - b.s.t0)) / 500, (now - b.s.t0) / 120 + 0.3);
@@ -1080,6 +1083,7 @@ function drawBubbles(g, w, selV, now, tlx, tly, z) {
     const bw = Math.ceil(tw) + 10, bh = lines.length * lh + 6;
     let bx = Math.round(sx - bw / 2), by = Math.round(b.sy - bh - 8);
     for (let k = 0; k < 6; k++) { const hit = placed.find(r => bx < r.x + r.w + 2 && bx + bw + 2 > r.x && by < r.y + r.h + 2 && by + bh + 2 > r.y); if (!hit) break; by = hit.y - bh - 3 }
+    if (R.v3 && !forced) { const cx2 = Math.max(2, Math.min(R.vw - 2 - bw, bx)); if (by < 2 || b.sy - by - bh > 60 || placed.some(r => cx2 < r.x + r.w && cx2 + bw > r.x && by < r.y + r.h && by + bh > r.y)) continue }       // 3D: a bubble that finds no room of its own waits
     if (bx < 2) bx = 2; if (bx + bw > R.vw - 2) bx = R.vw - 2 - bw; if (by < 2) by = 2;
     placed.push({ x: bx, y: by, w: bw, h: bh }); V.rects.push({ id: v.id, x: bx, y: by, w: bw, h: bh }); ids.add(v.id);
     g.globalAlpha = Math.max(0.05, fade);

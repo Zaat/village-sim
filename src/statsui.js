@@ -19,7 +19,7 @@ const STAT_COLORS = ['#8fd18b', '#e0b070', '#8fc4e8', '#e08fa8', '#b08fe8', '#d9
 function achCardHtml(w) {
   if (typeof ACH === 'undefined' || !w.stats) return ''; const got = new Map(achGot(w).map(g => [g.id, g]));
   const rows = ACH.map(a => { const g = got.get(a.id); return `<div class="evrow ach${g ? ' got' : ''}"><span>${g ? '★' : '☆'} ${escapeHtml(i18n(a.name))}</span><span class="hint evr" style="flex:1;text-align:right">${g ? escapeHtml(i18n('year {n}', { n: g.year })) : escapeHtml(i18n(a.text))}</span></div>` }).join('');
-  return `<details class="wrec" id="achCard"${statUI.achOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">${i18n('Achievements')} · ${i18n('{a} of {b}', { a: got.size, b: ACH.length })}</summary>${rows}</details>`;
+  return `<details class="wrec" id="achCard"${statUI.achOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">${i18n('Achievements')} · ${i18n('{a} of {b}', { a: got.size, b: ACH.length })}</summary><div class="btnrow"><button data-achall="1">${i18n('Show all, with points')}</button></div>${rows}</details>`;
 }
 /* v0.55 (#355): the firsts worth telling, in the order of the village's own story; counters of the machinery (conceptions, "stopped: ...") stay in the events table */
 const STAT_FIRSTS = [['wedding', 'First wedding'], ['election', 'First election'], ['voyage', 'First people met'], ['discovery', 'First discovery'], ['invention', 'First new job invented'], ['died', 'First death'], ['funeral', 'First funeral'], ['wolves', 'First wolf attack'], ['coup', 'First coup'], ['expedition', 'First expedition home'], ['cabin', 'First cabin'], ['project', 'First great work'], ['sect', 'First sect'], ['outpost_founded', 'First outpost'], ['feud', 'First feud'], ['famine', 'First famine'], ['deal', 'First market deal'], ['terraform', 'First terraforming'], ['harbour_upgrade', 'First harbour upgrade'], ['ship_built', 'First ship'], ['trip', 'First trading trip'], ['guild', 'First guild'], ['tech_sold', 'First lesson sold abroad'], ['research_deal', 'First lesson bought'], ['purge', 'First purge'], ['rival_council', 'First rival council']];
@@ -121,7 +121,7 @@ function renderStats(force) {
     (firsts.length ? `<details class="wrec" id="firstsCard"${statUI.firstOpen ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin-bottom:2px">Firsts · ${firsts.length}</summary>${firsts.map(([t, d]) => `<div class="evrow"><span>${escapeHtml(t)}</span><span class="hint evr" style="flex:1;text-align:right">${ydTag(d)}</span></div>`).join('')}</details>` : '');
   const dt = $('statRecords').querySelector('details.wrec:not(#achCard)'); if (dt) dt.addEventListener('toggle', () => { statUI.recOpen = dt.open });
   const df = $('firstsCard'); if (df) df.addEventListener('toggle', () => { statUI.firstOpen = df.open });
-  const da = $('achCard'); if (da) da.addEventListener('toggle', () => { statUI.achOpen = da.open })
+  const da = $('achCard'); if (da) da.querySelector('[data-achall]').onclick = achOpen; if (da) da.addEventListener('toggle', () => { statUI.achOpen = da.open })
 }
 function initStatsUI() {
   const cv = $('statChart'); if (!cv) return;

@@ -29,13 +29,13 @@ const mixH = (h, v) => Math.imul(h ^ v, 16777619);
 function marks(w) { let a = 7, b = 7; const { terr, road, feat, deck } = w; for (let i = 0; i < terr.length; i++) { a = mixH(a, terr[i] | road[i] << 4 | (deck ? deck[i] : 0) << 8); b = mixH(b, feat[i]) } for (const q of w.buildings.values()) { a = mixH(a, q.id); a = mixH(a, q.x << 10 | q.y); a = mixH(a, (q.style || 0) << 4 | (q.use ? 1 : 0)) } for (const p of w.bps || []) { a = mixH(a, p.id); a = mixH(a, Math.round(3 * clamp1((p.prog || 0) / Math.max(1, p.time || 1)))) } if (w.neigh) for (const n of w.neigh) a = mixH(a, n.found ? 1 : 2); if (w.out) a = mixH(a, w.out.list.length); if (w.cal) a = mixH(a, (w.cal.marks || []).length); if (w.hill) a = mixH(a, w.hill.works.length); return [mixH(a, transportLevel(w)), mixH(b, w.fog ? w.seenVer | 0 : 0)] }
 
 /* the same for railways, works, graves, ruins and wreckage */
-function marksW(w) { let a = techEra(w); for (const l of w.links || []) a = mixH(a, l.id * 2 + (lkDone(w, l) ? 1 : 0)); if (w.hill) a = mixH(a, w.hill.works.length); if (w.cas) { a = mixH(a, w.cas.graves.length); a = mixH(a, w.cas.n || 0); a = mixH(a, w.cas.yards.length) } if (w.cal) for (const e of w.cal.wrecks || []) a = mixH(a, e.hid * 8 + Math.ceil(6 * e.left / Math.max(1, e.n))); if (w.cal) a = mixH(a, (w.cal.redo || []).length); a = mixH(a, (w.rubble || []).length); for (const e of w.scars || []) a = mixH(a, w.tick < e.until ? e.x : 0); return a }
+function marksW(w) { let a = techEra(w); if (w.cal && w.cal.marks.length) a = mixH(a, w.season + 4 * w.year); for (const l of w.links || []) a = mixH(a, l.id * 2 + (lkDone(w, l) ? 1 : 0)); if (w.hill) a = mixH(a, w.hill.works.length); if (w.cas) { a = mixH(a, w.cas.graves.length); a = mixH(a, w.cas.n || 0); a = mixH(a, w.cas.yards.length) } if (w.cal) for (const e of w.cal.wrecks || []) a = mixH(a, e.hid * 8 + Math.ceil(6 * e.left / Math.max(1, e.n))); if (w.cal) a = mixH(a, (w.cal.redo || []).length); a = mixH(a, (w.rubble || []).length); for (const e of w.scars || []) a = mixH(a, w.tick < e.until ? e.x : 0); return a }
 
 /* Auto: one step up after a while of smooth pictures, one step down when they come late. A step that did not work out is not tried again, and when going down does not help at all
    the device holds its pictures back on purpose (30 a second to save power), so the old detail returns. fps: pictures a second in the last two seconds; returns the step to use, or null for no change */
 const LADDER = [['low', .75], ['low', 1], ['medium', .8], ['medium', 1], ['high', .8], ['high', 1], ['ultra', .8], ['ultra', 1]];
-function makeTuner(start) {
-  let at = LADDER.findIndex(l => l[0] === start && l[1] === 1), best = 0, good = 0, late = 0, wait = 1, top = LADDER.length - 1, up = false, from = null, held = false;
+function makeTuner(start, m0 = 1) {
+  let at = LADDER.findIndex(l => l[0] === start && l[1] === m0), best = 0, good = 0, late = 0, wait = 1, top = LADDER.length - 1, up = false, from = null, held = false;
   const to = i => { at = i; good = late = 0; wait = 1; return LADDER[at] };
   return { at: () => LADDER[at], step(fps) {
     if (wait > 0) { wait--; return null } best = Math.max(best * .995, Math.min(144, fps));
@@ -44,7 +44,7 @@ function makeTuner(start) {
       if (!from) from = { fps, at, n: 0 }; else if (fps < from.fps * 1.12 && ++from.n >= 2) { const i = from.at; held = true; best = fps; from = null; return to(i) }
       return at > 0 ? to(at - 1) : (late = 0, null)
     }
-    late = 0; from = null; if (!held && at < top && fps > 55 && fps > Math.min(best * .93, 110)) { if (++good >= 4) { up = true; return to(at + 1) } } else good = 0; if (good >= 3) up = false; return null
+    late = 0; from = null; if (!held && at < top && fps > 52 && fps > Math.min(best * .88, 105)) { if (++good >= 3) { up = true; return to(at + 1) } } else good = Math.max(0, good - 1); if (good >= 2) up = false; return null
   } }
 }
 
@@ -152,7 +152,7 @@ function createView(canvas, hooks) {
   }
 
   /* ---------- what is under the pointer ---------- */
-  const ray = new THREE.Raycaster(), q3 = V3(0, 0, 0);
+  const ray = new THREE.Raycaster(), q3 = V3(0, 0, 0), q4 = V3(0, 0, 0);
   function pick(sx, sy) {
     if (!S || !S.ready) return null; let best = null, bd = 1e9; const near = (o, x, y, z, r) => { q3.set(x, y, z).project(cam); if (q3.z > 1) return; const d = Math.hypot((q3.x + 1) / 2 * vw - sx, (1 - q3.y) / 2 * vh - sy), lim = Math.max(13, r * vh / (2 * TAN * cam.position.distanceTo(ray.ray.origin.set(x, y, z)))); if (d < lim && d < bd) { bd = d; best = o } };
     for (const f of S.folk.F) if (f.who) near(f.who, f.x, f.y + .25, f.z, .3); for (const f of S.beasts.P.values()) near(f.a, f.x, f.y + .15, f.z, .3); for (const f of S.boats.P.values()) near(f.a, f.x, .3, f.z, .8); const who = best;
@@ -182,9 +182,9 @@ function createView(canvas, hooks) {
   let tuner = null, next = null;         // a change of detail empties the picture, so it is made right before the next one is drawn
   const applyStep = ([n, m]) => { setLevel(n); const r = Math.max(.75, Math.min(devicePixelRatio || 1, q_.ratio) * m); if (r !== ratio) { ratio = r; resize() } };
   ctl.addEventListener('start', () => hooks.start && hooks.start());
-  const api = { frame, pick, close, detail(n) { auto = n === 'auto' || !DETAIL[n]; const l = auto ? (small ? 'medium' : 'high') : n; tuner = makeTuner(l); next = [l, 1] }, turn(a) { const x = cam.position.x - ctl.target.x, z = cam.position.z - ctl.target.z, C = Math.cos(a), s = Math.sin(a); cam.position.x = ctl.target.x + x * C - z * s; cam.position.z = ctl.target.z + x * s + z * C },
+  const api = { frame, pick, close, detail(n) { auto = n === 'auto' || !DETAIL[n]; const l = auto ? 'high' : n, m = auto && small ? .8 : 1; tuner = makeTuner(l, m); next = [l, m] }, turn(a) { const x = cam.position.x - ctl.target.x, z = cam.position.z - ctl.target.z, C = Math.cos(a), s = Math.sin(a); cam.position.x = ctl.target.x + x * C - z * s; cam.position.z = ctl.target.z + x * s + z * C },
     /* where a place on the map is on the screen; h: height above the ground, who: use the smoothed place of this person */
-    project(x, y, h, who) { if (who) { const i = S.folk.slot.get(who.id); if (i !== undefined) { x = S.folk.F[i].x; y = S.folk.F[i].z } } q3.set(x, Math.max(0, S.L.hAt(x, y)) + (h || 0), y).project(cam); return q3.z > 1 ? [-999, -999] : [(q3.x + 1) / 2 * vw, (1 - q3.y) / 2 * vh] }, dist, zoom(f) { if (S) { const d = Math.max(2.2, Math.min(230, dist() / f)); moveTo(ctl.target.x, ctl.target.z, d); if (last) giveCam(hooks.cam()) } }, resume() { last = null; if (S) S.next = 0; ft = 0; fr = 0 }, info: () => ({ level, auto, calls: ren.info.render.calls, tris: ren.info.render.triangles, fps: api.fps || 0, ratio, folk: S ? S.folk.F.length : 0, squares: S ? S.sq.size : 0, queue: S ? S.queue.length : 0, ready: !!S && S.ready }), state: () => S, cam, ctl, ren, fps: 0 }; return api;
+    project(x, y, h, who) { if (who) { const i = S.folk.slot.get(who.id); if (i !== undefined) { x = S.folk.F[i].x; y = S.folk.F[i].z } } q3.set(x, Math.max(0, S.L.hAt(x, y)) + (h || 0), y).project(cam); const dd = cam.position.distanceTo(q4.set(x, 0, y)); return q3.z > 1 ? [-999, -999, 1e9] : [(q3.x + 1) / 2 * vw, (1 - q3.y) / 2 * vh, dd] }, progress() { if (!S || !S.V) return 0; const n = S.sq.size, all = Math.ceil(CFG.W / SQ) * Math.ceil(CFG.H / SQ); if (S.job) return .1 + .2 * n / all; let left = 0; for (const q of S.sq.values()) left += (q.town ? 0 : 1) + (q.plants ? 0 : 1); return .3 + .7 * (1 - left / Math.max(1, 2 * n)) }, dist, zoom(f) { if (S) { const d = Math.max(2.2, Math.min(230, dist() / f)); moveTo(ctl.target.x, ctl.target.z, d); if (last) giveCam(hooks.cam()) } }, resume() { last = null; if (S) S.next = 0; ft = 0; fr = 0 }, info: () => ({ level, auto, calls: ren.info.render.calls, tris: ren.info.render.triangles, fps: api.fps || 0, ratio, folk: S ? S.folk.F.length : 0, squares: S ? S.sq.size : 0, queue: S ? S.queue.length : 0, ready: !!S && S.ready }), state: () => S, cam, ctl, ren, fps: 0 }; return api;
 }
 Object.assign(V3D, { makeTuner, createView, snapshot, marks });
 })();

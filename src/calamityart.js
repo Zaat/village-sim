@@ -57,6 +57,11 @@ function blazeArt(g, w, b, now) {
   for (const [u, dy, big, s] of spots.slice(0, n).sort((m, o) => m[1] - o[1])) calTongue(g, X + 3 + u * (Wd - 6), Y + Ht * dy, (12 + 24 * v) * big * (stone ? 0.8 : 1), (7 + 6 * v) * (0.8 + big * 0.3), now, s, 1);
   for (const [wx, s] of [[0.24, q()], [0.72, q()]]) if (stone || v > 0.55) calTongue(g, X + Wd * wx, Y + Ht * 0.7, 9 + 12 * v, 5 + 2 * v, now, s, 1);       // out of the windows
 }
+/* paving does not burn, but benches, trees and debris on a square do: a few small fires, never on the well */
+function squareFire(g, b, now) {
+  const v = calFire(b, now).v, T = CFG.T; if (v < 0.03) return; const at = [[.16, .24], [.84, .26], [.2, .86], [.8, .88]].slice(0, 2 + ((b.fire && b.fire.lv) || 1));
+  at.forEach(([u, y], i) => { const X = (b.x + u * b.w) * T, Y = (b.y + y * b.h) * T; calPx(g, 'rgba(28,18,14,.55)', X - 5, Y - 1, 10, 3); calBlob(g, `rgba(255,120,36,${(0.16 * v).toFixed(3)})`, X, Y, 13, 8); calTongue(g, X - 2, Y, 8 + 9 * v, 6, now, (i * .37 + b.id * .13) % 1, 1); calTongue(g, X + 3, Y, 5 + 7 * v, 5, now, (i * .53 + .2) % 1, 1) });
+}
 /* at night a burning house lights the street around it, unsteadily; so does a meteor coming in (screen space) */
 function calGlow(g, w, tlx, tly, z, dark, now) {
   if (dark < 0.05) return; const T = CFG.T, L = [];

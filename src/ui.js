@@ -202,7 +202,7 @@ $('nw_seed').addEventListener('input', () => {
   nwLand = Math.min(p.genV || 1, LAND_MAX); if (nwLand === 1) $('nw_land').closest('details').open = true;       // a line without "terrain" is a Classic world; show the choice it set
   nwRender(); $('nw_traits').textContent = 'Taken from the pasted world line: seed, map, size and settings.';
 });
-$('nw_go').onclick = () => { const v = $('nw_seed').value.trim(); lsSet('villagesim.maptype', nwType); lsSet('villagesim.mapsize', nwSize); lsSet('villagesim.hardship', String(nwHard)); lsSet('villagesim.phil', nwPhil); lsSet('villagesim.open', String(nwOpen_)); if (nwSw) { try { localStorage.setItem('villagesim.settings', JSON.stringify({ ...loadSettings(), ...nwSw })) } catch (e) { } nwSw = null } nwClose(); replaceAsk(() => { newWorld(v === '' || isNaN(+v) ? (Math.random() * 1e9) | 0 : +v, { type: nwType, size: nwSize, hardship: nwHard, phil: nwPhil, open: nwOpen_, genV: nwLand }) }) };
+$('nw_go').onclick = () => { const v = $('nw_seed').value.trim(); lsSet('villagesim.maptype', nwType); lsSet('villagesim.mapsize', nwSize); lsSet('villagesim.hardship', String(nwHard)); lsSet('villagesim.phil', nwPhil); lsSet('villagesim.open', String(nwOpen_)); if (nwSw) { try { localStorage.setItem('villagesim.settings', JSON.stringify({ ...loadSettings(), ...nwSw })) } catch (e) { } nwSw = null } nwClose(); replaceAsk(() => { newWorld(v === '' || isNaN(+v) ? (Math.random() * 1e9) | 0 : +v, { type: nwType, size: nwSize, hardship: nwHard, phil: nwPhil, open: nwOpen_, genV: nwLand }); camOpening() }) };
 $('nw_seed').addEventListener('keydown', e => { if (e.key === 'Enter') $('nw_go').click(); e.stopPropagation() });
 
 /* ---------- save & load ----------
@@ -369,8 +369,9 @@ function updateUI() {
   dzSync();
   overCheck(); renderConcerns(); decisionsRender(); followRender();
   try { achUpdate(); colUpdate(); if (viewCol) colPanelRender() } catch (e) { dbgNote('colony', e) }
+  try { exLife(world, performance.now()) } catch (e) { dbgNote('sound', e) }
   const w = world, hrs = (6 + w.tod * 24) % 24, hh = Math.floor(hrs), mm = Math.floor((hrs - hh) * 60), s = w.season;
-  $('hudDate').textContent = `${i18n('Y{n}', { n: w.year })} · ${i18n(SEASONS[s])} ${w.seasonDay}`; $('hudDate').title = `Day ${w.day} since the village began: day ${w.seasonDay} of ${SEASONS[s].toLowerCase()}, year ${w.year} (Y${w.year} D${((w.day - 1) % (CFG.DPS * 4)) + 1})`;
+  { const hd = $('hudDate'), k = w.year + '|' + s + '|' + w.seasonDay + '|' + i18n('Y{n}', { n: w.year }); if (hd._k !== k) { hd._k = k; hd.innerHTML = `${i18n('Y{n}', { n: w.year })}<span class="hudL"> · ${i18n(SEASONS[s])} </span><span class="hudS" role="img" aria-label="${i18n(SEASONS[s])}"> ${['🌱', '☀️', '🍂', '❄️'][s]} </span>${w.seasonDay}` } } $('hudDate').title = `Day ${w.day} since the village began: day ${w.seasonDay} of ${SEASONS[s].toLowerCase()}, year ${w.year} (Y${w.year} D${((w.day - 1) % (CFG.DPS * 4)) + 1})`;
   { const pp = Math.max(1, w.pop), fd = Math.floor(w.stock.food), wd = Math.floor(w.stock.wood); $('hudRes').innerHTML = `<span>People <b>${w.pop}</b></span> <span class="${fd < pp * 0.5 ? 'low' : ''}">Food <b>${fd}</b></span> <span class="${wd < pp * 0.3 ? 'low' : ''}">Wood <b>${wd}</b></span>` }
   { const st = w.cold ? 'freezing' : w.festival ? w.holiday : w.harsh && s === 3 ? 'harsh winter' : w.drought && s === 1 ? 'drought' : '', ht = $('hudTime'), night = w.isNight(), clk = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, ic = w.cold || (w.harsh && s === 3) ? '❄' : w.festival ? '🎉' : w.drought && s === 1 ? '☀' : '', key = clk + '|' + night + '|' + AGES[techEra(w)] + '|' + st;
     if (ht._k !== key) { ht._k = key; ht.textContent = ''; const part = (t, cls) => { const e = document.createElement('span'); e.textContent = t; if (cls) e.className = cls; ht.appendChild(e) };
@@ -612,7 +613,7 @@ function housingLine(w) {
 let _emptyAt = 0;
 $('cityCard').addEventListener('click', e => {
   const a = e.target.closest('a[data-empty]'); if (!a || !world) return; e.preventDefault(); const list = emptyHomes(world); if (!list.length) return;
-  const o = list[_emptyAt++ % list.length], T = CFG.T; selected = o; follow = false; R.cam.x = (o.x + 0.5) * T; R.cam.y = (o.y + 0.5) * T; if (R.cam.z < 1.2) R.cam.z = 1.2; clampCam(); pinAdd(o.x, o.y, 2, true); updateUI();
+  const o = list[_emptyAt++ % list.length], T = CFG.T; selected = o; follow = false; { const cg = { ...R.cam }; R.cam.x = (o.x + 0.5) * T; R.cam.y = (o.y + 0.5) * T; if (R.cam.z < 1.2) R.cam.z = 1.2; clampCam(); camFrom(cg) } pinAdd(o.x, o.y, 2, true); updateUI();
 });
 function renderCity() {
   const w = world, el = $('cityCard'); if (!el) return; if (!w._lv) { el.innerHTML = housingLine(w) + '<div class="hint">The town is still too small to map.</div>'; return }
@@ -814,7 +815,7 @@ function renderLiv() {
   }
   el.innerHTML = h;
 }
-function personGo(id) { const v = world.vills.find(x => x.id === id); if (!v) return; R.cam.x = v.x * CFG.T; R.cam.y = v.y * CFG.T; clampCam(); follow = false; selected = v; showTab('village'); updateUI() }
+function personGo(id) { const v = world.vills.find(x => x.id === id); if (!v) return; { const cg = { ...R.cam }; R.cam.x = v.x * CFG.T; R.cam.y = v.y * CFG.T; clampCam(); camFrom(cg) } follow = false; selected = v; showTab('village'); updateUI() }
 {
   const go = e => { const p = e.target.closest('[data-jv]'); if (p) return personGo(+p.dataset.jv); const r = e.target.closest('[data-jf]'); if (!r) return; const k = r.dataset.jf; if (jobsOpen.has(k)) jobsOpen.delete(k); else jobsOpen.add(k); renderLiv() };
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#livCard')) go(e) });
@@ -1058,6 +1059,7 @@ function updateInspector() {
   } else if (s && s.constructor === Boat && w.boats.includes(s)) { el.innerHTML = boatPanel(w, s)
   } else if (s && s.visitor) { if ((w.econ && w.econ.caravan) || w.visit) el.innerHTML = visitorPanel(w, s); else { selected = null; el.innerHTML = '<h3>Inspector</h3><div class="hint">The visitors have gone.</div>' }
   } else if (s && w.disc && s.kind && SITE_KINDS[s.kind] && w.disc.sites.includes(s)) { el.innerHTML = sitePanel(w, s); const lb = el.querySelector('[data-siteloc]'); if (lb) lb.onclick = () => evShowAt(s.x, s.y)
+  } else if (s && s.grave) { el.innerHTML = gravePanel(w, s)
   } else if (s && s.tile) { el.innerHTML = puTilePanel(w, s)
   } else { el.innerHTML = '<h3>Inspector</h3><div class="hint">Click a villager, animal, boat, building, tree, rock or any patch of ground on the map.</div>'; if (s && ((s instanceof Villager) || (s instanceof Animal))) selected = null }
   puInspect(el, selected);
@@ -1074,7 +1076,7 @@ $('outCard').addEventListener('click', e => { const a = e.target.closest('a.lnk'
 $('sel').addEventListener('click', e => {
   const a = e.target.closest('a.lnk'); if (!a || !world) return; e.preventDefault(); let o = null;
   if (a.dataset.vid) o = world.vills.find(v => v.id === +a.dataset.vid); else if (a.dataset.bid) o = world.buildings.get(+a.dataset.bid); else if (a.dataset.oid) o = world.out.list.find(x => x.id === +a.dataset.oid);
-  if (o) { selected = o; const T = CFG.T; R.cam.x = (o.x + (o.w || 0) / 2) * T; R.cam.y = (o.y + (o.h || 0) / 2) * T; follow = o instanceof Villager; showTab('village'); updateUI() }
+  if (o) { selected = o; const T = CFG.T; { const cg = { ...R.cam }; R.cam.x = (o.x + (o.w || 0) / 2) * T; R.cam.y = (o.y + (o.h || 0) / 2) * T; camFrom(cg) } follow = o instanceof Villager; showTab('village'); updateUI() }
 });
 /* v0.39.3: the pin button on an event line: move the map to the place and ring it (a village-wide event goes to the middle of the village) */
 /* a colony event's pin: switch to the colony view and centre on its base */
@@ -1085,7 +1087,7 @@ function evShowColony(cid) {
 }
 function evShowAt(x, y) {
   if (!world) return; const T = CFG.T, wide = x == null, tx = wide ? world.cx + 1 : x, ty = wide ? world.cy + 1 : y;
-  follow = false; R.cam.x = (tx + 0.5) * T; R.cam.y = (ty + 0.5) * T; if (R.cam.z < 1.2) R.cam.z = 1.2; clampCam(); if (!wide) pinAdd(tx, ty, 2, true); updateUI();
+  follow = false; { const cg = { ...R.cam }; R.cam.x = (tx + 0.5) * T; R.cam.y = (ty + 0.5) * T; if (R.cam.z < 1.2) R.cam.z = 1.2; clampCam(); camFrom(cg) } if (!wide) pinAdd(tx, ty, 2, true); updateUI();
 }
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; showTab(b.dataset.tab) }); showTab(curTab, true);
 const chart = $('chart'), cc = chart.getContext('2d');
@@ -1118,7 +1120,7 @@ const ptrsDrop = e => { if (e.pointerType === 'touch') { ptrs.delete(e.pointerId
 window.addEventListener('pointerup', ptrsDrop, true); window.addEventListener('pointercancel', ptrsDrop, true);
 const ptrsReset = () => { ptrs.clear(); pinch = null; drag = null; cv.classList.remove('drag') };
 window.addEventListener('blur', ptrsReset); document.addEventListener('visibilitychange', () => { if (document.hidden) ptrsReset() });
-cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top) }, { passive: false });
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); const q = R.wheel, f = -e.deltaY * 0.0016 + (q ? q.f : 0); R.wheel = { f: Math.max(-1.6, Math.min(1.6, f)), x: e.clientX - r.left, y: e.clientY - r.top } }, { passive: false });
 function pick(sx, sy) {
   { const bv = bubbleAt(sx, sy); if (bv) { selected = bv; showTab('village'); updateUI(); return } }
   pickAt(screenToWorld(sx, sy));
@@ -1129,6 +1131,7 @@ function pickAt(p, id3) {
   for (const v of world.vills) { const d = Math.hypot(v.x * T - p.x, v.y * T - 6 - p.y); if (d < bd) { bd = d; best = v } }
   for (const a of world.animals) if (a.alive) { const d = Math.hypot(a.x * T - p.x, a.y * T - 5 - p.y); if (d < bd) { bd = d; best = a } }
   if (!best && !in3) for (const bt of world.boats) { if (bt._hid || typeof bt.x !== 'number' || typeof bt.y !== 'number') continue; const d = Math.hypot(bt.x * T - p.x, bt.y * T - 4 - p.y); if (d < Math.max(14, 22 / R.cam.z)) { best = bt; break } }       // v0.39.3 (#170): boats, ships and what visits
+  if (!best && !viewCol) best = graveAt(world, p.x / T, p.y / T, in3 ? .4 : Math.max(.45, .6 / R.cam.z));       // v0.60 (#431)
   if (!best && in3 && id3) best = world.buildings.get(id3) || null;
   if (!best && !in3) best = visitorAt(world, p);
   /* v0.53 (#335): a building under the pointer always wins over the settlement round it; the settlement is picked by empty ground inside it or by its name */
@@ -1151,7 +1154,12 @@ let viewCol = false, colUnseen = false, colCount = -1, colSigSeen = '', colTab =
 /* v0.50: keep notices clear of the control bar when it wraps (phones): --ctlb is the bar's bottom edge, measured in the map area */
 function ctlBottom() { const c = $('ctl'), t = $('toasts'), host = t && t.offsetParent; if (!c || !host) return; const v = Math.round(c.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 6); host.style.setProperty('--ctlb', v + 'px') }
 /* v0.58.1 (#434): when the bar would need a second line, the music button moves into the menu; every other button stays */
-function ctlFit() { const c = $('ctl'), B = document.body.classList, s = $('sndBtn'); if (!c || !s) return; B.remove('sndfold'); if (s.offsetWidth && $('menuBtn').offsetTop > $('playBtn').offsetTop + 12) B.add('sndfold'); ctlBottom() }
+function ctlFit() { const c = $('ctl'), B = document.body.classList, s = $('sndBtn'); if (!c || !s) return; B.remove('sndfold', 'oneline'); const W = $('stage').clientWidth; if (W <= 560) B.add('sndfold'); else if (s.offsetWidth && $('menuBtn').offsetTop > $('playBtn').offsetTop + 12) B.add('sndfold');
+  /* v0.60: on a phone the date and the bar share one line when both fit (the date shows the season as a picture; a tap tells the rest) */
+  if (W <= 560) { B.add('oneline'); if ($('hud').offsetWidth + c.offsetWidth + 20 > W || $('menuBtn').offsetTop > $('playBtn').offsetTop + 12) B.remove('oneline') } ctlBottom() }
+$('hud').addEventListener('click', () => { if (!world) return; const w = world; const wn = $('hudWarn'); puNote(i18n(SEASONS[w.season]) + ' ' + w.seasonDay + ', ' + i18n('Y{n}', { n: w.year }) + ' · ' + $('hud').title + (wn.textContent && wn.style.display !== 'none' ? ' · ' + wn.textContent : '')) });
+{ const e = document.documentElement; if ($('mn_fs') && !e.requestFullscreen && !e.webkitRequestFullscreen) $('mn_fs').style.display = 'none' }        // an iPhone has no full screen for a page
+$('sideFold').onclick = () => { const on = document.body.classList.toggle('sidefold'); $('sideFold').textContent = on ? '‹' : '›'; try { resizeRender() } catch (e) { } };
 try { if ($('ctl') && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => requestAnimationFrame(ctlFit)); o.observe($('ctl')); o.observe($('stage')) } addEventListener('resize', ctlFit) } catch (e) { }
 /* v0.50 (#287): a small toast for each new achievement; it fades by itself, never pauses or steals focus, and can be turned off in Settings. Nothing shows for what a loaded game already had. */
 let achShown = -1, achWorld = null;
@@ -1463,6 +1471,7 @@ function frame(now) {
       DBG.tpf = (DBG.tpf || 0) * 0.9 + ran * 0.1; if (ran > 0) { worked = true; rwTick() } if (ran > 0) DBG.stepMs = DBG.stepMs ? DBG.stepMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0       // the time of the frames that ticked: empty frames at 1x no longer pull it to zero
     }
     if (R.vehFollow != null) { const vp = R.vehPos; if (!vp || now - vp.t > 2500) { R.vehFollow = null; R.vehPos = null } else { const cc = R.cam; cc.x += (vp.x - cc.x) * Math.min(1, dt / 220); cc.y += (vp.y - cc.y) * Math.min(1, dt / 220) } }
+    camGlideStep(now, dt);
     const pan = 520 * (keys['shift'] ? 2.6 : 1) * dt / 1000 / R.cam.z, c = R.cam;       // v0.55 (#356): hold Shift to pan faster
     if (keys['w'] || keys['arrowup']) { c.y -= pan; follow = false } if (keys['s'] || keys['arrowdown']) { c.y += pan; follow = false } if (keys['a'] || keys['arrowleft']) { c.x -= pan; follow = false } if (keys['d'] || keys['arrowright']) { c.x += pan; follow = false }
     if (follow && selected && Number.isFinite(selected.x) && Number.isFinite(selected.y) && selected.alive !== false) { const tx = selected.type ? (selected.x + selected.w / 2) * CFG.T : selected.x * CFG.T, ty = selected.type ? (selected.y + selected.h / 2) * CFG.T : selected.y * CFG.T; c.x += (tx - c.x) * 0.12; c.y += (ty - c.y) * 0.12 }
@@ -1621,7 +1630,7 @@ function findTargets(t) {
 }
 function findGo(t) {
   const a = findTargets(t); if (!a.length) return; findCyc = findCyc.t === t ? { t, i: (findCyc.i + 1) % a.length } : { t, i: 0 }; const b = a[findCyc.i], T = CFG.T;
-  R.cam.x = (b.x + b.w / 2) * T; R.cam.y = (b.y + b.h / 2) * T; clampCam(); follow = false; if (!b.link) { selected = b; showTab('village'); updateUI() }
+  { const cg = { ...R.cam }; R.cam.x = (b.x + b.w / 2) * T; R.cam.y = (b.y + b.h / 2) * T; clampCam(); camFrom(cg) } follow = false; if (!b.link) { selected = b; showTab('village'); updateUI() }
   findCount(t, a.length);
 }
 const findCount = (t, n) => { const el = $('findList'); if (!el) return; for (const r of el.querySelectorAll('[data-ft] .fi, [data-fw] .fi')) r.textContent = ''; const x = el.querySelector(`[data-ft="${t}"] .fi, [data-fw="${t}"] .fi`); if (x) x.textContent = n > 1 ? i18n('{n} of {total}', { n: findCyc.i + 1, total: n }) : '' };

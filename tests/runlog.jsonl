@@ -386,3 +386,6 @@
 {"t":"2026-12-27T22:39:40.364Z","mode":"list","kind":"node","n":3,"failed":1,"wall":49,"work":82,"jobs":2,"bad":["i18n"]}
 {"t":"2026-12-27T23:53:55.335Z","mode":"list","kind":"node","n":2,"failed":0,"wall":45,"work":75,"jobs":2,"bad":[]}
 {"t":"2026-12-28T00:03:26.700Z","mode":"pages","kind":"pages","n":67,"failed":0,"wall":571,"work":1142,"jobs":2,"bad":[]}
+{"t":"2026-12-28T11:20:21.018Z","mode":"list","kind":"node","n":1,"failed":0,"wall":31,"work":31,"jobs":2,"bad":[]}
+{"t":"2026-12-28T11:36:52.536Z","mode":"pages","kind":"pages","n":68,"failed":4,"wall":651,"work":1301,"jobs":2,"bad":["ui_disaster","ui_v0391","ui_follow","ui_locate"]}
+{"t":"2026-12-28T11:38:58.546Z","mode":"list","kind":"node","n":2,"failed":0,"wall":43,"work":73,"jobs":2,"bad":[]}

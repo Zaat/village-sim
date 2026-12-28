@@ -15,11 +15,12 @@ function v3Blocked() {
   if (R.lvShow || R.distShow || R.beautyShow) return 'overlay'; if (calShelterNow(world)) return 'danger'; return '';
 }
 function v3Load() {
-  return V3.loading || (V3.loading = V3_FILES.reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => no(new Error(f)); document.head.appendChild(s) })), Promise.resolve()));
+  return V3.loading || (V3.loading = V3_FILES.reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = () => { V3.files = (V3.files || 0) + 1; v3Tag(); ok() }; s.onerror = () => no(new Error(f)); document.head.appendChild(s) })), Promise.resolve()));
 }
 function v3Toast(text) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = i18n(text); $('toasts').appendChild(el); setTimeout(() => el.remove(), 9000) }
 function v3Tag() {
-  const el = $('v3Tag'); if (!el) return; const wait = V3.on && !V3.shown && !v3Blocked(), t = V3.shown ? '3D · Beta' : wait ? i18n('Building the 3D view…') : ''; if (el.textContent !== t) el.textContent = t; el.style.display = t ? '' : 'none';
+  const el = $('v3Tag'); if (!el) return; const wait = V3.on && !V3.shown && !v3Blocked(), t = V3.shown ? '3D · Beta' : ''; if (el.textContent !== t) el.textContent = t; el.style.display = t ? '' : 'none';
+  const l = $('v3Load'); if (l) { if (wait) { const p = V3.view ? .2 + .8 * V3.view.progress() : (V3.files || 0) / V3_FILES.length * .2; V3.prog = Math.max(V3.prog || 0, Math.min(.99, p)); const n = Math.round(V3.prog * 100); if (l._n !== n) { l._n = n; l.querySelector('i').style.width = n + '%'; l.querySelector('span').textContent = i18n('Building the 3D view…') + ' ' + n + '%' } } else V3.prog = 0; l.style.display = wait ? '' : 'none' }
   const b = $('v3Btn'); b.classList.toggle('on', V3.on); b.setAttribute('aria-pressed', V3.on);
 }
 function v3Fail(e) { dbgNote('3d', e); V3.fault = true; V3.on = false; v3Show(false); try { if (V3.view) V3.view.close() } catch (_) { } v3Toast('The 3D view could not run on this device, so the pixel view is back.'); v3Tag() }
@@ -38,21 +39,34 @@ function v3Pointer(c) {
 }
 /* the detail level: Auto finds the best balance for the device by itself (#440) */
 function v3Detail() { const v = lsGet('villagesim.3ddetail', 'auto'); return ['low', 'medium', 'high', 'ultra'].includes(v) ? v : 'auto' }
+/* where the bars and buttons lie over the picture: names and thoughts keep clear of them */
+function v3Zones(now) {
+  if (V3.zAt && now - V3.zAt < 700) return; V3.zAt = now; const o = V3.cv.getBoundingClientRect(); R.v3zones = ['hud', 'ctl', 'v3Tag', 'mini', 'zoomCtl', 'hudConcern', 'ptool', 'hint'].map(id => { const e = $(id); if (!e || !e.offsetWidth) return null; const r = e.getBoundingClientRect(); return { x: r.left - o.left - 3, y: r.top - o.top - 3, w: r.width + 6, h: r.height + 6 } }).filter(Boolean);
+}
 /* names, thoughts and the rings of news, drawn flat over the 3D picture */
 function v3Over(w, sel, now) {
   const c = V3.over, d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(R.vw * d), H = Math.round(R.vh * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, R.vw, R.vh);
-  const P = V3.view.project, far = V3.view.dist(), label = (x, y, h, t, col, px) => { const p = P(x, y, h); if (p[0] < -60 || p[1] < 0 || p[0] > R.vw + 60 || p[1] > R.vh) return; g.font = `600 ${px}px system-ui,sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.75)'; g.strokeText(t, p[0], p[1]); g.fillStyle = col; g.fillText(t, p[0], p[1]) };
-  if (far < 170) { for (const n of w.neigh || []) if (n.found) label(n.x + .5, n.y + .5, 3, n.name, '#ffe9b0', 13); if (w.out) for (const o of w.out.list) if (o.state === 'active') label(o.x + .5, o.y + .5, 2.2, o.name + ' · ' + o.pop, '#c8f0b0', 13) }
-  if (far > 22 && far < 120 && w.city && w.city.hamlets) for (const h of w.city.hamlets) if (!(w.out && h.out != null && w.out.list.some(o => o.id === h.out && o.state === 'active'))) label(h.x + .5, h.y - 2, 2, h.name, 'rgba(235,240,245,.8)', 12);
-  if (w.disc) for (const s of w.disc.sites) if (s.known && !s.done) { const p = P(s.x + .5, s.y + .5, 0), q = P(s.x + .5, s.y + .5, 1.1); if (p[0] < 0 || p[0] > R.vw) continue; const k = Math.max(9, Math.min(34, p[1] - q[1])); g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - k); g.stroke(); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(p[0], p[1] - k); g.lineTo(p[0] + k * .6, p[1] - k * .8); g.lineTo(p[0], p[1] - k * .58); g.fill() }
+  const P = V3.view.project, far = V3.view.dist(), labels = [], label = (x, y, h, t, col, px, rank) => { const p = P(x, y, h); if (p[0] < 0 || p[1] < 12 || p[0] > R.vw || p[1] > R.vh || p[2] > far * 3.2) return; labels.push({ p, t, col, px, d: p[2] + rank * far }) }; v3Zones(now); R.v3far = far * 1.35 + 4;
+  if (far < 170) { for (const n of w.neigh || []) if (n.found) label(n.x + .5, n.y + .5, 3, n.name, '#ffe9b0', 13, 0); if (w.out) for (const o of w.out.list) if (o.state === 'active') label(o.x + .5, o.y + .5, 2.2, o.name + ' · ' + o.pop, '#c8f0b0', 13, .3) }
+  if (far > 22 && far < 120 && w.pop < 1500 && w.city && w.city.hamlets) for (const h of w.city.hamlets) if (!(w.out && h.out != null && w.out.list.some(o => o.id === h.out && o.state === 'active'))) label(h.x + .5, h.y - 2, 2, h.name, 'rgba(235,240,245,.8)', 12, 1);
+  /* the nearest name wins; one that would lie over another, or under a bar, is left out */
+  const taken = [...R.v3zones]; labels.sort((a, b) => a.d - b.d); for (const l of labels) { g.font = `600 ${l.px}px system-ui,sans-serif`; const tw = g.measureText(l.t).width, r = { x: l.p[0] - tw / 2 - 5, y: l.p[1] - l.px - 3, w: tw + 10, h: l.px + 9 }; if (r.x < 0 || r.x + r.w > R.vw || taken.some(q => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y)) continue; taken.push(r); g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.75)'; g.strokeText(l.t, l.p[0], l.p[1]); g.fillStyle = l.col; g.fillText(l.t, l.p[0], l.p[1]) }
+  if (w.disc) for (const s of w.disc.sites) if (s.known && !s.done) { const p = P(s.x + .5, s.y + .5, 0), q = P(s.x + .5, s.y + .5, 1.1); const al = Math.min(1, 2.1 - p[2] / Math.max(16, far)); if (p[0] < 0 || p[0] > R.vw || al < .08) continue; g.globalAlpha = al * .9; const k = Math.max(7, Math.min(17, (p[1] - q[1]) * .7)); g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - k); g.stroke(); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(p[0], p[1] - k); g.lineTo(p[0] + k * .6, p[1] - k * .8); g.lineTo(p[0], p[1] - k * .58); g.fill(); g.globalAlpha = 1 }
   if (R.names && far < 45) { let n = 0; for (const v of w.vills) { if (v.sleeping || (v.cur && v.cur.shelter)) continue; const p = P(v.x, v.y, .62, v); if (p[0] < 0 || p[1] < 0 || p[0] > R.vw || p[1] > R.vh) continue; if (++n > 60) break; g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)'; const t = v.name.split(' ')[0]; g.strokeText(t, p[0], p[1]); g.fillStyle = '#fff'; g.fillText(t, p[0], p[1]) } }
   try { drawPins(g, now, 0, 0, 1) } catch (e) { R.pins = [] } if (far < 60) { try { drawBubbles(g, w, sel, now, 0, 0, 1) } catch (e) { R.vo = null } } else if (R.vo) R.vo.rects = [];
 }
 /* one picture; true when the 3D view has drawn, false when the pixel view has to */
 function v3Frame(w, sel, now, dt) {
   if (!V3.on || !V3.view) return false; const why = v3Blocked(); if (why) { if (V3.shown) v3Show(false); V3.away = true; v3Tag(); return false }
+  /* the pixel view paints the land of the minimap; while it rests, this keeps the map up to date: at once for a new season, now and then for new ground */
+  if (V3.shown) { const k = w.seed + ':' + w.arch + ':' + w.season + ':' + CFG.W + ':' + CFG.H + ':'; if (R.terrKey !== k + (w.terrVer || 0) && (!R.terrKey.startsWith(k) || now - (V3.miniAt || 0) > 15000)) { V3.miniAt = now; buildTerrain(w); R.terrKey = k + (w.terrVer || 0) } }
   if (V3.away) { V3.away = false; V3.view.resume() }
-  try { const spin = (keys['q'] ? 1 : 0) - (keys['e'] ? 1 : 0); if (spin && V3.shown) V3.view.turn(spin * Math.min(0.1, dt / 1000) * 1.6); const turn = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(k => keys[k]), ok = V3.view.frame(w, sel, now, dt, { cam: R.cam, turn, speed, frac: Math.max(0, Math.min(1, acc)), vw: R.vw, vh: R.vh }); if (ok !== V3.shown) v3Show(ok); if (ok) v3Over(w, sel, now); return ok } catch (e) { v3Fail(e); return false }
+  try { const spin = (keys['q'] ? 1 : 0) - (keys['e'] ? 1 : 0); if (spin && V3.shown) V3.view.turn(spin * Math.min(0.1, dt / 1000) * 1.6); const turn = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(k => keys[k]), ok = V3.view.frame(w, sel, now, dt, { cam: R.cam, turn, speed, frac: Math.max(0, Math.min(1, acc)), vw: R.vw, vh: R.vh }); if (ok !== V3.shown) v3Show(ok); if (!ok) v3Tag(); if (ok) v3Over(w, sel, now); return ok } catch (e) { v3Fail(e); return false }
 }
 if (typeof document !== 'undefined' && document.getElementById('v3Btn')) document.getElementById('v3Btn').onclick = () => { v3Toggle(); document.getElementById('v3Btn').blur() };
-if (typeof document !== 'undefined' && document.getElementById('set_v3d')) { const el = document.getElementById('set_v3d'); addEventListener('load', () => { el.value = v3Detail() }); el.onchange = () => { lsSet('villagesim.3ddetail', el.value); if (V3.view) V3.view.detail(el.value) } }
+if (typeof document !== 'undefined' && document.getElementById('set_v3d')) {
+  const el = document.getElementById('set_v3d'), names = { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
+  /* Auto says which level it uses just now */
+  const say = () => { const o = el.options[0], t = i18n('Auto') + (V3.view && el.value === 'auto' ? ' · ' + i18n(names[V3.view.info().level]) : ''); if (o.textContent !== t) o.textContent = t };
+  addEventListener('load', () => { el.value = v3Detail() }); el.onchange = () => { lsSet('villagesim.3ddetail', el.value); if (V3.view) V3.view.detail(el.value); say() }; setInterval(() => { if (el.offsetWidth && document.activeElement !== el) say() }, 1500);
+}

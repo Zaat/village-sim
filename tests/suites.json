@@ -175,8 +175,9 @@
   "ui_limit_card",
   "ui_achieve",
   "ui_saves_icons",
-  "ui_popups", "ui_rewind", "ui_disaster", "ui_3d"],
+  "ui_popups", "ui_rewind", "ui_disaster", "ui_3d", "ui_extras"],
  "ui_only": [
+  "extras",
   "aftersound",
   "view3d",
   "v3core",
