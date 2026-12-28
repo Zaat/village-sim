@@ -390,3 +390,4 @@
 {"t":"2026-12-28T11:36:52.536Z","mode":"pages","kind":"pages","n":68,"failed":4,"wall":651,"work":1301,"jobs":2,"bad":["ui_disaster","ui_v0391","ui_follow","ui_locate"]}
 {"t":"2026-12-28T11:38:58.546Z","mode":"list","kind":"node","n":2,"failed":0,"wall":43,"work":73,"jobs":2,"bad":[]}
 {"t":"2026-12-28T13:24:39.178Z","mode":"full","kind":"node","n":106,"failed":0,"wall":780,"work":1560,"jobs":2,"bad":[]}
+{"t":"2026-12-28T14:00:20.224Z","mode":"quick","kind":"node","n":3,"failed":0,"wall":29,"work":56,"jobs":2,"bad":[]}

@@ -15,7 +15,7 @@ canvas#cv.drag{cursor:grabbing}
 #zoomCtl{position:absolute;left:12px;bottom:52px;display:flex;flex-direction:column;gap:4px}#zoomCtl button{width:32px;height:32px;padding:0;background:rgba(16,21,26,.78);backdrop-filter:blur(4px);font-size:16px}
 @container (max-width:1260px){#ctl .wide{display:none}}
 button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:4px 10px;font:inherit;cursor:pointer}
-button:hover{border-color:var(--mut)}button.on{background:var(--acc);color:#0d1a0d;border-color:var(--acc);font-weight:600}
+@media(hover:hover){button:hover{border-color:var(--mut)}}button.on{background:var(--acc);color:#0d1a0d;border-color:var(--acc);font-weight:600}
 canvas#mini{position:absolute;right:12px;bottom:12px;width:224px;height:auto;aspect-ratio:10/7;border:2px solid rgba(255,255,255,.7);border-radius:6px;image-rendering:pixelated;cursor:pointer;background:#000}
 #hint{position:absolute;left:12px;bottom:12px;color:rgba(255,255,255,.75);font-size:12px;background:rgba(16,21,26,.6);padding:3px 8px;border-radius:5px;pointer-events:none}
 #side{flex:0 0 340px;width:340px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px;border-left:1px solid var(--line);background:var(--bg)}

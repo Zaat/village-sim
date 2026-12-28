@@ -11,9 +11,11 @@ const V3D = {}, V3 = { on: false, shown: false, view: null, cv: null, over: null
 const V3_FILES = ['lib/three.js', 'src/v3core.js', 'src/v3leaf.js', 'src/v3streets.js', 'src/v3cars.js', 'src/v3land.js', 'src/v3towers.js', 'src/v3places.js', 'src/v3build.js', 'src/v3plants.js', 'src/v3life.js', 'src/v3links.js', 'src/v3view.js'];
 /* why the pixel view has to be shown just now, or '' */
 function v3Blocked() {
-  if (viewCol || tt || R.photo) return 'view'; if (typeof CS !== 'undefined' && CS.on) return 'film'; if (PU.tool !== 'select') return 'tool';
-  if (R.lvShow || R.distShow || R.beautyShow) return 'overlay'; if (calShelterNow(world)) return 'danger'; return '';
+  if (viewCol || tt || R.photo) return 'view'; if (typeof CS !== 'undefined' && CS.on) return 'film'; if (PU.tool !== 'select' && PU.tool !== 'disaster') return 'tool';
+  if (R.lvShow || R.distShow || R.beautyShow) return 'overlay'; if (v3Danger(world)) return 'danger'; return '';
 }
+/* a disaster is shown in the pixel view from its first sign until nothing of it is left to see: the funnel gone, the dust settled, the water drained. A fire is shown in 3D */
+function v3Danger(w) { if (calShelterNow(w)) return true; const c = w.cal && w.cal.cur; return !!c && w.tick >= c.t2 && w.tick < (c.k === 'meteor' ? c.t2 + 110 : c.k === 'quake' ? c.t2 + 40 : c.t3) }
 function v3Load() {
   return V3.loading || (V3.loading = V3_FILES.reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = () => { V3.files = (V3.files || 0) + 1; v3Tag(); ok() }; s.onerror = () => no(new Error(f)); document.head.appendChild(s) })), Promise.resolve()));
 }
@@ -33,8 +35,8 @@ function v3Toggle(force) {
 function v3Pointer(c) {
   const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
   c.addEventListener('pointerdown', e => { if (!e.isPrimary) { V3.down = null; return } V3.down = { x: e.clientX, y: e.clientY, b: e.button, far: false } });
-  c.addEventListener('pointermove', e => { const d = V3.down; if (d && !d.far && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) { d.far = true; if (d.b === 0) follow = false } });
-  c.addEventListener('pointerup', e => { const d = V3.down; V3.down = null; if (!d || d.far || d.b !== 0) return; try { const bv = bubbleAt(...at(e)); if (bv) { pickDone(bv); return } const q = V3.view.pick(...at(e)); if (!q) return; if (q.who) pickDone(q.who); else pickAt({ x: q.x * CFG.T, y: q.y * CFG.T }, q.id) } catch (err) { dbgNote('3d pick', err) } });
+  c.addEventListener('pointermove', e => { V3.ptr = at(e); V3.aim = null; const d = V3.down; if (d && !d.far && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) { d.far = true; if (d.b === 0) follow = false } });
+  c.addEventListener('pointerup', e => { const d = V3.down; V3.down = null; if (!d || d.far || d.b !== 0) return; try { if (PU.tool === 'disaster') { const q = V3.view.pick(...at(e)); if (q && q.x !== undefined) dzLaunch((q.x | 0) + .5, (q.y | 0) + .5); return }  const bv = bubbleAt(...at(e)); if (bv) { pickDone(bv); return } const q = V3.view.pick(...at(e)); if (!q) return; if (q.who) pickDone(q.who); else pickAt({ x: q.x * CFG.T, y: q.y * CFG.T }, q.id) } catch (err) { dbgNote('3d pick', err) } });
   c.addEventListener('pointercancel', () => { V3.down = null });
 }
 /* the detail level: Auto finds the best balance for the device by itself (#440) */
@@ -53,11 +55,13 @@ function v3Over(w, sel, now) {
   const taken = [...R.v3zones]; labels.sort((a, b) => a.d - b.d); for (const l of labels) { g.font = `600 ${l.px}px system-ui,sans-serif`; const tw = g.measureText(l.t).width, r = { x: l.p[0] - tw / 2 - 5, y: l.p[1] - l.px - 3, w: tw + 10, h: l.px + 9 }; if (r.x < 0 || r.x + r.w > R.vw || taken.some(q => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y)) continue; taken.push(r); g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.75)'; g.strokeText(l.t, l.p[0], l.p[1]); g.fillStyle = l.col; g.fillText(l.t, l.p[0], l.p[1]) }
   if (w.disc) for (const s of w.disc.sites) if (s.known && !s.done) { const p = P(s.x + .5, s.y + .5, 0), q = P(s.x + .5, s.y + .5, 1.1); const al = Math.min(1, 2.1 - p[2] / Math.max(16, far)); if (p[0] < 0 || p[0] > R.vw || al < .08) continue; g.globalAlpha = al * .9; const k = Math.max(7, Math.min(17, (p[1] - q[1]) * .7)); g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - k); g.stroke(); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(p[0], p[1] - k); g.lineTo(p[0] + k * .6, p[1] - k * .8); g.lineTo(p[0], p[1] - k * .58); g.fill(); g.globalAlpha = 1 }
   if (R.names && far < 45) { let n = 0; for (const v of w.vills) { if (v.sleeping || (v.cur && v.cur.shelter)) continue; const p = P(v.x, v.y, .62, v); if (p[0] < 0 || p[1] < 0 || p[0] > R.vw || p[1] > R.vh) continue; if (++n > 60) break; g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)'; const t = v.name.split(' ')[0]; g.strokeText(t, p[0], p[1]); g.fillStyle = '#fff'; g.fillText(t, p[0], p[1]) } }
+  /* where a disaster is about to be sent: the same ring as in the pixel view, laid on the ground */
+  if (PU.tool === 'disaster' && DZ.kind && V3.ptr && !PU.touch) { const q = V3.aim || (V3.aim = V3.view.pick(...V3.ptr) || {}); if (q.x !== undefined) { const r = DZ_R[DZ.kind](CAL_SIZES[DZ.size]); g.save(); g.lineWidth = 2; g.setLineDash([6, 5]); g.lineDashOffset = -now / 60; g.strokeStyle = 'rgba(255,120,80,.95)'; g.fillStyle = 'rgba(255,90,50,.14)'; g.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, p = P(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, .1); g.lineTo(p[0], p[1]) } g.fill(); g.stroke(); g.restore() } }
   try { drawPins(g, now, 0, 0, 1) } catch (e) { R.pins = [] } if (far < 60) { try { drawBubbles(g, w, sel, now, 0, 0, 1) } catch (e) { R.vo = null } } else if (R.vo) R.vo.rects = [];
 }
 /* one picture; true when the 3D view has drawn, false when the pixel view has to */
 function v3Frame(w, sel, now, dt) {
-  if (!V3.on || !V3.view) return false; const why = v3Blocked(); if (why) { if (V3.shown) v3Show(false); V3.away = true; v3Tag(); return false }
+  if (!V3.on || !V3.view) return false; const why = v3Blocked(); if (why) { if (V3.shown) { v3Show(false); if (why === 'danger' && !(w.cal.cur && w.cal.cur.mine)) v3Toast('Disasters are shown in the pixel view for now. 3D comes back when it is over.') } V3.away = true; v3Tag(); return false }
   /* the pixel view paints the land of the minimap; while it rests, this keeps the map up to date: at once for a new season, now and then for new ground */
   if (V3.shown) { const k = w.seed + ':' + w.arch + ':' + w.season + ':' + CFG.W + ':' + CFG.H + ':'; if (R.terrKey !== k + (w.terrVer || 0) && (!R.terrKey.startsWith(k) || now - (V3.miniAt || 0) > 15000)) { V3.miniAt = now; buildTerrain(w); R.terrKey = k + (w.terrVer || 0) } }
   if (V3.away) { V3.away = false; V3.view.resume() }

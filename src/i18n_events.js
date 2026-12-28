@@ -7,6 +7,8 @@
    ========================================================================== */
 const I18N_EVENTS = `
 {a} drove off {b} for good.|{a} ahuyentó a {b} para siempre.
+3D comes back when it is over.|El 3D vuelve cuando termina.
+Disasters are shown in the pixel view for now. 3D comes back when it is over.|Los desastres se muestran por ahora en la vista de píxeles. El 3D vuelve cuando termina.
 A bear was killed.|Han matado a un oso.
 A wolf was killed.|Han matado a un lobo.
 The last {a} are gone from the land.|Ya no queda en la tierra ningún rastro de: {a}.

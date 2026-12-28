@@ -12,12 +12,12 @@ function dzOpen() {
   m.innerHTML = DZ_KINDS.map(([k, i, n]) => `<button role="menuitem" data-dz="${k}" class="${k === cur ? 'on' : ''}"><span>${i}</span>${i18n(n)}</button>`).join('') + `<div class="seg" role="group" aria-label="${i18n('Size')}">${DZ_SIZES.map(([k, n]) => `<button data-dzs="${k}" class="${k === DZ.size ? 'on' : ''}">${i18n(n)}</button>`).join('')}</div>`;
   m.style.display = 'flex'; document.body.classList.add('dzopen'); const b = $('dzBtn'), box = m.offsetParent; m.style.left = Math.max(0, Math.min(b.offsetLeft, box.offsetWidth - m.offsetWidth)) + 'px';
 }
-function dzPick(k) { DZ.kind = k; dzClose(); puTool('disaster'); PU.panel = null; puRefresh(); const n = DZ_KINDS.find(e => e[0] === k)[2]; puNote(i18n(n) + ': ' + i18n(PU.touch ? 'tap the map where it should strike.' : 'click the map where it should strike. Esc cancels.')) }
+function dzPick(k) { DZ.kind = k; dzClose(); $('dzBtn').blur(); puTool('disaster'); PU.panel = null; puRefresh(); const n = DZ_KINDS.find(e => e[0] === k)[2]; puNote(i18n(n) + ': ' + i18n(PU.touch ? 'tap the map where it should strike.' : 'click the map where it should strike. Esc cancels.')) }
 /* a point to go back to is kept first, so it can always be undone */
 async function dzLaunch(x, y) {
   if (DZ.busy || !dzOn() || !DZ.kind) return; const w = world, k = DZ.kind; if (x < 1 || y < 1 || x > CFG.W - 1 || y > CFG.H - 1) return;
   const keep = rwKeep(w, 'launch', { speed: speed || 10 }).then(() => true, e => { dbgNote('rewind', e); return false }), r = launchCalamity(w, k, x, y, DZ.size); if (!r.ok) { puNote(i18n(r.why)); return }
-  puTool('select'); if (speed === 0 && k !== 'fire') setSpeed(1); DZ.busy = true; const ok = await keep; DZ.busy = false; puNote(i18n(ok ? 'You can undo this: menu, Time travel, Before the disaster you started.' : 'It has begun. This browser could not keep a point to go back to.'));
+  puTool('select'); { const n = $('pnote'); if (n) n.style.opacity = 0 } if (speed === 0 && k !== 'fire') setSpeed(1); DZ.busy = true; const ok = await keep; DZ.busy = false; puNote(i18n(ok ? 'You can undo this: menu, Time travel, Before the disaster you started.' : 'It has begun. This browser could not keep a point to go back to.') + (V3.on && k !== 'fire' ? ' ' + i18n('3D comes back when it is over.') : ''));
 }
 function dzAim(g, h, now) {
   const T = CFG.T, x = (h.x + 0.5) * T, y = (h.y + 0.5) * T, r = DZ_R[DZ.kind](CAL_SIZES[DZ.size]) * T; g.save(); g.lineWidth = 1.5; g.setLineDash([5, 4]); g.lineDashOffset = -now / 60; g.strokeStyle = 'rgba(255,120,80,.9)'; g.fillStyle = 'rgba(255,90,50,.10)'; g.beginPath(); g.ellipse(x, y, r, r * 0.88, 0, 0, 7); if (r < 90) g.fill(); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.moveTo(x, y - 5); g.lineTo(x, y + 5); g.stroke(); g.restore();
