@@ -2,6 +2,36 @@
 
 Each release is one step of a village simulation growing into a civilization simulation. Newest first. Screenshots are taken from each version itself (same seed, early game for the first image of a version; later-game for the feature view).
 
+### v0.60 — A new dimension
+
+![A bay with a red and white lighthouse and a stone castle, fishing boats at the piers, and a town of tiled roofs behind, in the 3D view](docs/screenshots/v0.60-bay.jpg)
+
+**Your village in 3D, as a beta (#429).** Press the 3D button in the bar, or T. It is the same village, live: the real people, animals, boats, trains, planes, seasons and hours. Move, turn, tilt and zoom, down to standing in the street, and click anyone or anything as before. The pixel map is one press away and stays the home of building tools, colonies and films.
+
+**From cabins to a skyline.** Every building has its own 3D shape: a castle with a gate and torches, a lighthouse, markets, a stadium, a Ferris wheel, a rocket on its pad, and towers of many kinds. Windows, lamps and fires light the night, and the lights show on the water.
+
+**Detail that suits your device (#440).** Auto finds the best balance by itself. Low, Medium, High and Ultra are in Settings; Ultra uses the full sharpness of the screen.
+
+**Watch again (#411).** One list of every film the village has had.
+
+**Achievements with points (#351).** All of them in one place, with a score.
+
+**Songs that rest, and a tune for a win (#425, #427).** The music pauses between songs, and a race that is won has its own music. The camera glides, clouds cast shadows, and flowers grow where a disaster passed.
+
+**Graves you can visit (#431).** Click one to see who lies there.
+
+**Fairer odds in disasters (#443).** The circumstances still decide who is hurt, now around the danger from before v0.59, so a strong tornado is dangerous again.
+
+**More lessons (#397).** Tornadoes, earthquakes and floods teach the village too.
+
+**A bar that keeps its place.** The control bar always stays on the top line; on a phone the date sits beside it, or below when there is no room, and one speed button opens the list. On a phone on its side the panel folds away.
+
+**A tidier menu.** Twelve entries in two even columns, with icons. Export and Import are in Saves, and music is in Settings.
+
+**Much more Spanish.** The news of the village, technologies, statistics and the whole manual. What villagers say in their bubbles is still in English.
+
+Issues: #351, #397, #411, #425, #427, #429, #431, #440, #443
+
 ### v0.59 — The living city
 
 ![A late city from above: glass towers and blue office towers, shops with coloured awnings, a park, police and fire stations, and trucks on the streets](docs/screenshots/v0.59-city.png)

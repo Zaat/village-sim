@@ -32,7 +32,7 @@ The game is released under the [MIT licence](../LICENSE), copyright 2026 Zaat.
 ## Rebuilding the project
 To reproduce the game with another tool, read in this order:
 1. **[README](../README.md) and [FEATURES](FEATURES.md)** for what the game does.
-2. **[ARCHITECTURE](ARCHITECTURE.md)** for the file layout and the rules the code relies on: plain script tags, no build step, no dependencies, a deterministic seeded simulation, rendering that never touches simulation state.
+2. **[ARCHITECTURE](ARCHITECTURE.md)** for the file layout and the rules the code relies on: plain script tags, no build step, one library (three.js, only for the 3D view), a deterministic seeded simulation, rendering that never touches simulation state.
 3. **[DESIGN](DESIGN.md)** for the decisions that are not obvious from the code: the crowd as numbers, the pace, the risk switches, determinism, the layouts.
 4. **[CHANGELOG](../CHANGELOG.md) and the milestones**, oldest first, for the order the game was built in. Each release is small enough to rebuild and check on its own; `tools/release-commits.txt` gives the commit for each, so a rebuild can be compared with the original at every step.
 5. **The tests and golden files** as the acceptance criteria: a faithful rebuild of a release should pass that release's suites and, where the simulation is the same, reproduce its golden trajectories.

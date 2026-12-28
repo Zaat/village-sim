@@ -2,13 +2,14 @@
 
 What is planned, in rough order, and why. Plans change as the game is played; when one does, this file is updated. The reasoning behind decisions is in [DESIGN.md](DESIGN.md), what exists today is in [FEATURES.md](FEATURES.md), and each release is in the [changelog](../CHANGELOG.md).
 
-Current version: **v0.59** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
+Current version: **v0.60** · [all milestones](https://github.com/Zaat/village-sim/milestones) · [open issues](https://github.com/Zaat/village-sim/issues) (see the [changelog](../CHANGELOG.md)). Everything below is not built yet.
 
 Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 
-## Planned releases after v0.59
-- **v0.60 Look and feel** (planned): everything you see and hear. A day look that follows the device (#428), small touches inspired by another open game (#427), seasons and festivals you can see (#438), a list of films to watch again (#411), music for things won (#425), a full sweep of every screen in both languages on a computer and a phone, the rest of the Spanish translation, and more lessons (#397).
-- **A 3D view (#429)** (part of v0.60, as a beta): the trial page ran well, so v0.60 gets a switch between the pixel map and a 3D view of the same village. The pixel map stays.
+## Planned releases after v0.60
+- **v0.61 Seasons and sound** (planned): seasons and festivals you can see (#438), and a day look that follows the device (#428).
+- **The 3D view, out of beta** (planned): cleaner ground on steep slopes, cars that keep their distance, street ends and crossings, and what villagers say in Spanish. Later, the colony in 3D (#444).
+- **What other village games do well** (proposed): a study of a few open and well-known ones before the next big release is planned (#446).
 
 ## Left from the colony (v0.54 shipped the colony as a place to build up)
 - **Moon mine (#243).** Not built.
@@ -18,10 +19,10 @@ Status key: **planned** (scope agreed), **proposed** (idea, scope still open).
 ## Left from transport (v0.53 shipped ferries, a first railway, trains and planes)
 - **Cruise ships, and barges that make their own trips** (#441). Trucks, buses, motor barges and unloading at the quay shipped in v0.59.
 - **More for the outskirts** (#442): resorts, golf, orchards, a motorway.
-- **Floating districts** (#348), and **achievement points**, one big score and an easier-to-find list (#351).
+- **Floating districts** (#348).
 - **Wildlife and daily life, what is left.** Child mortality tied to conditions and lessons, and resting at home. (Wildlife depth shipped in v0.41.)
 
-Issues: [#348](https://github.com/Zaat/village-sim/issues/348), [#351](https://github.com/Zaat/village-sim/issues/351), [#144](https://github.com/Zaat/village-sim/issues/144)
+Issues: [#348](https://github.com/Zaat/village-sim/issues/348), [#144](https://github.com/Zaat/village-sim/issues/144)
 
 ## v1.0
 Not planned yet. It comes when every feature wanted for a full release is in. Milestone: [v1.0](https://github.com/Zaat/village-sim/milestone/57)
@@ -39,7 +40,7 @@ Not planned yet. It comes when every feature wanted for a full release is in. Mi
 Issues: [#3](https://github.com/Zaat/village-sim/issues/3), [#155](https://github.com/Zaat/village-sim/issues/155), [#156](https://github.com/Zaat/village-sim/issues/156), [#146](https://github.com/Zaat/village-sim/issues/146), [#6](https://github.com/Zaat/village-sim/issues/6), [#7](https://github.com/Zaat/village-sim/issues/7) · Milestone: [Backlog](https://github.com/Zaat/village-sim/milestone/58)
 
 ## Agreed, no release number yet
-- **More disasters and more care for the hurt (#430, #431).**
+- **More disasters (#430).**
 
 ## Ideas under discussion
 - **Late-game interest.** After the population plateaus the game can feel static. Ideas: near-term goals ("ambitions") that give a village something to aim for, new problems that appear with scale and need the energy ladder, and a second village on a neighbouring map.
@@ -51,7 +52,7 @@ Issues: [#3](https://github.com/Zaat/village-sim/issues/3), [#155](https://githu
 Things decided against, with the reason, so they are not proposed again by accident. A decision here can change; say so in [DESIGN.md](DESIGN.md) when it does.
 - **Simulating every townsperson as an individual.** Past about 160 people the rest are a crowd kept as numbers and drawn as figures. Individual minds for thousands would cost more than any phone can run and would add little the player can see (entry 1).
 - **A game server or accounts.** The game is one page that runs from files, with saves in the browser. The only server is the optional music-ratings tally, which the game never needs. A game server would bring cost, privacy duties and something that can go down. Multiplayer is an open idea for a design talk (#367).
-- **A build step, a bundler or third-party code.** Plain script tags and code written for the project: anyone can open the folder and read it, and licences stay simple.
+- **A build step or a bundler.** Plain script tags: anyone can open the folder and read it. Third-party code is allowed where it is clearly worth it and its licence is compatible; the 3D view uses three.js (since v0.60), loaded only when it is needed.
 - **Third-party art, fonts or audio.** Pixels are drawn in code and the music is generated live.
 - **Asking Claude, or any service, for lines during a run.** Generative minds (part 2, after v0.52) use lines written ahead and cached, so a village never waits for a network and a run never depends on a service being up.
 - **Giving orders on a plain click.** A click selects and inspects; orders need a deliberate second step so nothing happens by accident (entry 14).

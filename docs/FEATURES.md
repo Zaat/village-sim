@@ -2,6 +2,21 @@
 
 The newest sections are first. For one page per release with screenshots see [docs/releases](releases/) and the [changelog](../CHANGELOG.md).
 
+## A new dimension (new in 0.60)
+
+- Your village in 3D, as a beta: press the 3D button in the bar, or T. It is the same village, live: the real people, animals, boats, trains, planes, seasons and hours. Move, turn, tilt and zoom, down to standing in the street, and click anyone or anything as before. The pixel map is one press away and stays the home of building tools, colonies and films.
+- From cabins to a skyline: every building has its own 3D shape: a castle with a gate and torches, a lighthouse, markets, a stadium, a Ferris wheel, a rocket on its pad, and towers of many kinds. Windows, lamps and fires light the night, and the lights show on the water.
+- Detail that suits your device: Auto finds the best balance by itself. Low, Medium, High and Ultra are in Settings; Ultra uses the full sharpness of the screen.
+- Watch again: one list of every film the village has had.
+- Achievements with points: all of them in one place, with a score.
+- Songs that rest, and a tune for a win: the music pauses between songs, and a race that is won has its own music. The camera glides, clouds cast shadows, and flowers grow where a disaster passed.
+- Graves you can visit: click one to see who lies there.
+- Fairer odds in disasters: the circumstances still decide who is hurt, now around the danger from before v0.59, so a strong tornado is dangerous again.
+- More lessons: tornadoes, earthquakes and floods teach the village too.
+- A bar that keeps its place: the control bar always stays on the top line; on a phone the date sits beside it, or below when there is no room, and one speed button opens the list. On a phone on its side the panel folds away.
+- A tidier menu: twelve entries in two even columns, with icons. Export and Import are in Saves, and music is in Settings.
+- Much more Spanish: the news of the village, technologies, statistics and the whole manual. What villagers say in their bubbles is still in English.
+
 ## The living city (new in 0.59)
 
 - The city changes with its age: fields leave the middle of town when they are not needed, and the ground gets what the quarter lacks. Shops look like the age they are in, farmsteads look after the fields at the edge, and a nature reserve stays wild. Jobs shift from the fields to shops, offices, care and science.

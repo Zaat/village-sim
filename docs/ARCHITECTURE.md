@@ -61,6 +61,10 @@
 | `src/disastersound.js` | the alert music and the wind, roar, impact and collapse sounds of a disaster; made in code like all sound |
 | `src/living.js` | the living city (v0.59): which fields are needed, offices by demand, farmsteads, the nature reserve, the mix of jobs, bus stops |
 | `src/livingart.js` | how they look, and goods and buses on the move (display only) |
+| `src/view3d.js` | the switch between the pixel map and the 3D view (beta, v0.60); names and bubbles over the picture; the way back to pixels after a fault |
+| `src/v3*.js`, `lib/three.js` | the 3D view, loaded on the first press of its button: land and sea, plants, streets, buildings, towers, people, traffic. It only reads the village |
+| `src/extras.js` | display only: camera glide, cloud shadows, songs that rest, the tune for a win, Watch again, Achievements, graves |
+| `src/i18n_events.js` | the news of the village, names and the manual in Spanish; sentences are matched when they are shown |
 | `src/terraform.js` | works that reshape the land: grading, drainage, terraces, dikes, reclamation |
 | `src/bridges.js` | spanning a strait or river so the village can reach land it cannot walk to |
 | `src/outposts.js` | settlements founded by the village and how loyal they stay |

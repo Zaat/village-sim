@@ -308,3 +308,12 @@ The first land took its mountains straight from the high ground of one smooth no
 - **A healthy home is almost never taken** for a public building: worn-out homes and spare fields first.
 - **Harm follows the circumstances (`calBrace` in `src/calamity.js`).** There is no target for how many die. Warning, sleep, the building, and what the village has learned decide it. Measured on a town of 529, six strong tornadoes by day: 23 deaths before, 11 now, 4 with Civil defence.
 - **One card, one order.** The player reads one short card and closes it. The only order after a disaster is Rebuild stronger; doing nothing is a fair choice too.
+
+## 38. A second way to look at the same village (v0.60)
+- **3D is a view, not a second game.** It reads the village and never writes to it, so the same seed gives the same life in pixels and in 3D. The pixel map stays, and any fault leads back to it with one message.
+- **One library, loaded on demand.** three.js is the first third-party code in the project. Nobody who stays with pixels downloads it.
+- **Auto looks for the best balance; a choice by hand is respected.** Whoever picks Ultra gets Ultra, also on a phone.
+- **What is on the screen should be true.** People stand where the simulation has them, only people in sight speak, and nobody says the same words twice at once.
+- **The bar never moves.** Controls keep their place at every width; the date makes room.
+- **The simulation speaks one language.** Spanish is put in when a sentence is shown, whole sentences only, so saves and results stay the same in every language.
+- **Danger in a disaster (`calBrace`)** is centred on the risk from before v0.59. Six strong tornadoes on a town of 529, by day and night: 65 and 73 deaths in v0.58, 35 and 43 in v0.59, 56 and 58 now.

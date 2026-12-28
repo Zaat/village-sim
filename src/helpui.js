@@ -104,7 +104,7 @@ function infoInit() {
 function menuInit() {
   infoInit();
   const mb = $('menuBtn'), menu = $('menu'), close = () => { menu.style.display = 'none'; mb.classList.remove('on') };
-  mb.onclick = e => { e.stopPropagation(); const open = menu.style.display === 'block'; if (open) close(); else { if (drawerOpen()) toggleDrawer(false); menu.style.display = 'block'; mb.classList.add('on'); $('menuVer').textContent = 'v' + APP_VERSION; $('mn_end').style.display = world && world.over ? '' : 'none'; $('mn_films').style.display = filmsHad(world).length ? '' : 'none' } };
+  mb.onclick = e => { e.stopPropagation(); const open = menu.style.display === 'block'; if (open) close(); else { if (drawerOpen()) toggleDrawer(false); menu.style.display = 'block'; mb.classList.add('on'); $('menuVer').textContent = 'v' + APP_VERSION; $('mn_end').style.display = world && world.over ? '' : 'none'; } };
   document.addEventListener('click', e => { if (!e.target.closest('#menu') && e.target !== mb) close() });
   menu.onclick = e => { const b = e.target.closest('[data-mn]'); if (!b) return; close(); ({ new: () => nwOpen(), save: () => saveToStorage(true), load: () => $('loadSave').click(), export: () => $('exportBtn').click(), import: () => $('importBtn').click(), scen: scenariosOpen, ending: () => { if (world && world.over) { world.over.ack = false; overCheck() } }, settings: () => toggleDrawer(true), find: () => findToggle(true), tt: () => ttToggle(true), fullscreen: () => toggleFullscreen(), help: helpOpen, about: aboutOpen, ach: achOpen, films: filmsOpen })[b.dataset.mn]() };
   $('modal_x').onclick = modalClose; $('modal').addEventListener('pointerdown', e => { if (e.target === $('modal')) modalClose() });

@@ -1,12 +1,12 @@
 <p align="center"><img src="docs/icon-512.png" width="112" alt="Village Sim icon"></p>
 <h1 align="center">Village Sim</h1>
-<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art drawn in code · a deterministic seeded simulation · plain script tags: no build step, no dependencies<br><sub>v0.59 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
+<p align="center"><b>A watch-mostly village that grows into a civilization.</b><br>Pixel art and a 3D view, all drawn in code · a deterministic seeded simulation · plain script tags, no build step<br><sub>v0.60 · MIT license · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/FEATURES.md">All features</a> · <a href="docs/ARCHITECTURE.md">How it works</a></sub></p>
 
 <h2 align="center"><a href="https://zaat.github.io/village-sim/">▶&nbsp; Play it now in your browser</a></h2>
 <p align="center"><b>One click. No install, no account.</b> Works on a computer, a tablet or a phone.<br><sub>Start a world, then watch it live, or switch to Play and take the lead. <a href="https://zaat.github.io/village-sim/">zaat.github.io/village-sim</a></sub></p>
 
-<p align="center"><a href="https://zaat.github.io/village-sim/"><img src="docs/village-timelapse.gif" width="760" alt="Five years of one village, a frame every four days. Click to play."></a></p>
-<p align="center"><sub>Five years of one village in 44 frames. Nobody is steering: the people plan, build, trade, argue and grow.</sub></p>
+<p align="center"><a href="https://zaat.github.io/village-sim/"><img src="docs/village-flight.webp" width="800" alt="A flight over a village at dusk, past its lighthouse and castle, and over a city of glass towers at night. Click to play."></a></p>
+<p align="center"><sub>Two villages from the game, in its new 3D view (beta). Nobody is steering: the people plan, build, trade, argue and grow.</sub></p>
 
 ## Play
 **[▶ Play it now](https://zaat.github.io/village-sim/)**: it runs in your browser, on a computer or a phone, with nothing to install. Pick a seed and a map in *New world* (islands, archipelago, continent, peninsula, lakeland, river land), watch, and click anyone or anything to find out why it is doing what it is doing. Flip *Watch* to *Play* to give orders, place buildings and lay roads yourself.
@@ -32,6 +32,25 @@ Village Sim is still growing, and every report makes it better. You do not need 
 - **Tools to understand it.** A Concerns panel that warns you, a Stats tab with charts and export, a chronicle, an inspector for every villager, animal and building.
 
 ## Gallery
+### In 3D (beta)
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/v0.60-bay.jpg" alt="A bay with a lighthouse and a castle"><br><sub><b>The bay:</b> a town of 530 people, its lighthouse and its castle.</sub></td>
+<td width="50%"><img src="docs/screenshots/v0.60-night.jpg" alt="Lit windows round a fire at night"><br><sub><b>At night:</b> lit windows, a fire on the square and boats at the piers.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/v0.60-city.jpg" alt="Glass towers behind a beach"><br><sub><b>A city by the sea:</b> the same rules, a hundred years on.</sub></td>
+<td width="50%"><img src="docs/screenshots/v0.60-skyline.jpg" alt="Towers at dusk with mountains behind"><br><sub><b>The skyline at dusk:</b> homes, offices and landmarks of many kinds.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/v0.60-island.jpg" alt="A stadium, a Ferris wheel and a rocket on a green island"><br><sub><b>An island of its own:</b> a stadium, a Ferris wheel and a rocket on its pad.</sub></td>
+<td width="50%"><img src="docs/screenshots/v0.60-winter.jpg" alt="Snowy roofs and a fire among towers"><br><sub><b>Winter:</b> the first fire still burns among the towers.</sub></td>
+</tr>
+</table>
+
+### In pixels
+<p align="center"><img src="docs/village-timelapse.gif" width="640" alt="Five years of one village, a frame every four days"><br><sub>Five years of one village in 44 frames.</sub></p>
+
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/v0.48-space.png" alt="A crewed launch"><br><sub><b>The space age (0.48):</b> five visible launches and a city that looks new.</sub></td>
@@ -54,6 +73,15 @@ Village Sim is still growing, and every report makes it better. You do not need 
 Every release has its own page with a screenshot of that version: see the table below.
 
 ## What's new
+<a href="docs/releases/v0.60.md"><img src="docs/screenshots/v0.60-dusk.jpg" width="560" alt="The bay at dusk in the 3D view: lit windows, a lighthouse, and torches at the castle gate"></a>
+
+**[v0.60 A new dimension](docs/releases/v0.60.md)**
+
+- **3D view (beta)**: walk through your own live village, from the first cabins to a city at night.
+- **Detail on Auto**: the picture adapts to your device, up to Ultra.
+- **Watch again, achievements with points**, songs that rest, and graves you can visit.
+- **A bar that keeps its place, a tidier menu, and much more Spanish.**
+
 <a href="docs/releases/v0.59.md"><img src="docs/screenshots/v0.59-city.png" width="560" alt="A late city from above: glass towers and blue office towers, shops with coloured awnings, a park, police and fire stations, and trucks on the streets"></a>
 
 **[v0.59 The living city](docs/releases/v0.59.md)**
@@ -195,6 +223,7 @@ Off by default, and only available on the published page. When on, the council a
 ## Documentation
 | To find out | Read |
 |---|---|
+| [v0.60](docs/releases/v0.60.md) | A new dimension |
 | [v0.59](docs/releases/v0.59.md) | The living city |
 | [v0.58.1](docs/releases/v0.58.1.md) | Disaster button |
 | [v0.58](docs/releases/v0.58.md) | Rewind and disasters |
@@ -291,7 +320,7 @@ Open the **Diagnostics** panel and use **Copy summary**, or **Copy full report**
 </details>
 
 ## Roadmap
-See the full [roadmap](docs/ROADMAP.md): a living city (a treasury that pays for public works, ranks and ambitions, a city that keeps changing) in v0.41, then getting around, space and generative minds, and a full interface sweep before 1.0. Every item is linked to a GitHub issue and milestone.
+See the full [roadmap](docs/ROADMAP.md): seasons and sound come next, and the 3D view grows out of its beta. Every item is linked to a GitHub issue and milestone.
 
 ## License
-[MIT](LICENSE). © 2026 Zaat. No third-party code, fonts, images or audio are included: the art is drawn in code and the music is generated live.
+[MIT](LICENSE). © 2026 Zaat. The art is drawn in code and the music is generated live; no outside fonts, images or audio are included. The 3D view uses [three.js](https://threejs.org) (MIT, see `lib/three-LICENSE.txt`).

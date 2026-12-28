@@ -15,7 +15,7 @@ Reports are read by the owner, who decides what to do. Bugs and balance problems
 
 ## Changing the code
 - Open an issue or a discussion first, so we agree on the idea before you spend time on it.
-- The game is plain script tags in `index.html`: no build step and no dependencies. Please keep it that way.
+- The game is plain script tags in `index.html`: no build step. The only library is three.js in `lib/`, loaded when the 3D view is opened. Please ask before adding another.
 - The simulation is **deterministic**: the same seed always plays out the same way. Anything that draws random numbers in the simulation has to do so in a fixed order; display-only changes must never touch it.
 - Every user-visible word goes through the translation layer (`i18n`), and every new word needs a Spanish line. `node tools/i18n_missing.js` checks.
 - Run the tests that your change can reach with `tools/check.sh`, and add a test for what you changed. A release needs a green full run. How it all works: [TESTING](docs/TESTING.md), [ARCHITECTURE](docs/ARCHITECTURE.md) and [DEVELOPMENT](docs/DEVELOPMENT.md), which also says how the project is built with an AI assistant.
