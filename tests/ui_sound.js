@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   ok(await ev(() => SND.on === false && SND.ctx === null), 'sound is off and makes no audio context until asked');
   ok(await ev(() => JSON.stringify(sndTrack(42)) === JSON.stringify(sndTrack(42)) && sndTrack(42).name !== sndTrack(43).name + 'x'), 'a track is only a seed: the same seed gives the same track');
   ok(await ev(() => { const names = new Set(); for (let i = 0; i < 60; i++) names.add(sndTrack(i * 977).mode + sndTrack(i * 977).root); return names.size > 6 }), 'seeds give a good variety of keys and modes');
-  await p.click('#sndBtn'); ok(await vis('sndPanel'), 'the music button opens the small panel'); ok(await ev(() => document.getElementById('sndOnOff').textContent === 'Turn on'), 'it offers Turn on');
+  await p.click('#gear'); ok(await vis('sndPanel'), 'music is a card in Settings'); ok(await ev(() => document.getElementById('sndOnOff').textContent === 'Turn on'), 'it offers Turn on');
   await p.click('#sndOnOff'); await p.waitForTimeout(500);
   ok(await ev(() => SND.on && SND.ctx && SND.ctx.state !== 'closed' && !!SND.track), 'turning it on starts a track'); const t1 = await ev(() => SND.track.seed);
   await p.waitForTimeout(1500); ok(await ev(() => SND.step > 4), 'the bed is being scheduled (steps ' + 0 + ')');

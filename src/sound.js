@@ -199,18 +199,15 @@ function sndEvent(type, text) {
 function sndWatch(w) { sndMood(w); sndDrift(w); if (!SND.on) return; if (w.over && !SND.overDone) { SND.overDone = true; if (w.over.kind === 'victory' && !w.over.second) winPlay(w); else sndSwell('over') } if (!w.over) SND.overDone = false }
 function sndWorld(w) { SND.world = w; SND.relief = false; SND.overDone = false; w.listeners.push(sndEvent); if (SND.on) sndSwell('founding', 0.8) }
 
-/* the small panel */
+/* the Music card in Settings */
 function sndUi() {
-  const b = document.getElementById('sndBtn'); if (!b) return; b.classList.toggle('on', SND.on); b.title = SND.on ? 'Music is on (M). Click for the track.' : 'Music is off (M)';
   const p = document.getElementById('sndPanel'); if (!p) return; const tr = SND.track, x = tr ? sndRec(tr.seed) : null, song = SND.on && typeof SONG !== 'undefined' && SONG.on;
   p.querySelector('#sndName').textContent = song ? i18n('The colony song') : tr ? tr.name : 'No track yet'; p.querySelector('#sndOnOff').textContent = SND.on ? 'Turn off' : 'Turn on'; p.querySelector('#sndSub').textContent = tr ? 'track ' + tr.seed + ' · ' + tr.mode + ' · ' + tr.bpm + ' bpm' : 'Music is made as you play';
   p.querySelector('#sndUp').classList.toggle('on', !!x && x.r === 1); p.querySelector('#sndDown').classList.toggle('on', !!x && x.r === -1); p.querySelector('#sndVol').value = Math.round(SND.vol * 100);
 }
 function sndInit() {
   sndLoad(); try { const v = parseFloat(localStorage.getItem(SND_VOL)); if (v >= 0 && v <= 1) SND.vol = v } catch (e) { }
-  const $ = id => document.getElementById(id), b = $('sndBtn'), p = $('sndPanel'); if (!b || !p) return;
-  b.onclick = e => { e.stopPropagation(); p.style.display = p.style.display === 'block' ? 'none' : 'block'; sndUi() };
-  p.onclick = e => e.stopPropagation(); document.addEventListener('click', () => { p.style.display = 'none' });
+  const $ = id => document.getElementById(id), p = $('sndPanel'); if (!p) return;
   $('sndOnOff').onclick = () => sndSet(!SND.on); $('sndSkip').onclick = () => { if (!SND.on) sndSet(true); else if (typeof SONG !== 'undefined' && SONG.on) songEnd(1); else sndNext(true) }; $('sndUp').onclick = () => sndRate(1); $('sndDown').onclick = () => sndRate(-1); $('sndVol').oninput = e => sndVol(e.target.value / 100);
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key.toLowerCase() === 'm') sndSet(!SND.on) });
   if (SND_ENDPOINT) { const s = $('sndShareRow'); if (s) { s.style.display = 'flex'; const cb = $('sndShare'); try { cb.checked = localStorage.getItem(SND_SEND) === '1' } catch (e) { } cb.onchange = () => { try { localStorage.setItem(SND_SEND, cb.checked ? '1' : '0') } catch (e) { } } } }

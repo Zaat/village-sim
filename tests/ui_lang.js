@@ -27,6 +27,10 @@ const { chromium } = require('playwright');
   ok(await p.evaluate(() => document.documentElement.lang === 'es' && document.querySelector('[data-mn=about]').textContent === 'Acerca de' && document.getElementById('set_lang').value === 'es'), 'a Spanish browser starts in Spanish');
   ok(await p.evaluate(() => !!document.getElementById('app') && typeof world === 'object' && world.vills.length > 0), 'the game runs in Spanish');
   ok(e2.length === 0, 'no page errors in Spanish: ' + e2.slice(0, 2).join('; '));
+  // v0.60: the news of the village, whole sentences only; the manual; export and import in Saves
+  ok(await p.evaluate(() => i18nText('Ada and Ivo became friends.') === 'Ada e Ivo se hicieron amigos.' && i18nText('Fire! A cabin has caught fire, with Osric inside.') === '¡Fuego! Se ha incendiado un edificio (cabaña), con Osric dentro.' && i18nText('Spring arrives. Quite unknown words here.') === 'Spring arrives. Quite unknown words here.'), 'news in Spanish: ' + await p.evaluate(() => i18nText('Fire! A cabin has caught fire, with Osric inside.')));
+  ok(await p.evaluate(() => { helpOpen(); const a = /La idea/.test($('modal_b').textContent); modalClose(); return a }), 'the manual is in Spanish');
+  await p.evaluate(() => savesOpen()); await p.waitForTimeout(500); ok(await p.evaluate(() => $('sv_exp').textContent === 'Exportar archivo' && $('sv_imp').textContent === 'Importar archivo'), 'Saves has export and import');
   // French browser: not supported, English
   await ctx.close(); ctx = await b.newContext({ locale: 'fr-FR', viewport: { width: 1400, height: 900 } }); p = await ctx.newPage(); await p.goto(url); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   ok(await p.evaluate(() => document.documentElement.lang === 'en'), 'an unsupported browser language gives English');

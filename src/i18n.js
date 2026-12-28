@@ -215,6 +215,7 @@ const I18N = {
     'Several harder switches are on: expect slow early growth and setbacks.': 'Hay varios interruptores difíciles activos: espera un crecimiento inicial lento y reveses.',
     'Language': 'Idioma', 'the game text; your browser language is used the first time': 'el texto del juego; la primera vez se usa el idioma de tu navegador',
     // menu
+    'day': 'día', 'Films come with the space age: the first rocket, a satellite, a probe, a crew, a station, a colony.': 'Las películas llegan con la era espacial: el primer cohete, un satélite, una sonda, una tripulación, una estación, una colonia.', 'Full screen': 'Pantalla completa', 'This village': 'Esta aldea', 'Start another': 'Empezar otra', 'Files': 'Archivos', 'Music': 'Música', 'Turn off': 'Desactivar', 'Music is made as you play': 'La música se crea mientras juegas',
     'New world…': 'Mundo nuevo…', 'Resume': 'Reanudar', 'Scenarios…': 'Escenarios…', 'Full screen (X)': 'Pantalla completa (X)', 'Layout': 'Diseño', 'Docked': 'Acoplado', 'Overlay': 'Superpuesto', 'Clean': 'Limpio', 'Show tips again': 'Mostrar los consejos otra vez', 'How to play': 'Cómo jugar', 'About': 'Acerca de',
     'Tree of knowledge': 'Árbol del conocimiento', 'Tree of knowledge…': 'Árbol del conocimiento…',
     // new world dialog
@@ -585,7 +586,8 @@ function i18nText(en) {
   const tbl = I18N.lang === 'es' ? I18N.ES : null, has = k => tbl && Object.prototype.hasOwnProperty.call(tbl, k);
   if (has(en)) return tbl[en]; // v0.47: a line whose table key keeps its own spaces ('Approve: ') is found as written
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(en), hit = has(m[2]) ? tbl[m[2]] : null;
-  return hit == null ? en : m[1] + hit + m[3];
+  if (hit != null) return m[1] + hit + m[3];
+  const pt = typeof i18nPat === 'function' ? i18nPat(m[2]) : null; return pt === null ? en : m[1] + pt + m[3]; // v0.60: the news of the village (i18n_events.js)
 }
 function i18n(en, args) {
   let s = i18nText(en);

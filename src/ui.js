@@ -304,7 +304,9 @@ async function savesOpen() {
     ${fixed ? `<div class="svhead">${i18n('Automatic')}</div>${fixed}` : ''}
     <div class="svhead">${i18n('Yours')}<span>${i18n('{n} of {max}', { n: named.length, max: SAVES.MAX })}</span></div>
     ${full ? `<div class="hint">${i18n('Delete one to make room.')}</div>` : ''}${named.length ? named.map(r => row(r, escHtml(r.name || 'Save'), own(r))).join('') : `<div class="hint">${i18n('No saves of your own yet.')}</div>`}
-    <div class="hint" style="margin-top:8px">${i18n('Kept in this browser only. Export file makes a copy you keep.')}</div>`);
+    <div class="svhead">${i18n('Files')}</div><div class="btnrow"><button id="sv_exp">${i18n('Export file')}</button><button id="sv_imp">${i18n('Import file')}</button></div>
+    <div class="hint" style="margin-top:6px">${i18n('Kept in this browser only. Export file makes a copy you keep.')}</div>`);
+  $('sv_exp').onclick = () => exportFile(); $('sv_imp').onclick = () => { modalClose(); $('importFile').click() };
   const body = $('modal_b'), snap = () => JSON.stringify(serializeWorld(world)), meta = () => ({ ...listMeta(world), speed });
   body.querySelectorAll('canvas.svart').forEach(c => saveArt(c, +c.dataset.pop));
   const shut = () => body.querySelectorAll('.svmenu').forEach(m => { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', 'false') });
@@ -1152,15 +1154,13 @@ mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId);
 /* ---------- v0.50 (#222): the second world ---------- */
 let viewCol = false, colUnseen = false, colCount = -1, colSigSeen = '', colTab = 'people', colHtml = '';
 /* v0.50: keep notices clear of the control bar when it wraps (phones): --ctlb is the bar's bottom edge, measured in the map area */
-function ctlBottom() { const c = $('ctl'), t = $('toasts'), host = t && t.offsetParent; if (!c || !host) return; const v = Math.round(c.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 6); host.style.setProperty('--ctlb', v + 'px') }
-/* v0.58.1 (#434): when the bar would need a second line, the music button moves into the menu; every other button stays */
-function ctlFit() { const c = $('ctl'), B = document.body.classList, s = $('sndBtn'); if (!c || !s) return; B.remove('sndfold', 'oneline'); const W = $('stage').clientWidth; if (W <= 560) B.add('sndfold'); else if (s.offsetWidth && $('menuBtn').offsetTop > $('playBtn').offsetTop + 12) B.add('sndfold');
-  /* v0.60: on a phone the date and the bar share one line when both fit (the date shows the season as a picture; a tap tells the rest) */
-  if (W <= 560) { B.add('oneline'); if ($('hud').offsetWidth + c.offsetWidth + 20 > W || $('menuBtn').offsetTop > $('playBtn').offsetTop + 12) B.remove('oneline') } ctlBottom() }
+function ctlBottom() { const c = $('ctl'), t = $('toasts'), host = t && t.offsetParent; if (!c || !host) return; const top = host.getBoundingClientRect().top, v = Math.round(c.getBoundingClientRect().bottom - top + 6); host.style.setProperty('--ctlb', v + 'px'); host.style.setProperty('--topb', (document.body.classList.contains('hudlow') ? Math.round($('hud').getBoundingClientRect().bottom - top + 6) : v) + 'px') }
+/* v0.60: the bar always keeps its place in the top corner. The date sits beside it when both fit, and below it when they do not */
+function ctlFit() { const c = $('ctl'), h = $('hud'), B = document.body.classList; if (!c || !h) return; B.remove('hudlow'); const W = $('stage').clientWidth, off = getComputedStyle(h).display === 'none'; if (!off && h.offsetWidth + c.offsetWidth + (W <= 560 ? 20 : 34) > W) B.add('hudlow'); ctlBottom() }
 $('hud').addEventListener('click', () => { if (!world) return; const w = world; const wn = $('hudWarn'); puNote(i18n(SEASONS[w.season]) + ' ' + w.seasonDay + ', ' + i18n('Y{n}', { n: w.year }) + ' · ' + $('hud').title + (wn.textContent && wn.style.display !== 'none' ? ' · ' + wn.textContent : '')) });
 { const e = document.documentElement; if ($('mn_fs') && !e.requestFullscreen && !e.webkitRequestFullscreen) $('mn_fs').style.display = 'none' }        // an iPhone has no full screen for a page
 $('sideFold').onclick = () => { const on = document.body.classList.toggle('sidefold'); $('sideFold').textContent = on ? '‹' : '›'; try { resizeRender() } catch (e) { } };
-try { if ($('ctl') && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => requestAnimationFrame(ctlFit)); o.observe($('ctl')); o.observe($('stage')) } addEventListener('resize', ctlFit) } catch (e) { }
+try { if ($('ctl') && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => requestAnimationFrame(ctlFit)); o.observe($('ctl')); o.observe($('stage')); o.observe($('hud')) } addEventListener('resize', ctlFit) } catch (e) { }
 /* v0.50 (#287): a small toast for each new achievement; it fades by itself, never pauses or steals focus, and can be turned off in Settings. Nothing shows for what a loaded game already had. */
 let achShown = -1, achWorld = null;
 function achUpdate() {
@@ -1293,7 +1293,7 @@ function setSpeed(s) {
   DBG.speedSince = performance.now();
   speed = s; if (s > 0) lastSpeed = s;
   document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === s));
-  $('playBtn').textContent = s > 0 ? '⏸' : '▶'; $('playBtn').classList.toggle('paused', s === 0); $('spLabel').textContent = speedText(s);
+  $('playBtn').innerHTML = `<svg class="ic" aria-hidden="true"><use href="#${s > 0 ? 'i-pause' : 'i-play'}"/></svg>`; $('playBtn').classList.toggle('paused', s === 0); $('spLabel').textContent = speedText(s);
 }
 const stepSpeed = dir => { const cur = speed > 0 ? speed : lastSpeed; let i = SPEED_STEPS.findIndex(x => x >= cur); if (i < 0) i = SPEED_STEPS.length - 1; if (dir > 0 && SPEED_STEPS[i] <= cur) i++; else if (dir < 0) i--; setSpeed(SPEED_STEPS[clamp(i, 0, SPEED_STEPS.length - 1)]) };
 const advance = big => { if (tt) return; pendingTicks += CFG.TPD * (big ? CFG.DPS : 1); if (speed > 0) { lastSpeed = speed; setSpeed(0) } };

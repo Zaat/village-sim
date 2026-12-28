@@ -28,7 +28,7 @@ function v3Fail(e) { dbgNote('3d', e); V3.fault = true; V3.on = false; v3Show(fa
 function v3Show(on) { if (V3.shown === on) return; V3.shown = on; if (V3.cv) V3.cv.style.visibility = V3.over.style.visibility = on ? 'visible' : 'hidden'; R.v3 = on; if (!on) { if (R.cam) clampCam() } v3Tag() }
 function v3Toggle(force) {
   const on = force === undefined ? !V3.on : force; if (on === V3.on) return; V3.on = on; if (!on) { v3Show(false); v3Tag(); return } v3Tag(); if (V3.view) { V3.view.resume(); return }
-  v3Load().then(() => { if (V3.view) return; const c = document.createElement('canvas'); c.id = 'cv3'; c.style.visibility = 'hidden'; const o = document.createElement('canvas'); o.id = 'cv3o'; o.style.visibility = 'hidden'; $('cv').after(c); c.after(o); V3.cv = c; V3.over = o; v3Pointer(c); c.addEventListener('webglcontextlost', e => { e.preventDefault(); v3Fail(new Error('graphics context lost')) }); V3.view = V3D.createView(c, { cam: () => R.cam }); R.v3p = V3.view.project; V3.view.detail(v3Detail()) }).catch(v3Fail);
+  v3Load().then(() => { if (V3.view) return; const c = document.createElement('canvas'); c.id = 'cv3'; c.style.visibility = 'hidden'; const o = document.createElement('canvas'); o.id = 'cv3o'; o.style.visibility = 'hidden'; $('cv').after(c); c.after(o); V3.cv = c; V3.over = o; v3Pointer(c); c.addEventListener('webglcontextlost', e => { e.preventDefault(); v3Fail(new Error('graphics context lost')) }); V3.view = V3D.createView(c, { cam: () => R.cam }); R.v3p = V3.view.project; R.v3see = V3.view.inSight; V3.view.detail(v3Detail()) }).catch(v3Fail);
 }
 function v3Pointer(c) {
   const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };

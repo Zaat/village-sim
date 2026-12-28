@@ -6,7 +6,7 @@ const { h2, kit, mat } = V3D;
 const PI2 = Math.PI * 2, COOL = '190,220,255', WARM = '255,176,92';
 /* f: frame or stone, g: glass, k: wall pattern (0 punched, 1 curtain, 2 bands, 3 fins, 4 steel grid, 5 balconies, 6 diagonal, 7 piers) */
 const P = {
-  black: { f: '#202327', g: '#3a332a', k: 4 }, char: { f: '#3a3f45', g: '#33424f', k: 3 }, night: { f: '#26313f', g: '#1b3a5c', k: 1 }, bronze: { f: '#5e4230', g: '#5b4632', k: 3 }, gold: { f: '#8f7038', g: '#c2954a', k: 1 },
+  black: { f: '#202327', g: '#3a332a', k: 4 }, char: { f: '#3a3f45', g: '#33424f', k: 3 }, night: { f: '#26313f', g: '#1b3a5c', k: 1 }, bronze: { f: '#5e4230', g: '#5b4632', k: 3 }, gold: { f: '#cdbb94', g: '#6f5c3e', k: 7 },
   silver: { f: '#c3ced5', g: '#86a9bd', k: 1 }, sky: { f: '#dfe7ea', g: '#5b8fb5', k: 3 }, teal: { f: '#5d8f89', g: '#3f7f7d', k: 1 }, white: { f: '#efede6', g: '#53707e', k: 5 }, white2: { f: '#f1efe9', g: '#6c8794', k: 2 }, diag: { f: '#eceeee', g: '#54809c', k: 6 }, darkdiag: { f: '#2c3138', g: '#4a6a80', k: 6 },
   lime: { f: '#d3c6a8', g: '#39424b', k: 7 }, sand: { f: '#c9ae84', g: '#46525a', k: 7 }, grey: { f: '#a8a49b', g: '#4a555c', k: 0 }, brick: { f: '#93503b', g: '#2f3a42', k: 0 }, terra: { f: '#b9694a', g: '#3d4c58', k: 3 }, plum: { f: '#6d4550', g: '#3e4a5a', k: 7 }, cream: { f: '#e6dac0', g: '#54646c', k: 5 }, stone: { f: '#b9b3a6', g: '#3e4a53', k: 7 }
 };

@@ -1046,7 +1046,7 @@ function drawBubbles(g, w, selV, now, tlx, tly, z) {
     const forced = pinned || v.id === selId; if (mode === 'off' && !forced) continue;
     const p3 = R.v3 && R.v3p ? R.v3p(v.x + (v.sx || 0), v.y + (v.sy || 0), v.stage() === 'child' ? 0.42 : 0.6, v) : null, sx = p3 ? p3[0] : ((v.x + (v.sx || 0)) * T - tlx) * z, sy = p3 ? p3[1] : ((v.y + (v.sy || 0)) * T - 16 * (v.stage() === 'child' ? 0.7 : 1) - tly) * z;
     if (sx < -30 || sy < -30 || sx > R.vw + 30 || sy > R.vh + 60) continue;
-    if (p3 && !forced && p3[2] > R.v3far) continue;                 // 3D: only people near the middle of the picture speak
+    if (p3 && !forced && (p3[2] > R.v3far || R.v3see && !R.v3see(v.x, v.y, v))) continue;                 // 3D: only people near the middle of the picture speak
     const key = th.tick + ':' + th.kind, s = V.shown.get(v.id);
     if (s && s.key === key) { if (pinned || paused || now - s.t0 < s.life) act.push({ v, th, sx, sy, s, forced }); continue }
     if (!forced && w.tick - th.at > 240) continue;                    // a stale thought is not worth starting
@@ -1066,6 +1066,8 @@ function drawBubbles(g, w, selV, now, tlx, tly, z) {
       const opts = [[c.th.long, c.th.short, c.th.emo], ...c.th.alts], ok = opts.find(o => !rec.has(o[0]) || now - rec.get(o[0]) > 90000) || opts[0];
       c.th.long = ok[0]; c.th.short = String(ok[1]).slice(0, 14); c.th.emo = ok[2];
     }
+    if (!c.forced && act.some(b => b.th.long === c.th.long)) continue;        // never the same words twice on screen
+    if (!c.forced && c.th.kind === 'say' && now - (rec.get(c.th.long) || -1e9) < 45000) continue;
     rec.set(c.th.long, now); catN[c.th.cat] = (catN[c.th.cat] || 0) + 1;
     const txt = textOf(c.th, c.v, c.forced), life = mode === 'long' || c.forced ? Math.min(11000, 4200 + txt.length * 70) : mode === 'short' ? 3800 : 2400;
     const s = { key: c.th.tick + ':' + c.th.kind, t0: now, life }; V.shown.set(c.v.id, s); act.push({ ...c, s });
