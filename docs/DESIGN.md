@@ -307,7 +307,7 @@ The first land took its mountains straight from the high ground of one smooth no
 - **One stock for the whole town stays.** Loads on carts, trucks and ships are the picture of work that is really done; there is no delivery economy per building.
 - **A healthy home is almost never taken** for a public building: worn-out homes and spare fields first.
 - **Harm follows the circumstances (`calBrace` in `src/calamity.js`).** There is no target for how many die. Warning, sleep, the building, and what the village has learned decide it. Measured on a town of 529, six strong tornadoes by day: 23 deaths before, 11 now, 4 with Civil defence.
-- **One card, one order.** The player reads one short card and closes it. The only order after a disaster is Rebuild stronger; doing nothing is a fair choice too.
+- **One card, one order.** The player reads one short card and closes it. How to rebuild is asked in the concern, not on the card (v0.60): Homes back fast, Rebuild stronger, or nothing, each with its own price.
 
 ## 38. A second way to look at the same village (v0.60)
 - **3D is a view, not a second game.** It reads the village and never writes to it, so the same seed gives the same life in pixels and in 3D. The pixel map stays, and any fault leads back to it with one message.

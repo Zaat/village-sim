@@ -35,6 +35,8 @@ const IC = {
   nudge_work: '<path d="M3 13l6-6M7 3h4l2 2-2 2-1-1-3 1z"/>',
   nudge_ease: '<path d="M8 2v12M3 14h10M3 5h10M3 5l-2 5a2 2 0 0 0 4 0zM13 5l-2 5a2 2 0 0 0 4 0z"/>',
   nudge_reconcile: '<path d="M1 8l3-3 4 2 4-2 3 3-3 3-2-1-2 2-2-2-2 1z"/>',
+  d_strong: '<path d="M2 13h12M3 13V6l5-4 5 4v7M3 9.5h10M6.5 13V9.5M9.5 9.5V6"/>', d_quick: '<path d="M2 8l6-5 6 5M4 7v7h8V7M9 7l-2 3h2.4l-2 3"/>',
+  pin: '<path d="M8 14.5C5 11 3.5 9 3.5 6.5a4.5 4.5 0 0 1 9 0C12.5 9 11 11 8 14.5z"/><circle cx="8" cy="6.5" r="1.6"/>', mute: '<path d="M8 2.2a3.8 3.8 0 0 0-3.8 3.8v3l-1.2 2h10l-1.2-2V6A3.8 3.8 0 0 0 8 2.2zM6.6 13a1.4 1.4 0 0 0 2.8 0M2 14L14 2"/>',
   shield: '<path d="M8 1l6 2v5c0 3-3 6-6 7-3-1-6-4-6-7V3z"/>', drop: '<path d="M8 1c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z"/>',
   flag: '<path d="M3 15V2M3 3h9l-2 3 2 3H3"/>', bell: '<path d="M8 2a4 4 0 0 0-4 4v3l-1 2h10l-1-2V6a4 4 0 0 0-4-4zM6.5 13a1.5 1.5 0 0 0 3 0"/>',
   limit: '<circle cx="8" cy="8" r="6"/><path d="M4.8 8h6.4"/>',
@@ -105,7 +107,7 @@ function concernsReset() {
   for (const c of C.list) if (c.sev >= 2 && !(C.muted[c.key] > world.day)) addToast(c);
 }
 function ordersLine(w) {
-  const bits = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'muster', 'fortify', 'prospect', 'save_colony', 'feast', 'd_strong'].filter(id => orderLeft(w, id) > 0).map(id => `${escapeHtml(RESPONSES[id].label)} (${orderLeft(w, id)}d)`);
+  const bits = ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'muster', 'fortify', 'prospect', 'save_colony', 'feast', 'd_strong', 'd_quick'].filter(id => orderLeft(w, id) > 0).map(id => `${escapeHtml(RESPONSES[id].label)} (${orderLeft(w, id)}d)`);
   return bits.length ? `<div class="cnorders">${icon('check', 12)} In force: ${bits.join(' · ')}</div>` : '';
 }
 /* v0.50 (#291): the limit card, muted and without fix buttons: what is holding the village back, then what could change it. "Got it" folds it to one line. */
@@ -119,7 +121,7 @@ function limitHtml(w) {
 /* v0.42 Orders panel (v0.47: closed by default, grouped, labelled as controls). Gentle also names the one order it suggests; harder levels do not. */
 const ORDER_GROUPS = [['Work and food', ['ration', 'hands_food', 'hands_fuel', 'hands_stone', 'hands_build', 'allhands', 'prospect', 'feast']], ['Defence', ['muster', 'fortify', 'buy_peace', 'build_defences']], ['Ask the council', ['nudge_family', 'nudge_work', 'nudge_ease', 'nudge_reconcile']], ['The colony ship', ['build_launch', 'save_colony', 'ship_now']]];       // v0.51 (#306): the last group shows only once rocketry is known
 function ordersPanel(w, nOpen) {
-  { const D = ORDER_GROUPS[1][1], on = calToRebuild(w) > 0 || calOrder(w, 'd_strong'), i = D.indexOf('d_strong'); if (on && i < 0) D.push('d_strong'); else if (!on && i >= 0) D.splice(i, 1) }       // v0.59: listed only while something has to be rebuilt
+  { const D = ORDER_GROUPS[1][1], on = calToRebuild(w) > 0 || calOrder(w, 'd_strong') || calOrder(w, 'd_quick'), i = D.indexOf('d_strong'); if (on && i < 0) D.push('d_strong', 'd_quick'); else if (!on && i >= 0) D.splice(i, 2) }       // v0.59: listed only while something has to be rebuilt
   const gentle = hardOf(w).name === 'Gentle', adv = gentle ? orderAdvice(w) : null;
   const rows = ORDER_GROUPS.filter(([g]) => g !== 'The colony ship' || w.has('rocketry')).map(([g, ids]) => `<div class="cnogrp">${escapeHtml(g)}</div>` + ids.map(id => { const r = RESPONSES[id], left = orderLeft(w, id); return `<div class="cnord${adv && adv.id === id ? ' adv' : ''}">${respButton(w, id, '')}<small class="hint">${left ? '<b class="cnon">in force, ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b> · ' : ''}${escapeHtml(r.blurb)}</small></div>` }).join('')).join('');
   return `<details id="cnOrders" class="cnorders2"${cnUI.ordersOpen ? ' open' : ''}><summary class="cnordsum">${icon('gear', 15)}<span>Give an order</span>${adv ? `<small>suggested: ${escapeHtml(RESPONSES[adv.id].label)}</small>` : ''}</summary>${adv ? `<div class="hint">${escapeHtml(adv.why)}</div>` : ''}${rows}</details>`;
@@ -127,7 +129,7 @@ function ordersPanel(w, nOpen) {
 function respButton(w, id, key, big) {
   const s = responseState(w, id), why = s.wait ? `ready in ${s.wait} day${s.wait === 1 ? '' : 's'}` : s.why, cost = costText(s.cost);
   const tip = escapeHtml(s.blurb + (cost ? ' Costs ' + cost + '.' : '') + (why ? ' (' + why + ')' : ''));
-  return `<button class="oib${big ? ' big' : ''}" data-resp="${id}" data-key="${escapeHtml(key)}" ${s.ok ? '' : 'disabled'} title="${tip}">${icon(id, big ? 26 : 16)}<span class="oil">${escapeHtml(s.label)}${cost && s.ok ? `<small>${escapeHtml(cost)}</small>` : ''}${why ? `<small>${escapeHtml(why)}</small>` : ''}</span></button>`;
+  return `<button class="oib${big ? ' big' : ''}" data-resp="${id}" data-key="${escapeHtml(key)}" ${s.ok ? '' : 'disabled'} title="${tip}">${icon(id, big ? 26 : 16)}<span class="oil">${escapeHtml(s.label)}${cost && s.ok ? `<small>${escapeHtml(cost)}</small>` : ''}${s.ok && RESPONSES[id].gist ? `<small>${escapeHtml(RESPONSES[id].gist)}</small>` : ''}${why ? `<small>${escapeHtml(why)}</small>` : ''}</span></button>`;
 }
 const STATE_NAME = { attention: 'Needs your attention', responding: 'Responding', easing: 'Easing', failed: "Didn't work" };
 const cnBar = (f, cls) => `<div class="cnbar ${cls || ''}"><i style="width:${Math.round(clamp(f, 0, 1) * 100)}%"></i></div>`;
@@ -148,20 +150,20 @@ function actsHtml(w, acts, skip) {
   return folded + live.map(a => actHtml(w, a)).join('');
 }
 function concernHtml(w, c) {
-  const st = concernState(w, c), acts = c.acts || [], arrow = st.trend > 0 ? '▲ worsening' : st.trend < 0 ? '▼ easing' : '● steady';
+  const st = concernState(w, c), acts = c.acts || [], arrow = st.trend > 0 ? '▲ worsening' : st.trend < 0 ? '▼ easing' : '';
   const gentle = hardOf(w).name === 'Gentle', fits = (c.fix || []).filter(id => RESPONSES[id]), inForce = fits.filter(id => orderLeft(w, id) > 0);
   const chips = inForce.map(id => `<span class="cnchip" title="${escapeHtml(RESPONSES[id].blurb)}">${icon('check', 12)} ${escapeHtml(RESPONSES[id].label)} · ${orderLeft(w, id)}d left</span>`).join('');
   const free = fits.filter(id => !inForce.includes(id)).sort((a, b) => responseState(w, b).ok - responseState(w, a).ok);       // v0.51 (#307): a button that cannot be pressed now stays on the card, greyed, with the reason (it used to vanish while a try on it was live)
-  const pick = gentle ? (free.find(id => responseState(w, id).ok) || free[0]) : null, shown = gentle ? (pick ? [pick] : []) : free.slice(0, 3);
-  const side = `${c.at && !(typeof viewCol !== 'undefined' && viewCol) ? `<button data-loc="${c.at.x},${c.at.y}"${c.at.b ? ` data-locb="${c.at.b}"` : ''}${c.at.o ? ` data-loco="${c.at.o}"` : ''} title="Centre the map on this and show it">Locate</button>` : ''}<button data-mute="${escapeHtml(c.key)}" title="Hide this concern for a year">Mute</button>`;
-  const btns = shown.map(id => respButton(w, id, c.key, gentle)).join('') + side;
+  const pick = gentle ? (free.find(id => responseState(w, id).ok) || free[0]) : null, TWO = ['d_quick', 'd_strong'], shown = gentle ? (pick ? (TWO.includes(pick) ? free.filter(id => TWO.includes(id)) : [pick]) : []) : free.slice(0, 3);
+  const side = `${c.at && !(typeof viewCol !== 'undefined' && viewCol) ? `<button data-loc="${c.at.x},${c.at.y}"${c.at.b ? ` data-locb="${c.at.b}"` : ''}${c.at.o ? ` data-loco="${c.at.o}"` : ''} class="cni" title="Locate" aria-label="Locate">${icon('pin', 16)}</button>` : ''}<button data-mute="${escapeHtml(c.key)}" class="cni" title="Mute for a year" aria-label="Mute for a year">${icon('mute', 16)}</button>`;
+  const btns = shown.map(id => respButton(w, id, c.key, gentle)).join('');
   const last = acts[acts.length - 1], note = st.state === 'failed' && last ? `<div class="cnfail">${escapeHtml(last.label)} ${last.status === 'declined' ? 'was declined' : last.status === 'lapsed' ? 'got no answer' : 'has ended'}, and the trouble remains. Try something else.</div>` : '';
-  return `<div class="cn ${c.sev >= 2 ? 'crit' : 'watch'} st-${st.state}"><div class="cnh"><span class="cnic">${icon(concernIconKey(c), 18)}</span><b>${escapeHtml(c.title)}</b><span class="spill" title="${c.sev >= 2 ? 'Critical' : 'Watch'}${c.urgent ? ', urgent' : ''}">${c.urgent ? 'Urgent · ' : ''}${STATE_NAME[st.state]}</span></div>
-    <div class="cnm">${cnBar(st.frac, st.trend < 0 ? 'ease' : st.trend > 0 ? 'worse' : '')}<small>${arrow}</small></div>
+  return `<div class="cn ${c.sev >= 2 ? 'crit' : 'watch'} st-${st.state}"><div class="cnh"><span class="cnic">${icon(concernIconKey(c), 18)}</span><b>${escapeHtml(c.title)}</b>${st.state === 'attention' && !c.urgent ? '' : `<span class="spill">${st.state === 'attention' ? 'Urgent' : (c.urgent ? 'Urgent · ' : '') + STATE_NAME[st.state]}</span>`}<span class="cnside">${side}</span></div>
+    <div class="cnm">${cnBar(st.frac, st.trend < 0 ? 'ease' : st.trend > 0 ? 'worse' : '')}${arrow ? `<small>${arrow}</small>` : ''}</div>
     <div>${escapeHtml(c.text)}</div>${note}
-    <details class="cndet"${cnUI.detOpen && cnUI.detOpen.has(c.key) ? ' open' : ''} data-dk="${escapeHtml(c.key)}"><summary class="hint">Details · since ${ydTag(c.since)}</summary><div class="hint">${escapeHtml(c.why || '')}</div>${c.adv ? `<div class="hint">Research that could help: <b>${escapeHtml(c.adv.name)}</b> (about ${c.adv.cost} points).</div>` : ''}</details>
+    <details class="cndet"${cnUI.detOpen && cnUI.detOpen.has(c.key) ? ' open' : ''} data-dk="${escapeHtml(c.key)}"><summary class="hint">since ${ydTag(c.since)}</summary><div class="hint">${escapeHtml(c.why || '')}</div>${c.adv ? `<div class="hint">Research that could help: <b>${escapeHtml(c.adv.name)}</b> (about ${c.adv.cost} points).</div>` : ''}</details>
     ${actsHtml(w, acts, inForce)}
-    ${chips ? `<div class="cnchips">${chips}</div>` : ''}<div class="cnr">${btns}</div></div>`;
+    ${chips ? `<div class="cnchips">${chips}</div>` : ''}${btns ? `<div class="cnr">${btns}</div>` : ''}</div>`;
 }
 /* v0.40 council record: title, rating, counts and the stories behind them */
 const CN_OUT = { answered: 'answered', eased: 'eased on its own', bad: 'ended badly' };

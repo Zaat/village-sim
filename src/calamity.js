@@ -129,7 +129,7 @@ const calSheltered = v => !!((v.cur && v.cur.shelter) || v.sleeping);
 /* v0.59 (#435): how likely it is to be killed or buried when the building falls depends on the circumstances, and nothing else. 1 is somebody who is taken by surprise.
    Awake and inside in time: under a beam or a table, away from the windows. Asleep: caught in bed, unless the sirens woke them. A village that has lived through the same thing
    in the last twenty years knows what to do, and so does one with Civil defence, which has shelters too. The order "Take shelter" makes everybody do it well. */
-const CAL_FIRM = 0.72;
+const CAL_FIRM = 0.72, CAL_HASTY = 1.2;
 const calKnows = (w, k) => w.has('civildefence') || (w.cal && w.cal.knew && w.cal.knew[k] != null && w.day - w.cal.knew[k] < 20 * CAL_DPY());
 /* v0.60 (#443): 1 is the risk disasters always had, and it is the middle: circumstances raise it (asleep, inside too late, a weak old house, very young or old)
    as well as lower it (inside in time, solid walls, having been through one). Civil defence makes it clearly smaller. b: the building somebody is in, when it matters */
@@ -146,7 +146,7 @@ function calDamage(w, c, b, amt) {
   if (b.type === 'campfire') return false;
   const beds = b.type === 'house' ? bedsOf(b) : 0, box = { x: b.x, y: b.y, w: b.w, h: b.h }, type = b.type;
   const near = w.vills.filter(v => v.alive && !casDown(v) && (c.k === 'quake' ? c.inb.some(e => e[0] === v.id && e[1] === b.id) : calSheltered(v) && w.nearRect(v.x | 0, v.y | 0, box))), cnt = w.of(type).length;
-  if (b.firm) amt *= CAL_FIRM;       // v0.59: rebuilt stronger after an earlier disaster
+  if (b.firm) amt *= b.firm === 2 ? CAL_HASTY : CAL_FIRM;       // v0.59: rebuilt stronger after an earlier disaster
   if (!damageBuilding(w, b, amt, c.k)) { if ((c.k === 'quake' && b.hp > b.maxHp * 0.6) || (c.k === 'flood' && b.hp > b.maxHp * 0.75)) return false;       // cracks in the plaster: seen to with the ordinary upkeep
     c.tally.roofs++; calMark(w, { k: 'torn', b: b.id, t: w.tick, day: w.day, by: c.k }); return false }
   if (beds) { c.tally.homes++; c.lostBeds = (c.lostBeds || 0) + beds }
@@ -184,7 +184,7 @@ function calCleared(w, e, salvage) {
 }
 /* Recovery takes as long as there is damage. Only a few gangs can be spared from the fields and workshops, one for every thirty-five grown people,
    so a lost roof is a matter of days and a flattened quarter a matter of seasons. The first day goes to the hurt and the dead, and what a meteor burnt must cool for three. First the homes, then the rest. */
-const calGangs = w => Math.max(1, Math.round(w.vills.filter(v => v.isAdult()).length / 35));
+const calGangs = w => Math.max(1, Math.round(w.vills.filter(v => v.isAdult()).length / 35)) * (calOrder(w, 'd_quick') ? 2 : 1);
 const calHomeFirst = (a, b) => (b.t === 'house') - (a.t === 'house') || a.day - b.day || a.y - b.y || a.x - b.x;
 const calTornOf = w => w.cal ? w.cal.marks.filter(m => m.k === 'torn').map(m => w.buildings.get(m.b)).filter(b => b && b.hp < b.maxHp * 0.95) : [];
 /* what an able villager does first after a disaster: torn roofs, then the wreckage */
@@ -203,11 +203,11 @@ function calAfterwork(w, v) {
 const CAL_KEEP = new Set(['house', 'store', 'market', 'plaza', 'tavern', 'workshop']);
 function calWaiting(w, type) { const C = w.cal; return !!C && (!!C.redo || (C.wrecks || []).length > 0) && (CAL_KEEP.has(type) || !!SERVICES[type]) && ((C.wrecks || []).some(e => e.t === type) || (C.redo || []).some(e => e.t === type)) }
 /* v0.59: the order "Rebuild stronger": a quarter more wood, half as much again of stone (and some stone in everything), and half as long again to build */
-function calStrongSite(bp) { if (!bp.strong) return; bp.cost = { wood: Math.ceil(bp.cost.wood * 1.25), stone: Math.ceil(bp.cost.stone * 1.5) + 3 }; bp.time = Math.round(bp.time * 1.5) }
+function calStrongSite(bp) { if (!bp.strong) return; if (bp.strong === 2) { bp.cost = { wood: Math.ceil(bp.cost.wood * 1.4), stone: bp.cost.stone }; bp.time = Math.round(bp.time * 0.55); return }       /* v0.60, bp.strong 2: "Homes back fast": light timber, up in half the time, weaker in the next disaster */ bp.cost = { wood: Math.ceil(bp.cost.wood * 1.25), stone: Math.ceil(bp.cost.stone * 1.5) + 3 }; bp.time = Math.round(bp.time * 1.5) }
 const calToRebuild = w => w.cal ? (w.cal.wrecks || []).length + (w.cal.redo || []).filter(e => !e.bp).length : 0;
 /* once the ground is clear the same buildings go up again, a few at a time and as wood and stone allow */
 function calRebuild(w) {
-  const C = w.cal; if (!C.redo) return; const strong = calOrder(w, 'd_strong'), busy = () => w.bps.filter(b => b.redo && b.alive).length, G = Math.min(3, calGangs(w));
+  const C = w.cal; if (!C.redo) return; const strong = calOrder(w, 'd_strong'), busy = () => w.bps.filter(b => b.redo && b.alive).length, quick = !strong && calOrder(w, 'd_quick'), G = quick ? Math.min(8, calGangs(w)) : Math.min(strong ? 2 : 3, calGangs(w));
   for (const e of C.redo.slice().sort(calHomeFirst)) {
     const drop = () => C.redo.splice(C.redo.indexOf(e), 1), up = w.buildings.get(w.bmap[e.y * CFG.W + e.x]);
     if (e.bp) { if (!w.bps.some(b => b.redo === e.bp)) { if (up) drop(); else e.bp = 0 } continue }
@@ -216,10 +216,10 @@ function calRebuild(w) {
     for (let dy = 0; dy < e.h; dy++) for (let dx = 0; dx < e.w; dx++) { const i = (e.y + dy) * CFG.W + e.x + dx; if (w.bmap[i] || w.bpAt.has(i) || (calWater(w.terr[i]) && !e.stilt)) ok = false }
     if (!ok) { drop(); continue }
     for (let dy = 0; dy < e.h; dy++) for (let dx = 0; dx < e.w; dx++) { const i = (e.y + dy) * CFG.W + e.x + dx; if (w.feat[i]) w.clearTile(i); w.road[i] = 0 }
-    e.bp = (C.nbp = (C.nbp || 0) + 1); const bp = makeBp(w, e.t, e.x, e.y, { redo: e.bp, ...(strong ? { strong: true } : {}), ...(e.dir ? { dir: e.dir } : {}), ...(e.stilt ? { stilt: true } : {}) }); calStrongSite(bp); bp.time = Math.round(bp.time * 2.5);
+    e.bp = (C.nbp = (C.nbp || 0) + 1); const bp = makeBp(w, e.t, e.x, e.y, { redo: e.bp, ...(strong ? { strong: true } : quick ? { strong: 2 } : {}), ...(e.dir ? { dir: e.dir } : {}), ...(e.stilt ? { stilt: true } : {}) }); calStrongSite(bp); bp.time = Math.round(bp.time * 2.5);
   }
   if (!C.redo.length && !(C.wrecks || []).length && !C.marks.some(m => m.k === 'torn')) {
-    delete C.redo; delete C.had; if (w.concerns && w.concerns.orders.d_strong) w.concerns.orders.d_strong = 0; const d = w.day - (C.since || w.day);
+    delete C.redo; delete C.had; if (w.concerns) for (const o of ['d_strong', 'd_quick']) if (w.concerns.orders[o]) w.concerns.orders[o] = 0; const d = w.day - (C.since || w.day);
     w.emit('event', `Everything that fell has been rebuilt, ${d} days after the disaster.`, { kind: 'rebuilt', at: { x: w.cx, y: w.cy } });
   }
 }

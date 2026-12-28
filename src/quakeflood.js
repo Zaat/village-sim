@@ -111,9 +111,15 @@ function launchCalamity(w, kind, x, y, size) {
 const calTrapped = w => w.vills.filter(v => v.trap).length;
 function calConcern(w) {
   const c = w.cal && w.cal.cur, live = c && c.called, ph = live ? calPhase(w) : null, fires = burningOf(w).length, under = calTrapped(w), fix = [];
-  if (!live && !fires && !under) return null;
+  /* v0.60: when it is over and three or more buildings have to go up again, the concern stays: how to rebuild is the choice left to make */
+  const L = w.cal && w.cal.last, left = calToRebuild(w), was = w.concerns && w.concerns.list.find(x => x.key === 'disaster'), redo = !live && !fires && !under && !!L && w.day - L.day < 64 && left >= (was ? 1 : 3);
+  if (!live && !fires && !under && !redo) return null; const poor = w.vills.filter(v => !v.home).length, slim = w.stock.stone < left * 8;
   if (live && ph !== 'after') fix.push(c.k === 'flood' ? 'd_high' : c.k === 'quake' ? 'd_search' : 'd_shelter'); if (fires) fix.push('d_fire'); if (under && !fix.includes('d_search')) fix.push('d_search');
-  if (calToRebuild(w) && ph !== 'warn' && ph !== 'strike') fix.push('d_strong');
+  if (calToRebuild(w) && ph !== 'warn' && ph !== 'strike') fix.push(...(poor > 4 || slim ? ['d_quick', 'd_strong'] : ['d_strong', 'd_quick']));       // the one that suits this village first
+  if (redo) {
+    const text = [`${left} building${left === 1 ? '' : 's'} down`, poor ? `${poor} without a home` : '', slim ? 'stone is short' : ''].filter(Boolean).join(' · '), at = (w.cal.wrecks || [])[0] || (w.cal.redo || [])[0];
+    return { key: 'disaster', sev: 1, title: 'Rebuilding', text, why: 'Homes back fast: twice the hands and light timber, so people are home sooner, but it takes more wood and falls more easily next time. Rebuild stronger: more stone and slower, but it holds much better. With no order it all goes up as it was, at an ordinary pace.', fix, quiet: true, m: { v: Math.min(12, left), ok: 0, bad: 12 }, at: at ? { x: at.x, y: at.y } : null };
+  }
   const title = live && ph === 'warn' ? { tornado: 'A tornado is coming', meteor: 'A meteor is coming', flood: 'The water is rising', quake: 'Earthquake' }[c.k] : live && ph === 'strike' ? { tornado: 'A tornado is in the village', meteor: 'A meteor is falling', flood: 'The village is flooding', quake: 'Earthquake' }[c.k] : under ? 'People are trapped' : fires ? 'Fire in the village' : { tornado: 'After the tornado', meteor: 'After the meteor', flood: 'The village is under water', quake: 'After the earthquake' }[c.k];
   const bits = []; if (under) bits.push(`${under} ${under === 1 ? 'person is' : 'people are'} trapped under the wreckage`); if (fires) bits.push(`${fires} building${fires === 1 ? ' is' : 's are'} on fire`); const down = w.vills.filter(v => v.hurt && !v.hurt.bed).length; if (down) bits.push(`${down} badly hurt ${down === 1 ? 'person waits' : 'people wait'} for help`);
   const text = bits.length ? bits.join(', ') + '.' : ph === 'warn' ? 'People are running for safety.' : ph === 'strike' ? 'Nothing can stop it now. People are taking cover.' : 'The worst is over. People are looking after each other.';
@@ -153,7 +159,9 @@ Object.assign(RESPONSES, {
   d_fire: calOrd('d_fire', 'Everyone to the fire', 'For 2 days twice as many people carry water to each fire, from much further away.', 'The bell rings: everyone to the fire.', 2, w => burningOf(w).length ? '' : 'Nothing is burning'),
   d_shelter: calOrd('d_shelter', 'Take shelter', 'People take shelter by themselves; the bell makes sure that everybody does it well, also those who would be too late or do not know how. Fewer are killed or buried when a building falls. Lasts 2 days.', 'The bell rings: take shelter, and brace the doors.', 2),
   d_high: calOrd('d_high', 'Move to high ground', 'People carry what food they can and leave the low streets early: less food spoils and fewer are swept away. Lasts 3 days.', 'The bell rings: take what you can carry and move to high ground.', 3),
-  d_strong: { dur: 96, label: 'Rebuild stronger', cd: 1, blurb: 'What fell is built again with more stone and stronger beams. It costs more and takes half as long again, but the next disaster does much less harm to it. Lasts until all is rebuilt.',
-    can: w => calOrder(w, 'd_strong') ? 'Already in force' : calToRebuild(w) ? '' : 'Nothing to rebuild', run: w => { CN(w).orders.d_strong = w.day + 96; w.emit('council', 'The council decides to rebuild what fell stronger than before.', {}) } },
+  d_strong: { dur: 96, label: 'Rebuild stronger', gist: 'slower, holds much better', cd: 1, blurb: 'What fell is built again with more stone and stronger beams. It costs more and takes half as long again, but the next disaster does much less harm to it. Lasts until all is rebuilt.',
+    can: w => calOrder(w, 'd_strong') ? 'Already in force' : calOrder(w, 'd_quick') ? 'Homes are going up fast' : calToRebuild(w) ? '' : 'Nothing to rebuild', run: w => { CN(w).orders.d_strong = w.day + 96; w.emit('council', 'The council decides to rebuild what fell stronger than before.', {}) } },
+  d_quick: { dur: 96, label: 'Homes back fast', gist: 'home sooner, weaker walls', cd: 1, blurb: 'Twice as many people clear and build, in light timber: people are home sooner. It takes more wood and hands from other work, and these buildings fall more easily next time. Lasts until all is rebuilt.',
+    can: w => calOrder(w, 'd_quick') ? 'Already in force' : calOrder(w, 'd_strong') ? 'Being rebuilt stronger' : calToRebuild(w) ? '' : 'Nothing to rebuild', run: w => { CN(w).orders.d_quick = w.day + 96; w.emit('council', 'The council wants everybody home again soon: light timber, and all the hands there are.', {}) } },
   d_search: calOrd('d_search', 'Search the ruins', 'For 3 days more people dig at every fallen house, and they come from the whole village.', 'All hands to the ruins. There are people under there.', 3)
 });

@@ -26,7 +26,7 @@ The newest sections are first. For one page per release with screenshots see [do
 - Goods and people on the move: carts, vans and trucks with visible loads, ships being unloaded, motor barges, and a bus line with stops in big late towns.
 - One short card for a disaster: what it is, where and how big, and what people do. You close it yourself.
 - Shelter that depends on the circumstances: warning time, sleep, strong buildings and experience decide who is hurt. Civil defence brings sirens and shelters.
-- Rebuild stronger: one order after a disaster: more stone and time, much less harm the next time.
+- Two ways to rebuild after a disaster, asked in the concern list: Homes back fast (about half the time, more wood, weaker walls) or Rebuild stronger (more stone and time, much less harm the next time). No order: as it was.
 - People and animals notice: nobody chats about the weather in a storm, and animals run first, before an earthquake even while nobody knows why.
 - Faster: a town of 2,800 people runs about 8% faster than in v0.58.1.
 - Help bubbles: every help text in Settings stays inside its panel.

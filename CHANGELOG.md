@@ -20,6 +20,8 @@ Each release is one step of a village simulation growing into a civilization sim
 
 **Graves you can visit (#431).** Click one to see who lies there.
 
+**How to rebuild (#449).** After a disaster that brings down three or more buildings, the concern stays open and asks: Homes back fast (about half the time, more wood, weaker walls) or Rebuild stronger (slower, more stone, holds much better). The end card only tells what it cost. Starting a disaster yourself has a one-tap Undo, and in the 3D view you aim in 3D.
+
 **Fairer odds in disasters (#443).** The circumstances still decide who is hurt, now around the danger from before v0.59, so a strong tornado is dangerous again.
 
 **More lessons (#397).** Tornadoes, earthquakes and floods teach the village too.

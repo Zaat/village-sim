@@ -7,6 +7,88 @@
    ========================================================================== */
 const I18N_EVENTS = `
 {a} drove off {b} for good.|{a} ahuyentó a {b} para siempre.
+Needs your attention|Necesita tu atención
+Responding|En marcha
+Easing|Mejorando
+Didn't work|No funcionó
+Urgent · Needs your attention|Urgente · Necesita tu atención
+Urgent · Responding|Urgente · En marcha
+Urgent · Easing|Urgente · Mejorando
+Urgent · Didn't work|Urgente · No funcionó
+▲ worsening|▲ empeora
+▼ easing|▼ mejora
+● steady|● estable
+Mute|Silenciar
+Mute for a year|Silenciar un año
+Critical|Crítico
+Mostly fine|Casi todo bien
+Give an order|Dar una orden
+Council record|Historial del consejo
+council deciding…|el consejo lo decide…
+no answer|sin respuesta
+Details · since|Detalles · desde
+Population falling fast|La población cae deprisa
+A long decline|Un largo declive
+The village is dying out|La aldea se extingue
+Food is running low|Queda poca comida
+Not enough firewood for winter|Falta leña para el invierno
+The power stations are short of fuel|A las centrales les falta combustible
+Building is held up for want of stone|Las obras esperan por falta de piedra
+Building is held up for want of metal|Las obras esperan por falta de metal
+Not enough homes|Faltan casas
+The village is divided|La aldea está dividida
+People are unhappy and worn out|La gente está triste y agotada
+A rival faction|Una facción rival
+An outpost is slipping away|Un puesto se nos escapa
+{a} is slipping away|{a} se nos escapa
+A plague is spreading|Se extiende una peste
+Disaster|Desastre
+The village is poorly defended|La aldea está mal defendida
+The army is going hungry|El ejército pasa hambre
+Research is held up|La investigación está parada
+The next age is held back|La próxima época se retrasa
+A rival is closing in|Un rival se acerca
+Many homes stand empty|Muchas casas están vacías
+{a} villagers are ill (the sick are quarantined).|{a} aldeanos están enfermos (los enfermos están en cuarentena).
+{a} villagers are ill.|{a} aldeanos están enfermos.
+{a} villager is ill (the sick are quarantined).|{a} aldeano está enfermo (los enfermos están en cuarentena).
+{a} villager is ill.|{a} aldeano está enfermo.
+Sickness spreads where people gather; the old and the very young suffer most.|La enfermedad se extiende donde se junta la gente; los mayores y los más pequeños sufren más.
+The firewood has run out and the village is freezing.|Se acabó la leña y la aldea se congela.
+The woods are cut and the village is out of timber.|Los bosques están talados y la aldea no tiene madera.
+Civil strife has broken out: neighbours are fighting each other.|Ha estallado un conflicto civil: los vecinos luchan entre sí.
+A raid on a village with few defenders ends in loot, burning and death.|Un asalto a una aldea con pocos defensores acaba en saqueo, fuego y muerte.
+Soldiers who are hungry or beaten desert, and the village is left open.|Los soldados hambrientos o vencidos desertan, y la aldea queda abierta.
+Outposts that feel forgotten or overtaxed break away and take their people with them.|Los puestos olvidados o con demasiados impuestos se separan y se llevan a su gente.
+People take shelter by themselves; the bell makes sure that everybody does it well, also those who would be too late or do not know how.|La gente se protege sola; la campana hace que todos lo hagan bien, también quien llegaría tarde o no sabe cómo.
+Fewer are killed or buried when a building falls.|Mueren o quedan sepultados menos cuando cae un edificio.
+Lasts 2 days.|Dura 2 días.
+Rebuilding|Reconstrucción
+since|desde
+Urgent|Urgente
+{a} building down|{a} edificio caído
+{a} building down · stone is short|{a} edificio caído · falta piedra
+{a} building down · {b} without a home|{a} edificio caído · {b} sin casa
+{a} building down · {b} without a home · stone is short|{a} edificio caído · {b} sin casa · falta piedra
+{a} buildings down|{a} edificios caídos
+{a} buildings down · stone is short|{a} edificios caídos · falta piedra
+{a} buildings down · {b} without a home|{a} edificios caídos · {b} sin casa
+{a} buildings down · {b} without a home · stone is short|{a} edificios caídos · {b} sin casa · falta piedra
+Homes back fast|Casas de vuelta pronto
+Rebuild stronger|Reconstruir más fuerte
+home sooner, weaker walls|antes en casa, muros más débiles
+slower, holds much better|más lento, aguanta mucho mejor
+Homes are going up fast|Ya se reconstruye deprisa
+Being rebuilt stronger|Ya se reconstruye más fuerte
+Nothing to rebuild|Nada que reconstruir
+Put up in haste after a disaster|Levantados deprisa tras un desastre
+Homes back fast: twice the hands and light timber, so people are home sooner, but it takes more wood and falls more easily next time.|Casas de vuelta pronto: el doble de manos y madera ligera; la gente vuelve antes a casa, pero gasta más madera y se cae con más facilidad la próxima vez.
+Rebuild stronger: more stone and slower, but it holds much better.|Reconstruir más fuerte: más piedra y más lento, pero aguanta mucho mejor.
+With no order it all goes up as it was, at an ordinary pace.|Sin ninguna orden, todo se levanta como estaba, al ritmo normal.
+Twice as many people clear and build, in light timber: people are home sooner.|El doble de gente limpia y construye con madera ligera: la gente vuelve antes a casa.
+It takes more wood and hands from other work, and these buildings fall more easily next time.|Gasta más madera y quita manos a otros trabajos, y estos edificios se caen con más facilidad la próxima vez.
+Lasts until all is rebuilt.|Dura hasta que todo esté reconstruido.
+The council wants everybody home again soon: light timber, and all the hands there are.|El consejo quiere a todos pronto en casa: madera ligera y todas las manos posibles.
 Disasters are shown in the pixel view for now. 3D comes back when it is over.|Los desastres se muestran por ahora en la vista de píxeles. El 3D vuelve cuando termina.
 A bear was killed.|Han matado a un oso.
 A wolf was killed.|Han matado a un lobo.
@@ -1829,7 +1911,7 @@ const HELP_ES = `
 <h4>Películas y estadísticas</h4><p>Cada misión espacial y cada colonia tiene una película corta; <b>Espacio</b> la salta. En la tarjeta Historia, <b>Estadísticas ▸</b> abre una ventana grande con cifras y gráficos.</p>
 <h4>Buscar y viajar en el tiempo</h4><p>En el menú, <b>Buscar…</b> (o la tecla <b>/</b>) encuentra una persona, un oficio o un edificio y te lleva allí. <b>Viaje en el tiempo…</b> avanza de una estación a diez años, o vuelve atrás: se guarda un punto al empezar cada año (los diez últimos) y otro antes de cada salto.</p>
 <h4>La ciudad viva</h4><p>Al crecer, el pueblo deja los campos que no necesita y construye tiendas, parques, escuelas y hospitales. Pueden llegar un <b>transbordador</b>, un <b>ferrocarril</b>, autobuses y un aeropuerto. Con más de 160 personas, solo se sigue a algunas una por una; el resto es la <b>multitud</b>.</p>
-<h4>Desastres</h4><p>Con Desastres activado, un tornado, un terremoto, una inundación o un meteorito llega más o menos cada quince o veinte años, nunca en los tres primeros. La gente se protege sola. Cuántos resultan heridos depende del aviso, de si dormían, de lo fuerte que es el edificio y de lo que la aldea ya ha vivido. Después rescatan a los atrapados, cuidan a los heridos, entierran a los muertos y reconstruyen. La lista ⚑ ofrece una orden que ayuda. Al final puedes elegir <b>Reconstruir más fuerte</b>: más piedra y tiempo, pero mucho menos daño la próxima vez.</p><p>También puedes provocar uno con el botón del meteorito: elige tipo y tamaño y haz clic en el mapa. Antes se guarda un punto para volver atrás.</p>
+<h4>Desastres</h4><p>Con Desastres activado, un tornado, un terremoto, una inundación o un meteorito llega más o menos cada quince o veinte años, nunca en los tres primeros. La gente se protege sola. Cuántos resultan heridos depende del aviso, de si dormían, de lo fuerte que es el edificio y de lo que la aldea ya ha vivido. Después rescatan a los atrapados, cuidan a los heridos, entierran a los muertos y reconstruyen. La lista ⚑ ofrece una orden que ayuda. Después la misma lista pregunta cómo reconstruir: <b>Casas de vuelta pronto</b> (antes en casa, pero más débiles la próxima vez) o <b>Reconstruir más fuerte</b> (más piedra y tiempo, mucho menos daño la próxima vez). Sin ninguna orden, todo se levanta como estaba.</p><p>También puedes provocar uno con el botón del meteorito: elige tipo y tamaño y haz clic en el mapa. Antes se guarda un punto para volver atrás.</p>
 <h4>Cuando termina</h4><p>Una aldea termina cuando se va su último habitante o, con asaltos activados, si un pueblo más fuerte la absorbe tras una cuenta atrás. El informe final dice por qué y qué se pudo hacer. Puedes seguir mirando, repetir el mismo mundo o empezar otro.</p>
 <h4>Ganar</h4><p>Una colonia en otro mundo avanza por pasos: se funda, se sostiene sola (aire, agua, comida, energía y taller) y luego llena su barra de independencia durante años. Cuando la barra está llena, la aldea gana. Otros pueblos compiten contigo; si uno llega antes, aún puedes ganar en segundo lugar. Conocer todas las tecnologías y llegar primero a las estrellas son victorias menores, y el juego continúa.</p>
 <h4>Guardar</h4><p>El juego se guarda solo y sigue donde lo dejaste. En el menú, <b>Guardar</b> lo hace al momento y <b>Guardados</b> tiene hasta diez partidas con nombre, además de exportar e importar archivos. Al empezar otra aldea se conserva la anterior.</p>

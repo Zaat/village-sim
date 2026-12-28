@@ -560,7 +560,7 @@ function councilSelfDay(w, C) {
   const q = councilQuality(w), late = Math.round((1 - q) * COUNCIL_SELF.late);
   const cand = openConcerns(w).filter(c => w.day - c.since >= COUNCIL_SELF.stand + late && concernGauge(c).trend >= 0 && !(C.muted[c.key] > w.day)).sort((a, b) => concernRank(w, b) - concernRank(w, a));
   for (const c of cand) {
-    const ch = (c.fix || []).filter(id => RESPONSES[id] && !id.startsWith('nudge_') && id !== 'd_strong' && responseState(w, id).ok && !(c.acts || []).some(a => a.id === id && actLive(w, a)));
+    const ch = (c.fix || []).filter(id => RESPONSES[id] && !id.startsWith('nudge_') && id !== 'd_strong' && id !== 'd_quick' && responseState(w, id).ok && !(c.acts || []).some(a => a.id === id && actLive(w, a)));
     if (!ch.length) continue;
     const good = w.r() < 0.3 + 0.65 * q; C.selfAt = w.day; (C.selfLog = C.selfLog || []).push({ day: w.day, key: c.key, q: Math.round(q * 100) });
     if (!good && ch.length === 1) { C.selfLog[C.selfLog.length - 1].did = 'dithered'; w.say(`The council talks over ${c.title.toLowerCase()} and decides nothing.`); return }
