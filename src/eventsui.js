@@ -40,7 +40,7 @@ function pinsUpdate(w, now) {
 function drawPins(g, now, tlx, tly, z) {
   if (!R.pins || !R.pins.length) return; const T = CFG.T; R.pins = R.pins.filter(p => now - p.t0 < PIN_MS);
   for (const p of R.pins) {
-    const f = Math.max(0, (now - p.t0) / PIN_MS), sx = (p.x * T + T / 2 - tlx) * z, sy = (p.y * T + T / 2 - tly) * z; if (!(Number.isFinite(sx) && Number.isFinite(sy))) continue;
+    const f = Math.max(0, (now - p.t0) / PIN_MS), p3 = R.v3 && R.v3p ? R.v3p(p.x + .5, p.y + .5, .1) : null, sx = p3 ? p3[0] : (p.x * T + T / 2 - tlx) * z, sy = p3 ? p3[1] : (p.y * T + T / 2 - tly) * z; if (!(Number.isFinite(sx) && Number.isFinite(sy))) continue;
     const col = p.tier === 2 ? '255,120,90' : p.tier === 1 ? '255,214,110' : '190,220,255', a = 1 - f;
     g.save(); g.lineWidth = p.strong ? 3 : 2;
     for (let k = 0; k < 2; k++) { const ph = (f * 2.2 + k * 0.5) % 1, r = (10 + ph * 26) * (p.strong ? 1.3 : 1); g.strokeStyle = `rgba(${col},${Math.max(0, a * (1 - ph))})`; g.beginPath(); g.arc(sx, sy, r, 0, 6.2832); g.stroke() }

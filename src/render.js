@@ -1042,7 +1042,7 @@ function drawBubbles(g, w, selV, now, tlx, tly, z) {
     if (!v.alive) continue;
     const pinned = !!(pin && pin.id === v.id), th = pinned ? pin.th : v.th; if (!th || w.tick < th.at) continue;
     const forced = pinned || v.id === selId; if (mode === 'off' && !forced) continue;
-    const sx = ((v.x + (v.sx || 0)) * T - tlx) * z, sy = ((v.y + (v.sy || 0)) * T - 16 * (v.stage() === 'child' ? 0.7 : 1) - tly) * z;
+    const p3 = R.v3 && R.v3p ? R.v3p(v.x + (v.sx || 0), v.y + (v.sy || 0), v.stage() === 'child' ? 0.42 : 0.6, v) : null, sx = p3 ? p3[0] : ((v.x + (v.sx || 0)) * T - tlx) * z, sy = p3 ? p3[1] : ((v.y + (v.sy || 0)) * T - 16 * (v.stage() === 'child' ? 0.7 : 1) - tly) * z;
     if (sx < -30 || sy < -30 || sx > R.vw + 30 || sy > R.vh + 60) continue;
     const key = th.tick + ':' + th.kind, s = V.shown.get(v.id);
     if (s && s.key === key) { if (pinned || paused || now - s.t0 < s.life) act.push({ v, th, sx, sy, s, forced }); continue }

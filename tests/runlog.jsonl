@@ -384,3 +384,5 @@
 {"t":"2026-12-27T11:50:49.625Z","mode":"presume","kind":"pages","n":1,"failed":0,"wall":4,"work":4,"jobs":2,"bad":[]}
 {"t":"2026-12-27T22:38:50.760Z","mode":"presume","kind":"pages","n":14,"failed":0,"wall":41,"work":80,"jobs":2,"bad":[]}
 {"t":"2026-12-27T22:39:40.364Z","mode":"list","kind":"node","n":3,"failed":1,"wall":49,"work":82,"jobs":2,"bad":["i18n"]}
+{"t":"2026-12-27T23:53:55.335Z","mode":"list","kind":"node","n":2,"failed":0,"wall":45,"work":75,"jobs":2,"bad":[]}
+{"t":"2026-12-28T00:03:26.700Z","mode":"pages","kind":"pages","n":67,"failed":0,"wall":571,"work":1142,"jobs":2,"bad":[]}
