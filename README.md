@@ -88,7 +88,7 @@ Every release has its own page with a screenshot of that version: see the table 
 
 - **A city that changes**: shops, offices, farmsteads, parks and new jobs, each in its age.
 - **Goods on the move**: carts, trucks, ships being unloaded and a bus line.
-- **Disasters**: one short card, shelter that depends on the circumstances, and Rebuild stronger.
+- **Disasters**: one short card, shelter that depends on the circumstances, and a choice of how to rebuild: fast or stronger.
 
 **[v0.58.1 Disaster button](docs/releases/v0.58.1.md)**
 
