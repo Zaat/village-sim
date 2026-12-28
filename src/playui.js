@@ -19,7 +19,7 @@ const puTile = (sx, sy) => { const p = screenToWorld(sx, sy), T = CFG.T; return 
 const puIn = (x, y) => x >= 0 && y >= 0 && x < CFG.W && y < CFG.H;
 const puGroup = () => (PU.sel = PU.sel.filter(v => v.alive && world.vills.includes(v)));
 const puAdults = () => puGroup().filter(v => !v.isChild());
-function puNote(t) { PU.note = t; PU.noteT = performance.now(); const el = $('pnote'); if (el) { el.textContent = t; el.style.opacity = 1; clearTimeout(PU._nt); PU._nt = setTimeout(() => { el.style.opacity = 0 }, 3200) } }
+function puNote(t) { PU.note = t; PU.noteT = performance.now(); const el = $('pnote'); if (el) { el.textContent = t; el.style.opacity = 1; clearTimeout(PU._nt); PU._nt = setTimeout(() => { el.style.opacity = 0 }, Math.max(3200, Math.min(8000, 1200 + 60 * t.length))) } }
 
 /* ---------- the mode ---------- */
 function puMode(on) {

@@ -16,8 +16,13 @@ function dzPick(k) { DZ.kind = k; dzClose(); $('dzBtn').blur(); puTool('disaster
 /* a point to go back to is kept first, so it can always be undone */
 async function dzLaunch(x, y) {
   if (DZ.busy || !dzOn() || !DZ.kind) return; const w = world, k = DZ.kind; if (x < 1 || y < 1 || x > CFG.W - 1 || y > CFG.H - 1) return;
-  const keep = rwKeep(w, 'launch', { speed: speed || 10 }).then(() => true, e => { dbgNote('rewind', e); return false }), r = launchCalamity(w, k, x, y, DZ.size); if (!r.ok) { puNote(i18n(r.why)); return }
-  puTool('select'); { const n = $('pnote'); if (n) n.style.opacity = 0 } if (speed === 0 && k !== 'fire') setSpeed(1); DZ.busy = true; const ok = await keep; DZ.busy = false; puNote(i18n(ok ? 'You can undo this: menu, Time travel, Before the disaster you started.' : 'It has begun. This browser could not keep a point to go back to.') + (V3.on && k !== 'fire' ? ' ' + i18n('3D comes back when it is over.') : ''));
+  const was = speed, keep = rwKeep(w, 'launch', { speed: speed || 10 }).then(() => true, e => { dbgNote('rewind', e); return false }), r = launchCalamity(w, k, x, y, DZ.size); if (!r.ok) { puNote(i18n(r.why)); return }
+  puTool('select'); { const n = $('pnote'); if (n) n.style.opacity = 0 } if (speed === 0 && k !== 'fire') setSpeed(1); DZ.busy = true; const ok = await keep; DZ.busy = false; if (ok) dzUndo(w, k, was); else puNote(i18n('It has begun. This browser could not keep a point to go back to.'));
+}
+/* one short line with the way back, for eight seconds; after that the point is still in the menu under Time travel */
+function dzUndo(w, k, was) {
+  const el = $('pundo'), K = DZ_KINDS.find(e => e[0] === k), off = () => { el.style.display = 'none' }; clearTimeout(PU._ut); el.innerHTML = `<span>${K[1]} ${i18n(K[2])}</span><button id="dzUndo">${i18n('Undo')}</button>`; el.style.display = 'flex'; PU._ut = setTimeout(off, 8000);
+  $('dzUndo').onclick = async () => { clearTimeout(PU._ut); off(); if (w !== world) return; await rwBack(rwId(w.uid, 'launch')); if (w !== world) { $('dzCard').style.display = 'none'; setSpeed(was) } };
 }
 function dzAim(g, h, now) {
   const T = CFG.T, x = (h.x + 0.5) * T, y = (h.y + 0.5) * T, r = DZ_R[DZ.kind](CAL_SIZES[DZ.size]) * T; g.save(); g.lineWidth = 1.5; g.setLineDash([5, 4]); g.lineDashOffset = -now / 60; g.strokeStyle = 'rgba(255,120,80,.9)'; g.fillStyle = 'rgba(255,90,50,.10)'; g.beginPath(); g.ellipse(x, y, r, r * 0.88, 0, 0, 7); if (r < 90) g.fill(); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.moveTo(x, y - 5); g.lineTo(x, y + 5); g.stroke(); g.restore();
